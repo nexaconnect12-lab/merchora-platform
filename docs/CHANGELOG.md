@@ -7,6 +7,7 @@
 - Fixed missing subject/profile/email token claims by explicitly defining and assigning the built-in scopes in the realm import. Existing realms are unchanged and require an additive scope migration before enabling clients.
 - Set JWT clock tolerance explicitly to 30 seconds. Test HTTP user-agent handles Secure cookies only for validated localhost realm login actions; production SSL policy is retained.
 - Allowed up to two minutes for cold Keycloak realm import after hosted CI exposed an insufficient initial startup wait; authentication checks remain unchanged.
+- Verified the corrective commit on hosted Linux CI: Release builds passed without warnings/errors, all six deterministic tests and all five live security tests passed, and the job-owned stack was cleaned up.
 
 ## 2026-12-07 — Local services started and verified
 
