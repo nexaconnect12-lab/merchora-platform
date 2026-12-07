@@ -19,11 +19,17 @@ docker compose --env-file infrastructure/.env -f infrastructure/compose.yml up -
 if ($LASTEXITCODE -ne 0) { throw 'Development infrastructure startup failed.' }
 $discoveryUrl = 'http://127.0.0.1:8080/realms/merchora/.well-known/openid-configuration'
 $identityReady = $false
-for ($attempt = 0; $attempt -lt 12; $attempt++) {
+$readinessDeadline = [DateTime]::UtcNow.AddMinutes(2)
+$attempt = 0
+while ([DateTime]::UtcNow -lt $readinessDeadline) {
     try { $null = Invoke-RestMethod $discoveryUrl -TimeoutSec 5; $identityReady = $true; break }
-    catch { Start-Sleep -Seconds 1 }
+    catch {
+        $attempt++
+        if ($attempt % 10 -eq 0) { Write-Output 'Waiting for Keycloak startup and public realm import...' }
+        Start-Sleep -Seconds 1
+    }
 }
-if (-not $identityReady) { throw 'Public Keycloak realm did not become ready.' }
+if (-not $identityReady) { throw 'Public Keycloak realm did not become ready within the two-minute startup budget; inspect local Keycloak startup logs.' }
 
 $artifactsPath = Join-Path $repoPath '.artifacts/live'
 if (-not $NoBuild) {
