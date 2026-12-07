@@ -6,6 +6,8 @@ Approved 2026-12-07. Only Phase 0 is authorized for this session. Later phases r
 
 ### Phase 0 — Project foundation
 
+Status: development foundation completed on 2026-12-07. Local validation and hosted Linux CI passed, including 17 deterministic and 8 live security/operations tests. See [implementation status](IMPLEMENTATION_STATUS.md) for evidence and limitations. Production/browser/MFA release gates remain tracked; Phase 1 has not started and requires owner authorization.
+
 - Repository inspection.
 - Consolidated project agreement.
 - Architecture documentation.

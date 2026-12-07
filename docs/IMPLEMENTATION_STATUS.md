@@ -20,10 +20,10 @@ The initial implementation session left the foundation uncommitted and performed
 | Database | Npgsql EF model/migration, local tooling; local migration applied/repeated; uniqueness exercised in isolated PostgreSQL schema | Full tenant/store ownership constraints and future concurrency tests |
 | Infrastructure | Running loopback PostgreSQL/Keycloak; isolated test API/YARP hosts, temporary realms/schema and cleanup | Production TLS, actual browser/client and administrator MFA validation |
 | API operations | Independent liveness; migration/column/unique-index and discovery/JWKS readiness with bounded timeouts and generic status; development OpenAPI and per-process rate limit | Durable audit and telemetry export before deployment |
-| Quality | Seventeen deterministic tests, eight live security/upgrade/readiness tests; controlled failure/recovery; opt-in runner and Linux CI | Verify new-slice hosted CI; browser, key rotation, production failure modes and device tests |
+| Quality | Seventeen deterministic and eight live tests passed locally and on hosted Linux CI; controlled failure/recovery; opt-in runner | Browser, key rotation, production failure modes and device tests |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
-This is a buildable development foundation, not a production or future-feature completion claim. The existing-realm upgrade and readiness slice is implemented, applied locally and automatically validated. Phase 0 foundation is ready for final hosted-CI close-out; remaining browser, MFA and production controls are tracked for application/release work. No Phase 1 implementation was started.
+Phase 0 development foundation is complete: the agreed minimal architecture/infrastructure/contracts, identity and authorization foundation, health/OpenAPI, CI, automated tests and documentation are implemented and validated. The existing-realm upgrade/readiness slice is applied locally and verified on hosted Linux CI. This does not certify production readiness or future features; browser, MFA and production controls remain tracked for application/release work. No Phase 1 implementation was started or automatically authorized.
 
 ## Build results
 
@@ -103,6 +103,10 @@ The longer suite exposed the bootstrap token's short expiry, including a failed 
 
 Verified the process owning port 5100 was the known Merchora API before stopping it. Copied the tested API output into ignored `.artifacts/runtime/api` and restarted it hidden on `127.0.0.1:5100`, using credentials only in process environment. This separate runtime copy avoids locking future test builds. API liveness, enhanced readiness and OpenAPI returned 200, as did the existing gateway's liveness. Gateway and database processes were preserved. API runtime logs now reside under `.artifacts/runtime/api`; the gateway still uses its prior project-local logs. Runtime files, logs, local credentials and test output remain ignored.
 
+### Hosted CI results
+
+Inspected both completed jobs and logs for [implementation commit 03a5896](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47819376784): **build-test succeeded, live-security succeeded**. Release builds reported **0 warnings and 0 errors**. The hosted deterministic category passed **17/17**; the hosted live suite passed **8/8** (41-second reported test duration). Migration model consistency, Compose validation and job-owned stack cleanup also passed. This is observed hosted Linux evidence. The final documentation-only close-out records this verified source state.
+
 See [scope upgrade procedure](security/realm-scope-upgrade.md), [ADR 0002](architecture/decisions/0002-readiness-and-additive-identity-upgrade.md) and [live suite](testing/live-security-suite.md) for commands, limits and operational rationale.
 
 ## Security review and limitations
@@ -115,4 +119,4 @@ Private business fields are not exposed by any current endpoint. The offline sig
 
 The Docker and missing-scope blockers are resolved. Sandboxed Docker/test/runtime operations used approved execution outside the sandbox. Live PKCE/JWT, PostgreSQL authorization, additive upgrade and controlled outage/recovery checks pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and production failure modes remain later validation requirements. App/admin clients remain disabled pending their appropriate application/security configuration; no public exposure or live commercial integration was activated.
 
-Next: verify hosted CI for this slice and close the Phase 0 development foundation. The next implementation slice after owner approval for Phase 1 is idempotent issuer+subject user profile provisioning, followed by trusted seller/tenant/store onboarding. Preserve disabled app/admin clients until their callback/session/MFA requirements are addressed. See [risk register](RISK_REGISTER.md) and [integration checklist](testing/local-integration-checklist.md) for later application/release requirements.
+Next implementation slice, after owner approval for Phase 1: idempotent issuer+subject user profile provisioning, followed by trusted seller/tenant/store onboarding. Preserve disabled app/admin clients until their callback/session/MFA requirements are addressed. Phase 0 foundation has no remaining implementation blocker; later production/application limitations are recorded in [risk register](RISK_REGISTER.md) and [integration checklist](testing/local-integration-checklist.md).

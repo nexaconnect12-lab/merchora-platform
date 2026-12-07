@@ -7,6 +7,7 @@
 - API readiness now checks migration history, required membership columns/index, and fresh issuer-bound discovery/signing keys; bounded failures return generic 503 and liveness remains independent.
 - Added isolated upgrade, schema and controlled TCP/HTTP failure/recovery tests plus deterministic privacy/timeout/redirect/invalid-key tests. Extended fixture admin-token refresh to support longer runs and cleanup.
 - Restarted only the verified owned development API from a separate ignored runtime copy; API readiness/liveness/OpenAPI and gateway liveness return 200.
+- Verified hosted Linux CI for implementation commit 03a5896: 17 deterministic tests, 8 live tests, migration/Compose checks and Release builds passed without warnings/errors. Closed the Phase 0 development foundation; Phase 1 remains unstarted pending owner authorization.
 
 ## 2026-12-07 — Live identity and authorization security slice
 
