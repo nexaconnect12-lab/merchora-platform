@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-07 — Phase 1 shared user profiles
+
+- Owner authorized the next slice after Phase 0 close-out. Added minimal global UserProfile persistence keyed by exact issuer+subject, with UTC creation and a unique PostgreSQL C-collated index.
+- Added authenticated self-only GET and bodyless idempotent POST account endpoints. Parameterized insert-on-conflict handles concurrent creation; responses expose only ID/creation time, and provisioning grants no business permissions.
+- Added profile migration, readiness checks for its table/index, explicit OpenAPI responses and ADR 0003. Extended tests for claim bounds, missing/duplicate identity, self-only/body rejection, twelve concurrent real-token requests, Seller/Customer reuse, changed email, identity separation and unchanged memberships.
+- Applied the additive migration locally and verified a no-op repeat; activated the tested API build with readiness/OpenAPI/anonymous-access checks. The real profile table remains empty and public app clients remain disabled.
+
 ## 2026-12-07 — Additive realm upgrade and dependency readiness
 
 - Added a local-only identity setup CLI and PowerShell wrapper: preview/apply, missing scope/mapper/default-link creation, full conflict preflight, disabled-client guards and zero-change repetition. Custom settings are preserved.

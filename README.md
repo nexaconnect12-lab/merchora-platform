@@ -2,7 +2,7 @@
 
 **Capture Once. Sell Everywhere.** AI product sourcing, photography and multi-channel commerce for resellers, initially in Singapore.
 
-This repository contains the Phase 0 .NET 10 foundation. There are no seller/customer applications or live integrations yet.
+Phase 0's .NET 10 foundation is complete. Phase 1 now includes shared user-profile provisioning; Seller/Customer applications and commercial integrations remain planned work.
 
 - [Owner agreement](docs/PROJECT_AGREEMENT.md)
 - [Authoritative roadmap](docs/DEVELOPMENT_ROADMAP.md)

@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated: 2026-12-07, Asia/Singapore. Approved scope: Phase 0 only.
+Updated: 2026-12-07, Asia/Singapore. Phase 0 complete. Approved current scope: the first Phase 1 slice, shared user-profile provisioning.
 
 ## Repository inspection
 
@@ -15,15 +15,15 @@ The initial implementation session left the foundation uncommitted and performed
 | Architecture | .NET 10 solution; domain/application/infrastructure/API layers; YARP host; ADR | Extract contexts only when justified |
 | Studio | Tenant/store-scoped domain drafts, provenance, confirmed-fact protection, edit invalidation and explicit review approval | Persistence, capture, gallery and draft APIs in Phase 2 |
 | AI/media | Provider-independent contracts, deterministic recognition, usage/cost metadata, versioned asset metadata | OCR/processing adapters, private storage, uploads, configurable provider selection and limits |
-| Identity | JWT bearer integration; self-contained scope import; real PKCE/JWT tests; additive development realm upgrade applied and repeated with no changes; 30-second clock tolerance | Actual app callbacks/sessions, SMTP/social and admin MFA |
+| Identity | JWT integration, complete scope configuration, shared issuer+subject profiles, self-only account APIs and conflict-safe provisioning; real cross-client/changed-email tests | Actual app callbacks/sessions, lifecycle/deletion, SMTP/social and admin MFA |
 | Authorization | EF membership query binding issuer+subject+tenant+store+permission; live PostgreSQL isolation, permission and revocation tests through API/YARP | Full tenant/store aggregates, trusted onboarding and membership administration in Phase 1 |
-| Database | Npgsql EF model/migration, local tooling; local migration applied/repeated; uniqueness exercised in isolated PostgreSQL schema | Full tenant/store ownership constraints and future concurrency tests |
+| Database | Membership and minimal profile persistence; both migrations applied/repeated; profile C-collated uniqueness and concurrent creation validated | Full tenant/store ownership constraints and later business concurrency/lifecycle tests |
 | Infrastructure | Running loopback PostgreSQL/Keycloak; isolated test API/YARP hosts, temporary realms/schema and cleanup | Production TLS, actual browser/client and administrator MFA validation |
 | API operations | Independent liveness; migration/column/unique-index and discovery/JWKS readiness with bounded timeouts and generic status; development OpenAPI and per-process rate limit | Durable audit and telemetry export before deployment |
-| Quality | Seventeen deterministic and eight live tests passed locally and on hosted Linux CI; controlled failure/recovery; opt-in runner | Browser, key rotation, production failure modes and device tests |
+| Quality | Current slice: 26 deterministic and 10 live tests passed locally; prior Phase 0 hosted Linux CI verified; controlled failure/recovery | Verify current-slice hosted CI, browser/key rotation/production failure modes and device tests |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
-Phase 0 development foundation is complete: the agreed minimal architecture/infrastructure/contracts, identity and authorization foundation, health/OpenAPI, CI, automated tests and documentation are implemented and validated. The existing-realm upgrade/readiness slice is applied locally and verified on hosted Linux CI. This does not certify production readiness or future features; browser, MFA and production controls remain tracked for application/release work. No Phase 1 implementation was started or automatically authorized.
+Phase 0 development foundation is complete. The owner then explicitly requested the recommended Phase 1 profile slice, now implemented and validated locally. Phase 1 remains incomplete: seller/tenant/store onboarding and client application work are later slices. This is development implementation evidence, not a production or complete authentication/application readiness claim.
 
 ## Build results
 
@@ -109,6 +109,26 @@ Inspected both completed jobs and logs for [implementation commit 03a5896](https
 
 See [scope upgrade procedure](security/realm-scope-upgrade.md), [ADR 0002](architecture/decisions/0002-readiness-and-additive-identity-upgrade.md) and [live suite](testing/live-security-suite.md) for commands, limits and operational rationale.
 
+## Phase 1 shared user-profile slice — 2026-12-07
+
+Added `UserProfile` domain identity, `IUserProfiles`/minimal DTO contracts, EF persistence/service and authenticated self-only GET/bodyless POST `/api/account/profile`. Profiles contain GUID ID, exact issuer and subject, and UTC creation timestamp. Neither email nor app client ID is stored or used for matching. A single validated issuer/subject pair with explicit 500/200-character bounds is required; ambiguous/missing references are denied. Profile endpoints accept no identity/permission request body and expose only ID/creation time. GET never provisions; POST uses a parameterized insert-on-conflict plus persisted-row read, backed by exact C-collated identity uniqueness. No seller/customer domain profile, tenant, membership, entitlement, notification or commercial integration is created by provisioning.
+
+Added migration `20261207123448_SharedUserProfiles` and regenerated derived idempotent SQL. Readiness now checks both required tables/columns and both identity uniqueness indexes using parameterized catalog lookups. Applied the additive migration to the existing development database; repeated application reported already up to date. It did not change existing memberships or create user rows.
+
+### Build results
+
+Release build of all 7 projects passed with **0 warnings, 0 errors**. EF migration model consistency reported no pending changes; the regenerated SQL includes the additive profile table/index. No new package or deployment service was needed.
+
+### Test results
+
+Executed **26 deterministic tests: all passed**, including identity bounds/control characters/UTC, sequential idempotence/cancellation, different issuer/casing, anonymous/missing/duplicate identity denial, read-without-create, self-only reads and body rejection. Executed **10 live tests: all passed** (1 minute 7 seconds reported test duration), including 12 concurrent real-token requests through direct API/YARP, one profile reused across Seller/Customer clones, changed email preserving ID/time, another subject getting a different profile, exact PostgreSQL keys/native uniqueness, unchanged memberships, and profile table/index readiness failure/recovery. All prior security, scope-upgrade and outage checks remain green locally. Current-slice hosted CI is verified separately after delivery.
+
+### Runtime and privacy checks
+
+Restarted only the verified owned API process after migration, using the tested build in ignored `.artifacts/runtime/api`. API liveness/readiness and gateway liveness returned 200; OpenAPI includes the account route; anonymous account GET returned 401 directly and through YARP. Main development `UserProfiles` row count is **0**: only disposable fixture users were provisioned during testing. All six real app clients remain disabled. Read-only cleanup checks found **0 generated realms and 0 test schemas**. Credentials/logs/build/test artifacts remain ignored, and no real identity or signing material was committed.
+
+See [ADR 0003](architecture/decisions/0003-shared-profile-provisioning.md), [account module](modules/account-management.md), [database design](DATABASE_DESIGN.md) and [API design](API_DESIGN.md). Profile editing, contact fields, account deletion/unlinking/reprovisioning policy and retention remain explicit future work before customer onboarding; do not infer those capabilities from minimal profile creation.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
@@ -119,4 +139,4 @@ Private business fields are not exposed by any current endpoint. The offline sig
 
 The Docker and missing-scope blockers are resolved. Sandboxed Docker/test/runtime operations used approved execution outside the sandbox. Live PKCE/JWT, PostgreSQL authorization, additive upgrade and controlled outage/recovery checks pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and production failure modes remain later validation requirements. App/admin clients remain disabled pending their appropriate application/security configuration; no public exposure or live commercial integration was activated.
 
-Next implementation slice, after owner approval for Phase 1: idempotent issuer+subject user profile provisioning, followed by trusted seller/tenant/store onboarding. Preserve disabled app/admin clients until their callback/session/MFA requirements are addressed. Phase 0 foundation has no remaining implementation blocker; later production/application limitations are recorded in [risk register](RISK_REGISTER.md) and [integration checklist](testing/local-integration-checklist.md).
+Next recommended slice: trusted seller onboarding and tenant creation tied to the current shared UserProfile, with explicit owner membership and idempotence/authorization tests. Store creation/memberships can then build on that foundation. Do not grant permissions merely on Seller login or profile provisioning, and preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No current-slice blocker remains after local validation; later production/application limitations remain in [risk register](RISK_REGISTER.md) and [integration checklist](testing/local-integration-checklist.md).

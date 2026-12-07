@@ -1,12 +1,12 @@
 # Authoritative development roadmap
 
-Approved 2026-12-07. Only Phase 0 is authorized for this session. Later phases require owner approval.
+Approved 2026-12-07. Phase 0 is complete. The owner authorized the next Phase 1 slice: shared user-profile provisioning. Later slices and phases require their own authorization.
 
 ## 24. Authoritative implementation roadmap
 
 ### Phase 0 — Project foundation
 
-Status: development foundation completed on 2026-12-07. Local validation and hosted Linux CI passed, including 17 deterministic and 8 live security/operations tests. See [implementation status](IMPLEMENTATION_STATUS.md) for evidence and limitations. Production/browser/MFA release gates remain tracked; Phase 1 has not started and requires owner authorization.
+Status: development foundation completed on 2026-12-07. Local validation and hosted Linux CI passed, including 17 deterministic and 8 live security/operations tests at close-out. See [implementation status](IMPLEMENTATION_STATUS.md) for subsequent slice evidence and limitations. Production/browser/MFA release gates remain tracked.
 
 - Repository inspection.
 - Consolidated project agreement.
@@ -26,6 +26,8 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 - Automated tests.
 
 ### Phase 1 — Shared accounts and seller stores
+
+Status: started with owner-authorized idempotent issuer+subject UserProfile provisioning. Tenant/store onboarding and application foundations are separate next slices; this slice does not grant seller permissions or enable app clients.
 
 - Shared authentication.
 - User profile provisioning.

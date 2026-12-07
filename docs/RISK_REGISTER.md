@@ -11,6 +11,7 @@
 | Schema/dependency readiness is deliberately conservative | Identity outages mark API unready even when some cached JWTs could validate; not every possible schema drift is fingerprinted | Keep liveness separate; review operational policies and required schema checks as contexts grow |
 | Per-process rate limits; no durable audit/telemetry export | Insufficient production controls | Add before staged multi-instance deployment |
 | No retention, deletion or backup automation | Production data protection incomplete | Define policies and exercise restoration before personal-data collection |
+| Shared identity profiles have no deletion/unlink/reprovisioning workflow yet | Identity references persist after external account changes/deletion | Keep real app clients disabled for this development slice; define lifecycle semantics and retention before customer onboarding |
 | Marketplace specifications and legal requirements evolve | Exports or compliance may become invalid | Verify authoritative requirements in relevant implementation phase |
 | Production domains, hosting capacity, pricing and payments undecided | Commercial launch blocked | Owner decisions and readiness review in later phases |
 

@@ -1,6 +1,6 @@
 # Merchora implementation instructions
 
-Read docs/PROJECT_AGREEMENT.md, docs/DEVELOPMENT_ROADMAP.md and docs/IMPLEMENTATION_STATUS.md before changes. The master agreement, including subsequent owner amendments, supersedes earlier proposals. Work only in the approved phase (currently Phase 0). Preserve existing work. Never merge to main, force-push, or use destructive Git operations without separate owner authorization.
+Read docs/PROJECT_AGREEMENT.md, docs/DEVELOPMENT_ROADMAP.md and docs/IMPLEMENTATION_STATUS.md before changes. The master agreement, including subsequent owner amendments, supersedes earlier proposals. Phase 0 is complete. The owner authorized the next Phase 1 slice: idempotent shared user-profile provisioning keyed by issuer and subject. Keep this task within that slice; do not automatically proceed to onboarding or later phases. Preserve existing work. Never merge to main, force-push, or use destructive Git operations without separate owner authorization.
 
 Consult relevant role instructions in `.openai/agents/` before implementation. These are reusable instructions, not automatically activated agents. Do not spawn independent agents unless requested by the owner.
 

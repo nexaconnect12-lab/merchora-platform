@@ -144,12 +144,18 @@ public sealed class LiveStack : IAsyncLifetime
             ["email"] = $"{name}@integration.invalid", ["firstName"] = "Integration", ["lastName"] = "Test",
             ["credentials"] = new JsonArray(new JsonObject { ["type"] = "password", ["value"] = userPassword, ["temporary"] = false })
         }).ToArray());
-        foreach (var (client, audience, lifespan) in new[] { ("pkce", true, 300), ("no-audience", false, 300), ("short-lived", true, 1) })
+        foreach (var (client, audience, lifespan, source) in new[]
+        {
+            ("pkce", true, 300, "merchora-seller-mobile"),
+            ("customer-pkce", true, 300, "merchora-customer-mobile"),
+            ("no-audience", false, 300, "merchora-seller-mobile"),
+            ("short-lived", true, 1, "merchora-seller-mobile")
+        })
         {
             // Inherit the actual Seller mobile client's scopes and PKCE/grant settings, so tests
             // catch import regressions rather than masking them with a separately configured client.
             var testClient = document["clients"]!.AsArray().Single(node =>
-                node!["clientId"]!.GetValue<string>() == "merchora-seller-mobile")!.DeepClone();
+                node!["clientId"]!.GetValue<string>() == source)!.DeepClone();
             testClient["clientId"] = client;
             testClient["enabled"] = true;
             testClient["redirectUris"] = new JsonArray(Callback);

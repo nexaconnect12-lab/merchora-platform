@@ -16,6 +16,12 @@ namespace Merchora.Tests.Live;
 public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack>
 {
     [LiveFact]
+    public Task SharedProfileProvisioningUsesOneAccountAcrossClientsAndConcurrentRequests() => LiveUserProfileTests.SharedAccountIsConcurrentSelfOnlyAndDoesNotGrantAccess(stack);
+
+    [LiveFact]
+    public Task ProfileIdentityReferencesAreExactAndUniquelyEnforced() => LiveUserProfileTests.DatabaseIdentityReferencesAreExactAndUnique(stack);
+
+    [LiveFact]
     public Task RealmScopeUpgradePreservesConfigurationAndIsIdempotent() => LiveOperationsTests.UpgradeIsAdditiveIdempotentAndPreflightsConflicts(stack);
 
     [LiveFact]

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Http.Features;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
@@ -21,6 +22,8 @@ builder.Services.AddHealthChecks()
 builder.Services.AddDbContext<PlatformDbContext>(options => options.UseNpgsql(
     builder.Configuration.GetConnectionString("Platform") ?? throw new InvalidOperationException("Configure ConnectionStrings:Platform.")));
 builder.Services.AddScoped<IStoreAuthorization, StoreAuthorization>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IUserProfiles, UserProfiles>();
 builder.Services.AddSingleton<IProductRecognitionProvider, MockRecognitionProvider>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
@@ -53,14 +56,28 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
     }, context.RequestAborted)
 });
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
-// A protected authorization probe; no draft writes or seller onboarding are exposed in Phase 0.
+var account = app.MapGroup("/api/account").RequireAuthorization().RequireRateLimiting("api");
+account.MapGet("/profile", async (HttpContext context, IUserProfiles profiles, CancellationToken ct) =>
+{
+    if (!IdentityClaims.TryRead(context.User, out var identity)) return Results.Forbid();
+    var profile = await profiles.FindAsync(identity, ct);
+    return profile == null ? Results.NotFound() : Results.Ok(profile);
+}).Produces<UserProfileView>(StatusCodes.Status200OK).Produces(StatusCodes.Status404NotFound)
+    .Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status429TooManyRequests);
+account.MapPost("/profile", async (HttpContext context, IUserProfiles profiles, CancellationToken ct) =>
+{
+    if (!IdentityClaims.TryRead(context.User, out var identity)) return Results.Forbid();
+    if (context.Request.ContentLength is > 0 || context.Features.Get<IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true)
+        return Results.BadRequest(new { error = "This endpoint does not accept a request body." });
+    return Results.Ok(await profiles.ProvisionAsync(identity, ct));
+}).Produces<UserProfileView>(StatusCodes.Status200OK).Produces(StatusCodes.Status400BadRequest)
+    .Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status429TooManyRequests);
+// Provisioning a shared profile never grants store access; seller onboarding is a separate use case.
 app.MapGet("/api/tenants/{tenantId:guid}/stores/{storeId:guid}/studio/access", async (
     Guid tenantId, Guid storeId, HttpContext context, IStoreAuthorization authorization, CancellationToken ct) =>
 {
-    var issuer = context.User.FindFirst("iss")?.Value;
-    var subject = context.User.FindFirst("sub")?.Value;
-    if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(subject)) return Results.Forbid();
-    return await authorization.AllowsAsync(new(issuer, subject), tenantId, storeId, StorePermission.EditProducts, ct)
+    if (!IdentityClaims.TryRead(context.User, out var identity)) return Results.Forbid();
+    return await authorization.AllowsAsync(identity, tenantId, storeId, StorePermission.EditProducts, ct)
         ? Results.Ok(new { allowed = true }) : Results.Forbid();
 }).RequireAuthorization().RequireRateLimiting("api");
 app.Run();

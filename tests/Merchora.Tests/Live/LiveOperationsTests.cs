@@ -91,6 +91,12 @@ internal static class LiveOperationsTests
         try { await CheckHealth(stack, address, HttpStatusCode.ServiceUnavailable); }
         finally { await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO \"__EFMigrationsHistory\" VALUES ({migration}, {"10.0.15"})"); }
         await CheckHealth(stack, address, HttpStatusCode.OK);
+        await stack.ExecuteSchemaSql("ALTER TABLE \"UserProfiles\" RENAME TO \"UserProfiles_probe_backup\"");
+        try { await CheckHealth(stack, address, HttpStatusCode.ServiceUnavailable); }
+        finally { await stack.ExecuteSchemaSql("ALTER TABLE \"UserProfiles_probe_backup\" RENAME TO \"UserProfiles\""); }
+        await stack.ExecuteSchemaSql("DROP INDEX \"IX_UserProfiles_Issuer_Subject\"");
+        try { await CheckHealth(stack, address, HttpStatusCode.ServiceUnavailable); }
+        finally { await stack.ExecuteSchemaSql("CREATE UNIQUE INDEX \"IX_UserProfiles_Issuer_Subject\" ON \"UserProfiles\" (\"Issuer\", \"Subject\")"); }
         stack.SetDatabaseAvailable(false);
         try { await CheckHealth(stack, address, HttpStatusCode.ServiceUnavailable); }
         finally { stack.SetDatabaseAvailable(true); }

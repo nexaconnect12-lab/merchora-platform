@@ -19,6 +19,7 @@ public sealed class DatabaseReadinessCheck(PlatformDbContext db) : IHealthCheck
             if (expected.Length == 0 || !expected.SequenceEqual(applied)) return Unavailable();
             // Validate all mapped columns without reading or returning business rows.
             await db.StoreMemberships.AsNoTracking().Take(0).ToListAsync(cancellationToken);
+            await db.UserProfiles.AsNoTracking().Take(0).ToListAsync(cancellationToken);
             if (db.Database.IsNpgsql())
             {
                 await db.Database.OpenConnectionAsync(cancellationToken);
@@ -26,16 +27,27 @@ public sealed class DatabaseReadinessCheck(PlatformDbContext db) : IHealthCheck
                 command.CommandText = """
                     SELECT EXISTS (
                       SELECT 1 FROM pg_index i
-                      WHERE i.indrelid = to_regclass('"StoreMemberships"')
+                      WHERE i.indrelid = to_regclass(@table)
                         AND i.indisunique AND i.indisvalid AND i.indisready
                         AND i.indpred IS NULL AND i.indexprs IS NULL
                         AND (SELECT array_agg(a.attname::text ORDER BY k.ordinality)
                              FROM unnest(i.indkey) WITH ORDINALITY k(attnum, ordinality)
                              JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
                              WHERE k.ordinality <= i.indnkeyatts)
-                            = ARRAY['Issuer','Subject','TenantId','StoreId'])
+                            = @columns)
                     """;
-                if (await command.ExecuteScalarAsync(cancellationToken) is not true) return Unavailable();
+                foreach (var (table, columns) in new[]
+                {
+                    ("\"StoreMemberships\"", new[] { "Issuer", "Subject", "TenantId", "StoreId" }),
+                    ("\"UserProfiles\"", new[] { "Issuer", "Subject" })
+                })
+                {
+                    command.Parameters.Clear();
+                    var tableParameter = command.CreateParameter(); tableParameter.ParameterName = "table"; tableParameter.Value = table;
+                    var columnParameter = command.CreateParameter(); columnParameter.ParameterName = "columns"; columnParameter.Value = columns;
+                    command.Parameters.Add(tableParameter); command.Parameters.Add(columnParameter);
+                    if (await command.ExecuteScalarAsync(cancellationToken) is not true) return Unavailable();
+                }
             }
             return HealthCheckResult.Healthy();
         }

@@ -1,4 +1,5 @@
 using Merchora.Application;
+using Merchora.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Merchora.Infrastructure;
@@ -17,6 +18,7 @@ public sealed class StoreMembership
 public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> options) : DbContext(options)
 {
     public DbSet<StoreMembership> StoreMemberships => Set<StoreMembership>();
+    public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     protected override void OnModelCreating(ModelBuilder model)
     {
         var membership = model.Entity<StoreMembership>();
@@ -24,6 +26,13 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         membership.Property(x => x.Issuer).HasMaxLength(500);
         membership.Property(x => x.Subject).HasMaxLength(200);
         membership.HasIndex(x => new { x.Issuer, x.Subject, x.TenantId, x.StoreId }).IsUnique();
+        var profile = model.Entity<UserProfile>();
+        profile.HasKey(x => x.Id);
+        var issuer = profile.Property(x => x.Issuer).HasMaxLength(UserProfile.MaxIssuerLength);
+        var subject = profile.Property(x => x.Subject).HasMaxLength(UserProfile.MaxSubjectLength);
+        // Identity references are exact and case-sensitive; never normalize or merge them by email.
+        if (Database.IsNpgsql()) { issuer.UseCollation("C"); subject.UseCollation("C"); }
+        profile.HasIndex(x => new { x.Issuer, x.Subject }).IsUnique();
     }
 }
 
