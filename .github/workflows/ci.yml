@@ -1,0 +1,20 @@
+name: Foundation CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - run: dotnet restore Merchora.slnx -m:1
+      - run: dotnet build Merchora.slnx --configuration Release --no-restore -m:1
+      - run: dotnet test Merchora.slnx --configuration Release --no-build -m:1 --logger trx
+      - run: dotnet ef migrations has-pending-model-changes --project services/platform/Merchora.Infrastructure --configuration Release --no-build
+      - run: docker compose --env-file infrastructure/.env.example -f infrastructure/compose.yml config --quiet

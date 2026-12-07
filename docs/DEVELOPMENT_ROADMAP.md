@@ -1,0 +1,140 @@
+# Authoritative development roadmap
+
+Approved 2026-12-07. Only Phase 0 is authorized for this session. Later phases require owner approval.
+
+## 24. Authoritative implementation roadmap
+
+### Phase 0 — Project foundation
+
+- Repository inspection.
+- Consolidated project agreement.
+- Architecture documentation.
+- Development agents.
+- Buildable .NET foundation.
+- Initial bounded contexts.
+- Keycloak configuration.
+- PostgreSQL configuration.
+- Docker Compose development infrastructure.
+- API gateway foundation.
+- Health checks.
+- OpenAPI.
+- AI provider contracts and mocks.
+- Tenant isolation foundation.
+- CI pipeline.
+- Automated tests.
+
+### Phase 1 — Shared accounts and seller stores
+
+- Shared authentication.
+- User profile provisioning.
+- Seller onboarding.
+- Tenant creation.
+- Store creation.
+- Store membership and authorization.
+- Seller mobile application foundation.
+- Basic seller dashboard.
+
+### Phase 2 — Smart Product Studio
+
+- Camera capture.
+- Gallery import.
+- Product drafts.
+- OCR.
+- Barcode scanning.
+- AI product recognition.
+- Structured product information.
+- Verification and editing.
+- Persistent Studio Gallery.
+- Offline and quick capture workflows.
+
+### Phase 3 — Professional photo studio
+
+- Background removal.
+- Product segmentation.
+- Product-preserving enhancement.
+- Image formatting.
+- Media storage.
+- Image versioning.
+- Photo review and approval.
+
+### Phase 4 — Product sourcing, pricing and catalog
+
+- Source shop information.
+- Purchase costs.
+- Ready-stock and pre-order configuration.
+- Pricing engine.
+- Product variants.
+- Product catalog.
+- Store-specific product publication.
+
+### Phase 5 — Marketplace export
+
+- Manual export packages.
+- Marketplace category and attribute mappings.
+- TikTok Shop export.
+- Shopee export.
+- Lazada export.
+- Channel-specific image formatting.
+- Listing validation.
+
+### Phase 6 — Public storefront and customer orders
+
+- Public customer website.
+- Shareable storefront URLs.
+- Product browsing.
+- Product details.
+- Single-store shopping cart.
+- Order requests.
+- Seller confirmation.
+- Ready-stock and pre-order workflows.
+
+### Phase 7 — Dedicated customer mobile application
+
+- Flutter customer application.
+- Shared account authentication.
+- Store discovery.
+- Product search.
+- Shopping cart.
+- Orders.
+- Notifications.
+- Customer account management.
+
+### Phase 8 — Commercial integrations
+
+Subject to explicit approval:
+
+- Marketplace API integrations.
+- Payment provider integration.
+- Seller settlement architecture.
+- Inventory synchronization.
+- Subscription billing.
+- AI credit management.
+
+### Phase 9 — Commercial release
+
+- Physical iPhone testing.
+- Android testing.
+- TestFlight.
+- App Store preparation.
+- Google Play preparation.
+- Production deployment.
+- Security validation.
+- Performance validation.
+- Seller beta onboarding.
+- Customer feedback.
+- Commercial launch.
+
+### Phase 10 and later — Future expansion
+
+- Standalone Merchora Studio.
+- Advanced commerce.
+- Multi-store checkout.
+- Advanced analytics.
+- 360-degree photography.
+- True 3D reconstruction.
+- AR.
+- Virtual try-on.
+
+The seller Product Studio and marketplace export workflow may be released independently before the full customer marketplace is completed.
+
+Begin physical-device testing as early as possible.

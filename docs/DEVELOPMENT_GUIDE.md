@@ -1,0 +1,36 @@
+# Development guide
+
+Prerequisites: .NET SDK 10.0.400, Git, Docker Desktop Linux engine for infrastructure; no Flutter/Node tools are needed for Phase 0. Use the existing `feature/product-studio-foundation` branch. Preserve local work. The owner has authorized a commit and normal GitHub push after each completed implementation slice; merging requires separate authorization.
+
+For each slice, run relevant checks, update affected documentation/status, review the diff and staged files for secrets and unrelated changes, then commit only the slice with a clear scoped message. Push to the matching feature branch and verify the remote commit matches the local commit. Report the commit and push outcome. Never force-push, rewrite history or push directly to main. If delivery is blocked, preserve the work and report the exact reason. Environment-blocked checks must remain documented even when a buildable slice is delivered; later phases still require approval. See AGENTS.md for the standing workflow.
+
+```powershell
+dotnet tool restore
+dotnet restore Merchora.slnx -m:1
+dotnet build Merchora.slnx -c Release --no-restore -m:1
+dotnet test Merchora.slnx -c Release --no-build -m:1
+Copy-Item infrastructure/.env.example infrastructure/.env
+# Edit infrastructure/.env with your own local passwords; this file is ignored.
+docker compose --env-file infrastructure/.env -f infrastructure/compose.yml up -d
+```
+
+Development containers bind only to loopback. Keycloak is at `http://localhost:8080`; platform PostgreSQL at `127.0.0.1:5432`. Do not publish these ports externally. The example passwords are placeholders, not usable production secrets.
+
+Set a local connection string in the same PowerShell session; use the platform password you configured. No connection password belongs in tracked appsettings.
+
+```powershell
+$env:ConnectionStrings__Platform = 'Host=127.0.0.1;Database=merchora;Username=merchora;Password=YOUR_LOCAL_PASSWORD'
+dotnet ef database update --project services/platform/Merchora.Infrastructure --configuration Release --no-build
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet run --project services/platform/Merchora.Api -c Release --no-build --urls http://127.0.0.1:5100
+# In another shell:
+dotnet run --project services/api-gateway/Merchora.Gateway -c Release --no-build --urls http://127.0.0.1:5000
+```
+
+Check API `/health/live`, `/health/ready`, `/openapi/v1.json`. The gateway routes `/api/**` only. No default store memberships exist; protected access returns 401 without a token and 403 without trusted membership. Phase 1 introduces onboarding; do not add an insecure membership grant endpoint for testing.
+
+Keycloak imports apply on first startup only, not as an update mechanism for an existing realm. Public app clients are intentionally disabled, with empty redirect allowlists. Enable only the specific client being developed after setting exact redirects. Mobile uses PKCE S256; web clients require a generated secret held by their server plus secure session cookies. Configure SMTP before testing verification/recovery. Configure Google/Apple through environment-specific secret management in Phase 1. The admin realm remains disabled pending secure ingress and verified MFA flows. No mobile callback scheme has been invented.
+
+The pinned local EF tool and design-time factory generate migrations without database access. To add migrations, build first, then use `dotnet ef migrations add NAME --project services/platform/Merchora.Infrastructure --configuration Release --no-build`. Applying migrations requires your explicit connection string and a running database.
+
+If a sandbox build exits without useful errors, use single-node MSBuild (`-m:1`); workloads are unnecessary for this backend. NuGet network access may require a sandbox escalation. Do not treat missing network or Docker as passing tests. Use `docker compose ... stop` to stop local services without deleting persistent volumes.

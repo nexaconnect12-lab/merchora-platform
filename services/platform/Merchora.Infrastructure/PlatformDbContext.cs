@@ -1,0 +1,41 @@
+using Merchora.Application;
+using Microsoft.EntityFrameworkCore;
+
+namespace Merchora.Infrastructure;
+
+public sealed class StoreMembership
+{
+    public Guid Id { get; set; }
+    public string Issuer { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public Guid TenantId { get; set; }
+    public Guid StoreId { get; set; }
+    public bool CanEditProducts { get; set; }
+    public bool CanApproveProducts { get; set; }
+}
+
+public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> options) : DbContext(options)
+{
+    public DbSet<StoreMembership> StoreMemberships => Set<StoreMembership>();
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        var membership = model.Entity<StoreMembership>();
+        membership.HasKey(x => x.Id);
+        membership.Property(x => x.Issuer).HasMaxLength(500);
+        membership.Property(x => x.Subject).HasMaxLength(200);
+        membership.HasIndex(x => new { x.Issuer, x.Subject, x.TenantId, x.StoreId }).IsUnique();
+    }
+}
+
+// Every lookup binds both identity and the requested tenant/store. There is no default grant.
+public sealed class StoreAuthorization(PlatformDbContext db) : IStoreAuthorization
+{
+    public Task<bool> AllowsAsync(IdentityKey identity, Guid tenantId, Guid storeId, StorePermission permission, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(identity.Issuer) || string.IsNullOrWhiteSpace(identity.Subject) ||
+            tenantId == Guid.Empty || storeId == Guid.Empty || !Enum.IsDefined(permission)) return Task.FromResult(false);
+        return db.StoreMemberships.AsNoTracking().AnyAsync(x => x.Issuer == identity.Issuer && x.Subject == identity.Subject &&
+            x.TenantId == tenantId && x.StoreId == storeId &&
+            (permission == StorePermission.EditProducts ? x.CanEditProducts : x.CanApproveProducts), ct);
+    }
+}

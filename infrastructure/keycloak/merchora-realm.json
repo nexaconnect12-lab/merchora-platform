@@ -1,0 +1,171 @@
+{
+  "enabled": true,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "realm": "merchora",
+  "loginWithEmailAllowed": true,
+  "clients": [
+    {
+      "enabled": false,
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "merchora-api-audience"
+      ],
+      "publicClient": true,
+      "serviceAccountsEnabled": false,
+      "optionalClientScopes": [],
+      "webOrigins": [],
+      "redirectUris": [],
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect",
+      "directAccessGrantsEnabled": false,
+      "clientId": "merchora-customer-mobile",
+      "standardFlowEnabled": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "enabled": false,
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "merchora-api-audience"
+      ],
+      "publicClient": false,
+      "serviceAccountsEnabled": false,
+      "optionalClientScopes": [],
+      "webOrigins": [],
+      "redirectUris": [],
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect",
+      "directAccessGrantsEnabled": false,
+      "clientId": "merchora-customer-web",
+      "standardFlowEnabled": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "enabled": false,
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "merchora-api-audience"
+      ],
+      "publicClient": true,
+      "serviceAccountsEnabled": false,
+      "optionalClientScopes": [],
+      "webOrigins": [],
+      "redirectUris": [],
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect",
+      "directAccessGrantsEnabled": false,
+      "clientId": "merchora-seller-mobile",
+      "standardFlowEnabled": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "enabled": false,
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "merchora-api-audience"
+      ],
+      "publicClient": false,
+      "serviceAccountsEnabled": false,
+      "optionalClientScopes": [],
+      "webOrigins": [],
+      "redirectUris": [],
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect",
+      "directAccessGrantsEnabled": false,
+      "clientId": "merchora-seller-web",
+      "standardFlowEnabled": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "enabled": false,
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "merchora-api-audience"
+      ],
+      "publicClient": true,
+      "serviceAccountsEnabled": false,
+      "optionalClientScopes": [],
+      "webOrigins": [],
+      "redirectUris": [],
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect",
+      "directAccessGrantsEnabled": false,
+      "clientId": "merchora-studio-mobile",
+      "standardFlowEnabled": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "enabled": false,
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "merchora-api-audience"
+      ],
+      "publicClient": false,
+      "serviceAccountsEnabled": false,
+      "optionalClientScopes": [],
+      "webOrigins": [],
+      "redirectUris": [],
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect",
+      "directAccessGrantsEnabled": false,
+      "clientId": "merchora-studio-web",
+      "standardFlowEnabled": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "enabled": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "publicClient": false,
+      "bearerOnly": true,
+      "clientId": "merchora-api"
+    }
+  ],
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(12)",
+  "registrationAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "sslRequired": "external",
+  "clientScopes": [
+    {
+      "name": "merchora-api-audience",
+      "attributes": {
+        "include.in.token.scope": "false"
+      },
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "merchora-api",
+          "config": {
+            "included.client.audience": "merchora-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          },
+          "protocolMapper": "oidc-audience-mapper",
+          "protocol": "openid-connect",
+          "consentRequired": false
+        }
+      ]
+    }
+  ]
+}
