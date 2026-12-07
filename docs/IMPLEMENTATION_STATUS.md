@@ -20,7 +20,7 @@ The initial implementation session left the foundation uncommitted and performed
 | Database | Profiles, pending sellers, tenants and Owner members with FKs/uniqueness/state checks; three migrations applied/repeated; transactional/concurrent creation verified | Store parent constraints, additional-business and lifecycle workflows |
 | Infrastructure | Running loopback PostgreSQL/Keycloak; isolated test API/YARP hosts, temporary realms/schema and cleanup | Production TLS, actual browser/client and administrator MFA validation |
 | API operations | Independent liveness; migration/column/unique-index and discovery/JWKS readiness with bounded timeouts and generic status; development OpenAPI and per-process rate limit | Durable audit and telemetry export before deployment |
-| Quality | Current slice: 32 deterministic and 11 live tests passed locally; prior-slice Linux CI verified; controlled failure/recovery | Verify current-slice CI; browser/key rotation/production failure modes and device tests |
+| Quality | Current slice: 32 deterministic and 11 live tests passed locally and on hosted Linux CI; controlled failure/recovery | Browser/key rotation/production failure modes and device tests |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
 Phase 0 development foundation and shared profiles are complete. The owner requested the next Phase 1 onboarding slice, now implemented, applied locally and validated. Phase 1 remains incomplete: store creation/memberships, verification administration and client application work are later slices. This is development evidence, not business verification or production/application release readiness.
@@ -157,6 +157,10 @@ Applied the additive migration to the existing local database and repeated it: a
 
 See [ADR 0004](architecture/decisions/0004-explicit-seller-onboarding.md), [seller module](modules/seller-management.md), [database design](DATABASE_DESIGN.md) and [API design](API_DESIGN.md). Pending verification remains a real limitation; this onboarding is not permission to publish/sell or administer the platform.
 
+### Hosted CI results
+
+Observed [implementation commit a3fbd12 on hosted Linux CI](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47859453626): **build-test and live-security both succeeded**. Both Release builds reported **0 warnings, 0 errors**; deterministic tests passed **32/32**, and live tests passed **11/11** (42-second reported test duration). Migration model consistency, Compose validation and job-owned stack cleanup passed. The seller onboarding/initial tenant slice is complete; Phase 1 remains in progress. This documentation-only follow-up records the directly verified implementation commit.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
@@ -167,4 +171,4 @@ The private business label is returned only by authenticated owner-scoped seller
 
 The Docker and missing-scope blockers are resolved. Sandboxed Docker/test/runtime operations used approved execution outside the sandbox. Live PKCE/JWT, PostgreSQL authorization, additive upgrade and controlled outage/recovery checks pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and production failure modes remain later validation requirements. App/admin clients remain disabled pending their appropriate application/security configuration; no public exposure or live commercial integration was activated.
 
-Next recommended slice: authorized store creation under the caller's owned tenant, globally unique public slug and profile-linked store membership/permission boundaries. Reconcile the legacy StoreMemberships schema deliberately, keep new stores unpublished, and do not conflate pending seller onboarding with verified publication. Preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No local blocker remains; current-slice hosted CI is checked after delivery and later release limitations remain in [risk register](RISK_REGISTER.md).
+Next recommended slice: authorized store creation under the caller's owned tenant, globally unique public slug and profile-linked store membership/permission boundaries. Reconcile the legacy StoreMemberships schema deliberately, keep new stores unpublished, and do not conflate pending seller onboarding with verified publication. Preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No local or current-slice hosted CI blocker remains; later release limitations remain in [risk register](RISK_REGISTER.md).

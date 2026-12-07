@@ -27,7 +27,7 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 
 ### Phase 1 — Shared accounts and seller stores
 
-Status: shared profile provisioning completed. Explicit pending-seller onboarding, initial tenant and owner membership are implemented in the current slice. Phase 1 remains in progress; store creation/memberships, verification administration and application foundations remain separate work. Sign-in/profile provisioning alone grants no seller permissions or client enablement.
+Status: shared profile provisioning and explicit pending-seller onboarding with initial tenant/owner membership are completed. The onboarding slice passed 32 deterministic and 11 live tests locally and on hosted Linux CI; see [implementation status](IMPLEMENTATION_STATUS.md). Phase 1 remains in progress; store creation/memberships, verification administration and application foundations remain separate work. Sign-in/profile provisioning alone grants no seller permissions or client enablement.
 
 - Shared authentication.
 - User profile provisioning.

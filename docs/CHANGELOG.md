@@ -6,6 +6,7 @@
 - Added strict self-only seller onboarding/profile and owner-scoped tenant reads. Changed names conflict; retries never restore revoked ownership, approve a seller or grant store access. Unknown body fields and binding errors return generic client errors.
 - Added parent FKs, uniqueness/state constraints, owner-index readiness, atomic rollback and real concurrent/cross-tenant/revocation/corrupt-membership tests. Added ADR 0004 and module/security/API documentation.
 - Applied the additive development migration and verified a no-op repeat; activated the tested API, verified health/OpenAPI/anonymous denial, and confirmed real seller/tenant/member counts remain zero with clients still disabled.
+- Verified [hosted Linux CI for a3fbd12](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47859453626): 32 deterministic and 11 live tests passed, Release builds had zero warnings/errors, and migration consistency, Compose validation and stack cleanup passed. The slice is complete; Phase 1 remains in progress.
 
 ## 2026-12-07 — Phase 1 shared user profiles
 
