@@ -20,6 +20,9 @@ public sealed class DatabaseReadinessCheck(PlatformDbContext db) : IHealthCheck
             // Validate all mapped columns without reading or returning business rows.
             await db.StoreMemberships.AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.UserProfiles.AsNoTracking().Take(0).ToListAsync(cancellationToken);
+            await db.SellerProfiles.AsNoTracking().Take(0).ToListAsync(cancellationToken);
+            await db.Tenants.AsNoTracking().Take(0).ToListAsync(cancellationToken);
+            await db.TenantMembers.AsNoTracking().Take(0).ToListAsync(cancellationToken);
             if (db.Database.IsNpgsql())
             {
                 await db.Database.OpenConnectionAsync(cancellationToken);
@@ -29,23 +32,30 @@ public sealed class DatabaseReadinessCheck(PlatformDbContext db) : IHealthCheck
                       SELECT 1 FROM pg_index i
                       WHERE i.indrelid = to_regclass(@table)
                         AND i.indisunique AND i.indisvalid AND i.indisready
-                        AND i.indpred IS NULL AND i.indexprs IS NULL
+                        AND i.indexprs IS NULL
+                        AND ((NOT @ownerOnly AND i.indpred IS NULL)
+                             OR (@ownerOnly AND pg_get_expr(i.indpred, i.indrelid) = '("Role" = 0)'))
                         AND (SELECT array_agg(a.attname::text ORDER BY k.ordinality)
                              FROM unnest(i.indkey) WITH ORDINALITY k(attnum, ordinality)
                              JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
                              WHERE k.ordinality <= i.indnkeyatts)
                             = @columns)
                     """;
-                foreach (var (table, columns) in new[]
+                foreach (var (table, columns, ownerOnly) in new[]
                 {
-                    ("\"StoreMemberships\"", new[] { "Issuer", "Subject", "TenantId", "StoreId" }),
-                    ("\"UserProfiles\"", new[] { "Issuer", "Subject" })
+                    ("\"StoreMemberships\"", new[] { "Issuer", "Subject", "TenantId", "StoreId" }, false),
+                    ("\"UserProfiles\"", new[] { "Issuer", "Subject" }, false),
+                    ("\"SellerProfiles\"", new[] { "UserProfileId" }, false),
+                    ("\"Tenants\"", new[] { "SellerProfileId" }, false),
+                    ("\"TenantMembers\"", new[] { "TenantId", "UserProfileId" }, false),
+                    ("\"TenantMembers\"", new[] { "TenantId" }, true)
                 })
                 {
                     command.Parameters.Clear();
                     var tableParameter = command.CreateParameter(); tableParameter.ParameterName = "table"; tableParameter.Value = table;
                     var columnParameter = command.CreateParameter(); columnParameter.ParameterName = "columns"; columnParameter.Value = columns;
-                    command.Parameters.Add(tableParameter); command.Parameters.Add(columnParameter);
+                    var ownerParameter = command.CreateParameter(); ownerParameter.ParameterName = "ownerOnly"; ownerParameter.Value = ownerOnly;
+                    command.Parameters.Add(tableParameter); command.Parameters.Add(columnParameter); command.Parameters.Add(ownerParameter);
                     if (await command.ExecuteScalarAsync(cancellationToken) is not true) return Unavailable();
                 }
             }

@@ -97,6 +97,12 @@ internal static class LiveOperationsTests
         await stack.ExecuteSchemaSql("DROP INDEX \"IX_UserProfiles_Issuer_Subject\"");
         try { await CheckHealth(stack, address, HttpStatusCode.ServiceUnavailable); }
         finally { await stack.ExecuteSchemaSql("CREATE UNIQUE INDEX \"IX_UserProfiles_Issuer_Subject\" ON \"UserProfiles\" (\"Issuer\", \"Subject\")"); }
+        await stack.ExecuteSchemaSql("ALTER TABLE \"Tenants\" RENAME TO \"Tenants_probe_backup\"");
+        try { await CheckHealth(stack, address, HttpStatusCode.ServiceUnavailable); }
+        finally { await stack.ExecuteSchemaSql("ALTER TABLE \"Tenants_probe_backup\" RENAME TO \"Tenants\""); }
+        await stack.ExecuteSchemaSql("DROP INDEX \"IX_TenantMembers_OneOwner\"");
+        try { await CheckHealth(stack, address, HttpStatusCode.ServiceUnavailable); }
+        finally { await stack.ExecuteSchemaSql("CREATE UNIQUE INDEX \"IX_TenantMembers_OneOwner\" ON \"TenantMembers\" (\"TenantId\") WHERE \"Role\" = 0"); }
         stack.SetDatabaseAvailable(false);
         try { await CheckHealth(stack, address, HttpStatusCode.ServiceUnavailable); }
         finally { stack.SetDatabaseAvailable(true); }

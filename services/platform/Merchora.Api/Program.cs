@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http.Features;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<InvalidRequestHandler>();
 builder.Services.AddOpenApi();
 builder.Services.AddHttpClient(IdentityReadinessCheck.ClientName, client =>
 {
@@ -24,6 +25,7 @@ builder.Services.AddDbContext<PlatformDbContext>(options => options.UseNpgsql(
 builder.Services.AddScoped<IStoreAuthorization, StoreAuthorization>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IUserProfiles, UserProfiles>();
+builder.Services.AddScoped<ISellerOnboarding, SellerOnboarding>();
 builder.Services.AddSingleton<IProductRecognitionProvider, MockRecognitionProvider>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
@@ -56,6 +58,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
     }, context.RequestAborted)
 });
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
+app.MapSellerEndpoints();
 var account = app.MapGroup("/api/account").RequireAuthorization().RequireRateLimiting("api");
 account.MapGet("/profile", async (HttpContext context, IUserProfiles profiles, CancellationToken ct) =>
 {

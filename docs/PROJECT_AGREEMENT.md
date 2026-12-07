@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+> Owner progression, 2026-12-07: following shared-profile completion, the owner requested the recommended next slice: explicit seller onboarding and initial tenant creation with owner membership. This authorizes that Phase 1 work; store creation, staff/ownership administration and verification approval remain separate slices.
+
 > Owner progression, 2026-12-07: after Phase 0 foundation completion, the owner requested implementation of the recommended next slice, authorizing Phase 1 idempotent shared UserProfile provisioning keyed by validated issuer and subject. This supersedes the original Phase-0-only immediate-execution restriction for this slice. Seller/tenant/store onboarding and later phases are not automatically included.
 
 > Owner amendment, 2026-12-07: after each completed implementation slice, run relevant checks, update documentation, review staged content, create a clear scoped commit and push it to the configured GitHub origin on the approved feature branch. This is standing authorization for routine slice commits and normal pushes; no repeated permission request is needed. It supersedes earlier restrictions on automatic pushes. Preserve unrelated work, never commit secrets, never force-push or merge to main without separate authorization, and report the commit and push result. Record environment-blocked checks accurately; completing a slice does not imply completing its whole phase. See AGENTS.md for the delivery workflow.

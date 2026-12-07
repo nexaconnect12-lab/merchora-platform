@@ -1,6 +1,6 @@
 # Authoritative development roadmap
 
-Approved 2026-12-07. Phase 0 is complete. The owner authorized the next Phase 1 slice: shared user-profile provisioning. Later slices and phases require their own authorization.
+Approved 2026-12-07. Phase 0 and shared profile provisioning are complete. The owner authorized the next Phase 1 slice: explicit seller onboarding and initial tenant ownership. Later slices and phases require their own authorization.
 
 ## 24. Authoritative implementation roadmap
 
@@ -27,7 +27,7 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 
 ### Phase 1 — Shared accounts and seller stores
 
-Status: owner-authorized issuer+subject UserProfile provisioning slice completed and validated locally/on hosted Linux CI (26 deterministic and 10 live tests). Phase 1 remains in progress; tenant/store onboarding and application foundations are separate next slices. Provisioning does not grant seller permissions or enable app clients.
+Status: shared profile provisioning completed. Explicit pending-seller onboarding, initial tenant and owner membership are implemented in the current slice. Phase 1 remains in progress; store creation/memberships, verification administration and application foundations remain separate work. Sign-in/profile provisioning alone grants no seller permissions or client enablement.
 
 - Shared authentication.
 - User profile provisioning.

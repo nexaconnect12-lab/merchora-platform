@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated: 2026-12-07, Asia/Singapore. Phase 0 complete. Approved current scope: the first Phase 1 slice, shared user-profile provisioning.
+Updated: 2026-12-07, Asia/Singapore. Phase 0 and shared profiles complete. Approved current scope: explicit seller onboarding and initial tenant ownership.
 
 ## Repository inspection
 
@@ -16,14 +16,14 @@ The initial implementation session left the foundation uncommitted and performed
 | Studio | Tenant/store-scoped domain drafts, provenance, confirmed-fact protection, edit invalidation and explicit review approval | Persistence, capture, gallery and draft APIs in Phase 2 |
 | AI/media | Provider-independent contracts, deterministic recognition, usage/cost metadata, versioned asset metadata | OCR/processing adapters, private storage, uploads, configurable provider selection and limits |
 | Identity | JWT integration, complete scope configuration, shared issuer+subject profiles, self-only account APIs and conflict-safe provisioning; real cross-client/changed-email tests | Actual app callbacks/sessions, lifecycle/deletion, SMTP/social and admin MFA |
-| Authorization | EF membership query binding issuer+subject+tenant+store+permission; live PostgreSQL isolation, permission and revocation tests through API/YARP | Full tenant/store aggregates, trusted onboarding and membership administration in Phase 1 |
-| Database | Membership and minimal profile persistence; both migrations applied/repeated; profile C-collated uniqueness and concurrent creation validated | Full tenant/store ownership constraints and later business concurrency/lifecycle tests |
+| Authorization | Explicit pending seller/initial tenant/Owner grant; reads require founder identity and membership; revoked/corrupt ownership denied; store permissions remain separate | Store creation/memberships, invitations, staff and transfer workflows |
+| Database | Profiles, pending sellers, tenants and Owner members with FKs/uniqueness/state checks; three migrations applied/repeated; transactional/concurrent creation verified | Store parent constraints, additional-business and lifecycle workflows |
 | Infrastructure | Running loopback PostgreSQL/Keycloak; isolated test API/YARP hosts, temporary realms/schema and cleanup | Production TLS, actual browser/client and administrator MFA validation |
 | API operations | Independent liveness; migration/column/unique-index and discovery/JWKS readiness with bounded timeouts and generic status; development OpenAPI and per-process rate limit | Durable audit and telemetry export before deployment |
-| Quality | Current slice: 26 deterministic and 10 live tests passed locally and on hosted Linux CI; controlled failure/recovery | Browser/key rotation/production failure modes and device tests |
+| Quality | Current slice: 32 deterministic and 11 live tests passed locally; prior-slice Linux CI verified; controlled failure/recovery | Verify current-slice CI; browser/key rotation/production failure modes and device tests |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
-Phase 0 development foundation is complete. The owner then explicitly requested the recommended Phase 1 profile slice, now implemented and validated locally and on hosted Linux CI. Phase 1 remains incomplete: seller/tenant/store onboarding and client application work are later slices. This is development implementation evidence, not a production or complete authentication/application readiness claim.
+Phase 0 development foundation and shared profiles are complete. The owner requested the next Phase 1 onboarding slice, now implemented, applied locally and validated. Phase 1 remains incomplete: store creation/memberships, verification administration and client application work are later slices. This is development evidence, not business verification or production/application release readiness.
 
 ## Build results
 
@@ -133,14 +133,38 @@ See [ADR 0003](architecture/decisions/0003-shared-profile-provisioning.md), [acc
 
 Observed [implementation commit 663eb0a on hosted Linux CI](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47824201892): **build-test succeeded and live-security succeeded**. Both Release builds reported **0 warnings and 0 errors**; deterministic tests passed **26/26**, live tests passed **10/10** (40-second reported test duration), migration model consistency reported no pending changes, and Compose validation/job-owned stack cleanup passed. The final documentation-only commit records this directly verified source state.
 
+## Phase 1 seller onboarding and initial tenant slice — 2026-12-07
+
+Added SellerProfile, Tenant and TenantMember domain entities, `ISellerOnboarding`, a transactional persistence service, strict request mapping and protected seller/tenant endpoints. Existing shared profile is required. Only businessName is accepted; IDs, Owner role and PendingVerification status are server-assigned. Login, account provisioning and GET do not onboard. A single transaction uses unique seller identity to serialize concurrent creation, then creates the initial tenant and owner only for the insert winner. Same normalized name repeats return the persisted graph; different names conflict. Existing missing/revoked membership is never repaired by retry, and status is never reset/approved.
+
+GET seller profile is self/owner-scoped; tenant reads require both the founding SellerProfile.UserProfile relationship and Owner TenantMember. Two onboarded sellers cannot read each other's metadata; a valid FK but corrupt foreign-owner member row cannot satisfy founder ownership. StoreMemberships/product permissions remain untouched. The new private label is not verified legal business information. Staff, transfers, extra businesses, verification approval and stores are not implemented by this slice.
+
+Migration `20261207153020_SellerOnboarding` adds the three tables with restrict-delete parent FKs, unique seller/user and initial tenant/seller, composite membership key, filtered one-owner index and status/role checks. Readiness includes five table projections and selected uniqueness/owner predicates. The schema is still not fully fingerprinted, and legacy StoreMemberships parent FKs require a deliberate store slice.
+
+### Build results
+
+Release builds for all 7 projects passed with **0 warnings, 0 errors**. EF migration model consistency reported no pending changes, and derived idempotent SQL was regenerated. No extra packages, services or paid integrations were added.
+
+### Test results
+
+Executed **32 deterministic tests: all passed**, covering domain/name/default-state rules, explicit shared-profile prerequisite, strict role/owner/status input denial, private reads and a forced owner-insert failure that rolls back seller/tenant/member together before a successful retry. A binding test exposed Development-mode JSON failures being converted to 500; a generic handler now preserves 400/413/415 without body/exception disclosure.
+
+Executed the complete **11-test live suite: all passed** (1 minute 14 seconds reported test duration). After extending the scenario to two independently onboarded sellers, the focused final onboarding test also passed. Six concurrent real-token calls through API/YARP produce one stable initial graph; another seller is isolated, name changes conflict, revoked ownership cannot be retried into existence, foreign-owner corruption is denied, native seller/owner uniqueness and orphan FK checks fail correctly, and tenant/owner-index readiness failures recover. Prior profile/scope/JWT/controlled-outage checks remained green. Current-slice hosted CI is observed separately after delivery.
+
+### Runtime and privacy checks
+
+Applied the additive migration to the existing local database and repeated it: already up to date. Restarted only the verified owned API from the ignored runtime copy. API liveness/readiness/OpenAPI and gateway liveness returned 200; seller/tenant paths are in OpenAPI and anonymous onboarding returns 401 through API and YARP. Main SellerProfiles/Tenants/TenantMembers counts are **0/0/0**: no real business or membership was seeded. All six public app clients remain disabled, and read-only cleanup checks found **0 test realms and 0 test schemas**. No secrets or real identity data were committed.
+
+See [ADR 0004](architecture/decisions/0004-explicit-seller-onboarding.md), [seller module](modules/seller-management.md), [database design](DATABASE_DESIGN.md) and [API design](API_DESIGN.md). Pending verification remains a real limitation; this onboarding is not permission to publish/sell or administer the platform.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
 
-Private business fields are not exposed by any current endpoint. The offline signing key is deterministic test-only material, confined to the test assembly. Public app and admin clients are not production-ready. No paid AI, live commerce, public exposure, billing, marketplace calls, 3D or AR was enabled.
+The private business label is returned only by authenticated owner-scoped seller/tenant endpoints. The offline signing key is deterministic test-only material, confined to the test assembly. Public app and admin clients are not production-ready. No paid AI, live commerce, public exposure, billing, marketplace calls, 3D or AR was enabled.
 
 ## Blockers and next recommended task
 
 The Docker and missing-scope blockers are resolved. Sandboxed Docker/test/runtime operations used approved execution outside the sandbox. Live PKCE/JWT, PostgreSQL authorization, additive upgrade and controlled outage/recovery checks pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and production failure modes remain later validation requirements. App/admin clients remain disabled pending their appropriate application/security configuration; no public exposure or live commercial integration was activated.
 
-Next recommended slice: trusted seller onboarding and tenant creation tied to the current shared UserProfile, with explicit owner membership and idempotence/authorization tests. Store creation/memberships can then build on that foundation. Do not grant permissions merely on Seller login or profile provisioning, and preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No current-slice blocker remains after local and hosted validation; later production/application limitations remain in [risk register](RISK_REGISTER.md) and [integration checklist](testing/local-integration-checklist.md).
+Next recommended slice: authorized store creation under the caller's owned tenant, globally unique public slug and profile-linked store membership/permission boundaries. Reconcile the legacy StoreMemberships schema deliberately, keep new stores unpublished, and do not conflate pending seller onboarding with verified publication. Preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No local blocker remains; current-slice hosted CI is checked after delivery and later release limitations remain in [risk register](RISK_REGISTER.md).

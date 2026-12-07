@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-07 — Explicit seller onboarding and tenant ownership
+
+- Added pending SellerProfile, initial Tenant and Owner TenantMember creation in one idempotent transaction, using the existing authenticated shared profile and server-assigned IDs/status/role.
+- Added strict self-only seller onboarding/profile and owner-scoped tenant reads. Changed names conflict; retries never restore revoked ownership, approve a seller or grant store access. Unknown body fields and binding errors return generic client errors.
+- Added parent FKs, uniqueness/state constraints, owner-index readiness, atomic rollback and real concurrent/cross-tenant/revocation/corrupt-membership tests. Added ADR 0004 and module/security/API documentation.
+- Applied the additive development migration and verified a no-op repeat; activated the tested API, verified health/OpenAPI/anonymous denial, and confirmed real seller/tenant/member counts remain zero with clients still disabled.
+
 ## 2026-12-07 — Phase 1 shared user profiles
 
 - Owner authorized the next slice after Phase 0 close-out. Added minimal global UserProfile persistence keyed by exact issuer+subject, with UTC creation and a unique PostgreSQL C-collated index.

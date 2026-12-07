@@ -68,3 +68,87 @@ BEGIN
     END IF;
 END $EF$;
 COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207153020_SellerOnboarding') THEN
+    CREATE TABLE "SellerProfiles" (
+        "Id" uuid NOT NULL,
+        "UserProfileId" uuid NOT NULL,
+        "VerificationStatus" integer NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        CONSTRAINT "PK_SellerProfiles" PRIMARY KEY ("Id"),
+        CONSTRAINT "CK_SellerProfiles_VerificationStatus" CHECK ("VerificationStatus" IN (0, 1, 2, 3)),
+        CONSTRAINT "FK_SellerProfiles_UserProfiles_UserProfileId" FOREIGN KEY ("UserProfileId") REFERENCES "UserProfiles" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207153020_SellerOnboarding') THEN
+    CREATE TABLE "Tenants" (
+        "Id" uuid NOT NULL,
+        "SellerProfileId" uuid NOT NULL,
+        "BusinessName" character varying(160) NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        CONSTRAINT "PK_Tenants" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_Tenants_SellerProfiles_SellerProfileId" FOREIGN KEY ("SellerProfileId") REFERENCES "SellerProfiles" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207153020_SellerOnboarding') THEN
+    CREATE TABLE "TenantMembers" (
+        "TenantId" uuid NOT NULL,
+        "UserProfileId" uuid NOT NULL,
+        "Role" integer NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        CONSTRAINT "PK_TenantMembers" PRIMARY KEY ("TenantId", "UserProfileId"),
+        CONSTRAINT "CK_TenantMembers_Role" CHECK ("Role" = 0),
+        CONSTRAINT "FK_TenantMembers_Tenants_TenantId" FOREIGN KEY ("TenantId") REFERENCES "Tenants" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_TenantMembers_UserProfiles_UserProfileId" FOREIGN KEY ("UserProfileId") REFERENCES "UserProfiles" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207153020_SellerOnboarding') THEN
+    CREATE UNIQUE INDEX "IX_SellerProfiles_UserProfileId" ON "SellerProfiles" ("UserProfileId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207153020_SellerOnboarding') THEN
+    CREATE UNIQUE INDEX "IX_TenantMembers_OneOwner" ON "TenantMembers" ("TenantId") WHERE "Role" = 0;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207153020_SellerOnboarding') THEN
+    CREATE INDEX "IX_TenantMembers_UserProfileId" ON "TenantMembers" ("UserProfileId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207153020_SellerOnboarding') THEN
+    CREATE UNIQUE INDEX "IX_Tenants_SellerProfileId" ON "Tenants" ("SellerProfileId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207153020_SellerOnboarding') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261207153020_SellerOnboarding', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;

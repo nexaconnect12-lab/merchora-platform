@@ -16,6 +16,9 @@ namespace Merchora.Tests.Live;
 public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack>
 {
     [LiveFact]
+    public Task SellerOnboardingCreatesOneOwnedTenantAndPreservesIsolation() => LiveSellerOnboardingTests.OnboardingIsAtomicScopedAndDoesNotRegrantRevokedOwnership(stack);
+
+    [LiveFact]
     public Task SharedProfileProvisioningUsesOneAccountAcrossClientsAndConcurrentRequests() => LiveUserProfileTests.SharedAccountIsConcurrentSelfOnlyAndDoesNotGrantAccess(stack);
 
     [LiveFact]

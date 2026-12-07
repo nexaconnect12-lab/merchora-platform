@@ -5,7 +5,8 @@
 | Initial Docker-engine blocker resolved; live protocol/isolation/controlled-outage suite implemented | Graphical browser/TLS, key rotation and production failure modes remain unverified | Complete later application/release environment checks |
 | Keycloak clients disabled; SMTP/social/session integration unconfigured | No usable end-user login flow yet | Configure/test in Phase 1; never claim realm JSON proves authentication |
 | Admin realm disabled; OTP flow untested | Privileged access is not release-ready | Keep disabled until verified isolated MFA flow and secure ingress |
-| Membership model lacks parent tenant/store tables | Cannot safely expose onboarding/grants yet | Add aggregates, constraints and trusted grants in Phase 1 |
+| Legacy StoreMemberships still lacks store-parent FKs | Tenant onboarding does not establish store permissions or reconcile old rows | Add Store/profile-linked memberships and migrate legacy references deliberately in the next slice |
+| Initial onboarding supports founding Owner only and one initial tenant per seller | Staff roles, transfer and additional-business creation are unavailable | Add explicit workflows and schema changes; never reinterpret onboarding retries as membership repair or verification approval |
 | Draft/media contracts only | No durable drafts, uploads, gallery or photography | Implement in approved Phases 2–3 |
 | Additive realm operations are not transactional | A failed request or concurrent administration can leave partial additive progress | Run preflight, avoid concurrent admin changes, inspect errors and rerun; conflicting settings are never overwritten |
 | Schema/dependency readiness is deliberately conservative | Identity outages mark API unready even when some cached JWTs could validate; not every possible schema drift is fingerprinted | Keep liveness separate; review operational policies and required schema checks as contexts grow |
