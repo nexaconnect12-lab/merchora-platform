@@ -20,10 +20,10 @@ The initial implementation session left the foundation uncommitted and performed
 | Database | Membership and minimal profile persistence; both migrations applied/repeated; profile C-collated uniqueness and concurrent creation validated | Full tenant/store ownership constraints and later business concurrency/lifecycle tests |
 | Infrastructure | Running loopback PostgreSQL/Keycloak; isolated test API/YARP hosts, temporary realms/schema and cleanup | Production TLS, actual browser/client and administrator MFA validation |
 | API operations | Independent liveness; migration/column/unique-index and discovery/JWKS readiness with bounded timeouts and generic status; development OpenAPI and per-process rate limit | Durable audit and telemetry export before deployment |
-| Quality | Current slice: 26 deterministic and 10 live tests passed locally; prior Phase 0 hosted Linux CI verified; controlled failure/recovery | Verify current-slice hosted CI, browser/key rotation/production failure modes and device tests |
+| Quality | Current slice: 26 deterministic and 10 live tests passed locally and on hosted Linux CI; controlled failure/recovery | Browser/key rotation/production failure modes and device tests |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
-Phase 0 development foundation is complete. The owner then explicitly requested the recommended Phase 1 profile slice, now implemented and validated locally. Phase 1 remains incomplete: seller/tenant/store onboarding and client application work are later slices. This is development implementation evidence, not a production or complete authentication/application readiness claim.
+Phase 0 development foundation is complete. The owner then explicitly requested the recommended Phase 1 profile slice, now implemented and validated locally and on hosted Linux CI. Phase 1 remains incomplete: seller/tenant/store onboarding and client application work are later slices. This is development implementation evidence, not a production or complete authentication/application readiness claim.
 
 ## Build results
 
@@ -129,6 +129,10 @@ Restarted only the verified owned API process after migration, using the tested 
 
 See [ADR 0003](architecture/decisions/0003-shared-profile-provisioning.md), [account module](modules/account-management.md), [database design](DATABASE_DESIGN.md) and [API design](API_DESIGN.md). Profile editing, contact fields, account deletion/unlinking/reprovisioning policy and retention remain explicit future work before customer onboarding; do not infer those capabilities from minimal profile creation.
 
+### Hosted CI results
+
+Observed [implementation commit 663eb0a on hosted Linux CI](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47824201892): **build-test succeeded and live-security succeeded**. Both Release builds reported **0 warnings and 0 errors**; deterministic tests passed **26/26**, live tests passed **10/10** (40-second reported test duration), migration model consistency reported no pending changes, and Compose validation/job-owned stack cleanup passed. The final documentation-only commit records this directly verified source state.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
@@ -139,4 +143,4 @@ Private business fields are not exposed by any current endpoint. The offline sig
 
 The Docker and missing-scope blockers are resolved. Sandboxed Docker/test/runtime operations used approved execution outside the sandbox. Live PKCE/JWT, PostgreSQL authorization, additive upgrade and controlled outage/recovery checks pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and production failure modes remain later validation requirements. App/admin clients remain disabled pending their appropriate application/security configuration; no public exposure or live commercial integration was activated.
 
-Next recommended slice: trusted seller onboarding and tenant creation tied to the current shared UserProfile, with explicit owner membership and idempotence/authorization tests. Store creation/memberships can then build on that foundation. Do not grant permissions merely on Seller login or profile provisioning, and preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No current-slice blocker remains after local validation; later production/application limitations remain in [risk register](RISK_REGISTER.md) and [integration checklist](testing/local-integration-checklist.md).
+Next recommended slice: trusted seller onboarding and tenant creation tied to the current shared UserProfile, with explicit owner membership and idempotence/authorization tests. Store creation/memberships can then build on that foundation. Do not grant permissions merely on Seller login or profile provisioning, and preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No current-slice blocker remains after local and hosted validation; later production/application limitations remain in [risk register](RISK_REGISTER.md) and [integration checklist](testing/local-integration-checklist.md).

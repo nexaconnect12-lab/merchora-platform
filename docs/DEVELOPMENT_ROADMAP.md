@@ -27,7 +27,7 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 
 ### Phase 1 — Shared accounts and seller stores
 
-Status: started with owner-authorized idempotent issuer+subject UserProfile provisioning. Tenant/store onboarding and application foundations are separate next slices; this slice does not grant seller permissions or enable app clients.
+Status: owner-authorized issuer+subject UserProfile provisioning slice completed and validated locally/on hosted Linux CI (26 deterministic and 10 live tests). Phase 1 remains in progress; tenant/store onboarding and application foundations are separate next slices. Provisioning does not grant seller permissions or enable app clients.
 
 - Shared authentication.
 - User profile provisioning.
