@@ -20,10 +20,10 @@ The initial implementation session left the foundation uncommitted and performed
 | Database | Profiles, pending sellers, tenants, owners, stores and store members with parent/composite FKs, unique slugs and state checks; four migrations applied/repeated | Configuration, additional-business and lifecycle workflows; reviewed legacy-table retirement |
 | Infrastructure | Running loopback PostgreSQL/Keycloak; isolated test API/YARP hosts, temporary realms/schema and cleanup | Production TLS, actual browser/client and administrator MFA validation |
 | API operations | Independent liveness; migration/column/unique-index and discovery/JWKS readiness with bounded timeouts and generic status; development OpenAPI and per-process rate limit | Durable audit and telemetry export before deployment |
-| Quality | Current slice: 42 deterministic and 12 live tests passed locally; controlled failure/recovery; previous slice's hosted CI verified | Current-slice hosted CI; browser/key rotation/production failure modes and device tests |
+| Quality | Current slice: 42 deterministic and 12 live tests passed locally and on hosted Linux CI; controlled failure/recovery | Browser/key rotation/production failure modes and device tests |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
-Phase 0 development foundation, shared profiles and seller onboarding are complete. The owner requested the next Phase 1 store slice, now implemented, applied locally and validated. Phase 1 remains incomplete: store configuration, verification administration and client application work are later slices. This is development evidence, not business verification or production/application release readiness.
+Phase 0 development foundation, shared profiles, seller onboarding and the store creation/authorization slice are complete. Store creation is applied locally and validated locally and on hosted Linux CI. Phase 1 remains incomplete: store configuration, verification administration and client application work are later slices. This is development evidence, not business verification or production/application release readiness.
 
 ## Build results
 
@@ -183,6 +183,10 @@ Final full live suite: **12 passed, 0 failed, 0 skipped** (1 minute 21 seconds r
 
 Applied the migration to the existing loopback development database; repetition applied no changes. Activated only the verified owned API from the tested ignored runtime copy. API readiness/liveness and gateway liveness returned 200; OpenAPI includes store POST/GET; anonymous store POST returned 401 directly and through YARP. Real Stores/StoreMembers/legacy StoreMemberships counts are **0/0/0**. All six public app clients remain disabled. Post-run checks found **0 generated schemas and 0 test realms**. No real business, membership, secret or identity was seeded or committed.
 
+### Hosted CI results
+
+Observed [implementation commit 8ed62f7 on hosted Linux CI](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47909584927): **build-test and live-security both succeeded**. Both Release builds reported **0 warnings and 0 errors**; deterministic tests passed **42/42**, and live tests passed **12/12** (41-second reported duration). Migration consistency, Compose validation and job-owned stack cleanup passed. This documentation-only follow-up records the directly verified implementation commit. The store creation/authorization slice is complete; Phase 1 remains in progress.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
@@ -193,4 +197,4 @@ Private business/store labels are returned only by authenticated owner-scoped en
 
 The Docker and missing-scope blockers are resolved. Sandboxed Docker/test/runtime operations used approved execution outside the sandbox. Live PKCE/JWT, PostgreSQL authorization, additive upgrade and controlled outage/recovery checks pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and production failure modes remain later validation requirements. App/admin clients remain disabled pending their appropriate application/security configuration; no public exposure or live commercial integration was activated.
 
-Next recommended slice: owner-scoped store configuration with description, business country, default currency, preferred language and delivery/return/cancellation policy fields, preserving tenant/store membership checks and Unpublished status. Define field bounds/allowed values and concurrency behavior explicitly; do not enable publication or verification through configuration. Preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No local blocker remains; current-slice hosted CI is checked after push and later release limitations remain in [risk register](RISK_REGISTER.md).
+Next recommended slice: owner-scoped store configuration with description, business country, default currency, preferred language and delivery/return/cancellation policy fields, preserving tenant/store membership checks and Unpublished status. Define field bounds/allowed values and concurrency behavior explicitly; do not enable publication or verification through configuration. Preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No local or current-slice hosted CI blocker remains; later release limitations remain in [risk register](RISK_REGISTER.md).

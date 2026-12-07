@@ -6,6 +6,7 @@
 - Added profile-linked StoreMembers with composite tenant/store and profile FKs. Authorization joins exact identity, current founding tenant ownership, store and explicit Studio edit/approve flags. Legacy StoreMemberships is retained unchanged but inactive; no grants are silently converted.
 - Added store migration, Unpublished-only/slug constraints, readiness projections/index checks and ADR 0005. Local Release build passed with zero warnings/errors; 42 deterministic and 12 live tests passed, covering rollback, concurrent global slug claims, cross-tenant privacy, revocation, legacy denial and native constraints.
 - Applied the additive development migration and verified a no-op repeat; activated the tested API and verified health/OpenAPI/anonymous denial. Real store/member/legacy counts remain zero, public clients disabled and generated resources cleaned. Hosted CI is recorded separately after push.
+- Verified [hosted Linux CI for 8ed62f7](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47909584927): 42 deterministic and 12 live tests passed, Release builds had zero warnings/errors, and migration consistency, Compose validation and stack cleanup passed. The store slice is complete; Phase 1 remains in progress.
 
 ## 2026-12-07 — Explicit seller onboarding and tenant ownership
 
