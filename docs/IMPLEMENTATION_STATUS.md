@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated: 2026-12-07, Asia/Singapore. Phase 0 and shared profiles complete. Approved current scope: explicit seller onboarding and initial tenant ownership.
+Updated: 2026-12-08, Asia/Singapore. Phase 0, shared profiles and seller onboarding complete. Approved current scope: store creation, unique slugs and profile-linked store authorization.
 
 ## Repository inspection
 
@@ -16,14 +16,14 @@ The initial implementation session left the foundation uncommitted and performed
 | Studio | Tenant/store-scoped domain drafts, provenance, confirmed-fact protection, edit invalidation and explicit review approval | Persistence, capture, gallery and draft APIs in Phase 2 |
 | AI/media | Provider-independent contracts, deterministic recognition, usage/cost metadata, versioned asset metadata | OCR/processing adapters, private storage, uploads, configurable provider selection and limits |
 | Identity | JWT integration, complete scope configuration, shared issuer+subject profiles, self-only account APIs and conflict-safe provisioning; real cross-client/changed-email tests | Actual app callbacks/sessions, lifecycle/deletion, SMTP/social and admin MFA |
-| Authorization | Explicit pending seller/initial tenant/Owner grant; reads require founder identity and membership; revoked/corrupt ownership denied; store permissions remain separate | Store creation/memberships, invitations, staff and transfer workflows |
-| Database | Profiles, pending sellers, tenants and Owner members with FKs/uniqueness/state checks; three migrations applied/repeated; transactional/concurrent creation verified | Store parent constraints, additional-business and lifecycle workflows |
+| Authorization | Owner-authorized private store creation; profile-linked store permissions plus current founding tenant ownership; legacy string-key grants inactive; revoked/corrupt grants denied | Invitations, staff, transfer and publication workflows |
+| Database | Profiles, pending sellers, tenants, owners, stores and store members with parent/composite FKs, unique slugs and state checks; four migrations applied/repeated | Configuration, additional-business and lifecycle workflows; reviewed legacy-table retirement |
 | Infrastructure | Running loopback PostgreSQL/Keycloak; isolated test API/YARP hosts, temporary realms/schema and cleanup | Production TLS, actual browser/client and administrator MFA validation |
 | API operations | Independent liveness; migration/column/unique-index and discovery/JWKS readiness with bounded timeouts and generic status; development OpenAPI and per-process rate limit | Durable audit and telemetry export before deployment |
-| Quality | Current slice: 32 deterministic and 11 live tests passed locally and on hosted Linux CI; controlled failure/recovery | Browser/key rotation/production failure modes and device tests |
+| Quality | Current slice: 42 deterministic and 12 live tests passed locally; controlled failure/recovery; previous slice's hosted CI verified | Current-slice hosted CI; browser/key rotation/production failure modes and device tests |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
-Phase 0 development foundation and shared profiles are complete. The owner requested the next Phase 1 onboarding slice, now implemented, applied locally and validated. Phase 1 remains incomplete: store creation/memberships, verification administration and client application work are later slices. This is development evidence, not business verification or production/application release readiness.
+Phase 0 development foundation, shared profiles and seller onboarding are complete. The owner requested the next Phase 1 store slice, now implemented, applied locally and validated. Phase 1 remains incomplete: store configuration, verification administration and client application work are later slices. This is development evidence, not business verification or production/application release readiness.
 
 ## Build results
 
@@ -161,14 +161,36 @@ See [ADR 0004](architecture/decisions/0004-explicit-seller-onboarding.md), [sell
 
 Observed [implementation commit a3fbd12 on hosted Linux CI](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47859453626): **build-test and live-security both succeeded**. Both Release builds reported **0 warnings, 0 errors**; deterministic tests passed **32/32**, and live tests passed **11/11** (42-second reported test duration). Migration model consistency, Compose validation and job-owned stack cleanup passed. The seller onboarding/initial tenant slice is complete; Phase 1 remains in progress. This documentation-only follow-up records the directly verified implementation commit.
 
+## Phase 1 unpublished store creation and authorization — 2026-12-08
+
+Added Store/StoreMember, IStores/persistence and strict authenticated store POST/GET routes. Current founding tenant ownership is required; PostgreSQL locks the owner row during creation. Parameterized conflict-safe slug insertion and the initial profile-linked member commit atomically. Names trim/control-check at 1–160 characters; canonical ASCII slugs use 3–63 lower-case letters/digits and single interior hyphens. Same tenant/name/slug retries return the stable store, while changed names or another tenant's slug return generic conflicts. Missing store grants stay denied and changed permission flags are preserved. Multiple stores per tenant are supported.
+
+StoreMembers has a composite tenant/store/profile PK, composite store/tenant FK and profile FK with restrict deletion. Both reads and Studio access join exact identity, existing parents, founding seller and current Owner membership; Studio checks the explicit requested edit/approve flag. Removing tenant ownership denies descendant stores. Foreign-profile rows cannot bypass this boundary. Legacy StoreMemberships is retained unchanged as inactive evidence and never consulted for authorization; no automatic backfill invents parents or grants. The real development legacy/profile/tenant tables were verified empty before activation. Existing legacy deployments need explicit migration review; blind application rollback can reactivate old grants.
+
+All new stores remain Unpublished, enforced by a DB check; Studio edit/approve flags do not grant verification, publication or platform permissions. No public storefront, listing, config/edit/delete, member administration, billing or client enablement was added. See [ADR 0005](architecture/decisions/0005-store-creation-and-profile-memberships.md).
+
+### Build results
+
+Final Release build of all seven projects succeeded with **0 warnings, 0 errors**. Generated additive migration `20261207201018_StoreCreation`, verified no pending model changes and regenerated idempotent SQL. Migration preserves all previous tables/rows; PostgreSQL checks canonical slug syntax/global uniqueness and Unpublished state.
+
+### Test results
+
+Final deterministic suite: **42 passed, 0 failed, 0 skipped**. Coverage adds invalid slug/input cases, owner-only creation, forced StoreMember insert failure rolling back both writes, normalized idempotence, changed-name conflicts, permission preservation, revoked grant denial and inert legacy grants. Existing API/JWT/profile/onboarding/readiness tests remain green; authorization fixtures now seed actual profile/tenant/store parents.
+
+Final full live suite: **12 passed, 0 failed, 0 skipped** (1 minute 21 seconds reported duration). Six concurrent real-token API/YARP creates return one stable private store; different tenants racing for a global slug yield one success/one conflict and one member. Tests cover multiple stores, private/cross-tenant reads, changed-name conflict, tenant/store revocation, unchanged permissions on retries, no legacy-grant bypass, foreign-member denial, native slug uniqueness/syntax, composite/profile/store FKs, duplicate memberships and store table/slug-index readiness recovery. Seven disposable identities keep profile/onboarding/store tests independent. All previous PKCE/JWT/scope/profile/onboarding/outage checks passed. Current-slice hosted CI is verified separately after push.
+
+### Runtime and privacy checks
+
+Applied the migration to the existing loopback development database; repetition applied no changes. Activated only the verified owned API from the tested ignored runtime copy. API readiness/liveness and gateway liveness returned 200; OpenAPI includes store POST/GET; anonymous store POST returned 401 directly and through YARP. Real Stores/StoreMembers/legacy StoreMemberships counts are **0/0/0**. All six public app clients remain disabled. Post-run checks found **0 generated schemas and 0 test realms**. No real business, membership, secret or identity was seeded or committed.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
 
-The private business label is returned only by authenticated owner-scoped seller/tenant endpoints. The offline signing key is deterministic test-only material, confined to the test assembly. Public app and admin clients are not production-ready. No paid AI, live commerce, public exposure, billing, marketplace calls, 3D or AR was enabled.
+Private business/store labels are returned only by authenticated owner-scoped endpoints; store reads additionally require store membership. The offline signing key is deterministic test-only material, confined to the test assembly. Public app and admin clients are not production-ready. No paid AI, live commerce, public exposure, billing, marketplace calls, 3D or AR was enabled.
 
 ## Blockers and next recommended task
 
 The Docker and missing-scope blockers are resolved. Sandboxed Docker/test/runtime operations used approved execution outside the sandbox. Live PKCE/JWT, PostgreSQL authorization, additive upgrade and controlled outage/recovery checks pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and production failure modes remain later validation requirements. App/admin clients remain disabled pending their appropriate application/security configuration; no public exposure or live commercial integration was activated.
 
-Next recommended slice: authorized store creation under the caller's owned tenant, globally unique public slug and profile-linked store membership/permission boundaries. Reconcile the legacy StoreMemberships schema deliberately, keep new stores unpublished, and do not conflate pending seller onboarding with verified publication. Preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No local or current-slice hosted CI blocker remains; later release limitations remain in [risk register](RISK_REGISTER.md).
+Next recommended slice: owner-scoped store configuration with description, business country, default currency, preferred language and delivery/return/cancellation policy fields, preserving tenant/store membership checks and Unpublished status. Define field bounds/allowed values and concurrency behavior explicitly; do not enable publication or verification through configuration. Preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No local blocker remains; current-slice hosted CI is checked after push and later release limitations remain in [risk register](RISK_REGISTER.md).

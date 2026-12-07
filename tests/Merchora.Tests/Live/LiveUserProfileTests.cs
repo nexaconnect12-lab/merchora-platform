@@ -20,7 +20,7 @@ internal static class LiveUserProfileTests
         var subject = new JsonWebToken(sellerToken).Subject;
         Assert.Equal(subject, new JsonWebToken(customerToken).Subject);
         await using var db = stack.NewDb();
-        var membershipsBefore = await db.StoreMemberships.CountAsync();
+        var membershipsBefore = await db.StoreMembers.CountAsync();
         var profilesBefore = await db.UserProfiles.CountAsync();
         foreach (var address in stack.Bases)
         {
@@ -54,7 +54,7 @@ internal static class LiveUserProfileTests
             Assert.Equal(HttpStatusCode.OK, read.StatusCode);
             Assert.Equal(profile, await read.Content.ReadFromJsonAsync<UserProfileView>());
         }
-        var otherToken = await stack.Token(username: "member");
+        var otherToken = await stack.Token(username: "profile-other");
         using (var otherRead = await Send(stack, stack.Bases[0], HttpMethod.Get, otherToken))
             Assert.Equal(HttpStatusCode.NotFound, otherRead.StatusCode);
         using (var other = await Send(stack, stack.Bases[1], HttpMethod.Post, otherToken))
@@ -74,7 +74,7 @@ internal static class LiveUserProfileTests
         }
         finally { await stack.AdminMutate(HttpMethod.Put, $"{stack.Realm}/users/{subject}", User("stranger@integration.invalid")); }
 
-        Assert.Equal(membershipsBefore, await db.StoreMemberships.CountAsync());
+        Assert.Equal(membershipsBefore, await db.StoreMembers.CountAsync());
         await stack.CheckBoth(Guid.NewGuid(), Guid.NewGuid(), sellerToken, HttpStatusCode.Forbidden);
     }
 

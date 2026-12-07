@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 — Unpublished stores and profile-linked authorization
+
+- Added strict owner-authorized store creation and private store reads with canonical globally unique slugs. Atomic insert/member creation, stable same-input retries, multiple stores, generic collision conflicts and revoked-grant preservation are implemented.
+- Added profile-linked StoreMembers with composite tenant/store and profile FKs. Authorization joins exact identity, current founding tenant ownership, store and explicit Studio edit/approve flags. Legacy StoreMemberships is retained unchanged but inactive; no grants are silently converted.
+- Added store migration, Unpublished-only/slug constraints, readiness projections/index checks and ADR 0005. Local Release build passed with zero warnings/errors; 42 deterministic and 12 live tests passed, covering rollback, concurrent global slug claims, cross-tenant privacy, revocation, legacy denial and native constraints.
+- Applied the additive development migration and verified a no-op repeat; activated the tested API and verified health/OpenAPI/anonymous denial. Real store/member/legacy counts remain zero, public clients disabled and generated resources cleaned. Hosted CI is recorded separately after push.
+
 ## 2026-12-07 — Explicit seller onboarding and tenant ownership
 
 - Added pending SellerProfile, initial Tenant and Owner TenantMember creation in one idempotent transaction, using the existing authenticated shared profile and server-assigned IDs/status/role.

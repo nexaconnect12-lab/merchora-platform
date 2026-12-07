@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using Merchora.Application;
+using Merchora.Domain;
 using Merchora.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.WebUtilities;
@@ -17,6 +18,9 @@ public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack
 {
     [LiveFact]
     public Task SellerOnboardingCreatesOneOwnedTenantAndPreservesIsolation() => LiveSellerOnboardingTests.OnboardingIsAtomicScopedAndDoesNotRegrantRevokedOwnership(stack);
+
+    [LiveFact]
+    public Task StoresAreConcurrentPrivateAndProfileScoped() => LiveStoreTests.CreationAndIsolation(stack);
 
     [LiveFact]
     public Task SharedProfileProvisioningUsesOneAccountAcrossClientsAndConcurrentRequests() => LiveUserProfileTests.SharedAccountIsConcurrentSelfOnlyAndDoesNotGrantAccess(stack);
@@ -79,12 +83,11 @@ public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack
     [LiveFact]
     public async Task PostgreSqlMembershipEnforcesScopePermissionRevocationAndUniqueConstraint()
     {
-        var tenant = Guid.NewGuid(); var store = Guid.NewGuid();
         var member = await stack.Token();
         var stranger = await stack.Token(username: "stranger");
         await using var db = stack.NewDb();
-        var membership = Membership(tenant, store, edit: false);
-        db.Add(membership); await db.SaveChangesAsync();
+        var membership = await StoreTestData.Seed(db, new(stack.Issuer, stack.MemberSubject), edit: false);
+        var tenant = membership.TenantId; var store = membership.StoreId;
         await stack.CheckBoth(tenant, store, member, HttpStatusCode.Forbidden); // Approval permission alone is not edit permission.
         membership.CanEditProducts = true; await db.SaveChangesAsync();
         await stack.CheckBoth(tenant, store, member, HttpStatusCode.OK);
@@ -94,11 +97,12 @@ public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack
 
         var authorization = new StoreAuthorization(db);
         Assert.False(await authorization.AllowsAsync(new(stack.Issuer + "-other", stack.MemberSubject), tenant, store, StorePermission.EditProducts, default));
-        db.Add(Membership(tenant, store));
+        db.ChangeTracker.Clear();
+        db.Add(new StoreMember { TenantId = tenant, StoreId = store, UserProfileId = membership.UserProfileId });
         var duplicate = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
         Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(duplicate.InnerException).SqlState);
         db.ChangeTracker.Clear();
-        membership = await db.StoreMemberships.SingleAsync(item => item.Id == membership.Id);
+        membership = await db.StoreMembers.SingleAsync(item => item.StoreId == store);
         membership.CanEditProducts = false; await db.SaveChangesAsync();
         await stack.CheckBoth(tenant, store, member, HttpStatusCode.Forbidden);
         db.Remove(membership); await db.SaveChangesAsync();
@@ -108,9 +112,9 @@ public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack
     [LiveFact]
     public async Task RealBearerValidationRejectsMissingTamperedWrongAudienceAndWrongIssuerTokens()
     {
-        var tenant = Guid.NewGuid(); var store = Guid.NewGuid();
         await using var db = stack.NewDb();
-        db.Add(Membership(tenant, store)); await db.SaveChangesAsync();
+        var membership = await StoreTestData.Seed(db, new(stack.Issuer, stack.MemberSubject));
+        var tenant = membership.TenantId; var store = membership.StoreId;
         var valid = await stack.Token();
         await stack.CheckBoth(tenant, store, valid, HttpStatusCode.OK);
         await stack.CheckBoth(tenant, store, null, HttpStatusCode.Unauthorized);
@@ -125,9 +129,9 @@ public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack
     [LiveFact]
     public async Task RealShortLivedTokenExpiresAfterExplicitThirtySecondClockTolerance()
     {
-        var tenant = Guid.NewGuid(); var store = Guid.NewGuid();
         await using var db = stack.NewDb();
-        db.Add(Membership(tenant, store)); await db.SaveChangesAsync();
+        var membership = await StoreTestData.Seed(db, new(stack.Issuer, stack.MemberSubject));
+        var tenant = membership.TenantId; var store = membership.StoreId;
         var token = await stack.Token("short-lived");
         var jwt = new JsonWebToken(token);
         Assert.InRange(jwt.ValidTo - jwt.IssuedAt, TimeSpan.Zero, TimeSpan.FromSeconds(2));
@@ -138,9 +142,4 @@ public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack
         await stack.CheckBoth(tenant, store, token, HttpStatusCode.Unauthorized);
     }
 
-    private StoreMembership Membership(Guid tenant, Guid store, bool edit = true) => new()
-    {
-        Id = Guid.NewGuid(), Issuer = stack.Issuer, Subject = stack.MemberSubject,
-        TenantId = tenant, StoreId = store, CanEditProducts = edit, CanApproveProducts = true
-    };
 }

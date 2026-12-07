@@ -69,9 +69,9 @@ public sealed class FoundationTests
         await connection.OpenAsync();
         await using var db = new PlatformDbContext(new DbContextOptionsBuilder<PlatformDbContext>().UseSqlite(connection).Options);
         await db.Database.EnsureCreatedAsync();
-        var tenant = Guid.NewGuid(); var store = Guid.NewGuid();
-        db.StoreMemberships.Add(new() { Id = Guid.NewGuid(), Issuer = "issuer", Subject = "subject", TenantId = tenant,
-            StoreId = store, CanEditProducts = true });
+        var grant = await StoreTestData.Seed(db, new("issuer", "subject"));
+        var tenant = grant.TenantId; var store = grant.StoreId;
+        grant.CanApproveProducts = false;
         await db.SaveChangesAsync();
         var auth = new StoreAuthorization(db);
         Assert.True(await auth.AllowsAsync(new("issuer", "subject"), tenant, store, StorePermission.EditProducts, default));
@@ -86,7 +86,7 @@ public sealed class FoundationTests
     [Fact]
     public async Task ApiRejectsAnonymousAndNonMembersAndExposesHealthAndOpenApi()
     {
-        await using var factory = new ApiFactory();
+        await using var factory = new ApiFactory { SeedStore = true };
         using var client = factory.CreateClient();
         var path = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/access";
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode);
@@ -105,7 +105,7 @@ public sealed class FoundationTests
     [Fact]
     public async Task JwtValidationRejectsWrongIssuerAudienceExpiredAndTamperedTokens()
     {
-        await using var factory = new ApiFactory { ValidateJwt = true };
+        await using var factory = new ApiFactory { ValidateJwt = true, SeedStore = true };
         using var client = factory.CreateClient();
         var path = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/access";
         foreach (var token in new[] {
@@ -134,6 +134,7 @@ public sealed class FoundationTests
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public bool ValidateJwt { get; init; }
+    public bool SeedStore { get; init; }
     public bool RecordMigrations { get; init; } = true;
     public HttpMessageHandler? IdentityHandler { get; init; }
     public static readonly Guid Tenant = Guid.NewGuid();
@@ -182,8 +183,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             foreach (var migration in db.Database.GetMigrations())
                 db.Database.ExecuteSqlInterpolated($"INSERT INTO \"__EFMigrationsHistory\" VALUES ({migration}, {"10.0.15"})");
         }
-        db.StoreMemberships.Add(new() { Id = Guid.NewGuid(), Issuer = "test-issuer", Subject = "member", TenantId = Tenant, StoreId = Store, CanEditProducts = true });
-        db.SaveChanges();
+        if (SeedStore) StoreTestData.Seed(db, new("test-issuer", "member"), tenantId: Tenant, storeId: Store).GetAwaiter().GetResult();
         return host;
     }
     public override async ValueTask DisposeAsync() { await base.DisposeAsync(); await connection.DisposeAsync(); }

@@ -1,4 +1,4 @@
-﻿CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
+CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
     "MigrationId" character varying(150) NOT NULL,
     "ProductVersion" character varying(32) NOT NULL,
     CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
@@ -149,6 +149,66 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207153020_SellerOnboarding') THEN
     INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
     VALUES ('20261207153020_SellerOnboarding', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207201018_StoreCreation') THEN
+    CREATE TABLE "Stores" (
+        "Id" uuid NOT NULL,
+        "TenantId" uuid NOT NULL,
+        "Name" character varying(160) NOT NULL,
+        "Slug" character varying(63) COLLATE "C" NOT NULL,
+        "PublicationStatus" integer NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        CONSTRAINT "PK_Stores" PRIMARY KEY ("Id"),
+        CONSTRAINT "AK_Stores_TenantId_Id" UNIQUE ("TenantId", "Id"),
+        CONSTRAINT "CK_Stores_PublicationStatus" CHECK ("PublicationStatus" = 0),
+        CONSTRAINT "CK_Stores_Slug" CHECK ("Slug" ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length("Slug") BETWEEN 3 AND 63),
+        CONSTRAINT "FK_Stores_Tenants_TenantId" FOREIGN KEY ("TenantId") REFERENCES "Tenants" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207201018_StoreCreation') THEN
+    CREATE TABLE "StoreMembers" (
+        "TenantId" uuid NOT NULL,
+        "StoreId" uuid NOT NULL,
+        "UserProfileId" uuid NOT NULL,
+        "CanEditProducts" boolean NOT NULL,
+        "CanApproveProducts" boolean NOT NULL,
+        CONSTRAINT "PK_StoreMembers" PRIMARY KEY ("TenantId", "StoreId", "UserProfileId"),
+        CONSTRAINT "FK_StoreMembers_Stores_TenantId_StoreId" FOREIGN KEY ("TenantId", "StoreId") REFERENCES "Stores" ("TenantId", "Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_StoreMembers_UserProfiles_UserProfileId" FOREIGN KEY ("UserProfileId") REFERENCES "UserProfiles" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207201018_StoreCreation') THEN
+    CREATE INDEX "IX_StoreMembers_UserProfileId" ON "StoreMembers" ("UserProfileId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207201018_StoreCreation') THEN
+    CREATE UNIQUE INDEX "IX_Stores_Slug" ON "Stores" ("Slug");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207201018_StoreCreation') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261207201018_StoreCreation', '10.0.15');
     END IF;
 END $EF$;
 COMMIT;

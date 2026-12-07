@@ -23,6 +23,8 @@ public sealed class DatabaseReadinessCheck(PlatformDbContext db) : IHealthCheck
             await db.SellerProfiles.AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.Tenants.AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.TenantMembers.AsNoTracking().Take(0).ToListAsync(cancellationToken);
+            await db.Stores.AsNoTracking().Take(0).ToListAsync(cancellationToken);
+            await db.StoreMembers.AsNoTracking().Take(0).ToListAsync(cancellationToken);
             if (db.Database.IsNpgsql())
             {
                 await db.Database.OpenConnectionAsync(cancellationToken);
@@ -48,7 +50,10 @@ public sealed class DatabaseReadinessCheck(PlatformDbContext db) : IHealthCheck
                     ("\"SellerProfiles\"", new[] { "UserProfileId" }, false),
                     ("\"Tenants\"", new[] { "SellerProfileId" }, false),
                     ("\"TenantMembers\"", new[] { "TenantId", "UserProfileId" }, false),
-                    ("\"TenantMembers\"", new[] { "TenantId" }, true)
+                    ("\"TenantMembers\"", new[] { "TenantId" }, true),
+                    ("\"Stores\"", new[] { "Slug" }, false),
+                    ("\"Stores\"", new[] { "TenantId", "Id" }, false),
+                    ("\"StoreMembers\"", new[] { "TenantId", "StoreId", "UserProfileId" }, false)
                 })
                 {
                     command.Parameters.Clear();

@@ -22,6 +22,8 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
     public DbSet<SellerProfile> SellerProfiles => Set<SellerProfile>();
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<TenantMember> TenantMembers => Set<TenantMember>();
+    public DbSet<Store> Stores => Set<Store>();
+    public DbSet<StoreMember> StoreMembers => Set<StoreMember>();
     protected override void OnModelCreating(ModelBuilder model)
     {
         var membership = model.Entity<StoreMembership>();
@@ -52,6 +54,23 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         member.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
         member.HasIndex(x => x.TenantId).IsUnique().HasFilter("\"Role\" = 0").HasDatabaseName("IX_TenantMembers_OneOwner");
         member.ToTable(table => table.HasCheckConstraint("CK_TenantMembers_Role", "\"Role\" = 0"));
+        var store = model.Entity<Store>();
+        store.HasKey(x => x.Id);
+        store.HasAlternateKey(x => new { x.TenantId, x.Id });
+        store.Property(x => x.Name).HasMaxLength(Tenant.MaxBusinessNameLength);
+        var slug = store.Property(x => x.Slug).HasMaxLength(63);
+        if (Database.IsNpgsql()) slug.UseCollation("C");
+        store.HasIndex(x => x.Slug).IsUnique();
+        store.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        store.ToTable(table => table.HasCheckConstraint("CK_Stores_PublicationStatus", "\"PublicationStatus\" = 0"));
+        store.ToTable(table => table.HasCheckConstraint("CK_Stores_Slug", Database.IsNpgsql()
+            ? "\"Slug\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length(\"Slug\") BETWEEN 3 AND 63"
+            : "\"Slug\" = lower(\"Slug\") AND length(\"Slug\") BETWEEN 3 AND 63"));
+        var storeMember = model.Entity<StoreMember>();
+        storeMember.HasKey(x => new { x.TenantId, x.StoreId, x.UserProfileId });
+        storeMember.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -62,8 +81,19 @@ public sealed class StoreAuthorization(PlatformDbContext db) : IStoreAuthorizati
     {
         if (string.IsNullOrWhiteSpace(identity.Issuer) || string.IsNullOrWhiteSpace(identity.Subject) ||
             tenantId == Guid.Empty || storeId == Guid.Empty || !Enum.IsDefined(permission)) return Task.FromResult(false);
-        return db.StoreMemberships.AsNoTracking().AnyAsync(x => x.Issuer == identity.Issuer && x.Subject == identity.Subject &&
-            x.TenantId == tenantId && x.StoreId == storeId &&
+        return ScopedMembers(db, identity, tenantId, storeId).AnyAsync(x =>
             (permission == StorePermission.EditProducts ? x.CanEditProducts : x.CanApproveProducts), ct);
     }
+
+    // Legacy string-key StoreMemberships are preserved for review but never authorize a request.
+    internal static IQueryable<StoreMember> ScopedMembers(PlatformDbContext db, IdentityKey identity, Guid tenantId, Guid storeId)
+        => from member in db.StoreMembers.AsNoTracking()
+           join profile in db.UserProfiles on member.UserProfileId equals profile.Id
+           join store in db.Stores on new { member.TenantId, Id = member.StoreId } equals new { store.TenantId, store.Id }
+           join tenant in db.Tenants on store.TenantId equals tenant.Id
+           join seller in db.SellerProfiles on tenant.SellerProfileId equals seller.Id
+           join owner in db.TenantMembers on new { member.TenantId, member.UserProfileId } equals new { owner.TenantId, owner.UserProfileId }
+           where profile.Issuer == identity.Issuer && profile.Subject == identity.Subject &&
+                 member.TenantId == tenantId && member.StoreId == storeId && seller.UserProfileId == profile.Id && owner.Role == TenantRole.Owner
+           select member;
 }

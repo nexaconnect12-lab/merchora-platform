@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+> Owner progression, 2026-12-08: after seller onboarding completion, the owner requested the recommended next slice: authorized store creation under an owned tenant, globally unique public slugs and profile-linked store memberships with explicit permissions. This authorizes the legacy membership reconciliation and relevant tests/migrations; stores remain unpublished. Staff, verification administration, publication and client application work remain separate slices.
+
 > Owner progression, 2026-12-07: following shared-profile completion, the owner requested the recommended next slice: explicit seller onboarding and initial tenant creation with owner membership. This authorizes that Phase 1 work; store creation, staff/ownership administration and verification approval remain separate slices.
 
 > Owner progression, 2026-12-07: after Phase 0 foundation completion, the owner requested implementation of the recommended next slice, authorizing Phase 1 idempotent shared UserProfile provisioning keyed by validated issuer and subject. This supersedes the original Phase-0-only immediate-execution restriction for this slice. Seller/tenant/store onboarding and later phases are not automatically included.
