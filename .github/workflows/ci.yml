@@ -15,6 +15,35 @@ jobs:
       - run: dotnet tool restore
       - run: dotnet restore Merchora.slnx -m:1
       - run: dotnet build Merchora.slnx --configuration Release --no-restore -m:1
-      - run: dotnet test Merchora.slnx --configuration Release --no-build -m:1 --logger trx
+      - run: dotnet test Merchora.slnx --configuration Release --no-build -m:1 --filter 'Category!=Live' --logger trx
       - run: dotnet ef migrations has-pending-model-changes --project services/platform/Merchora.Infrastructure --configuration Release --no-build
       - run: docker compose --env-file infrastructure/.env.example -f infrastructure/compose.yml config --quiet
+  live-security:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Create ephemeral local credentials
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('fs'), crypto = require('crypto');
+          const secret = () => crypto.randomBytes(32).toString('hex');
+          fs.writeFileSync('infrastructure/.env',
+            `PLATFORM_DB_PASSWORD=${secret()}\nKEYCLOAK_DB_PASSWORD=${secret()}\nKEYCLOAK_ADMIN=local-admin\nKEYCLOAK_ADMIN_PASSWORD=${secret()}\n`,
+            { flag: 'wx', mode: 0o600 });
+          NODE
+      - name: Run isolated live security suite
+        shell: pwsh
+        run: ./scripts/test-live.ps1
+      - name: Stop job-owned development stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -f infrastructure/.env ]; then
+            docker compose --env-file infrastructure/.env -f infrastructure/compose.yml down
+          fi

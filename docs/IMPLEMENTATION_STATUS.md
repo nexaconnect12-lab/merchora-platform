@@ -15,15 +15,15 @@ The initial implementation session left the foundation uncommitted and performed
 | Architecture | .NET 10 solution; domain/application/infrastructure/API layers; YARP host; ADR | Extract contexts only when justified |
 | Studio | Tenant/store-scoped domain drafts, provenance, confirmed-fact protection, edit invalidation and explicit review approval | Persistence, capture, gallery and draft APIs in Phase 2 |
 | AI/media | Provider-independent contracts, deterministic recognition, usage/cost metadata, versioned asset metadata | OCR/processing adapters, private storage, uploads, configurable provider selection and limits |
-| Identity | JWT bearer integration; shared public realm and seven clients; isolated disabled admin realm | Exact callbacks, secure web sessions, SMTP/social providers, live PKCE/JWKS validation; admin MFA verification |
-| Authorization | EF membership query binding issuer+subject+tenant+store+permission; protected probe API | Full tenant/store aggregates, trusted onboarding and membership administration in Phase 1 |
-| Database | Npgsql EF model, initial migration/snapshot, local EF tool, generated SQL; migration applied to local PostgreSQL and repeat application verified | Exercise PostgreSQL constraints and tenant isolation with live integration tests |
-| Infrastructure | Running loopback PostgreSQL/Keycloak Compose, separate identity DB, volumes; public realm discovery/JWKS verified | Complete real PKCE/JWT and administrator MFA validation |
+| Identity | JWT bearer integration; self-contained scope import; real Authorization Code + PKCE and JWKS/token checks in cloned realms; 30-second clock tolerance | Additive scope migration for existing public realm; actual app callbacks/sessions, SMTP/social and admin MFA |
+| Authorization | EF membership query binding issuer+subject+tenant+store+permission; live PostgreSQL isolation, permission and revocation tests through API/YARP | Full tenant/store aggregates, trusted onboarding and membership administration in Phase 1 |
+| Database | Npgsql EF model/migration, local tooling; local migration applied/repeated; uniqueness exercised in isolated PostgreSQL schema | Full tenant/store ownership constraints and future concurrency tests |
+| Infrastructure | Running loopback PostgreSQL/Keycloak; isolated test API/YARP hosts, temporary realms/schema and cleanup | Production TLS, actual browser/client and administrator MFA validation |
 | API operations | Liveness, DB-connectivity readiness, development OpenAPI, per-process rate limit | Schema/dependency readiness, durable audit and telemetry export |
-| Quality | Domain, mock, relational authorization, HTTP and offline JWT tests; CI and verification script | Verify hosted CI after delivery; real dependency/device tests |
+| Quality | Six deterministic tests, five real Keycloak/PostgreSQL/API/YARP tests; opt-in runner and separate Linux CI job | Verify hosted CI after delivery; browser, key rotation, outage and device tests |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
-This is a minimal buildable foundation, not a complete implementation of all Phase 0 production controls or future features. Phase 0 remains open for live infrastructure/authentication validation. No subsequent phase was started.
+This is a minimal buildable foundation, not a complete implementation of all Phase 0 production controls or future features. The live protocol/authorization slice is complete. Phase 0 remains open for the existing-realm scope upgrade and remaining readiness/environment checks. No subsequent phase was started.
 
 ## Build results
 
@@ -35,7 +35,7 @@ The SDK is 10.0.400. `dotnet --info` could not inspect Windows workload services
 
 Executed `dotnet test Merchora.slnx -c Release --no-build -m:1 --logger trx --blame-hang-timeout 45s` outside the sandbox after the sandboxed test host stalled: **6 passed, 0 failed, 0 skipped**. The stalled run was stopped. Tests cover confirmed facts, approval prerequisites/invalidation, deterministic mock behavior/cancellation, identity/tenant/store/permission denial, API 401/403/200 behavior, health/OpenAPI, and JWT signature/issuer/audience/lifetime validation with an offline signing key.
 
-These six automated tests use SQLite and offline/test authentication. Subsequent live startup checks are recorded below; no complete PKCE/JWT, mobile, emulator, physical-device or hosted CI success is claimed. Test results and runtime logs are local and ignored by Git.
+These initial six automated tests use SQLite and offline/test authentication. Later live protocol and startup checks are recorded below; no graphical/system-browser, mobile, emulator, physical-device or hosted CI success is claimed. Test results and runtime logs are local and ignored by Git.
 
 ## Configuration and migration checks
 
@@ -55,7 +55,27 @@ Applied `20261207102256_InitialStoreAuthorization` to PostgreSQL. Repeated EF da
 
 Started the already-built Release API and gateway as hidden host background processes with ignored `development.stdout.log` / `development.stderr.log` files in each project directory. API and gateway listeners were verified on `127.0.0.1` ports 5100 and 5000 respectively. API liveness, database readiness and OpenAPI returned 200; gateway liveness returned 200. The protected Studio access endpoint returned 401 for anonymous requests both directly and through YARP.
 
-Current development endpoints: Keycloak `http://localhost:8080`, API `http://127.0.0.1:5100`, gateway `http://127.0.0.1:5000`, PostgreSQL `127.0.0.1:5432`. Identity PostgreSQL has no published host port. No clients were enabled, test users created, memberships granted or external integrations activated. Host API/gateway processes will need restarting after a reboot; containers retain their database volumes.
+Current development endpoints: Keycloak `http://localhost:8080`, API `http://127.0.0.1:5100`, gateway `http://127.0.0.1:5000`, PostgreSQL `127.0.0.1:5432`. Identity PostgreSQL has no published host port. During this initial startup, no clients were enabled, test users created, memberships granted or external integrations activated. The later live suite creates disposable isolated resources as described below. Host API/gateway processes will need restarting after a reboot; containers retain their database volumes.
+
+## Live identity and authorization slice — 2026-12-07
+
+Implemented `scripts/test-live.ps1` and five opt-in xUnit integration tests. The runner reuses local Compose infrastructure and builds into ignored `.artifacts/live`. The fixture clones the checked-in public realm and Seller mobile client settings into generated test realms, applies EF migrations in a generated schema, and launches real API/YARP binaries on dynamic loopback ports. No test authentication handler or signing-key override is installed. Existing public realms/clients, business memberships and host processes are untouched by the fixture.
+
+The tests cover real login-form Authorization Code + S256 PKCE, missing/plain challenge rejection, incorrect verifier and code replay; real token subject/audience and signing-key discovery; rejection of missing, tampered, wrong-audience, wrong-issuer and expired tokens; PostgreSQL subject/issuer/tenant/store/permission binding, uniqueness and revocation/deletion; and matching direct API/YARP results. Expiry uses a real one-second Keycloak token and the API's explicit 30-second clock tolerance.
+
+The first live runs exposed missing `sub` claims: a realm import defining custom scopes did not receive built-in basic/profile/email mappers. Fixed the import with explicit standard scope definitions and default scope links. Tests inherit the actual Seller mobile scopes to prevent silently masking a regression. Existing imported public realms are deliberately unchanged; apply a reviewed additive scope migration before enabling their first app client. Do not delete/reimport a realm to update its configuration.
+
+Keycloak also issued Secure cookies on localhost that HttpClient did not return. The fixture simulates the documented localhost cookie exception only on validated same-origin generated-realm login actions, retaining the shipped SSL policy. Graphical browser behavior, particularly platform-specific localhost exceptions, is not claimed. Initial failed runs were corrected before successful delivery.
+
+### Build results
+
+Executed restore and Release build with `--artifacts-path .artifacts/live`: six projects, **0 warnings, 0 errors**. Builds avoid overwriting running Windows host binaries. Existing development hosts still use their previously built binaries and pick up the new 30-second clock tolerance on their next rebuild/restart.
+
+### Test results
+
+Executed the full final five-test live suite: **5 passed, 0 failed, 0 skipped** (52 seconds reported test duration). Executed the six-test deterministic category: **6 passed, 0 failed**. Verified default opt-out execution separately: **6 passed, 5 intentionally skipped**, with no live credentials supplied. The live CI job is configured to run the same script on Linux with job-only generated credentials; hosted CI success is not inferred from local tests.
+
+Normal completion/failure cleanup stops owned test hosts, drops the generated schema, removes generated realms and logs out the bootstrap session; cleanup failures fail the suite. Read-only post-run checks confirmed **0 remaining integration realms and 0 remaining test schemas**, public realm enabled/admin realm disabled, and existing development API readiness/gateway liveness still returning 200. A focused no-build runner smoke test also passed after final connection-string escaping changes. Forced termination can leave isolated resources. Credentials, cookies, tokens and response bodies are not printed. Runtime/test output and local environment files remain ignored. Refer to [live suite details](testing/live-security-suite.md) for reproducible commands and limits.
 
 ## Security review and limitations
 
@@ -65,6 +85,6 @@ Private business fields are not exposed by any current endpoint. The offline sig
 
 ## Blockers and next recommended task
 
-The previous Docker-engine blocker is resolved. Sandboxed access to the Docker named pipe was denied, so startup and verification used approved execution outside the sandbox. Local containers, PostgreSQL migration execution, realm discovery/JWKS and API/gateway smoke checks now pass. End-to-end PKCE/JWT, trusted-membership isolation against PostgreSQL and administrator MFA validation remain open.
+The previous Docker-engine blocker is resolved. Sandboxed Docker and test-host operations used approved execution outside the sandbox. Live PKCE protocol, JWT/JWKS interoperability and PostgreSQL authorization checks now pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and dependency-outage behavior remain unverified. Existing public clients remain disabled and need the additive scope configuration upgrade before enablement.
 
-Next task: complete the remaining real authentication and tenant-isolation checks in [the local integration checklist](testing/local-integration-checklist.md). Keep this work in Phase 0. After those checks pass and the owner approves Phase 1, implement idempotent issuer+subject profiles and trusted tenant/store onboarding. See [risk register](RISK_REGISTER.md) for unresolved production requirements.
+Next Phase 0 slice: implement and validate an idempotent additive scope upgrade for the already-imported development realm and improve schema/dependency readiness checks, including controlled outage behavior. Keep app/admin clients disabled. Continue the remaining environment-specific [integration checklist](testing/local-integration-checklist.md). After Phase 0 closure and owner approval for Phase 1, implement idempotent issuer+subject profiles and trusted tenant/store onboarding. See [risk register](RISK_REGISTER.md) for unresolved production requirements.

@@ -17,6 +17,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     options.Authority = builder.Configuration["Identity:Authority"] ?? throw new InvalidOperationException("Configure Identity:Authority.");
     options.Audience = "merchora-api";
     options.MapInboundClaims = false;
+    options.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30);
     options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
 });
 builder.Services.AddAuthorization();

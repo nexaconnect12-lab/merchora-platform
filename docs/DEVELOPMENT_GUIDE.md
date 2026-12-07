@@ -8,7 +8,7 @@ For each slice, run relevant checks, update affected documentation/status, revie
 dotnet tool restore
 dotnet restore Merchora.slnx -m:1
 dotnet build Merchora.slnx -c Release --no-restore -m:1
-dotnet test Merchora.slnx -c Release --no-build -m:1
+dotnet test Merchora.slnx -c Release --no-build -m:1 --filter 'Category!=Live'
 if (-not (Test-Path infrastructure/.env)) { Copy-Item infrastructure/.env.example infrastructure/.env }
 # Edit infrastructure/.env with your own local passwords; this file is ignored.
 docker compose --env-file infrastructure/.env -f infrastructure/compose.yml up -d
@@ -31,8 +31,10 @@ dotnet run --project services/api-gateway/Merchora.Gateway -c Release --no-build
 
 Check API `/health/live`, `/health/ready`, `/openapi/v1.json`. The gateway routes `/api/**` only. No default store memberships exist; protected access returns 401 without a token and 403 without trusted membership. Phase 1 introduces onboarding; do not add an insecure membership grant endpoint for testing.
 
-Keycloak imports apply on first startup only, not as an update mechanism for an existing realm. Public app clients are intentionally disabled, with empty redirect allowlists. Enable only the specific client being developed after setting exact redirects. Mobile uses PKCE S256; web clients require a generated secret held by their server plus secure session cookies. Configure SMTP before testing verification/recovery. Configure Google/Apple through environment-specific secret management in Phase 1. The admin realm remains disabled pending secure ingress and verified MFA flows. No mobile callback scheme has been invented.
+Keycloak imports apply on first startup only, not as an update mechanism for an existing realm. The corrected import explicitly defines `basic`, `profile`, `email` and `merchora-api-audience`, and assigns all four as public app default scopes. `basic` supplies the required subject claim. The previously imported local public realm is intentionally left unchanged by the test fixture; before enabling its first app client, use a reviewed additive Admin API/configuration migration to create any missing scopes and link all four defaults. Do not delete/recreate realms or database volumes to refresh an import. Public app clients remain disabled, with empty redirect allowlists. Enable only the specific client being developed after setting exact redirects. Mobile uses PKCE S256; web clients require a generated secret held by their server plus secure session cookies. Configure SMTP before testing verification/recovery. Configure Google/Apple through environment-specific secret management in Phase 1. The admin realm remains disabled pending secure ingress and verified MFA flows. No mobile callback scheme has been invented.
 
 The pinned local EF tool and design-time factory generate migrations without database access. To add migrations, build first, then use `dotnet ef migrations add NAME --project services/platform/Merchora.Infrastructure --configuration Release --no-build`. Applying migrations requires your explicit connection string and a running database.
+
+Run `./scripts/test-live.ps1` to build and execute the isolated real Keycloak/PostgreSQL security tests. It reuses local Docker infrastructure, builds in ignored `.artifacts/live` to avoid locked running-host binaries, and provisions/cleans only generated test realms, a schema and its own API/gateway processes. Use `-NoBuild` only when the test binaries already match source. See [live security suite](testing/live-security-suite.md) for isolation, credential handling and coverage. The API's explicit JWT clock tolerance is 30 seconds; restart an already-running host after rebuilding to pick up changes.
 
 If a sandbox build exits without useful errors, use single-node MSBuild (`-m:1`); workloads are unnecessary for this backend. NuGet network access may require a sandbox escalation. Do not treat missing network or Docker as passing tests. Use `docker compose ... stop` to stop local services without deleting persistent volumes.

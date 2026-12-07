@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-07 — Live identity and authorization security slice
+
+- Added five opt-in real Keycloak/PostgreSQL integration tests, an isolated runner and a Linux CI job. Tests launch their own API/YARP hosts, use generated realms/schema, clean up owned resources and retain public app/admin client states.
+- Covered Authorization Code + S256 PKCE, challenge/verifier errors and replay; real JWT discovery/signature/issuer/audience/expiry; tenant/store/subject/permission isolation, revocation and PostgreSQL uniqueness through direct and gateway paths.
+- Fixed missing subject/profile/email token claims by explicitly defining and assigning the built-in scopes in the realm import. Existing realms are unchanged and require an additive scope migration before enabling clients.
+- Set JWT clock tolerance explicitly to 30 seconds. Test HTTP user-agent handles Secure cookies only for validated localhost realm login actions; production SSL policy is retained.
+
 ## 2026-12-07 — Local services started and verified
 
 - Started PostgreSQL and Keycloak using ignored, randomly generated local credentials; applied the initial migration and verified repeated application was a no-op.

@@ -1,0 +1,37 @@
+# Live identity and store-authorization tests
+
+Run from PowerShell 7 on Windows or Linux with .NET 10, Git, Docker Compose and the Linux engine available:
+
+```powershell
+./scripts/test-live.ps1
+# After building once, rerun the same binaries:
+./scripts/test-live.ps1 -NoBuild
+```
+
+Use the ignored `infrastructure/.env` created during local startup. The script validates required settings, starts/reuses the local Compose services and waits for public realm discovery. It builds into ignored `.artifacts/live`, avoiding DLLs locked by running Windows development hosts, and runs only `Category=Live` tests. It temporarily supplies credentials through process environment variables and restores previous values afterward; no passwords or tokens belong in command arguments, logs or Git. PostgreSQL and Keycloak must be on loopback; the fixture rejects remote hosts and sensitive PostgreSQL error/parameter logging.
+
+The fixture creates two uniquely named `merchora-integration-*` realms cloned from the checked-in public realm configuration. Only those copies receive test users and enabled clients cloned from the Seller mobile client's actual scopes, PKCE and grant settings; registration is disabled and the shipped SSL policy is retained. The actual public realm's six public app clients and the disabled `merchora-admin` realm are inspected read-only. The cloned audience mapper is exercised by real Keycloak tokens. A temporary `merchora_it_*` PostgreSQL schema contains EF migrations and test memberships; the existing platform tables and memberships are untouched.
+
+The suite launches the real API and gateway binaries on OS-selected loopback ports. The API uses normal JWT discovery and PostgreSQL authorization, without the offline test authentication handler or replacement signing keys. The gateway forwards to that isolated API. Child processes do not inherit the suite's `MERCHORA_LIVE_*` bootstrap settings. API clock tolerance is explicitly 30 seconds; the expiry test waits until a real one-second token has expired beyond that tolerance.
+
+Coverage:
+
+- OIDC discovery, S256 advertisement, audience mapping and the advertised signing key used by a real token.
+- Actual login form and Authorization Code + PKCE exchange, matching callback state, missing/plain challenge, mismatched verifier and code-replay denial.
+- Direct API and YARP acceptance of authorized members; denial of anonymous, other-subject, other-tenant, other-store and approval-only membership requests.
+- Live membership permission changes, revocation/deletion, issuer binding and PostgreSQL unique membership constraints.
+- Real Keycloak tokens with wrong audience/issuer, a modified signature, and genuine expiry, all rejected by both paths.
+
+The simulated user-agent uses cookies and the Keycloak HTTP login form. It explicitly implements the [localhost exception for Secure cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie), scoped only to an exact same-origin localhost login action in the generated realm, because HttpClient does not implement that browser behavior. It never follows a credential-bearing redirect. This is a test-only adapter, not a production cookie/TLS override or a browser-compatibility test. The suite does not automate a graphical browser or test mobile system-browser callbacks, app sessions, Apple/Google federation, email delivery, refresh/logout behavior for public apps, administrator MFA or signing-key rotation. Master `admin-cli` password authentication is used only to provision/clean local test resources; public app clients keep direct password grants disabled.
+
+On normal completion and ordinary test/setup failure, the fixture stops only its own API/gateway processes, drops its generated schema, deletes its generated realms and logs out its bootstrap session. Cleanup failures fail the suite. A forced test-host termination or machine crash can leave isolated resources behind; inspect generated names before any manual cleanup and never delete the public realms or existing business schema. Development containers remain running locally. The CI job uses the same script with generated job-only credentials and stops its own Compose stack afterward.
+
+Ordinary tests remain independent of Docker:
+
+```powershell
+dotnet test Merchora.slnx -c Release -m:1 --filter 'Category!=Live'
+```
+
+The live tests are explicitly skipped without `MERCHORA_LIVE_TESTS=1`; CI selects the two categories separately. Execution evidence and outstanding Phase 0 work belong in [implementation status](../IMPLEMENTATION_STATUS.md).
+
+Reference: [Keycloak 26.4.7 Admin REST API](https://www.keycloak.org/docs-api/26.4.7/rest-api/) and [OIDC application flows](https://www.keycloak.org/securing-apps/oidc-layers).
