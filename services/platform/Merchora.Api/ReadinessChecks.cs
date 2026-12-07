@@ -1,0 +1,87 @@
+using System.Data.Common;
+using System.Net;
+using System.Text.Json;
+using Merchora.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Merchora.Api;
+
+public sealed class DatabaseReadinessCheck(PlatformDbContext db) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var expected = db.Database.GetMigrations().Order().ToArray();
+            var applied = (await db.Database.GetAppliedMigrationsAsync(cancellationToken)).Order().ToArray();
+            if (expected.Length == 0 || !expected.SequenceEqual(applied)) return Unavailable();
+            // Validate all mapped columns without reading or returning business rows.
+            await db.StoreMemberships.AsNoTracking().Take(0).ToListAsync(cancellationToken);
+            if (db.Database.IsNpgsql())
+            {
+                await db.Database.OpenConnectionAsync(cancellationToken);
+                await using var command = db.Database.GetDbConnection().CreateCommand();
+                command.CommandText = """
+                    SELECT EXISTS (
+                      SELECT 1 FROM pg_index i
+                      WHERE i.indrelid = to_regclass('"StoreMemberships"')
+                        AND i.indisunique AND i.indisvalid AND i.indisready
+                        AND i.indpred IS NULL AND i.indexprs IS NULL
+                        AND (SELECT array_agg(a.attname::text ORDER BY k.ordinality)
+                             FROM unnest(i.indkey) WITH ORDINALITY k(attnum, ordinality)
+                             JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
+                             WHERE k.ordinality <= i.indnkeyatts)
+                            = ARRAY['Issuer','Subject','TenantId','StoreId'])
+                    """;
+                if (await command.ExecuteScalarAsync(cancellationToken) is not true) return Unavailable();
+            }
+            return HealthCheckResult.Healthy();
+        }
+        catch (Exception error) when (error is DbException or InvalidOperationException or TimeoutException or OperationCanceledException)
+        {
+            return Unavailable(); // Never attach database exceptions, credentials or private rows to health output/logs.
+        }
+    }
+    private static HealthCheckResult Unavailable() => HealthCheckResult.Unhealthy("Database schema unavailable.");
+}
+
+public sealed class IdentityReadinessCheck(IHttpClientFactory clients, IConfiguration configuration, IHostEnvironment environment) : IHealthCheck
+{
+    public const string ClientName = "identity-readiness";
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var authority = configuration["Identity:Authority"]?.TrimEnd('/');
+            if (!Uri.TryCreate(authority, UriKind.Absolute, out var issuer) || issuer.Query.Length > 0 || issuer.Fragment.Length > 0 ||
+                issuer.UserInfo.Length > 0 || (issuer.Scheme != "https" && !(environment.IsDevelopment() && issuer.IsLoopback && issuer.Scheme == "http")))
+                return Unavailable();
+            using var http = clients.CreateClient(ClientName);
+            using var discovery = await http.GetAsync(authority + "/.well-known/openid-configuration", cancellationToken);
+            if (discovery.StatusCode != HttpStatusCode.OK) return Unavailable();
+            using var metadata = JsonDocument.Parse(await discovery.Content.ReadAsStringAsync(cancellationToken));
+            if (metadata.RootElement.GetProperty("issuer").GetString() != authority ||
+                !Uri.TryCreate(metadata.RootElement.GetProperty("jwks_uri").GetString(), UriKind.Absolute, out var jwks) ||
+                jwks.UserInfo.Length > 0 || jwks.Fragment.Length > 0 ||
+                jwks.GetLeftPart(UriPartial.Authority) != issuer.GetLeftPart(UriPartial.Authority) ||
+                !jwks.AbsolutePath.StartsWith(issuer.AbsolutePath.TrimEnd('/') + "/", StringComparison.Ordinal))
+                return Unavailable(); // No cross-origin redirects or metadata-directed requests to other services.
+            using var keys = await http.GetAsync(jwks, cancellationToken);
+            if (keys.StatusCode != HttpStatusCode.OK) return Unavailable();
+            var keyJson = await keys.Content.ReadAsStringAsync(cancellationToken);
+            using var keyDocument = JsonDocument.Parse(keyJson);
+            if (!keyDocument.RootElement.TryGetProperty("keys", out var keyArray) || keyArray.ValueKind != JsonValueKind.Array || keyArray.GetArrayLength() == 0)
+                return Unavailable();
+            var signingKeys = new JsonWebKeySet(keyJson).GetSigningKeys();
+            return signingKeys.Count > 0 ? HealthCheckResult.Healthy() : Unavailable();
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException or
+            InvalidOperationException or ArgumentException or KeyNotFoundException or SecurityTokenException)
+        {
+            return Unavailable();
+        }
+    }
+    private static HealthCheckResult Unavailable() => HealthCheckResult.Unhealthy("Identity metadata unavailable.");
+}

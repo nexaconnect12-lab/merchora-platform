@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-07 — Additive realm upgrade and dependency readiness
+
+- Added a local-only identity setup CLI and PowerShell wrapper: preview/apply, missing scope/mapper/default-link creation, full conflict preflight, disabled-client guards and zero-change repetition. Custom settings are preserved.
+- Upgraded the existing development realm with three scopes and eighteen default links, then verified a repeat made no changes. All six app clients remain disabled.
+- API readiness now checks migration history, required membership columns/index, and fresh issuer-bound discovery/signing keys; bounded failures return generic 503 and liveness remains independent.
+- Added isolated upgrade, schema and controlled TCP/HTTP failure/recovery tests plus deterministic privacy/timeout/redirect/invalid-key tests. Extended fixture admin-token refresh to support longer runs and cleanup.
+- Restarted only the verified owned development API from a separate ignored runtime copy; API readiness/liveness/OpenAPI and gateway liveness return 200.
+
 ## 2026-12-07 — Live identity and authorization security slice
 
 - Added five opt-in real Keycloak/PostgreSQL integration tests, an isolated runner and a Linux CI job. Tests launch their own API/YARP hosts, use generated realms/schema, clean up owned resources and retain public app/admin client states.

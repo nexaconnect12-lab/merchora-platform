@@ -15,15 +15,15 @@ The initial implementation session left the foundation uncommitted and performed
 | Architecture | .NET 10 solution; domain/application/infrastructure/API layers; YARP host; ADR | Extract contexts only when justified |
 | Studio | Tenant/store-scoped domain drafts, provenance, confirmed-fact protection, edit invalidation and explicit review approval | Persistence, capture, gallery and draft APIs in Phase 2 |
 | AI/media | Provider-independent contracts, deterministic recognition, usage/cost metadata, versioned asset metadata | OCR/processing adapters, private storage, uploads, configurable provider selection and limits |
-| Identity | JWT bearer integration; self-contained scope import; real Authorization Code + PKCE and JWKS/token checks in cloned realms; 30-second clock tolerance | Additive scope migration for existing public realm; actual app callbacks/sessions, SMTP/social and admin MFA |
+| Identity | JWT bearer integration; self-contained scope import; real PKCE/JWT tests; additive development realm upgrade applied and repeated with no changes; 30-second clock tolerance | Actual app callbacks/sessions, SMTP/social and admin MFA |
 | Authorization | EF membership query binding issuer+subject+tenant+store+permission; live PostgreSQL isolation, permission and revocation tests through API/YARP | Full tenant/store aggregates, trusted onboarding and membership administration in Phase 1 |
 | Database | Npgsql EF model/migration, local tooling; local migration applied/repeated; uniqueness exercised in isolated PostgreSQL schema | Full tenant/store ownership constraints and future concurrency tests |
 | Infrastructure | Running loopback PostgreSQL/Keycloak; isolated test API/YARP hosts, temporary realms/schema and cleanup | Production TLS, actual browser/client and administrator MFA validation |
-| API operations | Liveness, DB-connectivity readiness, development OpenAPI, per-process rate limit | Schema/dependency readiness, durable audit and telemetry export |
-| Quality | Six deterministic tests, five real Keycloak/PostgreSQL/API/YARP tests; opt-in runner; hosted Linux build and both test categories verified | Browser, key rotation, outage and device tests |
+| API operations | Independent liveness; migration/column/unique-index and discovery/JWKS readiness with bounded timeouts and generic status; development OpenAPI and per-process rate limit | Durable audit and telemetry export before deployment |
+| Quality | Seventeen deterministic tests, eight live security/upgrade/readiness tests; controlled failure/recovery; opt-in runner and Linux CI | Verify new-slice hosted CI; browser, key rotation, production failure modes and device tests |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
-This is a minimal buildable foundation, not a complete implementation of all Phase 0 production controls or future features. The live protocol/authorization slice is complete. Phase 0 remains open for the existing-realm scope upgrade and remaining readiness/environment checks. No subsequent phase was started.
+This is a buildable development foundation, not a production or future-feature completion claim. The existing-realm upgrade and readiness slice is implemented, applied locally and automatically validated. Phase 0 foundation is ready for final hosted-CI close-out; remaining browser, MFA and production controls are tracked for application/release work. No Phase 1 implementation was started.
 
 ## Build results
 
@@ -81,6 +81,30 @@ The subsequent [hosted Linux CI run for corrective commit 75896ee](https://githu
 
 Normal completion/failure cleanup stops owned test hosts, drops the generated schema, removes generated realms and logs out the bootstrap session; cleanup failures fail the suite. Read-only post-run checks confirmed **0 remaining integration realms and 0 remaining test schemas**, public realm enabled/admin realm disabled, and existing development API readiness/gateway liveness still returning 200. A focused no-build runner smoke test also passed after final connection-string escaping changes. Forced termination can leave isolated resources. Credentials, cookies, tokens and response bodies are not printed. Runtime/test output and local environment files remain ignored. Refer to [live suite details](testing/live-security-suite.md) for reproducible commands and limits.
 
+## Additive scope upgrade and readiness slice — 2026-12-07
+
+Added the `Merchora.IdentitySetup` CLI and `scripts/upgrade-keycloak-scopes.ps1`. The local-only tool defaults to preview, authenticates with ignored bootstrap settings, preflights required scopes/mappers and all six disabled app clients, creates only missing configuration, and checks convergence. It refuses conflicting mappers/attributes/protocols, enabled clients and required optional scopes, without overwriting settings or deleting resources. A fresh generated legacy realm test verifies preview, apply, no-op repetition, restored token claims, missing-mapper repair, custom/client preservation and conflict refusal.
+
+Applied the explicit preview to the existing `merchora` development realm: **3 missing scopes, 0 standalone mapper repairs, 18 default links**. Repeated apply: **0 changes**. Read-only verification found basic/profile/email/API-audience linked as defaults to every app client, all six app clients disabled, API bearer client unchanged and no test realm/schema leftovers. No users, passwords, memberships, callback allowlists, realm SSL/MFA settings or existing custom scopes were replaced.
+
+API readiness now requires the exact known EF migration set, all mapped membership columns and the valid unique issuer/subject/tenant/store index. It also requires fresh issuer-matching discovery and usable same-origin realm signing keys, rejects redirects/cross-origin key URLs and limits responses to 64 KiB. Identity requests have three-second timeouts, and dependency health checks have five-second cancellation budgets. Responses are only ready/not-ready JSON with 200/503. Liveness excludes dependency checks. This verifies selected required schema invariants, not a complete schema fingerprint, and does not migrate or modify dependencies.
+
+### Build results
+
+Built all **7 projects** in Release under `.artifacts/live`: **0 warnings, 0 errors**. The setup project uses framework libraries only; no extra NuGet dependency or independently deployed service was introduced.
+
+### Test results
+
+Executed **17 deterministic tests: all passed**, including absent migration metadata/columns, identity HTTP/transport failures, timeout, redirect, wrong issuer, unsafe key URL and empty/null/malformed key metadata with recovery and generic responses. Executed the complete **8-test live suite: all passed** (59-second reported test duration). New live checks use a relay to disrupt only the isolated API's PostgreSQL transport, mutate/restore only its schema/index/migration record, and use an owned HTTP metadata service to return discovery/JWKS failures. They verify 503 readiness, 200 liveness and recovery without stopping shared containers.
+
+The longer suite exposed the bootstrap token's short expiry, including a failed cleanup. Added refresh before admin operations/cleanup, verified a successful full rerun, and removed only the three explicitly identified failed-run realms after checking exact names and fixture-only identities. Post-run checks confirmed **0 generated test realms and 0 test schemas**. Shared Keycloak/PostgreSQL containers stayed running.
+
+### Runtime activation
+
+Verified the process owning port 5100 was the known Merchora API before stopping it. Copied the tested API output into ignored `.artifacts/runtime/api` and restarted it hidden on `127.0.0.1:5100`, using credentials only in process environment. This separate runtime copy avoids locking future test builds. API liveness, enhanced readiness and OpenAPI returned 200, as did the existing gateway's liveness. Gateway and database processes were preserved. API runtime logs now reside under `.artifacts/runtime/api`; the gateway still uses its prior project-local logs. Runtime files, logs, local credentials and test output remain ignored.
+
+See [scope upgrade procedure](security/realm-scope-upgrade.md), [ADR 0002](architecture/decisions/0002-readiness-and-additive-identity-upgrade.md) and [live suite](testing/live-security-suite.md) for commands, limits and operational rationale.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
@@ -89,6 +113,6 @@ Private business fields are not exposed by any current endpoint. The offline sig
 
 ## Blockers and next recommended task
 
-The previous Docker-engine blocker is resolved. Sandboxed Docker and test-host operations used approved execution outside the sandbox. Live PKCE protocol, JWT/JWKS interoperability and PostgreSQL authorization checks now pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and dependency-outage behavior remain unverified. Existing public clients remain disabled and need the additive scope configuration upgrade before enablement.
+The Docker and missing-scope blockers are resolved. Sandboxed Docker/test/runtime operations used approved execution outside the sandbox. Live PKCE/JWT, PostgreSQL authorization, additive upgrade and controlled outage/recovery checks pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and production failure modes remain later validation requirements. App/admin clients remain disabled pending their appropriate application/security configuration; no public exposure or live commercial integration was activated.
 
-Next Phase 0 slice: implement and validate an idempotent additive scope upgrade for the already-imported development realm and improve schema/dependency readiness checks, including controlled outage behavior. Keep app/admin clients disabled. Continue the remaining environment-specific [integration checklist](testing/local-integration-checklist.md). After Phase 0 closure and owner approval for Phase 1, implement idempotent issuer+subject profiles and trusted tenant/store onboarding. See [risk register](RISK_REGISTER.md) for unresolved production requirements.
+Next: verify hosted CI for this slice and close the Phase 0 development foundation. The next implementation slice after owner approval for Phase 1 is idempotent issuer+subject user profile provisioning, followed by trusted seller/tenant/store onboarding. Preserve disabled app/admin clients until their callback/session/MFA requirements are addressed. See [risk register](RISK_REGISTER.md) and [integration checklist](testing/local-integration-checklist.md) for later application/release requirements.

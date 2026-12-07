@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Merchora.Infrastructure;
+using Merchora.IdentitySetup;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -36,9 +37,11 @@ public sealed class LiveStack : IAsyncLifetime
     private string schema = "";
     private bool schemaCreated;
     private string adminRefreshToken = "";
+    private DateTimeOffset adminExpiresAt;
     private string userPassword = "";
     private string connectionString = "";
     private string keycloak = "";
+    private TcpRelay? databaseRelay;
     public string Realm { get; private set; } = "";
     public string OtherRealm { get; private set; } = "";
     public string Issuer => $"{keycloak}/realms/{Realm}";
@@ -72,6 +75,7 @@ public sealed class LiveStack : IAsyncLifetime
                 var tokens = await ReadJson(response);
                 admin.DefaultRequestHeaders.Authorization = new("Bearer", tokens["access_token"]!.GetValue<string>());
                 adminRefreshToken = tokens["refresh_token"]!.GetValue<string>();
+                adminExpiresAt = DateTimeOffset.UtcNow.AddSeconds(tokens["expires_in"]!.GetValue<int>());
             }
 
             await CreateRealm(Realm);
@@ -93,9 +97,11 @@ public sealed class LiveStack : IAsyncLifetime
             connectionString = settings.ConnectionString;
             await using (var db = NewDb()) await db.Database.MigrateAsync();
 
+            databaseRelay = new TcpRelay(settings.Port);
+            var apiSettings = new NpgsqlConnectionStringBuilder(connectionString) { Port = databaseRelay.Port, Timeout = 2, CommandTimeout = 2 };
             var api = await OwnedHost.Start(Required("MERCHORA_LIVE_API_DLL"), new()
             {
-                ["ConnectionStrings__Platform"] = connectionString, ["Identity__Authority"] = Issuer
+                ["ConnectionStrings__Platform"] = apiSettings.ConnectionString, ["Identity__Authority"] = Issuer
             });
             hosts.Add(api);
             var gateway = await OwnedHost.Start(Required("MERCHORA_LIVE_GATEWAY_DLL"), new()
@@ -117,13 +123,21 @@ public sealed class LiveStack : IAsyncLifetime
     public PlatformDbContext NewDb() => new(new DbContextOptionsBuilder<PlatformDbContext>()
         .UseNpgsql(connectionString, options => options.MigrationsHistoryTable("__EFMigrationsHistory", schema)).Options);
 
-    private async Task CreateRealm(string realm)
+    private async Task CreateRealm(string realm, bool legacy = false)
     {
+        await RefreshAdminIfNeeded();
         // Exercise the shipped realm/audience configuration rather than recreating its security settings.
         var root = Required("MERCHORA_LIVE_REPO_ROOT");
         var document = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(root, "infrastructure/keycloak/merchora-realm.json")))!;
         document["realm"] = realm;
         document["registrationAllowed"] = false;
+        if (legacy)
+        {
+            document["clientScopes"] = new JsonArray(document["clientScopes"]!.AsArray()
+                .Where(scope => scope!["name"]!.GetValue<string>() == "merchora-api-audience").Select(scope => scope!.DeepClone()).ToArray());
+            foreach (var client in document["clients"]!.AsArray().Where(client => client!["defaultClientScopes"] != null))
+                client!["defaultClientScopes"] = new JsonArray("profile", "email", "merchora-api-audience");
+        }
         document["users"] = new JsonArray(new[] { "member", "stranger" }.Select(name => (JsonNode)new JsonObject
         {
             ["username"] = name, ["enabled"] = true, ["emailVerified"] = true,
@@ -234,9 +248,55 @@ public sealed class LiveStack : IAsyncLifetime
 
     public async Task<JsonNode> AdminGet(string path)
     {
+        await RefreshAdminIfNeeded();
         using var response = await admin.GetAsync($"{keycloak}/admin/realms/{path}");
         await RequireStatus(response, HttpStatusCode.OK, "realm configuration inspection");
         return await ReadJson(response);
+    }
+
+    public async Task<string> CreateLegacyRealm()
+    {
+        var name = Realm + "-upgrade";
+        await CreateRealm(name, legacy: true);
+        return name;
+    }
+
+    public async Task<UpgradeResult> Upgrade(string realm, bool apply)
+    {
+        await RefreshAdminIfNeeded();
+        var root = Required("MERCHORA_LIVE_REPO_ROOT");
+        var template = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(root, "infrastructure/keycloak/merchora-realm.json")))!;
+        return await new RealmScopeUpgrader(admin, keycloak, realm, template).RunAsync(apply);
+    }
+
+    public async Task AdminMutate(HttpMethod method, string path, JsonNode? body = null)
+    {
+        if (!createdRealms.Contains(path.Split('/')[0])) throw new InvalidOperationException("Test mutations require an owned generated realm.");
+        await RefreshAdminIfNeeded();
+        using var request = new HttpRequestMessage(method, $"{keycloak}/admin/realms/{path}");
+        if (body != null) request.Content = JsonContent.Create(body);
+        using var response = await admin.SendAsync(request);
+        await RequireStatus(response, method == HttpMethod.Post ? HttpStatusCode.Created : HttpStatusCode.NoContent, "isolated realm mutation");
+    }
+
+    public void SetDatabaseAvailable(bool available) => databaseRelay!.SetAvailable(available);
+
+    public async Task ExecuteSchemaSql(string sql)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task<OwnedHost> StartReadinessHost(string authority)
+    {
+        var host = await OwnedHost.Start(Required("MERCHORA_LIVE_API_DLL"), new()
+        {
+            ["ConnectionStrings__Platform"] = connectionString, ["Identity__Authority"] = authority
+        });
+        hosts.Add(host);
+        return host;
     }
 
     public async Task DisposeAsync()
@@ -245,6 +305,11 @@ public sealed class LiveStack : IAsyncLifetime
         foreach (var host in hosts.AsEnumerable().Reverse())
             try { await host.DisposeAsync(); } catch (Exception error) { failures.Add(error); }
         hosts.Clear();
+        if (databaseRelay != null)
+        {
+            try { await databaseRelay.DisposeAsync(); } catch (Exception error) { failures.Add(error); }
+            databaseRelay = null;
+        }
         if (schemaCreated)
         {
             try
@@ -262,7 +327,8 @@ public sealed class LiveStack : IAsyncLifetime
         {
             try
             {
-                if (realm != Realm && realm != OtherRealm) throw new InvalidOperationException("Unsafe realm cleanup refused.");
+                if (realm != Realm && realm != OtherRealm && realm != Realm + "-upgrade") throw new InvalidOperationException("Unsafe realm cleanup refused.");
+                await RefreshAdminIfNeeded();
                 using var response = await admin.DeleteAsync($"{keycloak}/admin/realms/{realm}");
                 await RequireStatus(response, HttpStatusCode.NoContent, "isolated realm cleanup");
             }
@@ -295,9 +361,22 @@ public sealed class LiveStack : IAsyncLifetime
             throw new InvalidOperationException($"{operation}: expected {(int)expected}, received {(int)response.StatusCode}.");
         return Task.CompletedTask;
     }
+    private async Task RefreshAdminIfNeeded()
+    {
+        if (DateTimeOffset.UtcNow < adminExpiresAt.AddSeconds(-10)) return;
+        using var response = await Http.PostAsync($"{keycloak}/realms/master/protocol/openid-connect/token", Form(new()
+        {
+            ["grant_type"] = "refresh_token", ["client_id"] = "admin-cli", ["refresh_token"] = adminRefreshToken
+        }));
+        await RequireStatus(response, HttpStatusCode.OK, "bootstrap test-session refresh");
+        var tokens = await ReadJson(response);
+        admin.DefaultRequestHeaders.Authorization = new("Bearer", tokens["access_token"]!.GetValue<string>());
+        adminRefreshToken = tokens["refresh_token"]!.GetValue<string>();
+        adminExpiresAt = DateTimeOffset.UtcNow.AddSeconds(tokens["expires_in"]!.GetValue<int>());
+    }
 }
 
-internal sealed class OwnedHost(Process process, string address) : IAsyncDisposable
+public sealed class OwnedHost(Process process, string address) : IAsyncDisposable
 {
     public string Address { get; } = address;
     public static async Task<OwnedHost> Start(string dll, Dictionary<string, string> environment)

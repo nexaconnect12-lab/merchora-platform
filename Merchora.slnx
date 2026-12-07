@@ -12,4 +12,8 @@
   <Folder Name="/tests/">
     <Project Path="tests/Merchora.Tests/Merchora.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/" />
+  <Folder Name="/tools/identity-setup/">
+    <Project Path="tools/identity-setup/Merchora.IdentitySetup/Merchora.IdentitySetup.csproj" />
+  </Folder>
 </Solution>

@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Merchora.Api;
 using Xunit;
 
 namespace Merchora.Tests;
@@ -133,6 +134,8 @@ public sealed class FoundationTests
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public bool ValidateJwt { get; init; }
+    public bool RecordMigrations { get; init; } = true;
+    public HttpMessageHandler? IdentityHandler { get; init; }
     public static readonly Guid Tenant = Guid.NewGuid();
     public static readonly Guid Store = Guid.NewGuid();
     private readonly SqliteConnection connection = new("Data Source=:memory:");
@@ -146,6 +149,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<PlatformDbContext>>();
             services.RemoveAll<Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptionsConfiguration<PlatformDbContext>>();
             services.AddDbContext<PlatformDbContext>(options => options.UseSqlite(connection));
+            services.AddHttpClient(IdentityReadinessCheck.ClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => IdentityHandler ?? new HealthyIdentityHandler());
             if (ValidateJwt)
             {
                 services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
@@ -170,6 +175,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         using var scope = host.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         db.Database.EnsureCreated();
+        if (RecordMigrations)
+        {
+            // SQLite fixtures model the migrated metadata; PostgreSQL migration execution is covered by live tests.
+            db.Database.ExecuteSqlRaw("CREATE TABLE \"__EFMigrationsHistory\" (\"MigrationId\" TEXT PRIMARY KEY, \"ProductVersion\" TEXT NOT NULL)");
+            foreach (var migration in db.Database.GetMigrations())
+                db.Database.ExecuteSqlInterpolated($"INSERT INTO \"__EFMigrationsHistory\" VALUES ({migration}, {"10.0.15"})");
+        }
         db.StoreMemberships.Add(new() { Id = Guid.NewGuid(), Issuer = "test-issuer", Subject = "member", TenantId = Tenant, StoreId = Store, CanEditProducts = true });
         db.SaveChanges();
         return host;

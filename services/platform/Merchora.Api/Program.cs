@@ -1,13 +1,23 @@
 using System.Threading.RateLimiting;
 using Merchora.Application;
 using Merchora.Infrastructure;
+using Merchora.Api;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
-builder.Services.AddHealthChecks();
+builder.Services.AddHttpClient(IdentityReadinessCheck.ClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(3);
+    client.MaxResponseContentBufferSize = 64 * 1024;
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseReadinessCheck>("database", tags: ["ready"], timeout: TimeSpan.FromSeconds(5))
+    .AddCheck<IdentityReadinessCheck>("identity", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
 builder.Services.AddDbContext<PlatformDbContext>(options => options.UseNpgsql(
     builder.Configuration.GetConnectionString("Platform") ?? throw new InvalidOperationException("Configure ConnectionStrings:Platform.")));
 builder.Services.AddScoped<IStoreAuthorization, StoreAuthorization>();
@@ -33,9 +43,15 @@ app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
-app.MapHealthChecks("/health/live");
-app.MapGet("/health/ready", async (PlatformDbContext db, CancellationToken ct) =>
-    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ready" }) : Results.StatusCode(503));
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = registration => registration.Tags.Contains("ready"),
+    ResponseWriter = (context, report) => context.Response.WriteAsJsonAsync(new
+    {
+        status = report.Status == HealthStatus.Healthy ? "ready" : "not-ready"
+    }, context.RequestAborted)
+});
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 // A protected authorization probe; no draft writes or seller onboarding are exposed in Phase 0.
 app.MapGet("/api/tenants/{tenantId:guid}/stores/{storeId:guid}/studio/access", async (

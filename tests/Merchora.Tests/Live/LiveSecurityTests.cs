@@ -16,6 +16,15 @@ namespace Merchora.Tests.Live;
 public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack>
 {
     [LiveFact]
+    public Task RealmScopeUpgradePreservesConfigurationAndIsIdempotent() => LiveOperationsTests.UpgradeIsAdditiveIdempotentAndPreflightsConflicts(stack);
+
+    [LiveFact]
+    public Task ReadinessDetectsSchemaAndDatabaseOutageThenRecovers() => LiveOperationsTests.DatabaseSchemaAndOutageRecovery(stack);
+
+    [LiveFact]
+    public Task ReadinessDetectsIdentityOutageThenRecovers() => LiveOperationsTests.IdentityOutageRecovery(stack);
+
+    [LiveFact]
     public async Task DiscoveryUsesShippedAudienceMapperAndPublicClientsRemainDisabled()
     {
         var discovery = JsonNode.Parse(await stack.Http.GetStringAsync(stack.Issuer + "/.well-known/openid-configuration"))!;
