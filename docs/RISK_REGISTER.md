@@ -2,7 +2,7 @@
 
 | Risk / limitation | Impact | Required action |
 | --- | --- | --- |
-| Docker Linux engine unavailable during implementation | Cannot validate PostgreSQL/Keycloak startup or migrations against PostgreSQL | Start engine and run local smoke checklist |
+| Initial Docker-engine blocker resolved; full integration checklist still incomplete | Local startup and migration pass, but complete authentication/isolation is unverified | Complete real PKCE/JWT and PostgreSQL isolation tests |
 | Keycloak clients disabled; SMTP/social/session integration unconfigured | No usable end-user login flow yet | Configure/test in Phase 1; never claim realm JSON proves authentication |
 | Admin realm disabled; OTP flow untested | Privileged access is not release-ready | Keep disabled until verified isolated MFA flow and secure ingress |
 | Membership model lacks parent tenant/store tables | Cannot safely expose onboarding/grants yet | Add aggregates, constraints and trusted grants in Phase 1 |

@@ -9,12 +9,14 @@ dotnet tool restore
 dotnet restore Merchora.slnx -m:1
 dotnet build Merchora.slnx -c Release --no-restore -m:1
 dotnet test Merchora.slnx -c Release --no-build -m:1
-Copy-Item infrastructure/.env.example infrastructure/.env
+if (-not (Test-Path infrastructure/.env)) { Copy-Item infrastructure/.env.example infrastructure/.env }
 # Edit infrastructure/.env with your own local passwords; this file is ignored.
 docker compose --env-file infrastructure/.env -f infrastructure/compose.yml up -d
 ```
 
 Development containers bind only to loopback. Keycloak is at `http://localhost:8080`; platform PostgreSQL at `127.0.0.1:5432`. Do not publish these ports externally. The example passwords are placeholders, not usable production secrets.
+
+The first live startup created an ignored `infrastructure/.env` with random local passwords. Preserve that file while reusing these database volumes; do not replace it with example values. The local Keycloak bootstrap username is `local-admin`; its password is available only in that file. API and gateway were started as hidden host processes, with ignored `development.stdout.log` and `development.stderr.log` in their project directories. These host processes must be restarted after reboot; the commands below run them in foreground terminals. Check for existing listeners on ports 5100/5000 before starting duplicates.
 
 Set a local connection string in the same PowerShell session; use the platform password you configured. No connection password belongs in tracked appsettings.
 

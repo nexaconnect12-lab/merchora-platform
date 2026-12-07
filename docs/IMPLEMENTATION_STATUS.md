@@ -17,8 +17,8 @@ The initial implementation session left the foundation uncommitted and performed
 | AI/media | Provider-independent contracts, deterministic recognition, usage/cost metadata, versioned asset metadata | OCR/processing adapters, private storage, uploads, configurable provider selection and limits |
 | Identity | JWT bearer integration; shared public realm and seven clients; isolated disabled admin realm | Exact callbacks, secure web sessions, SMTP/social providers, live PKCE/JWKS validation; admin MFA verification |
 | Authorization | EF membership query binding issuer+subject+tenant+store+permission; protected probe API | Full tenant/store aggregates, trusted onboarding and membership administration in Phase 1 |
-| Database | Npgsql EF model, initial migration/snapshot, local EF tool and generated idempotent PostgreSQL SQL | Apply migration and exercise PostgreSQL constraints with running Docker |
-| Infrastructure | Loopback PostgreSQL/Keycloak Compose, separate identity DB, volumes and health configuration | Live container startup/import validation |
+| Database | Npgsql EF model, initial migration/snapshot, local EF tool, generated SQL; migration applied to local PostgreSQL and repeat application verified | Exercise PostgreSQL constraints and tenant isolation with live integration tests |
+| Infrastructure | Running loopback PostgreSQL/Keycloak Compose, separate identity DB, volumes; public realm discovery/JWKS verified | Complete real PKCE/JWT and administrator MFA validation |
 | API operations | Liveness, DB-connectivity readiness, development OpenAPI, per-process rate limit | Schema/dependency readiness, durable audit and telemetry export |
 | Quality | Domain, mock, relational authorization, HTTP and offline JWT tests; CI and verification script | Verify hosted CI after delivery; real dependency/device tests |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
@@ -35,7 +35,7 @@ The SDK is 10.0.400. `dotnet --info` could not inspect Windows workload services
 
 Executed `dotnet test Merchora.slnx -c Release --no-build -m:1 --logger trx --blame-hang-timeout 45s` outside the sandbox after the sandboxed test host stalled: **6 passed, 0 failed, 0 skipped**. The stalled run was stopped. Tests cover confirmed facts, approval prerequisites/invalidation, deterministic mock behavior/cancellation, identity/tenant/store/permission denial, API 401/403/200 behavior, health/OpenAPI, and JWT signature/issuer/audience/lifetime validation with an offline signing key.
 
-No live Keycloak, PostgreSQL, gateway networking, mobile, emulator, physical-device or hosted CI success is claimed. Test results are local and ignored by Git.
+These six automated tests use SQLite and offline/test authentication. Subsequent live startup checks are recorded below; no complete PKCE/JWT, mobile, emulator, physical-device or hosted CI success is claimed. Test results and runtime logs are local and ignored by Git.
 
 ## Configuration and migration checks
 
@@ -43,7 +43,19 @@ Executed `docker compose --env-file infrastructure/.env.example -f infrastructur
 
 Compose syntax validation does not prove container startup or Keycloak import behavior. The SQL file is generated for review from EF migrations; regenerate it after schema changes, and apply migrations through EF rather than maintaining a second schema manually.
 
-Registry manifest inspection confirmed that `postgres:17.7` and `quay.io/keycloak/keycloak:26.4.7` exist; neither image was pulled or started. All local Markdown links resolved and source JSON parsed successfully. `git diff --check` passed. Final source inventory: 88 new files and one modified README, including 43 documentation files and 13 role instructions.
+At initial foundation delivery, registry manifest inspection confirmed that `postgres:17.7` and `quay.io/keycloak/keycloak:26.4.7` existed, but the images had not yet been pulled or started. All local Markdown links resolved and source JSON parsed successfully. `git diff --check` passed. That delivery contained 88 new files and one modified README, including 43 documentation files and 13 role instructions. Subsequent live startup is recorded below.
+
+## Local service startup — 2026-12-07
+
+The owner started Docker Desktop's Linux engine and requested service startup. Created `infrastructure/.env` with cryptographically random local development passwords, verified Git ignores it, and did not print or commit credentials. Pulled the pinned images and started the Compose stack. Both PostgreSQL containers reported healthy; Keycloak's public discovery and signing-key endpoints responded, advertising `http://localhost:8080/realms/merchora` and two signing keys.
+
+Read-only inspection of Keycloak's database confirmed the public realm enabled, admin realm disabled, all seven expected public clients imported, and all six app clients disabled while the API bearer client remains enabled.
+
+Applied `20261207102256_InitialStoreAuthorization` to PostgreSQL. Repeated EF database update: database already up to date. Inspected the live `StoreMemberships` schema and its unique issuer/subject/tenant/store index. The initial empty database logged a missing migration-history lookup before EF created and applied its schema successfully; the repeat completed without applying changes.
+
+Started the already-built Release API and gateway as hidden host background processes with ignored `development.stdout.log` / `development.stderr.log` files in each project directory. API and gateway listeners were verified on `127.0.0.1` ports 5100 and 5000 respectively. API liveness, database readiness and OpenAPI returned 200; gateway liveness returned 200. The protected Studio access endpoint returned 401 for anonymous requests both directly and through YARP.
+
+Current development endpoints: Keycloak `http://localhost:8080`, API `http://127.0.0.1:5100`, gateway `http://127.0.0.1:5000`, PostgreSQL `127.0.0.1:5432`. Identity PostgreSQL has no published host port. No clients were enabled, test users created, memberships granted or external integrations activated. Host API/gateway processes will need restarting after a reboot; containers retain their database volumes.
 
 ## Security review and limitations
 
@@ -53,6 +65,6 @@ Private business fields are not exposed by any current endpoint. The offline sig
 
 ## Blockers and next recommended task
 
-Docker CLI is installed but `docker version` cannot connect to `//./pipe/dockerDesktopLinuxEngine`: Docker Desktop's Linux engine is unavailable. Live container startup, realm import, PostgreSQL migration execution and end-to-end PKCE/JWKS validation remain blocked.
+The previous Docker-engine blocker is resolved. Sandboxed access to the Docker named pipe was denied, so startup and verification used approved execution outside the sandbox. Local containers, PostgreSQL migration execution, realm discovery/JWKS and API/gateway smoke checks now pass. End-to-end PKCE/JWT, trusted-membership isolation against PostgreSQL and administrator MFA validation remain open.
 
-Next task: start the local Linux engine, configure private local environment values, then execute [the local integration checklist](testing/local-integration-checklist.md). Keep this work in Phase 0. After those checks pass and the owner approves Phase 1, implement idempotent issuer+subject profiles and trusted tenant/store onboarding. See [risk register](RISK_REGISTER.md) for unresolved production requirements.
+Next task: complete the remaining real authentication and tenant-isolation checks in [the local integration checklist](testing/local-integration-checklist.md). Keep this work in Phase 0. After those checks pass and the owner approves Phase 1, implement idempotent issuer+subject profiles and trusted tenant/store onboarding. See [risk register](RISK_REGISTER.md) for unresolved production requirements.

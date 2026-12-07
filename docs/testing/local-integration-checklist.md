@@ -1,6 +1,6 @@
 # Local dependency smoke checklist
 
-Status: not executed; Docker Linux engine was unavailable.
+Status: startup checks partially executed on 2026-12-07. Compose services started, both PostgreSQL containers healthy, public realm discovery/JWKS responded, EF migration applied and repeated without changes, membership schema/index inspected, API liveness/readiness/OpenAPI and gateway liveness returned 200, and anonymous protected access returned 401 directly and through YARP. Full authenticated token/membership checks, DB-outage behavior and admin MFA remain unexecuted. See IMPLEMENTATION_STATUS.md for evidence.
 
 1. Start local Compose with private passwords; verify no externally bound ports and healthy platform/identity databases.
 2. Apply the EF migration to PostgreSQL; verify schema and unique membership constraint. Repeat update to confirm no pending migration.
