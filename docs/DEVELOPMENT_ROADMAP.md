@@ -27,7 +27,7 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 
 ### Phase 1 — Shared accounts and seller stores
 
-Status: backend account/store APIs, seller web foundation and explicit onboarding/store setup forms are completed. Setup passed 59 deterministic .NET, 12 web security and 15 live tests locally and on hosted Linux CI; evidence is in [implementation status](IMPLEMENTATION_STATUS.md). Phase 1 remains in progress: mobile and verification administration remain. Sign-in/GETs create no business records; explicit commands require protected user submissions. Only the reviewed local seller-web client is enabled, and stores stay unpublished.
+Status: backend account/store APIs, seller web foundation and explicit onboarding/store setup forms are completed. Setup passed 59 deterministic .NET, 12 web security and 15 live tests locally and on hosted Linux CI; evidence is in [implementation status](IMPLEMENTATION_STATUS.md). Phase 1 remains in progress: the read-only Flutter foundation is implemented with native validation/activation gates; mobile setup and verification administration remain. Sign-in/GETs create no business records; explicit commands require protected user submissions. Only the reviewed local seller-web client is enabled, and stores stay unpublished.
 
 - Shared authentication.
 - User profile provisioning.
@@ -36,6 +36,7 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 - Store creation.
 - Store membership and authorization.
 - Seller mobile application foundation.
+- Seller mobile native validation/activation gate: foundation code and automated build/unit coverage are separate from successful Android/iOS system-browser, secure-storage and signed device validation. Keep real mobile disabled while callback/logout evidence is incomplete; see ADR 0010 and implementation status.
 - Basic seller dashboard.
 
 ### Phase 2 — Smart Product Studio

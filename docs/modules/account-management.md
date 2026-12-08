@@ -1,5 +1,7 @@
 # account-management
 
+Seller mobile foundation now uses the shared public client through native AppAuth system-browser PKCE and environment-bound, expiring platform secure sessions. It never provisions a profile/business on sign-in. Development callbacks, token-free confirmed provider logout and platform activation gates are specified in [ADR 0010](../architecture/decisions/0010-seller-mobile-native-sessions.md). Real mobile enablement remains conditional on recorded native validation.
+
 Planned delivery: Phase 1. See the authoritative [roadmap](../DEVELOPMENT_ROADMAP.md).
 
 Current state: JWT integration, public/admin realm templates, additive development scope upgrade and shared UserProfile persistence/provisioning exist. `GET /api/account/profile` reads only the caller's profile; bodyless `POST /api/account/profile` idempotently provisions it from validated issuer+subject. Responses contain only internal ID and UTC creation time. Concurrent creation is enforced by the database, and provisioning creates no seller role, tenant or membership.

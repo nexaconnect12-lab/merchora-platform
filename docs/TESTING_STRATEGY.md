@@ -1,5 +1,7 @@
 # Testing strategy
 
+Seller mobile adds 17 Flutter security/widget tests (`flutter test`), static analysis, lockfile/format checks, Android debug/unsigned-release builds and a separate hosted unsigned iOS build. See [mobile runbook](deployment/seller-mobile-local.md) for the opt-in Windows native test. `scripts/test-live.ps1 -NativeMobile -Filter 'FullyQualifiedName~LiveSellerMobileTests'` requires a ready disposable named Android AVD and Chrome; it is explicitly skipped without the switch. Native failures are separate from the 15 established live tests and must be recorded. Mock tests/builds are not native PKCE/Keychain/Keystore runtime evidence; keep real mobile disabled until callback/logout validation.
+
 Run `dotnet test Merchora.slnx -c Release -m:1 --filter 'Category!=Live'` for the fifty-nine deterministic tests. Prior coverage remains, with owner store discovery pagination bounds, canonical cursors, ordered multi-page traversal, summary/setup counts, policy/identity omission, revoked access and empty-account reads without provisioning. SQLite triggers force owner and store-member insertion failures to verify no partial graph writes and successful retry. SQLite migration-history records are fixture metadata, not evidence of PostgreSQL migrations. No Docker or paid service is required.
 
 Test authentication is injected only by the test assembly. One deterministic test uses the actual JWT bearer handler with an offline test signing key and checks valid, wrong-issuer, wrong-audience, expired and wrong-signature tokens.

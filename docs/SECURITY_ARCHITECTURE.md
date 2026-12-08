@@ -1,5 +1,7 @@
 # Security architecture
 
+Seller mobile uses native AppAuth Authorization Code/S256 in the system browser, with short environment-bound access sessions in Keystore-backed storage/device-only unlocked Keychain. It discards refresh/ID tokens, clears local credentials before token-free provider logout and rejects redirected/bounded API reads. Release requires HTTPS and signing; Android debug permits explicit literal loopback only. Native callback/logout evidence gates real mobile activation. See [ADR 0010](architecture/decisions/0010-seller-mobile-native-sessions.md) and [mobile runbook](deployment/seller-mobile-local.md).
+
 The API uses JwtBearer metadata/signing-key validation, configured issuer, `merchora-api` audience and token lifetime validation with an explicit 30-second clock tolerance instead of the framework's five-minute default. Keep server clocks synchronized; a token can remain acceptable for up to 30 seconds beyond its expiry. HTTP metadata is allowed only in Development. Public identity comes from one `merchora` realm per environment; authorization remains in business data. Issuer plus subject is the permanent key.
 
 Membership checks include requested tenant and store; invalid permissions fail closed. Client headers cannot bypass identity or scope. The test-only authentication handler lives exclusively in the test project. Draft approval is separate from publication. No customer APIs expose sourcing/private cost data.

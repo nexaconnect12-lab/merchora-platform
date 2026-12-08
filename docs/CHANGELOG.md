@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 — Seller mobile native session and discovery foundation
+
+- Added separate pinned Flutter Android/iOS Seller app with AppAuth system-browser PKCE, environment-bound short secure sessions, expiry/restore/logout and private dashboard/list/detail screens. Reuses existing read APIs; no business provisioning, permission grant, policy fetch or publication on login.
+- Added fail-closed configuration/storage behavior, serialized credential deletion, stale-operation guards, bounded nonredirecting HTTP reads, Android backup/transfer exclusions and debug-only loopback cleartext. Release is unsigned and HTTPS-only; iOS uses device-only Keychain and an app-specific access group.
+- Added Flutter security/widget tests, opt-in disposable Android/Chrome/Keycloak integration harness, Android and unsigned iOS CI builds, ADR 0010 and a local runbook. Exact executed results, failed attempts and remaining native/platform gates are recorded in implementation status. Real mobile activation is gated on native evidence; other app/admin activation is unchanged.
+
 ## 2026-12-08 — Explicit seller web onboarding and store setup
 
 - Added dedicated account setup, pending seller onboarding, private store creation and owner configuration forms. Sign-in/GETs stay read-only; tenant selection for creation comes from the authenticated seller, and all stores remain unpublished.

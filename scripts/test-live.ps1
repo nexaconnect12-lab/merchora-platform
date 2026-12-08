@@ -1,4 +1,4 @@
-param([switch]$NoBuild, [string]$Filter = 'Category=Live')
+param([switch]$NoBuild, [string]$Filter = 'Category=Live', [switch]$NativeMobile)
 $ErrorActionPreference = 'Stop'
 $repoPath = Split-Path $PSScriptRoot -Parent
 Set-Location $repoPath
@@ -57,6 +57,7 @@ $databaseSettings['Database'] = 'merchora'
 $databaseSettings['Username'] = 'merchora'
 $databaseSettings['Password'] = $localSettings['PLATFORM_DB_PASSWORD']
 $testEnvironment = @{
+    MERCHORA_MOBILE_NATIVE = $(if ($NativeMobile) { '1' } else { '0' })
     MERCHORA_LIVE_TESTS = '1'
     MERCHORA_LIVE_REPO_ROOT = $repoPath
     MERCHORA_LIVE_KEYCLOAK = 'http://localhost:8080'
@@ -72,7 +73,8 @@ try {
         $previousEnvironment[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
         [Environment]::SetEnvironmentVariable($key, $testEnvironment[$key], 'Process')
     }
-    dotnet test tests/Merchora.Tests/Merchora.Tests.csproj --artifacts-path $artifactsPath -c Release --no-build --filter $Filter --logger trx --blame-hang-timeout 90s
+    $hangTimeout = if ($NativeMobile) { '25m' } else { '90s' }
+    dotnet test tests/Merchora.Tests/Merchora.Tests.csproj --artifacts-path $artifactsPath -c Release --no-build --filter $Filter --logger trx --blame-hang-timeout $hangTimeout
     if ($LASTEXITCODE -ne 0) { throw 'Live security tests failed; review test results and any reported cleanup failure.' }
 }
 finally {

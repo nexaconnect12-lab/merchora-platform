@@ -2,6 +2,7 @@
 
 | Risk / limitation | Impact | Required action |
 | --- | --- | --- |
+| Seller mobile foundation has separate native/platform validation gates | Unit tests and APK/unsigned iOS compilation do not establish system-browser callback, hardware storage or signed-release readiness | Record native results explicitly, keep real mobile client disabled until callback/logout evidence, then validate iOS/device/TLS/claimed links/signing; see ADR 0010 |
 | Initial Docker-engine blocker resolved; live protocol/isolation/controlled-outage suite implemented | Graphical browser/TLS, key rotation and production failure modes remain unverified | Complete later application/release environment checks |
 | Only local seller-web has reviewed login/session callbacks; other five apps remain disabled | SMTP/social, mobile/customer clients and production login are not ready | Keep activation scoped; validate other applications separately |
 | Admin realm disabled; OTP flow untested | Privileged access is not release-ready | Keep disabled until verified isolated MFA flow and secure ingress |
