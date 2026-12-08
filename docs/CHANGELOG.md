@@ -6,6 +6,7 @@
 - Reused current founding-owner/store-member authorization; revoked/foreign stores are excluded from pages and counts. No policy text, locale, profile identity or member flags appear in summaries; empty accounts are not provisioned. Added ADR 0007 and updated API/security/module docs.
 - Local Release build passed with zero warnings/errors; 59 deterministic and 14 live tests passed. Verified SQL pagination, cursor continuation after grant removal, independent product flags, no policy leakage and current tenant/store revocation. No migration/dependency was added; model consistency and Compose validation passed.
 - Activated the tested API; health/OpenAPI and anonymous denial checks passed on direct/gateway paths. Real profiles/stores/configurations remain empty, public clients disabled and generated resources cleaned. Hosted CI is observed after push.
+- Verified [hosted Linux CI for 68be2ff](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/48013801153): 59 deterministic and 14 live tests passed, zero build warnings/errors, migration consistency, Compose validation and stack cleanup passed. The discovery/dashboard API slice is complete; Phase 1 remains in progress.
 
 ## 2026-12-08 — Versioned owner store configuration
 
