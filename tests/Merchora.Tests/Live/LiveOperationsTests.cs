@@ -109,6 +109,9 @@ internal static class LiveOperationsTests
         await stack.ExecuteSchemaSql("DROP INDEX \"IX_Stores_Slug\"");
         try { await CheckHealth(stack, address, HttpStatusCode.ServiceUnavailable); }
         finally { await stack.ExecuteSchemaSql("CREATE UNIQUE INDEX \"IX_Stores_Slug\" ON \"Stores\" (\"Slug\")"); }
+        await stack.ExecuteSchemaSql("ALTER TABLE \"StoreConfigurations\" RENAME TO \"StoreConfigurations_probe_backup\"");
+        try { await CheckHealth(stack, address, HttpStatusCode.ServiceUnavailable); }
+        finally { await stack.ExecuteSchemaSql("ALTER TABLE \"StoreConfigurations_probe_backup\" RENAME TO \"StoreConfigurations\""); }
         stack.SetDatabaseAvailable(false);
         try { await CheckHealth(stack, address, HttpStatusCode.ServiceUnavailable); }
         finally { stack.SetDatabaseAvailable(true); }

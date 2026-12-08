@@ -87,6 +87,70 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Domain.StoreConfiguration", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BusinessCountry")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
+                    b.Property<string>("CancellationPolicy")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("DefaultCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("DeliveryPolicy")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("PreferredLanguage")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("ReturnPolicy")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TenantId", "StoreId");
+
+                    b.ToTable("StoreConfigurations", t =>
+                        {
+                            t.HasCheckConstraint("CK_StoreConfigurations_Country", "\"BusinessCountry\" IN ('SG','MY','TH','ID','PH','VN','AU','GB','JP','US','CN','HK')");
+
+                            t.HasCheckConstraint("CK_StoreConfigurations_Currency", "\"DefaultCurrency\" IN ('SGD','MYR','THB','IDR','PHP','VND','AUD','GBP','JPY','USD','EUR','CNY','HKD')");
+
+                            t.HasCheckConstraint("CK_StoreConfigurations_Language", "\"PreferredLanguage\" IN ('en','ms','th','id','fil','vi','zh','ja')");
+
+                            t.HasCheckConstraint("CK_StoreConfigurations_Revision", "\"Revision\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Domain.StoreMember", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -244,6 +308,16 @@ namespace Merchora.Infrastructure.Migrations
                     b.HasOne("Merchora.Domain.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Domain.StoreConfiguration", b =>
+                {
+                    b.HasOne("Merchora.Domain.Store", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

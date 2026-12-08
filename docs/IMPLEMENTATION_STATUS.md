@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated: 2026-12-08, Asia/Singapore. Phase 0, shared profiles and seller onboarding complete. Approved current scope: store creation, unique slugs and profile-linked store authorization.
+Updated: 2026-12-08, Asia/Singapore. Phase 0, profiles, onboarding and store creation complete. Approved current scope: versioned owner-scoped store configuration.
 
 ## Repository inspection
 
@@ -17,13 +17,13 @@ The initial implementation session left the foundation uncommitted and performed
 | AI/media | Provider-independent contracts, deterministic recognition, usage/cost metadata, versioned asset metadata | OCR/processing adapters, private storage, uploads, configurable provider selection and limits |
 | Identity | JWT integration, complete scope configuration, shared issuer+subject profiles, self-only account APIs and conflict-safe provisioning; real cross-client/changed-email tests | Actual app callbacks/sessions, lifecycle/deletion, SMTP/social and admin MFA |
 | Authorization | Owner-authorized private store creation; profile-linked store permissions plus current founding tenant ownership; legacy string-key grants inactive; revoked/corrupt grants denied | Invitations, staff, transfer and publication workflows |
-| Database | Profiles, pending sellers, tenants, owners, stores and store members with parent/composite FKs, unique slugs and state checks; four migrations applied/repeated | Configuration, additional-business and lifecycle workflows; reviewed legacy-table retirement |
+| Database | Business parents/members plus optional configuration with supported-code checks and revision concurrency; five additive migrations applied/repeated | Additional-business/lifecycle workflows, policy history and reviewed legacy-table retirement |
 | Infrastructure | Running loopback PostgreSQL/Keycloak; isolated test API/YARP hosts, temporary realms/schema and cleanup | Production TLS, actual browser/client and administrator MFA validation |
 | API operations | Independent liveness; migration/column/unique-index and discovery/JWKS readiness with bounded timeouts and generic status; development OpenAPI and per-process rate limit | Durable audit and telemetry export before deployment |
-| Quality | Current slice: 42 deterministic and 12 live tests passed locally and on hosted Linux CI; controlled failure/recovery | Browser/key rotation/production failure modes and device tests |
+| Quality | Current slice: 50 deterministic and 13 live tests passed locally; prior slice's hosted CI verified; controlled failure/recovery | Current-slice hosted CI; browser/key rotation/production failure modes and device tests |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
-Phase 0 development foundation, shared profiles, seller onboarding and the store creation/authorization slice are complete. Store creation is applied locally and validated locally and on hosted Linux CI. Phase 1 remains incomplete: store configuration, verification administration and client application work are later slices. This is development evidence, not business verification or production/application release readiness.
+Phase 0, profiles, seller onboarding and store creation/authorization are complete. Owner-scoped store configuration is now implemented, applied locally and validated. Phase 1 remains incomplete: private dashboard discovery, verification administration and client application work remain. This is development evidence, not business verification or production/application release readiness.
 
 ## Build results
 
@@ -187,6 +187,26 @@ Applied the migration to the existing loopback development database; repetition 
 
 Observed [implementation commit 8ed62f7 on hosted Linux CI](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47909584927): **build-test and live-security both succeeded**. Both Release builds reported **0 warnings and 0 errors**; deterministic tests passed **42/42**, and live tests passed **12/12** (41-second reported duration). Migration consistency, Compose validation and job-owned stack cleanup passed. This documentation-only follow-up records the directly verified implementation commit. The store creation/authorization slice is complete; Phase 1 remains in progress.
 
+## Phase 1 versioned owner store configuration — 2026-12-08
+
+Added StoreConfigurationInput/entity, IStoreConfigurations, persistence and strict GET/PUT configuration routes. Configuration is a separate optional tenant/store record; GET returns an empty revision-0 view without writes when unconfigured. Full replacement requires explicit expectedRevision and supported country/currency/language. Optional description/policy text clears when omitted/null; raw bounds are 2000/4000 characters, line endings normalize and controls other than newline/tab are denied. Code lists are explicit initial application support rather than exhaustive standards/legal assertions. Policy content remains private seller-authored plain text, not verified legal terms. See [ADR 0006](architecture/decisions/0006-versioned-store-configuration.md).
+
+Writes lock current owner then store-member rows, recheck founding ownership/store membership and use conditional insert/update by revision. First save requires 0 and stores revision 1; later saves require the exact last-read revision. One competing write succeeds while stale writes return 409 without modifying fields/timestamp. Denied/missing stores return 404 before revision lookup. Product flags are independent of owner configuration rights and are preserved; name/slug/publication, seller verification and legacy grants remain untouched. No public read, options API, policy history, branding/contact fields or client enablement was added.
+
+### Build results
+
+Release build of all seven projects passed with **0 warnings, 0 errors**. Added migration `20261208073035_StoreConfiguration` with composite parent FK, positive revision and supported country/currency/language checks. Verified no pending model changes and regenerated derived idempotent SQL. Readiness now checks eight table projections and selected indexes, including configuration PK; it is not a complete schema fingerprint.
+
+### Test results
+
+**50 deterministic tests passed**, with no failures/skips: supported-code/required-field validation, text normalization/bounds, empty revision-0 read without insertion, strict unknown-field/revision rejection, conditional full replacement/stale-write preservation, independent product flags, unchanged Unpublished state and denied/revoked access. All prior domain/profile/onboarding/store/JWT/readiness tests remain green.
+
+**13 live tests passed**, with no failures/skips (1 minute 28 seconds reported duration). Two real-token writers through direct API/YARP race at revisions 0 and 1: each produces one success and one 409, one persisted row and matching reads. Tests verify unaffected other stores/tenants, wrong-tenant and revoked tenant/store denial, optional-text clearing, unchanged product flags/publication and native code/revision/composite-parent constraints. Configuration table failure/recovery and all previous PKCE/JWT/profile/onboarding/store/scope/outage checks passed. Nine disposable identities keep scenarios independent. Hosted CI is observed separately after push.
+
+### Runtime and privacy checks
+
+Applied the additive migration to the existing loopback development database; repetition made no changes. Activated only the verified owned API from the tested ignored runtime copy. API readiness/liveness and gateway liveness returned 200, OpenAPI includes configuration GET/PUT and anonymous requests were denied with 401 on both direct and gateway paths. Real configuration/store/member counts remain **0/0/0**. Six public app clients remain disabled; post-run checks found **0 generated schemas and 0 test realms**. No real configuration or private identity was seeded or committed.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
@@ -197,4 +217,4 @@ Private business/store labels are returned only by authenticated owner-scoped en
 
 The Docker and missing-scope blockers are resolved. Sandboxed Docker/test/runtime operations used approved execution outside the sandbox. Live PKCE/JWT, PostgreSQL authorization, additive upgrade and controlled outage/recovery checks pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and production failure modes remain later validation requirements. App/admin clients remain disabled pending their appropriate application/security configuration; no public exposure or live commercial integration was activated.
 
-Next recommended slice: owner-scoped store configuration with description, business country, default currency, preferred language and delivery/return/cancellation policy fields, preserving tenant/store membership checks and Unpublished status. Define field bounds/allowed values and concurrency behavior explicitly; do not enable publication or verification through configuration. Preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No local or current-slice hosted CI blocker remains; later release limitations remain in [risk register](RISK_REGISTER.md).
+Next recommended slice: private owner store listing/dashboard summary with bounded pagination and configuration/setup state, so future clients can discover their authorized stores without retaining creation responses. Reuse current owner/store membership checks, avoid exposing foreign stores or private policy text in summaries, and keep stores unpublished. Application foundations and verification administration remain separate work. Preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No local blocker remains; current-slice hosted CI is checked after push and later release limitations remain in [risk register](RISK_REGISTER.md).

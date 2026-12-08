@@ -27,6 +27,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IUserProfiles, UserProfiles>();
 builder.Services.AddScoped<ISellerOnboarding, SellerOnboarding>();
 builder.Services.AddScoped<IStores, Stores>();
+builder.Services.AddScoped<IStoreConfigurations, StoreConfigurations>();
 builder.Services.AddSingleton<IProductRecognitionProvider, MockRecognitionProvider>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
@@ -61,6 +62,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapSellerEndpoints();
 app.MapStoreEndpoints();
+app.MapStoreConfigurationEndpoints();
 var account = app.MapGroup("/api/account").RequireAuthorization().RequireRateLimiting("api");
 account.MapGet("/profile", async (HttpContext context, IUserProfiles profiles, CancellationToken ct) =>
 {

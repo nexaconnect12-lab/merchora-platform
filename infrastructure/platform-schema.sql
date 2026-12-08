@@ -212,3 +212,39 @@ BEGIN
     END IF;
 END $EF$;
 COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208073035_StoreConfiguration') THEN
+    CREATE TABLE "StoreConfigurations" (
+        "TenantId" uuid NOT NULL,
+        "StoreId" uuid NOT NULL,
+        "Description" character varying(2000) NOT NULL,
+        "BusinessCountry" character varying(2) NOT NULL,
+        "DefaultCurrency" character varying(3) NOT NULL,
+        "PreferredLanguage" character varying(3) NOT NULL,
+        "DeliveryPolicy" character varying(4000) NOT NULL,
+        "ReturnPolicy" character varying(4000) NOT NULL,
+        "CancellationPolicy" character varying(4000) NOT NULL,
+        "Revision" bigint NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        CONSTRAINT "PK_StoreConfigurations" PRIMARY KEY ("TenantId", "StoreId"),
+        CONSTRAINT "CK_StoreConfigurations_Country" CHECK ("BusinessCountry" IN ('SG','MY','TH','ID','PH','VN','AU','GB','JP','US','CN','HK')),
+        CONSTRAINT "CK_StoreConfigurations_Currency" CHECK ("DefaultCurrency" IN ('SGD','MYR','THB','IDR','PHP','VND','AUD','GBP','JPY','USD','EUR','CNY','HKD')),
+        CONSTRAINT "CK_StoreConfigurations_Language" CHECK ("PreferredLanguage" IN ('en','ms','th','id','fil','vi','zh','ja')),
+        CONSTRAINT "CK_StoreConfigurations_Revision" CHECK ("Revision" > 0),
+        CONSTRAINT "FK_StoreConfigurations_Stores_TenantId_StoreId" FOREIGN KEY ("TenantId", "StoreId") REFERENCES "Stores" ("TenantId", "Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208073035_StoreConfiguration') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261208073035_StoreConfiguration', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;

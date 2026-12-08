@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 — Versioned owner store configuration
+
+- Added private owner-scoped configuration GET/full-replacement PUT for description, business country, default currency, preferred language and delivery/return/cancellation policies. Strict code/text bounds and unknown-field rejection preserve store metadata, memberships, verification and Unpublished state.
+- Added optional composite-parent StoreConfigurations with positive revisions and supported-code checks. Initial reads write nothing; compare-and-swap inserts/updates reject stale writes without overwrites. Current owner/member locks serialize writes against revocation. Added ADR 0006 and updated API/security/data documentation.
+- Local Release build passed with zero warnings/errors; 50 deterministic and 13 live tests passed, including concurrent first/subsequent writes, revoked/cross-tenant access, optional-text clearing and native constraints. Applied the additive migration, verified a no-op repeat and activated the tested healthy API. Real configuration/store/member tables remain empty; public clients disabled and test resources cleaned. Hosted CI is recorded after push.
+
 ## 2026-12-08 — Unpublished stores and profile-linked authorization
 
 - Added strict owner-authorized store creation and private store reads with canonical globally unique slugs. Atomic insert/member creation, stable same-input retries, multiple stores, generic collision conflicts and revoked-grant preservation are implemented.

@@ -1,6 +1,6 @@
 # Authoritative development roadmap
 
-Approved 2026-12-07; scope advanced 2026-12-08. Phase 0, shared profiles and seller onboarding are complete. The owner authorized the next Phase 1 slice: store creation, globally unique public slugs and profile-linked store authorization. Later slices and phases require their own authorization.
+Approved 2026-12-07; scope advanced 2026-12-08. Phase 0, profiles, onboarding and store creation/authorization are complete. The owner authorized the next Phase 1 slice: owner-scoped store configuration with revision protection. Later slices and phases require their own authorization.
 
 ## 24. Authoritative implementation roadmap
 
@@ -27,7 +27,7 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 
 ### Phase 1 — Shared accounts and seller stores
 
-Status: shared profiles, seller onboarding, store creation and profile-linked authorization are completed. The store slice passed 42 deterministic and 12 live tests locally and on hosted Linux CI; evidence is in [implementation status](IMPLEMENTATION_STATUS.md). Phase 1 remains in progress; store configuration, verification administration and application foundations remain separate work. Sign-in/profile provisioning alone grants no seller permissions or client enablement. New stores stay unpublished.
+Status: shared profiles, onboarding and store creation/authorization are completed. Owner-scoped store configuration is implemented in the current slice; evidence is in [implementation status](IMPLEMENTATION_STATUS.md). Phase 1 remains in progress; owner dashboard discovery, verification administration and application foundations remain separate work. Sign-in/profile provisioning alone grants no seller permissions or client enablement. Stores stay unpublished.
 
 - Shared authentication.
 - User profile provisioning.

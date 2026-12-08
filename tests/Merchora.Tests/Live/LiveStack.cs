@@ -138,7 +138,7 @@ public sealed class LiveStack : IAsyncLifetime
             foreach (var client in document["clients"]!.AsArray().Where(client => client!["defaultClientScopes"] != null))
                 client!["defaultClientScopes"] = new JsonArray("profile", "email", "merchora-api-audience");
         }
-        document["users"] = new JsonArray(new[] { "member", "stranger", "onboarding-owner", "onboarding-other", "store-owner", "store-other", "profile-other" }.Select(name => (JsonNode)new JsonObject
+        document["users"] = new JsonArray(new[] { "member", "stranger", "onboarding-owner", "onboarding-other", "store-owner", "store-other", "profile-other", "config-owner", "config-other" }.Select(name => (JsonNode)new JsonObject
         {
             ["username"] = name, ["enabled"] = true, ["emailVerified"] = true,
             ["email"] = $"{name}@integration.invalid", ["firstName"] = "Integration", ["lastName"] = "Test",

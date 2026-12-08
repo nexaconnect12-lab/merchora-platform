@@ -24,6 +24,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
     public DbSet<TenantMember> TenantMembers => Set<TenantMember>();
     public DbSet<Store> Stores => Set<Store>();
     public DbSet<StoreMember> StoreMembers => Set<StoreMember>();
+    public DbSet<StoreConfiguration> StoreConfigurations => Set<StoreConfiguration>();
     protected override void OnModelCreating(ModelBuilder model)
     {
         var membership = model.Entity<StoreMembership>();
@@ -71,6 +72,22 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         storeMember.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
+        var configuration = model.Entity<StoreConfiguration>();
+        configuration.HasKey(x => new { x.TenantId, x.StoreId });
+        configuration.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        configuration.Property(x => x.Description).HasMaxLength(2000);
+        configuration.Property(x => x.BusinessCountry).HasMaxLength(2);
+        configuration.Property(x => x.DefaultCurrency).HasMaxLength(3);
+        configuration.Property(x => x.PreferredLanguage).HasMaxLength(3);
+        configuration.Property(x => x.DeliveryPolicy).HasMaxLength(4000);
+        configuration.Property(x => x.ReturnPolicy).HasMaxLength(4000);
+        configuration.Property(x => x.CancellationPolicy).HasMaxLength(4000);
+        configuration.Property(x => x.Revision).IsConcurrencyToken();
+        configuration.ToTable(table => table.HasCheckConstraint("CK_StoreConfigurations_Revision", "\"Revision\" > 0"));
+        configuration.ToTable(table => table.HasCheckConstraint("CK_StoreConfigurations_Country", "\"BusinessCountry\" IN ('" + StoreConfigurationInput.Countries.Replace(" ", "','") + "')"));
+        configuration.ToTable(table => table.HasCheckConstraint("CK_StoreConfigurations_Currency", "\"DefaultCurrency\" IN ('" + StoreConfigurationInput.Currencies.Replace(" ", "','") + "')"));
+        configuration.ToTable(table => table.HasCheckConstraint("CK_StoreConfigurations_Language", "\"PreferredLanguage\" IN ('" + StoreConfigurationInput.Languages.Replace(" ", "','") + "')"));
     }
 }
 
