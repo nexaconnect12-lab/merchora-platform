@@ -16,6 +16,10 @@ namespace Merchora.Tests.Live;
 [Trait("Category", "Live")]
 public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack>
 {
+    // Share the existing stack; a skipped native case must not own another class fixture.
+    [MobileFact]
+    public Task SellerMobileUsesAndroidSystemBrowserAndSecureStorage() => LiveSellerMobileTests.AndroidSystemBrowserAndSecureStorageUsePrivateDiscovery(stack);
+
     [LiveFact]
     public Task SellerOnboardingCreatesOneOwnedTenantAndPreservesIsolation() => LiveSellerOnboardingTests.OnboardingIsAtomicScopedAndDoesNotRegrantRevokedOwnership(stack);
 

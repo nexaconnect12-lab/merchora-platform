@@ -17,11 +17,9 @@ public sealed class MobileFactAttribute : FactAttribute
     }
 }
 
-[Trait("Category", "Live")]
-public sealed class LiveSellerMobileTests(LiveStack stack) : IClassFixture<LiveStack>
+internal static class LiveSellerMobileTests
 {
-    [MobileFact]
-    public async Task AndroidSystemBrowserAndSecureStorageUsePrivateDiscovery()
+    public static async Task AndroidSystemBrowserAndSecureStorageUsePrivateDiscovery(LiveStack stack)
     {
         var root = Environment.GetEnvironmentVariable("MERCHORA_LIVE_REPO_ROOT")!;
         var clients = (await stack.AdminGet(stack.Realm + "/clients")).AsArray();
