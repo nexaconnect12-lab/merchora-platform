@@ -27,7 +27,7 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 
 ### Phase 1 — Shared accounts and seller stores
 
-Status: backend account/store slices are completed. Seller web sign-in/session/read-only dashboard foundation is implemented in this slice; evidence is in [implementation status](IMPLEMENTATION_STATUS.md). Phase 1 remains in progress: onboarding/configuration UI, mobile and verification administration remain. Sign-in creates no business permissions; only the specifically validated local seller-web client may be enabled. Stores stay unpublished.
+Status: backend account/store slices and seller web sign-in/session/read-only dashboard foundation are completed. Seller web passed 59 deterministic .NET, 5 web security and 15 live tests locally and on hosted Linux CI; evidence is in [implementation status](IMPLEMENTATION_STATUS.md). Phase 1 remains in progress: onboarding/configuration UI, mobile and verification administration remain. Sign-in creates no business permissions; only the specifically validated local seller-web client may be enabled. Stores stay unpublished.
 
 - Shared authentication.
 - User profile provisioning.

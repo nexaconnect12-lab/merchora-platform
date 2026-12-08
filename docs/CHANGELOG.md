@@ -6,6 +6,7 @@
 - Added responsive private dashboard/store selection, bounded pagination, read-only authorized store details and empty/error states. Existing backend authorization remains authoritative; sign-in creates no account/business/grant and all stores stay unpublished.
 - Added five web security tests and a real Chromium live scenario covering callback attacks/replay, session expiry/cookies, pagination, layout, outage, revocation and logout. Extended verification/CI for Node, web types/build/audit and browser installation. Added ADR 0008/local runbook and scoped client setup/start scripts.
 - Configured only local seller-web after fixture validation, with exact loopback callback/logout and private generated secrets; repeated configuration converged. Other five public clients/admin remain disabled. Local app health and real client login-page navigation passed without submitting real credentials. Final local/hosted evidence is recorded in implementation status.
+- Verified [hosted Linux CI for b1af038](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/48019758118): 59 deterministic .NET, 5 web security and 15 live tests passed, including real Chromium/Keycloak/Next.js. Builds, types, migration/Compose checks, production audit (zero vulnerabilities) and stack cleanup passed. The seller web foundation is complete; Phase 1 remains in progress.
 
 ## 2026-12-08 — Private owner store discovery and dashboard summaries
 
