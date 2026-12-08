@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 
 export interface LoginTransaction { state: string; nonce: string; verifier: string }
 export interface Session { accessToken: string; subject: string }
+export interface FormDraft { binding: string; action: string; code: string; values: Record<string, string> }
 export class SessionStore {
   private db: DatabaseSync;
   private key: Buffer;
@@ -27,15 +28,17 @@ export class SessionStore {
     decipher.setAuthTag(data.subarray(12, 28));
     return JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString('utf8'));
   }
-  create(kind: 'login' | 'session', value: LoginTransaction | Session, expires: number): string {
+  create(kind: 'login' | 'session' | 'form', value: LoginTransaction | Session | FormDraft, expires: number): string {
     this.db.prepare('DELETE FROM records WHERE expires <= ?').run(Date.now());
     const count = this.db.prepare('SELECT count(*) AS count FROM records').get() as {count:number};
     if (count.count >= 2000) throw new Error('Session capacity reached.');
+    if (kind === 'form' && (this.db.prepare("SELECT count(*) AS count FROM records WHERE kind='form'").get() as {count:number}).count >= 100)
+      throw new Error('Form draft capacity reached.');
     const id = randomBytes(32).toString('base64url');
     this.db.prepare('INSERT INTO records VALUES (?, ?, ?, ?)').run(this.hash(id), kind, this.seal(value), expires);
     return id;
   }
-  get<T>(id: string | undefined, kind: 'login' | 'session', consume = false): T | null {
+  get<T>(id: string | undefined, kind: 'login' | 'session' | 'form', consume = false): T | null {
     if (!id || !/^[A-Za-z0-9_-]{43}$/.test(id)) return null;
     const hash = this.hash(id);
     const row = (consume

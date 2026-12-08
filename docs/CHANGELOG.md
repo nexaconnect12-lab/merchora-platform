@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 — Explicit seller web onboarding and store setup
+
+- Added dedicated account setup, pending seller onboarding, private store creation and owner configuration forms. Sign-in/GETs stay read-only; tenant selection for creation comes from the authenticated seller, and all stores remain unpublished.
+- Added closed command/method/path allowlists, exact-Origin plus session/resource-bound CSRF, streamed form limits and strict field validation. No tokens reach browser requests; private policy text appears only as escaped owner settings fields.
+- Added encrypted five-minute session/action-bound form drafts for validation/conflict feedback, original-revision preservation, comparison/discard/reload and safe integer revision handling. Added explicit field labels and responsive settings layout.
+- Extended web security tests from 5 to 12 and the existing real Chromium scenario for fresh explicit setup, forged requests, collisions/idempotence, stale tabs, new-session draft isolation, plain-text markup and revoked writes. Added ADR 0009 and updated setup/security/testing documentation. Final build/live/CI evidence is recorded in implementation status.
+
 ## 2026-12-08 — Seller web sign-in and private dashboard foundation
 
 - Added a separate pinned Next.js seller application with confidential Authorization Code + S256/state/nonce sign-in, ID-token signature verification, server-only encrypted SQLite sessions, opaque HTTP-only cookies and exact-Origin POST logout/login. Refresh/ID tokens are discarded; no tokens or policy text enter browser props/storage.

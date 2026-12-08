@@ -3,6 +3,7 @@ import * as oidc from 'openid-client';
 import { cookies } from 'next/headers';
 import { readSettings, cookieNames } from './config.ts';
 import { SessionStore, type Session } from './session-store.ts';
+import { allowedApiRequest } from './api-policy.ts';
 
 export const settings = () => readSettings();
 let store: SessionStore | undefined;
@@ -27,8 +28,16 @@ export async function currentSession() {
 }
 export class ApiFailure extends Error { constructor(public status: number) { super('Seller data is unavailable.'); } }
 export async function sellerApi<T>(path: string, session: Session): Promise<T> {
-  if (!/^\/api\/(seller\/(stores(?:\?[^#]*)?|dashboard)|tenants\/[a-f0-9-]{36}\/stores\/[a-f0-9-]{36})$/.test(path)) throw new Error('Invalid API path.');
-  const response = await fetch(settings().api + path, { headers: { Authorization: `Bearer ${session.accessToken}` }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000) });
+  return apiRequest(path, session, 'GET');
+}
+export async function sellerCommand<T>(path: string, session: Session, method: 'POST' | 'PUT', body?: object): Promise<T> {
+  return apiRequest(path, session, method, body);
+}
+async function apiRequest<T>(path: string, session: Session, method: string, body?: object): Promise<T> {
+  if (!allowedApiRequest(method, path)) throw new Error('Invalid API request.');
+  const response = await fetch(settings().api + path, { method, body: body === undefined ? undefined : JSON.stringify(body),
+    headers: { Authorization: `Bearer ${session.accessToken}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new ApiFailure(response.status);
   return await response.json() as T;
 }
