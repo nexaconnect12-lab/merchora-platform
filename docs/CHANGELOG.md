@@ -6,6 +6,7 @@
 - Added closed command/method/path allowlists, exact-Origin plus session/resource-bound CSRF, streamed form limits and strict field validation. No tokens reach browser requests; private policy text appears only as escaped owner settings fields.
 - Added encrypted five-minute session/action-bound form drafts for validation/conflict feedback, original-revision preservation, comparison/discard/reload and safe integer revision handling. Added explicit field labels and responsive settings layout.
 - Extended web security tests from 5 to 12 and the existing real Chromium scenario for fresh explicit setup, forged requests, collisions/idempotence, stale tabs, new-session draft isolation, plain-text markup and revoked writes. Added ADR 0009 and updated setup/security/testing documentation. Final build/live/CI evidence is recorded in implementation status.
+- Verified [hosted Linux CI for 612af5e](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/48030476235): 59 deterministic .NET, 12 web security and 15 live tests passed, including the expanded Chromium setup scenario. Builds/types, migration/Compose checks, production audit (zero vulnerabilities) and stack cleanup passed. The web setup slice is complete; Phase 1 remains in progress.
 
 ## 2026-12-08 — Seller web sign-in and private dashboard foundation
 
