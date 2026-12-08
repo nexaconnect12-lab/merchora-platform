@@ -5,6 +5,7 @@
 - Added private owner-scoped configuration GET/full-replacement PUT for description, business country, default currency, preferred language and delivery/return/cancellation policies. Strict code/text bounds and unknown-field rejection preserve store metadata, memberships, verification and Unpublished state.
 - Added optional composite-parent StoreConfigurations with positive revisions and supported-code checks. Initial reads write nothing; compare-and-swap inserts/updates reject stale writes without overwrites. Current owner/member locks serialize writes against revocation. Added ADR 0006 and updated API/security/data documentation.
 - Local Release build passed with zero warnings/errors; 50 deterministic and 13 live tests passed, including concurrent first/subsequent writes, revoked/cross-tenant access, optional-text clearing and native constraints. Applied the additive migration, verified a no-op repeat and activated the tested healthy API. Real configuration/store/member tables remain empty; public clients disabled and test resources cleaned. Hosted CI is recorded after push.
+- Verified [hosted Linux CI for d35797f](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/48011946135): 50 deterministic and 13 live tests passed, zero build warnings/errors, migration consistency, Compose validation and stack cleanup passed. The configuration slice is complete; Phase 1 remains in progress.
 
 ## 2026-12-08 — Unpublished stores and profile-linked authorization
 

@@ -27,7 +27,7 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 
 ### Phase 1 — Shared accounts and seller stores
 
-Status: shared profiles, onboarding and store creation/authorization are completed. Owner-scoped store configuration is implemented in the current slice; evidence is in [implementation status](IMPLEMENTATION_STATUS.md). Phase 1 remains in progress; owner dashboard discovery, verification administration and application foundations remain separate work. Sign-in/profile provisioning alone grants no seller permissions or client enablement. Stores stay unpublished.
+Status: shared profiles, onboarding, store creation/authorization and owner-scoped configuration are completed. Configuration passed 50 deterministic and 13 live tests locally and on hosted Linux CI; evidence is in [implementation status](IMPLEMENTATION_STATUS.md). Phase 1 remains in progress; owner dashboard discovery, verification administration and application foundations remain separate work. Sign-in/profile provisioning alone grants no seller permissions or client enablement. Stores stay unpublished.
 
 - Shared authentication.
 - User profile provisioning.
