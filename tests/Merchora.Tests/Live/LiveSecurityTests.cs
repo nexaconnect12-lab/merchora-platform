@@ -26,6 +26,9 @@ public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack
     public Task StoreConfigurationIsPrivateAndRejectsConcurrentStaleWrites() => LiveStoreConfigurationTests.ConfigurationConcurrencyAndIsolation(stack);
 
     [LiveFact]
+    public Task OwnerStoreDiscoveryIsPaginatedPrivateAndReflectsRevocation() => LiveStoreDiscoveryTests.DiscoveryIsScopedAndPaginated(stack);
+
+    [LiveFact]
     public Task SharedProfileProvisioningUsesOneAccountAcrossClientsAndConcurrentRequests() => LiveUserProfileTests.SharedAccountIsConcurrentSelfOnlyAndDoesNotGrantAccess(stack);
 
     [LiveFact]

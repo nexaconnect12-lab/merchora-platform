@@ -28,6 +28,7 @@ builder.Services.AddScoped<IUserProfiles, UserProfiles>();
 builder.Services.AddScoped<ISellerOnboarding, SellerOnboarding>();
 builder.Services.AddScoped<IStores, Stores>();
 builder.Services.AddScoped<IStoreConfigurations, StoreConfigurations>();
+builder.Services.AddScoped<IStoreDiscovery, StoreDiscovery>();
 builder.Services.AddSingleton<IProductRecognitionProvider, MockRecognitionProvider>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
@@ -63,6 +64,7 @@ if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapSellerEndpoints();
 app.MapStoreEndpoints();
 app.MapStoreConfigurationEndpoints();
+app.MapStoreDiscoveryEndpoints();
 var account = app.MapGroup("/api/account").RequireAuthorization().RequireRateLimiting("api");
 account.MapGet("/profile", async (HttpContext context, IUserProfiles profiles, CancellationToken ct) =>
 {

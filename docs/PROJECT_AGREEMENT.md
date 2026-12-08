@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+> Owner progression, 2026-12-08: after versioned store configuration delivery, the owner requested the recommended next slice: private owner store listing/dashboard summaries with bounded pagination and configuration state. This authorizes read-only discovery APIs and relevant validation/docs; existing membership checks, private policy text and Unpublished state remain intact. Client application and verification/publication workflows remain separate work.
+
 > Owner progression, 2026-12-08: following store creation/authorization delivery, the owner requested the recommended store configuration slice: description, country, currency, preferred language and delivery/return/cancellation policies under current owner/store membership checks, with explicit validation and concurrency behavior. Stores remain unpublished; no verification, commercial activation or client enablement is included.
 
 > Owner progression, 2026-12-08: after seller onboarding completion, the owner requested the recommended next slice: authorized store creation under an owned tenant, globally unique public slugs and profile-linked store memberships with explicit permissions. This authorizes the legacy membership reconciliation and relevant tests/migrations; stores remain unpublished. Staff, verification administration, publication and client application work remain separate slices.

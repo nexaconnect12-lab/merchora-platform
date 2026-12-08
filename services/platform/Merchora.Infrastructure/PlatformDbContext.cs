@@ -104,6 +104,9 @@ public sealed class StoreAuthorization(PlatformDbContext db) : IStoreAuthorizati
 
     // Legacy string-key StoreMemberships are preserved for review but never authorize a request.
     internal static IQueryable<StoreMember> ScopedMembers(PlatformDbContext db, IdentityKey identity, Guid tenantId, Guid storeId)
+        => OwnedMembers(db, identity).Where(member => member.TenantId == tenantId && member.StoreId == storeId);
+
+    internal static IQueryable<StoreMember> OwnedMembers(PlatformDbContext db, IdentityKey identity)
         => from member in db.StoreMembers.AsNoTracking()
            join profile in db.UserProfiles on member.UserProfileId equals profile.Id
            join store in db.Stores on new { member.TenantId, Id = member.StoreId } equals new { store.TenantId, store.Id }
@@ -111,6 +114,6 @@ public sealed class StoreAuthorization(PlatformDbContext db) : IStoreAuthorizati
            join seller in db.SellerProfiles on tenant.SellerProfileId equals seller.Id
            join owner in db.TenantMembers on new { member.TenantId, member.UserProfileId } equals new { owner.TenantId, owner.UserProfileId }
            where profile.Issuer == identity.Issuer && profile.Subject == identity.Subject &&
-                 member.TenantId == tenantId && member.StoreId == storeId && seller.UserProfileId == profile.Id && owner.Role == TenantRole.Owner
+                 seller.UserProfileId == profile.Id && owner.Role == TenantRole.Owner
            select member;
 }

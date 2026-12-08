@@ -2,7 +2,7 @@
 
 **Capture Once. Sell Everywhere.** AI product sourcing, photography and multi-channel commerce for resellers, initially in Singapore.
 
-Phase 0's .NET 10 foundation is complete. Phase 1 includes shared accounts, pending-seller onboarding, tenant ownership, private stores with profile-linked permissions and versioned owner-scoped configuration. Client applications and commercial integrations remain planned work.
+Phase 0's .NET 10 foundation is complete. Phase 1 includes shared accounts, pending-seller onboarding, private stores, versioned configuration and owner store discovery/dashboard data. Client applications and commercial integrations remain planned work.
 
 - [Owner agreement](docs/PROJECT_AGREEMENT.md)
 - [Authoritative roadmap](docs/DEVELOPMENT_ROADMAP.md)

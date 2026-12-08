@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 — Private owner store discovery and dashboard summaries
+
+- Added authenticated self-scoped store listing with bounded slug-keyset pagination and minimal configuration-state summaries, plus a single-query dashboard aggregate for accessible total/configured/unconfigured stores.
+- Reused current founding-owner/store-member authorization; revoked/foreign stores are excluded from pages and counts. No policy text, locale, profile identity or member flags appear in summaries; empty accounts are not provisioned. Added ADR 0007 and updated API/security/module docs.
+- Local Release build passed with zero warnings/errors; 59 deterministic and 14 live tests passed. Verified SQL pagination, cursor continuation after grant removal, independent product flags, no policy leakage and current tenant/store revocation. No migration/dependency was added; model consistency and Compose validation passed.
+- Activated the tested API; health/OpenAPI and anonymous denial checks passed on direct/gateway paths. Real profiles/stores/configurations remain empty, public clients disabled and generated resources cleaned. Hosted CI is observed after push.
+
 ## 2026-12-08 — Versioned owner store configuration
 
 - Added private owner-scoped configuration GET/full-replacement PUT for description, business country, default currency, preferred language and delivery/return/cancellation policies. Strict code/text bounds and unknown-field rejection preserve store metadata, memberships, verification and Unpublished state.

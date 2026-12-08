@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated: 2026-12-08, Asia/Singapore. Phase 0, profiles, onboarding and store creation complete. Approved current scope: versioned owner-scoped store configuration.
+Updated: 2026-12-08, Asia/Singapore. Phase 0, profiles, onboarding, stores and configuration complete. Approved current scope: private owner store discovery/dashboard summary APIs.
 
 ## Repository inspection
 
@@ -19,11 +19,11 @@ The initial implementation session left the foundation uncommitted and performed
 | Authorization | Owner-authorized private store creation; profile-linked store permissions plus current founding tenant ownership; legacy string-key grants inactive; revoked/corrupt grants denied | Invitations, staff, transfer and publication workflows |
 | Database | Business parents/members plus optional configuration with supported-code checks and revision concurrency; five additive migrations applied/repeated | Additional-business/lifecycle workflows, policy history and reviewed legacy-table retirement |
 | Infrastructure | Running loopback PostgreSQL/Keycloak; isolated test API/YARP hosts, temporary realms/schema and cleanup | Production TLS, actual browser/client and administrator MFA validation |
-| API operations | Independent liveness; migration/column/unique-index and discovery/JWKS readiness with bounded timeouts and generic status; development OpenAPI and per-process rate limit | Durable audit and telemetry export before deployment |
-| Quality | Current slice: 50 deterministic and 13 live tests passed locally and on hosted Linux CI; controlled failure/recovery | Browser/key rotation/production failure modes and device tests |
+| API operations | Private paginated owner store discovery/dashboard data; independent liveness; schema/discovery/JWKS readiness; development OpenAPI and per-process rate limit | Actual dashboard/client UI, durable audit and telemetry export before deployment |
+| Quality | Current slice: 59 deterministic and 14 live tests passed locally; prior slice's hosted CI verified; controlled failure/recovery | Current-slice hosted CI; browser/key rotation/production failure modes and device tests |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
-Phase 0, profiles, seller onboarding, store creation/authorization and owner-scoped configuration are complete. Configuration is applied locally and validated locally and on hosted Linux CI. Phase 1 remains incomplete: private dashboard discovery, verification administration and client application work remain. This is development evidence, not business verification or production/application release readiness.
+Phase 0, profiles, seller onboarding, store creation/authorization and configuration are complete. Private store discovery/dashboard APIs are now implemented and locally validated. Phase 1 remains incomplete: an actual seller dashboard/client application and verification administration remain. This is development evidence, not business verification or production/application release readiness.
 
 ## Build results
 
@@ -211,6 +211,26 @@ Applied the additive migration to the existing loopback development database; re
 
 Observed [implementation commit d35797f on hosted Linux CI](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/48011946135): **build-test and live-security both succeeded**. Both Release builds reported **0 warnings and 0 errors**; deterministic tests passed **50/50** and live tests **13/13** (44-second reported duration). Migration model consistency, Compose validation and job-owned stack cleanup passed. This documentation-only follow-up records the directly verified implementation commit. The configuration slice is complete; Phase 1 remains in progress.
 
+## Phase 1 private owner store discovery/dashboard APIs — 2026-12-08
+
+Added IStoreDiscovery, read service, minimal page/summary DTOs and GET /api/seller/stores plus GET /api/seller/dashboard. Both use the shared OwnedMembers query binding authenticated exact issuer/subject, founding seller, current tenant Owner and StoreMember; existing resource authorization scopes that same query by tenant/store. Page size defaults to 20, range 1–100. Canonical immutable slug cursors filter/order in SQL, fetch at most pageSize+1 and return nextAfterSlug only when another row exists. Cursor contents or tenant/profile query selectors cannot grant rights. Deleted/revoked cursor grants need not be restored for continuation.
+
+List summaries contain store metadata plus configuration presence/revision, without description, policies, locale, profile identity or member flags. Configuration presence means a row exists, not legal completeness, verification or publishability. Dashboard counts accessible total/configured/unconfigured stores in one SQL aggregate. Empty/unonboarded accounts receive empty/zero results without writes/provisioning. Product edit/approve flags do not control owner discovery, while removal of tenant/store membership denies subsequent results. Pages/counts are independent current snapshots, not a stable traversal under concurrent insert/revocation. See [ADR 0007](architecture/decisions/0007-private-owner-store-discovery.md). No client dashboard UI, public discovery, writes, schema or new dependency was added.
+
+### Build results
+
+Release build of all seven projects passed with **0 warnings, 0 errors**. EF reported no pending model changes; existing five migrations/derived schema are unchanged. Compose validation and local documentation links passed. An initial SQL projection/ordering translation failure was caught by deterministic API tests and corrected before final successful validation; filtering/order/limit remain database-side.
+
+### Test results
+
+**59 deterministic tests passed, 0 failed/skipped**: invalid page sizes/noncanonical cursors, bounded multi-page traversal without duplicates, empty/end cursors, summary counts/setup state, exact DTO field shape and omission of private policy/description, no implicit profile provisioning, wrong issuer and revoked store/tenant access. All previous domain, JWT, configuration/concurrency and readiness tests remain green.
+
+**14 live tests passed, 0 failed/skipped** (1 minute 34 seconds reported duration). Real Seller/Customer tokens through API/YARP traverse five owned stores in slug order while excluding a second business, with matching configuration revision/dashboard counts and no policy text. Invalid inputs deny, empty discovery creates no profile, product flag changes preserve owner discovery, a revoked cursor grant does not block safe continuation, and revoked tenant membership yields empty pages/zero counts. All prior live protocol/identity/onboarding/store/configuration/outage tests passed. Eleven generated users isolate scenarios; hosted CI is observed separately after push.
+
+### Runtime and privacy checks
+
+Activated only the verified owned API from the tested ignored runtime copy. API readiness/liveness and gateway liveness returned 200; OpenAPI contains both discovery GETs and anonymous requests returned 401 on API/YARP. Main profiles/stores/configurations remain **0/0/0**. All six public clients remain disabled; post-run checks found **0 generated schemas and 0 test realms**. No real identity/store data was provisioned, and credentials/build/runtime/test outputs remain ignored.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
@@ -221,4 +241,4 @@ Private business/store labels are returned only by authenticated owner-scoped en
 
 The Docker and missing-scope blockers are resolved. Sandboxed Docker/test/runtime operations used approved execution outside the sandbox. Live PKCE/JWT, PostgreSQL authorization, additive upgrade and controlled outage/recovery checks pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and production failure modes remain later validation requirements. App/admin clients remain disabled pending their appropriate application/security configuration; no public exposure or live commercial integration was activated.
 
-Next recommended slice: private owner store listing/dashboard summary with bounded pagination and configuration/setup state, so future clients can discover their authorized stores without retaining creation responses. Reuse current owner/store membership checks, avoid exposing foreign stores or private policy text in summaries, and keep stores unpublished. Application foundations and verification administration remain separate work. Preserve disabled app/admin clients until callback/session/MFA requirements are addressed. No local or current-slice hosted CI blocker remains; later release limitations remain in [risk register](RISK_REGISTER.md).
+Next recommended slice: seller web application foundation with secure Keycloak Authorization Code sign-in, server-side sessions and a private store-selection/dashboard UI consuming the current account/store APIs. Verify exact local callbacks/session/logout behavior before enabling its development client; keep other clients disabled and all stores unpublished. Mobile, verification administration and publication remain separate work. No local blocker remains; current-slice hosted CI is checked after push and later release limitations remain in [risk register](RISK_REGISTER.md).
