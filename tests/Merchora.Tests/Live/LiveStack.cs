@@ -46,6 +46,7 @@ public sealed class LiveStack : IAsyncLifetime
     public string OtherRealm { get; private set; } = "";
     public string Issuer => $"{keycloak}/realms/{Realm}";
     public string MemberSubject { get; private set; } = "";
+    internal string FixturePassword => userPassword;
     public HttpClient Http { get; } = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
     public IReadOnlyList<string> Bases { get; private set; } = [];
 
@@ -138,7 +139,7 @@ public sealed class LiveStack : IAsyncLifetime
             foreach (var client in document["clients"]!.AsArray().Where(client => client!["defaultClientScopes"] != null))
                 client!["defaultClientScopes"] = new JsonArray("profile", "email", "merchora-api-audience");
         }
-        document["users"] = new JsonArray(new[] { "member", "stranger", "onboarding-owner", "onboarding-other", "store-owner", "store-other", "profile-other", "config-owner", "config-other", "discovery-owner", "discovery-other" }.Select(name => (JsonNode)new JsonObject
+        document["users"] = new JsonArray(new[] { "member", "stranger", "onboarding-owner", "onboarding-other", "store-owner", "store-other", "profile-other", "config-owner", "config-other", "discovery-owner", "discovery-other", "web-owner", "web-other" }.Select(name => (JsonNode)new JsonObject
         {
             ["username"] = name, ["enabled"] = true, ["emailVerified"] = true,
             ["email"] = $"{name}@integration.invalid", ["firstName"] = "Integration", ["lastName"] = "Test",

@@ -9,3 +9,9 @@ TestResults/
 *.user
 *.log
 .artifacts/
+**/node_modules/
+**/.next/
+**/playwright-report/
+**/test-results/
+**/tsconfig.tsbuildinfo
+**/next-env.d.ts

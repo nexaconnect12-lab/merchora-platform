@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+> Owner progression, 2026-12-08: following private store discovery delivery, the owner requested the recommended seller web foundation with secure Authorization Code sign-in, server-side sessions and a private store-selection/dashboard UI. This authorizes a separate Next.js seller application, real browser validation and exact local seller-web callback/logout/secret setup, with that development client enabled only after validation. Other clients/admin remain disabled, stores unpublished and all business creation/editing/verification/publication workflows separate.
+
 > Owner progression, 2026-12-08: after versioned store configuration delivery, the owner requested the recommended next slice: private owner store listing/dashboard summaries with bounded pagination and configuration state. This authorizes read-only discovery APIs and relevant validation/docs; existing membership checks, private policy text and Unpublished state remain intact. Client application and verification/publication workflows remain separate work.
 
 > Owner progression, 2026-12-08: following store creation/authorization delivery, the owner requested the recommended store configuration slice: description, country, currency, preferred language and delivery/return/cancellation policies under current owner/store membership checks, with explicit validation and concurrency behavior. Stores remain unpublished; no verification, commercial activation or client enablement is included.

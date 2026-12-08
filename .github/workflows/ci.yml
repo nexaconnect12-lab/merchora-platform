@@ -4,6 +4,8 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
 jobs:
   build-test:
     runs-on: ubuntu-latest
@@ -18,6 +20,15 @@ jobs:
       - run: dotnet test Merchora.slnx --configuration Release --no-build -m:1 --filter 'Category!=Live' --logger trx
       - run: dotnet ef migrations has-pending-model-changes --project services/platform/Merchora.Infrastructure --configuration Release --no-build
       - run: docker compose --env-file infrastructure/.env.example -f infrastructure/compose.yml config --quiet
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+          cache: npm
+          cache-dependency-path: apps/seller-web/package-lock.json
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/seller-web
+      - run: npm run check && npm test && npm run build && npm audit --omit=dev --audit-level=high
+        working-directory: apps/seller-web
   live-security:
     needs: build-test
     runs-on: ubuntu-latest
@@ -27,6 +38,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+          cache: npm
+          cache-dependency-path: apps/seller-web/package-lock.json
       - name: Create ephemeral local credentials
         shell: bash
         run: |

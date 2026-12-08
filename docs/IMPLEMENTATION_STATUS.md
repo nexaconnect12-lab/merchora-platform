@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated: 2026-12-08, Asia/Singapore. Phase 0, profiles, onboarding, stores and configuration complete. Approved current scope: private owner store discovery/dashboard summary APIs.
+Updated: 2026-12-08, Asia/Singapore. Backend account/store/discovery slices complete. Approved current scope: seller web secure sign-in/server-session/private dashboard foundation.
 
 ## Repository inspection
 
@@ -15,15 +15,15 @@ The initial implementation session left the foundation uncommitted and performed
 | Architecture | .NET 10 solution; domain/application/infrastructure/API layers; YARP host; ADR | Extract contexts only when justified |
 | Studio | Tenant/store-scoped domain drafts, provenance, confirmed-fact protection, edit invalidation and explicit review approval | Persistence, capture, gallery and draft APIs in Phase 2 |
 | AI/media | Provider-independent contracts, deterministic recognition, usage/cost metadata, versioned asset metadata | OCR/processing adapters, private storage, uploads, configurable provider selection and limits |
-| Identity | JWT integration, complete scope configuration, shared issuer+subject profiles, self-only account APIs and conflict-safe provisioning; real cross-client/changed-email tests | Actual app callbacks/sessions, lifecycle/deletion, SMTP/social and admin MFA |
+| Identity | Backend identity plus seller web confidential Code/PKCE/state/nonce/signature validation, server sessions and local/provider logout; exact local client enabled after Chromium validation | Other app sessions, refresh/back-channel logout, lifecycle/deletion, SMTP/social and admin MFA |
 | Authorization | Owner-authorized private store creation; profile-linked store permissions plus current founding tenant ownership; legacy string-key grants inactive; revoked/corrupt grants denied | Invitations, staff, transfer and publication workflows |
 | Database | Business parents/members plus optional configuration with supported-code checks and revision concurrency; five additive migrations applied/repeated | Additional-business/lifecycle workflows, policy history and reviewed legacy-table retirement |
-| Infrastructure | Running loopback PostgreSQL/Keycloak; isolated test API/YARP hosts, temporary realms/schema and cleanup | Production TLS, actual browser/client and administrator MFA validation |
-| API operations | Private paginated owner store discovery/dashboard data; independent liveness; schema/discovery/JWKS readiness; development OpenAPI and per-process rate limit | Actual dashboard/client UI, durable audit and telemetry export before deployment |
-| Quality | Current slice: 59 deterministic and 14 live tests passed locally and on hosted Linux CI; controlled failure/recovery | Browser/key rotation/production failure modes and device tests |
+| Infrastructure | Running loopback PostgreSQL/Keycloak/API/YARP and seller web; isolated Next/Chromium/Keycloak/business fixtures with cleanup | Production TLS, shared session architecture and administrator MFA validation |
+| Web/operations | Next.js responsive sign-in/private dashboard/store details; server-only encrypted sessions; existing API health/rate controls | Onboarding/configuration UI, durable audit/abuse controls and operational session architecture |
+| Quality | Current slice: 59 deterministic .NET + 5 web security tests + 15 live tests passed locally, including Chromium; production web build/audit passed | Current-slice hosted CI; non-Chromium/TLS/key rotation/device/production checks |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
-Phase 0, profiles, seller onboarding, store creation/authorization, configuration and private store discovery/dashboard APIs are complete. Discovery is validated locally and on hosted Linux CI. Phase 1 remains incomplete: an actual seller dashboard/client application and verification administration remain. This is development evidence, not business verification or production/application release readiness.
+Backend account/store slices are complete. Seller web sign-in/server-session/read-only dashboard foundation is implemented and validated locally. Phase 1 remains incomplete: explicit onboarding/store setup UI, mobile and verification administration remain. This is local development evidence, not business verification, commercial activation or production release readiness.
 
 ## Build results
 
@@ -235,6 +235,26 @@ Activated only the verified owned API from the tested ignored runtime copy. API 
 
 Observed [implementation commit 68be2ff on hosted Linux CI](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/48013801153): **build-test and live-security both succeeded**. Both Release builds reported **0 warnings and 0 errors**; deterministic tests passed **59/59** and live tests **14/14** (47-second reported duration). Migration model consistency, Compose validation and job-owned stack cleanup passed. This documentation-only follow-up records the directly verified implementation commit. The discovery/dashboard API slice is complete; Phase 1 remains in progress.
 
+## Phase 1 seller web secure session/dashboard foundation — 2026-12-08
+
+Added apps/seller-web with pinned Next.js 16.5.1/React 19.3.1/openid-client 6.9.1 and a reproducible lockfile on Node 24.19.0. Server-rendered sign-in, responsive dashboard/cards, cursor pagination, authorized read-only store selection/details and empty/error states consume only existing read APIs. Credentials, tokens, subject and policy text remain server-side; browser requests never carry API bearer tokens. Sign-in creates no business profile/tenant/store/member and does not publish. Added [ADR 0008](architecture/decisions/0008-seller-web-server-sessions.md) and [local runbook](deployment/seller-web-local.md).
+
+Confidential Code flow uses S256, one-time state/nonce transactions and issuer/audience/nonce/signature validation. SQLite holds hashed handles and AES-GCM-encrypted server payloads under ignored artifacts; key/client secret are in ignored local settings. Cookies are opaque HttpOnly/Lax, Secure/__Host for HTTPS and explicitly local names on HTTP loopback. Origin-checked POST login/logout, nonce CSP, strict-origin referrers, no-store bounded allowlisted API calls and generic error handling protect the web boundary. Sessions end before access-token expiry (maximum thirty minutes); refresh/ID tokens are discarded. Local logout revokes the handle before provider confirmation; production TLS/shared storage/refresh/back-channel/logout/retention/abuse controls remain limitations.
+
+### Build and unit results
+
+Seven .NET Release projects built with **0 warnings, 0 errors**; **59 deterministic .NET tests passed**. Seller web route generation/TypeScript checks, production Next build and **5 Node security tests passed**. Production dependency audit reported **0 vulnerabilities**. Unit tests cover URL/HTTPS settings, exact Origin, one-time/expired transactions, encrypted/hash-only disk contents across restart/logout and changed-key denial. Initial type/transaction failures were fixed before final validation. Existing EF schema is unchanged; no business migration was added. CI/verify/live runner now include Node/web checks and Chromium installation.
+
+### Browser/live results
+
+Final complete suite: **15 live tests passed, 0 failures/skips** (1 minute 49 seconds reported duration). The new real Chromium/production Next scenario uses a disposable confidential realm client, thirteen fixture identities and generated PostgreSQL schema. It rejects altered state/nonce/PKCE and callback replay, verifies opaque HttpOnly/Lax cookies/no JWT or policy leakage/browser bearer calls, traverses 21 stores with matching counts and foreign denial, checks nonce CSP and desktop/mobile viewport screenshots, handles API outage/recovery, reflects revoked store access, denies expired server sessions and confirms re-sign-in/local/provider logout. Screenshots were inspected. A referrer-policy/form-Origin interaction and the test driver's redirect interception assumption were corrected before successful runs. No raw credentials/provider responses/codes are printed; final browser drivers remove session databases after stopping owned Next hosts. Chromium loopback is not production TLS/Safari/mobile evidence.
+
+### Local activation and privacy checks
+
+Previewed/configured the existing disabled merchora-seller-web client only, replacing its verified default '+' logout marker with exact loopback callback/logout URIs and a generated ignored confidential secret. Started the tested app at **http://127.0.0.1:3000** (health 200), then enabled that client after fixture validation. Repeated setup converged with existing key/secret. A real local browser reached Keycloak's login page without submitting credentials or creating a user. Other five public apps and admin remain disabled; the checked-in realm template remains entirely disabled for new app clients.
+
+Main profiles/stores remain **0/0**; generated schema/realm cleanup checks are **0/0**. Existing API/gateway remain healthy; no backend code/schema restart was needed. No real business, identity or permission was seeded; .env.local, node_modules, Next output, session databases/logs/screenshots are ignored. Exact-local environment preflight, script syntax and ignored-file checks passed. The scope-upgrade CLI intentionally refuses active app clients; future maintenance must respect that guard. Current-slice hosted CI is observed separately after push.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
@@ -243,6 +263,6 @@ Private business/store labels are returned only by authenticated owner-scoped en
 
 ## Blockers and next recommended task
 
-The Docker and missing-scope blockers are resolved. Sandboxed Docker/test/runtime operations used approved execution outside the sandbox. Live PKCE/JWT, PostgreSQL authorization, additive upgrade and controlled outage/recovery checks pass. Actual app/system-browser callbacks, signing-key rotation, administrator MFA and production failure modes remain later validation requirements. App/admin clients remain disabled pending their appropriate application/security configuration; no public exposure or live commercial integration was activated.
+Docker/scope blockers are resolved. Sandboxed runtime/network/test operations used approved execution outside the sandbox. Real Chromium seller-web callback/session/logout and backend live checks pass. Only the reviewed exact-loopback seller-web client is enabled; other five apps/admin remain disabled. Production TLS/shared sessions/refresh/back-channel logout, mobile/system browsers, key rotation, administrator MFA and release operations remain later gates. No public exposure or live commercial integration was activated.
 
-Next recommended slice: seller web application foundation with secure Keycloak Authorization Code sign-in, server-side sessions and a private store-selection/dashboard UI consuming the current account/store APIs. Verify exact local callbacks/session/logout behavior before enabling its development client; keep other clients disabled and all stores unpublished. Mobile, verification administration and publication remain separate work. No local or current-slice hosted CI blocker remains; later release limitations remain in [risk register](RISK_REGISTER.md).
+Next recommended slice: explicit seller web account/seller onboarding and store setup forms using the existing commands, with exact-Origin/CSRF protection, clear pending-verification state, server-side validation and revision-conflict handling for configuration edits. Keep sign-in read-only, tokens server-held and all stores unpublished. Mobile, verification administration, commercial integrations and publication remain separate work. No local blocker remains; current-slice hosted CI is checked after push and later release limitations remain in [risk register](RISK_REGISTER.md).

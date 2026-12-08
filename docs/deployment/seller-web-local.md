@@ -1,0 +1,33 @@
+# Seller web local development
+
+Requires Node **24.19.0**, npm, existing .NET API/YARP and loopback Docker/Keycloak. The app is not a public deployment. Keep infrastructure/.env and apps/seller-web/.env.local ignored and private. No NEXT_PUBLIC secret or credential belongs in source.
+
+From apps/seller-web:
+
+```powershell
+npm ci --ignore-scripts --no-fund --audit=false
+npm run check
+npm test
+$env:NEXT_TELEMETRY_DISABLED = '1'
+npm run build
+npm audit --omit=dev --audit-level=high
+```
+
+Before enabling a real local client, run the isolated real browser suite with `./scripts/test-live.ps1` from the repository root. It builds both stacks and installs Chromium (Linux system packages via --with-deps). `-NoBuild` requires current .NET and production web builds plus an already installed Chromium. The fixture enables a confidential client only in its disposable realm, seeds only its generated schema and cleans hosts/realms/schema. Screenshots remain in ignored .artifacts/seller-web-live; encrypted session databases are removed when the driver exits normally.
+
+After browser validation, from the repository root:
+
+```powershell
+./scripts/configure-seller-web.ps1                 # Read-only preflight
+./scripts/configure-seller-web.ps1 -Apply          # Exact settings + ignored secrets, client stays disabled
+./scripts/start-seller-web.ps1                    # Windows hidden loopback production server
+# Verify http://127.0.0.1:3000/health is 200, then:
+./scripts/configure-seller-web.ps1 -Apply -Enable
+./scripts/configure-seller-web.ps1 -Apply -Enable # Convergence check; preserves local secret/key
+```
+
+Open [Merchora Seller](http://127.0.0.1:3000). Exact callback: http://127.0.0.1:3000/auth/callback; exact logout return: http://127.0.0.1:3000/?signedout=1. Do not substitute localhost in the application address: Origin and callbacks are intentionally exact. Keycloak remains http://localhost:8080 and YARP http://127.0.0.1:5000. Only the seller-web client is enabled; other apps and admin are unchanged. No real users/business records are seeded. Existing account credentials are managed by Keycloak; SMTP/social/registration readiness and real-user provisioning are separate work. The bootstrap administrator is not a seller login.
+
+The app shows existing authorized stores; sign-in creates no profile/tenant/store. Empty accounts see an empty workspace. Store creation/editing and configuration forms are not provided yet. Sessions are short-lived and require sign-in again after access-token expiry; no refresh tokens are retained. Sign-out clears the local session before Keycloak's logout confirmation. If the provider is unavailable or confirmation is cancelled, only local logout is guaranteed.
+
+The startup script writes ignored logs under .artifacts/seller-web and refuses an occupied port. Stop only the verified owned node process before rebuilding/restarting on Windows; do not kill all Node processes. It must be restarted after reboot. For a foreground process on another OS, run `npm start -- --port 3000` in apps/seller-web after supplying the same private settings. Bind only to loopback. Never overwrite ignored local secrets while reusing configured clients/session databases. Protect files with OS ACLs; production needs shared session storage/secret management, HTTPS and additional operational/security validation.

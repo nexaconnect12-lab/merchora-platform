@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 — Seller web sign-in and private dashboard foundation
+
+- Added a separate pinned Next.js seller application with confidential Authorization Code + S256/state/nonce sign-in, ID-token signature verification, server-only encrypted SQLite sessions, opaque HTTP-only cookies and exact-Origin POST logout/login. Refresh/ID tokens are discarded; no tokens or policy text enter browser props/storage.
+- Added responsive private dashboard/store selection, bounded pagination, read-only authorized store details and empty/error states. Existing backend authorization remains authoritative; sign-in creates no account/business/grant and all stores stay unpublished.
+- Added five web security tests and a real Chromium live scenario covering callback attacks/replay, session expiry/cookies, pagination, layout, outage, revocation and logout. Extended verification/CI for Node, web types/build/audit and browser installation. Added ADR 0008/local runbook and scoped client setup/start scripts.
+- Configured only local seller-web after fixture validation, with exact loopback callback/logout and private generated secrets; repeated configuration converged. Other five public clients/admin remain disabled. Local app health and real client login-page navigation passed without submitting real credentials. Final local/hosted evidence is recorded in implementation status.
+
 ## 2026-12-08 — Private owner store discovery and dashboard summaries
 
 - Added authenticated self-scoped store listing with bounded slug-keyset pagination and minimal configuration-state summaries, plus a single-query dashboard aggregate for accessible total/configured/unconfigured stores.

@@ -38,6 +38,18 @@ if (-not $NoBuild) {
     if ($LASTEXITCODE -ne 0) { throw 'Live-suite dependency restore failed.' }
     dotnet build Merchora.slnx --artifacts-path $artifactsPath -c Release --no-restore -m:1
     if ($LASTEXITCODE -ne 0) { throw 'Live-suite build failed.' }
+    Push-Location (Join-Path $repoPath 'apps/seller-web')
+    try {
+        npm ci --ignore-scripts --no-fund --audit=false
+        if ($LASTEXITCODE -ne 0) { throw 'Seller web dependency install failed.' }
+        $previousTelemetry = $env:NEXT_TELEMETRY_DISABLED
+        try { $env:NEXT_TELEMETRY_DISABLED = '1'; npm run build }
+        finally { $env:NEXT_TELEMETRY_DISABLED = $previousTelemetry }
+        if ($LASTEXITCODE -ne 0) { throw 'Seller web build failed.' }
+        if ($IsLinux) { npx playwright install --with-deps chromium }
+        else { npx playwright install chromium }
+        if ($LASTEXITCODE -ne 0) { throw 'Chromium installation failed.' }
+    } finally { Pop-Location }
 }
 $databaseSettings = [System.Data.Common.DbConnectionStringBuilder]::new()
 $databaseSettings['Host'] = '127.0.0.1'

@@ -10,6 +10,8 @@ Current configuration: owner-scoped GET/PUT supports description, business count
 
 Private discovery now exposes an owner/member-scoped store list and dashboard counts. Slug keyset pagination defaults to 20, maximum 100; summaries expose configuration presence/revision without policy text. Revoked stores disappear immediately on the next read, and empty accounts are not provisioned. Counts use the same authorized set. See [ADR 0007](../architecture/decisions/0007-private-owner-store-discovery.md). These are backend APIs, not an implemented dashboard application.
 
-Next work: seller web application foundation with secure Keycloak sign-in/server sessions and a private store-selection/dashboard UI using these APIs. Staff, invitations, branding/contact information, policy history, additional businesses and ownership transfer need dedicated workflows and schema changes. No public storefront, publishing, store rename/delete or membership administration endpoint exists yet.
+Seller web foundation now consumes these APIs through server-held sessions and offers a private responsive store-selection dashboard plus authorized read-only store details. It does not expose policies or business mutations. See [local web guide](../deployment/seller-web-local.md).
+
+Next work: seller web onboarding and store setup forms using existing explicit account/seller/store/configuration commands with CSRF and revision-conflict handling. Staff, invitations, branding/contact information, policy history, additional businesses and ownership transfer need dedicated workflows/schema changes. No public storefront, publishing, store rename/delete or membership administration endpoint exists yet.
 
 Owner [agreement](../PROJECT_AGREEMENT.md) governs scope. Validate authorization, tenant/store isolation and affected documentation whenever this module changes.

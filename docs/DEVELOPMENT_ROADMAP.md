@@ -1,6 +1,6 @@
 # Authoritative development roadmap
 
-Approved 2026-12-07; scope advanced 2026-12-08. Phase 0, profiles, onboarding, stores and configuration are complete. The owner authorized private owner store discovery/dashboard summary APIs with bounded pagination. Later slices and phases require their own authorization.
+Approved 2026-12-07; scope advanced 2026-12-08. Backend profiles/onboarding/store/configuration/discovery slices are complete. The owner authorized a seller web foundation with secure sign-in, server sessions and private store selection/dashboard UI. Later slices and phases require their own authorization.
 
 ## 24. Authoritative implementation roadmap
 
@@ -27,7 +27,7 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 
 ### Phase 1 — Shared accounts and seller stores
 
-Status: shared profiles, onboarding, stores, configuration and private owner discovery/dashboard APIs are completed. Discovery passed 59 deterministic and 14 live tests locally and on hosted Linux CI; evidence is in [implementation status](IMPLEMENTATION_STATUS.md). Phase 1 remains in progress: actual client/dashboard applications and verification administration remain separate work. Sign-in/profile provisioning alone grants no seller permissions or client enablement. Stores stay unpublished.
+Status: backend account/store slices are completed. Seller web sign-in/session/read-only dashboard foundation is implemented in this slice; evidence is in [implementation status](IMPLEMENTATION_STATUS.md). Phase 1 remains in progress: onboarding/configuration UI, mobile and verification administration remain. Sign-in creates no business permissions; only the specifically validated local seller-web client may be enabled. Stores stay unpublished.
 
 - Shared authentication.
 - User profile provisioning.

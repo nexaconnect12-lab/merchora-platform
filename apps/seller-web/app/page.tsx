@@ -1,0 +1,5 @@
+export const dynamic = 'force-dynamic';
+export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const query = await searchParams;
+  return <main className="welcome"><div><p className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</p><h1>One workspace.<br/><em>Every store.</em></h1><p className="lead">Keep your stores in view and make room for what’s next.</p><form action="/auth/login" method="post"><button>Sign in to your workspace <span aria-hidden="true">↗</span></button></form>{query.signin === 'failed' && <p role="alert">Sign-in could not be completed. Please try again.</p>}{query.signedout === '1' && <p role="status">You’re signed out of this workspace.</p>}<p className="muted">Use your shared Merchora account. Your stores stay private.</p></div><aside className="welcome-card"><span className="badge">A CLEARER VIEW</span><div className="abstract"><div/><div/><div/></div><h2>Your stores.<br/>Together, at last.</h2><p>A quiet place to see your setup and choose where to work.</p></aside></main>;
+}

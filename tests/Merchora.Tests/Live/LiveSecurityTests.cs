@@ -29,6 +29,9 @@ public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack
     public Task OwnerStoreDiscoveryIsPaginatedPrivateAndReflectsRevocation() => LiveStoreDiscoveryTests.DiscoveryIsScopedAndPaginated(stack);
 
     [LiveFact]
+    public Task SellerWebUsesRealBrowserLoginAndPrivateServerSessions() => LiveSellerWebTests.BrowserSecurityAndDashboard(stack);
+
+    [LiveFact]
     public Task SharedProfileProvisioningUsesOneAccountAcrossClientsAndConcurrentRequests() => LiveUserProfileTests.SharedAccountIsConcurrentSelfOnlyAndDoesNotGrantAccess(stack);
 
     [LiveFact]
@@ -44,7 +47,7 @@ public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack
     public Task ReadinessDetectsIdentityOutageThenRecovers() => LiveOperationsTests.IdentityOutageRecovery(stack);
 
     [LiveFact]
-    public async Task DiscoveryUsesShippedAudienceMapperAndPublicClientsRemainDisabled()
+    public async Task DiscoveryUsesShippedAudienceMapperAndOnlyReviewedLocalSellerWebMayBeEnabled()
     {
         var discovery = JsonNode.Parse(await stack.Http.GetStringAsync(stack.Issuer + "/.well-known/openid-configuration"))!;
         Assert.Equal(stack.Issuer, discovery["issuer"]!.GetValue<string>());
@@ -59,7 +62,21 @@ public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack
         var clients = (await stack.AdminGet("merchora/clients")).AsArray();
         foreach (var app in new[] { "customer", "seller", "studio" })
             foreach (var surface in new[] { "mobile", "web" })
-                Assert.False(clients.Single(client => client!["clientId"]!.GetValue<string>() == $"merchora-{app}-{surface}")!["enabled"]!.GetValue<bool>());
+            {
+                var client = clients.Single(client => client!["clientId"]!.GetValue<string>() == $"merchora-{app}-{surface}")!;
+                if (app == "seller" && surface == "web" && client["enabled"]!.GetValue<bool>())
+                {
+                    Assert.False(client["publicClient"]!.GetValue<bool>());
+                    Assert.False(client["directAccessGrantsEnabled"]!.GetValue<bool>());
+                    Assert.False(client["implicitFlowEnabled"]!.GetValue<bool>());
+                    Assert.False(client["serviceAccountsEnabled"]!.GetValue<bool>());
+                    Assert.Equal("S256", client["attributes"]!["pkce.code.challenge.method"]!.GetValue<string>());
+                    Assert.Equal("http://127.0.0.1:3000/auth/callback", Assert.Single(client["redirectUris"]!.AsArray())!.GetValue<string>());
+                    Assert.Equal("http://127.0.0.1:3000/?signedout=1", client["attributes"]!["post.logout.redirect.uris"]!.GetValue<string>());
+                    Assert.Empty(client["webOrigins"]!.AsArray());
+                }
+                else Assert.False(client["enabled"]!.GetValue<bool>());
+            }
         Assert.False((await stack.AdminGet("merchora-admin"))["enabled"]!.GetValue<bool>());
     }
 
