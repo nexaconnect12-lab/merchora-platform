@@ -9,6 +9,10 @@ let phase = 'waiting-for-browser';
 const report = next => { if (phase !== next) { phase = next; console.log('MOBILE_BROWSER_PHASE: ' + phase); } };
 const deadline = Date.now() + 20 * 60_000;
 try {
+  if (typeof password !== 'string' || password.length < 32) {
+    report('fixture-unavailable');
+    throw new Error('Invalid native fixture');
+  }
   while (Date.now() < deadline && !signedOut) {
     try {
       if (!browser?.isConnected()) {
@@ -34,9 +38,23 @@ try {
             throw new Error('Invalid native PKCE request');
           }
           report('pkce-checked');
-          await page.locator('#username').fill('mobile-owner');
-          await page.locator('#password').fill(password);
-          await page.locator('#kc-login').click();
+          // Android Custom Tabs do not expose every desktop input command reliably.
+          // Fill only the validated fixture page; credentials remain in browser/process memory.
+          await page.evaluate(({ username, password, issuer }) => {
+            const user = document.querySelector('#username');
+            const pass = document.querySelector('#password');
+            const button = document.querySelector('#kc-login');
+            const form = button?.form;
+            if (!user || !pass || !form || !form.action.startsWith(`${issuer}/login-actions/`)) {
+              throw new Error('Fixture form unavailable');
+            }
+            user.value = username; pass.value = password;
+            for (const field of [user, pass]) {
+              field.dispatchEvent(new Event('input', { bubbles: true }));
+              field.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            form.requestSubmit(button);
+          }, { username: 'mobile-owner', password, issuer });
           signedIn = true;
           report('credentials-submitted');
         }
@@ -48,7 +66,12 @@ try {
               url.searchParams.get('post_logout_redirect_uri') !== 'dev.merchora.seller:/logout') {
             throw new Error('Invalid native logout request');
           }
-          await page.locator('#kc-logout').click(); signedOut = true;
+          await page.evaluate(() => {
+            const button = document.querySelector('#kc-logout');
+            if (!button?.form) throw new Error('Fixture logout form unavailable');
+            button.form.requestSubmit(button);
+          });
+          signedOut = true;
           report('logout-submitted');
         }
       }

@@ -6,12 +6,14 @@ $adb = Join-Path $sdk $(if ($IsWindows) { 'platform-tools/adb.exe' } else { 'pla
 $flutter = Join-Path $root $(if ($IsWindows) { '.artifacts/toolchains/flutter/bin/flutter.bat' } else { '.artifacts/toolchains/flutter/bin/flutter' })
 $device = 'emulator-5580'
 $browser = $null
+$ownedDevice = $false
 $browserLog = Join-Path $root '.artifacts/mobile-browser-phase.log'
 $phase = 'owned emulator preflight'
 try {
     if (-not $IsWindows -and (-not $IsLinux -or $env:CI -ne 'true')) { throw 'Expected Windows development or a disposable Linux CI runner.' }
     $name = & $adb -s $device emu avd name
     if ($LASTEXITCODE -ne 0 -or ($name -join '') -notmatch '^merchora-seller-native-api35\s*OK\s*$') { throw 'Expected disposable API 35 test AVD only.' }
+    $ownedDevice = $true
     if ((& $adb -s $device shell getprop sys.boot_completed).Trim() -ne '1') { throw 'Emulator has not completed boot.' }
     if ($env:MERCHORA_MOBILE_ISSUER -notmatch '^http://localhost:8080/realms/merchora-integration-[a-f0-9]+$') { throw 'Expected generated fixture issuer.' }
     if ($env:MERCHORA_MOBILE_GATEWAY_PORT -notmatch '^\d{1,5}$') { throw 'Invalid fixture port.' }
@@ -78,13 +80,15 @@ try {
     if ($browser -and -not $browser.HasExited) { Stop-Process -Id $browser.Id -Force }
     if ($browser -and (Test-Path -LiteralPath $browserLog)) {
         foreach ($line in Get-Content -LiteralPath $browserLog) {
-            if ($line -match '^MOBILE_BROWSER_PHASE: (waiting-for-browser|connected|login-visible|request-(pkce|redirect|client|state|nonce)-invalid|pkce-checked|credentials-submitted|logout-visible|logout-submitted)$') {
+            if ($line -match '^MOBILE_BROWSER_PHASE: (waiting-for-browser|connected|fixture-unavailable|login-visible|request-(pkce|redirect|client|state|nonce)-invalid|pkce-checked|credentials-submitted|logout-visible|logout-submitted)$') {
                 Write-Output "Mobile native phase: $line"
             }
         }
     }
-    & $adb -s $device reverse --remove tcp:8080 2>$null | Out-Null
-    & $adb -s $device reverse --remove tcp:5000 2>$null | Out-Null
-    & $adb -s $device forward --remove tcp:9223 2>$null | Out-Null
-    & $adb -s $device shell am clear-debug-app 2>$null | Out-Null
+    if ($ownedDevice) {
+        & $adb -s $device reverse --remove tcp:8080 2>$null | Out-Null
+        & $adb -s $device reverse --remove tcp:5000 2>$null | Out-Null
+        & $adb -s $device forward --remove tcp:9223 2>$null | Out-Null
+        & $adb -s $device shell am clear-debug-app 2>$null | Out-Null
+    }
 }
