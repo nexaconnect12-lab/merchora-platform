@@ -2,6 +2,7 @@
 import { chromium } from 'playwright';
 const issuer = process.env.MERCHORA_MOBILE_ISSUER;
 const password = process.env.MERCHORA_MOBILE_PASSWORD;
+const cdpPort = process.env.MERCHORA_MOBILE_CDP_PORT ?? '9223';
 delete process.env.MERCHORA_MOBILE_PASSWORD;
 let browser;
 let signedIn = false, signedOut = false;
@@ -13,10 +14,11 @@ try {
     report('fixture-unavailable');
     throw new Error('Invalid native fixture');
   }
+  if (!/^\d{4,5}$/.test(cdpPort) || +cdpPort > 65535 || +cdpPort < 1024) throw new Error('Invalid native debug port');
   while (Date.now() < deadline && !signedOut) {
     try {
       if (!browser?.isConnected()) {
-        browser = await chromium.connectOverCDP('http://127.0.0.1:9223', { timeout: 1000 });
+        browser = await chromium.connectOverCDP(`http://127.0.0.1:${cdpPort}`, { timeout: 1000 });
         report('connected');
       }
       for (const context of browser.contexts()) for (const page of context.pages()) {
@@ -40,6 +42,7 @@ try {
           report('pkce-checked');
           // Android Custom Tabs do not expose every desktop input command reliably.
           // Fill only the validated fixture page; credentials remain in browser/process memory.
+          report('form-submit-attempted');
           await page.evaluate(({ username, password, issuer }) => {
             const user = document.querySelector('#username');
             const pass = document.querySelector('#password');
@@ -77,6 +80,10 @@ try {
       }
     } catch (error) {
       if (error.message?.startsWith('Invalid native')) throw error;
+      if (phase === 'form-submit-attempted') {
+        report('form-interaction-failed');
+        throw new Error('Invalid native fixture form interaction');
+      }
       // Browser/socket can disappear when Android returns to Flutter.
       // Keep a live connection across transient page/navigation failures.
     }

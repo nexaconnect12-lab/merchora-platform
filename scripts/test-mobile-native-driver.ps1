@@ -46,7 +46,14 @@ try {
         Start-Sleep -Milliseconds 500
     }
     if (-not $chromeReady) { throw 'Disposable Chrome CDP is unavailable.' }
+    $phase = 'browser companion preflight'
+    Push-Location (Join-Path $root 'apps/seller-web')
+    try {
+        node tests/check-mobile-browser.mjs
+        if ($LASTEXITCODE -ne 0) { throw 'Browser companion preflight failed.' }
+    } finally { Pop-Location }
     $phase = 'browser driver'
+    $env:MERCHORA_MOBILE_CDP_PORT = '9223'
     $browserOptions = @{ FilePath='node'; ArgumentList=@('tests/mobile-browser.mjs'); WorkingDirectory=(Join-Path $root 'apps/seller-web'); PassThru=$true; RedirectStandardOutput=$browserLog }
     if ($IsWindows) { $browserOptions.WindowStyle = 'Hidden' }
     $browser = Start-Process @browserOptions
@@ -80,7 +87,7 @@ try {
     if ($browser -and -not $browser.HasExited) { Stop-Process -Id $browser.Id -Force }
     if ($browser -and (Test-Path -LiteralPath $browserLog)) {
         foreach ($line in Get-Content -LiteralPath $browserLog) {
-            if ($line -match '^MOBILE_BROWSER_PHASE: (waiting-for-browser|connected|fixture-unavailable|login-visible|request-(pkce|redirect|client|state|nonce)-invalid|pkce-checked|credentials-submitted|logout-visible|logout-submitted)$') {
+            if ($line -match '^MOBILE_BROWSER_PHASE: (waiting-for-browser|connected|fixture-unavailable|login-visible|request-(pkce|redirect|client|state|nonce)-invalid|pkce-checked|form-submit-attempted|form-interaction-failed|credentials-submitted|logout-visible|logout-submitted)$') {
                 Write-Output "Mobile native phase: $line"
             }
         }
