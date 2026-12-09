@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 — Native mobile validation gates
+
+- Confirmed all prior hosted jobs, including unsigned iOS compilation, passed for aa65112.
+- Added real platform storage runtime coverage and a job-owned iOS simulator gate, plus a pinned Linux/KVM Android job for real system-browser PKCE/private discovery/logout fixtures.
+- Updated native driver ownership checks for a fresh API 35 AVD, cross-platform CI paths, Chrome preparation, fixed phase diagnostics and CDP connection reuse. Runtime results and remaining activation gates are recorded separately in implementation status; real mobile activation remains conditional.
+
 ## 2026-12-08 — Seller mobile native session and discovery foundation
 
 - Added separate pinned Flutter Android/iOS Seller app with AppAuth system-browser PKCE, environment-bound short secure sessions, expiry/restore/logout and private dashboard/list/detail screens. Reuses existing read APIs; no business provisioning, permission grant, policy fetch or publication on login.

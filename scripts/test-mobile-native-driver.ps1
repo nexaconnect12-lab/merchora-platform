@@ -1,20 +1,20 @@
 # Internal driver: disposable fixture credentials arrive only through scoped environment.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$sdk = Join-Path $root '.artifacts/toolchains/android-sdk'
-$adb = Join-Path $sdk 'platform-tools/adb.exe'
-$flutter = Join-Path $root '.artifacts/toolchains/flutter/bin/flutter.bat'
+$sdk = if ($IsWindows) { Join-Path $root '.artifacts/toolchains/android-sdk' } else { $env:ANDROID_HOME }
+$adb = Join-Path $sdk $(if ($IsWindows) { 'platform-tools/adb.exe' } else { 'platform-tools/adb' })
+$flutter = Join-Path $root $(if ($IsWindows) { '.artifacts/toolchains/flutter/bin/flutter.bat' } else { '.artifacts/toolchains/flutter/bin/flutter' })
 $device = 'emulator-5580'
 $browser = $null
 $phase = 'owned emulator preflight'
 try {
-    if (-not $IsWindows) { throw 'This local native driver currently requires Windows.' }
+    if (-not $IsWindows -and (-not $IsLinux -or $env:CI -ne 'true')) { throw 'Expected Windows development or a disposable Linux CI runner.' }
     $name = & $adb -s $device emu avd name
-    if ($LASTEXITCODE -ne 0 -or ($name -join '') -notmatch '^merchora-seller-test\s*OK\s*$') { throw 'Expected disposable test AVD only.' }
+    if ($LASTEXITCODE -ne 0 -or ($name -join '') -notmatch '^merchora-seller-native-api35\s*OK\s*$') { throw 'Expected disposable API 35 test AVD only.' }
     if ((& $adb -s $device shell getprop sys.boot_completed).Trim() -ne '1') { throw 'Emulator has not completed boot.' }
     if ($env:MERCHORA_MOBILE_ISSUER -notmatch '^http://localhost:8080/realms/merchora-integration-[a-f0-9]+$') { throw 'Expected generated fixture issuer.' }
     if ($env:MERCHORA_MOBILE_GATEWAY_PORT -notmatch '^\d{1,5}$') { throw 'Invalid fixture port.' }
-    $env:JAVA_HOME = 'C:/Program Files/Android/Android Studio/jbr'
+    if ($IsWindows) { $env:JAVA_HOME = 'C:/Program Files/Android/Android Studio/jbr' }
     $env:ANDROID_HOME = $sdk
     $env:ANDROID_SDK_ROOT = $sdk
     $env:PUB_CACHE = Join-Path $root '.artifacts/toolchains/pub-cache'
@@ -26,24 +26,41 @@ try {
     & $adb -s $device reverse tcp:5000 "tcp:$env:MERCHORA_MOBILE_GATEWAY_PORT" | Out-Null
     & $adb -s $device forward tcp:9223 localabstract:chrome_devtools_remote | Out-Null
     $phase = 'ready Chrome and emulator storage preflight'
-    & $adb -s $device shell test -d /sdcard/Android
+    & $adb -s $device shell mkdir -p /sdcard/Android
     if ($LASTEXITCODE -ne 0) { throw 'Emulator shared storage is unavailable.' }
-    $chrome = Invoke-RestMethod http://127.0.0.1:9223/json/version -TimeoutSec 3
-    if ($chrome.Browser -notmatch '^Chrome/') { throw 'Open Chrome and finish first-run on the disposable AVD.' }
+    # Only this named, disposable AVD is prepared; no personal browser/account is touched.
+    & $adb -s $device shell am force-stop com.android.chrome | Out-Null
+    & $adb -s $device shell am set-debug-app --persistent com.android.chrome | Out-Null
+    & $adb -s $device shell 'echo chrome --no-first-run --disable-fre --no-default-browser-check --remote-debugging-socket-name=chrome_devtools_remote > /data/local/tmp/chrome-command-line'
+    & $adb -s $device shell am start -a android.intent.action.VIEW -d about:blank com.android.chrome | Out-Null
+    $chromeReady = $false
+    $deadline = [DateTime]::UtcNow.AddSeconds(40)
+    while ([DateTime]::UtcNow -lt $deadline) {
+        try {
+            $chrome = Invoke-RestMethod http://127.0.0.1:9223/json/version -TimeoutSec 2
+            if ($chrome.Browser -match '^Chrome/') { $chromeReady = $true; break }
+        } catch {}
+        Start-Sleep -Milliseconds 500
+    }
+    if (-not $chromeReady) { throw 'Disposable Chrome CDP is unavailable.' }
     $phase = 'browser driver'
-    $browser = Start-Process node -ArgumentList @('tests/mobile-browser.mjs') -WorkingDirectory (Join-Path $root 'apps/seller-web') -WindowStyle Hidden -PassThru
+    $browserOptions = @{ FilePath='node'; ArgumentList=@('tests/mobile-browser.mjs'); WorkingDirectory=(Join-Path $root 'apps/seller-web'); PassThru=$true }
+    if ($IsWindows) { $browserOptions.WindowStyle = 'Hidden' }
+    $browser = Start-Process @browserOptions
     $env:MERCHORA_MOBILE_PASSWORD = $null
     $phase = 'Flutter native integration test'
     Push-Location (Join-Path $root 'apps/seller-mobile')
     try {
         # Never write raw plugin/provider diagnostics, credentials or callback URLs to test output.
-        $result = & $flutter test integration_test/native_session_test.dart -d $device "--dart-define=MERCHORA_ISSUER=$env:MERCHORA_MOBILE_ISSUER" '--dart-define=MERCHORA_API=http://127.0.0.1:5000' '--dart-define=MERCHORA_ALLOW_LOCAL_HTTP=true' 2>&1
+        & $flutter test integration_test/native_session_test.dart -d $device "--dart-define=MERCHORA_ISSUER=$env:MERCHORA_MOBILE_ISSUER" '--dart-define=MERCHORA_API=http://127.0.0.1:5000' '--dart-define=MERCHORA_ALLOW_LOCAL_HTTP=true' 2>&1 | ForEach-Object {
+            $safePhase = [regex]::Match([string]$_, 'MOBILE_NATIVE_PHASE: (start|sign-in|discovery|pagination|secure-restore|provider-logout)\b')
+            if ($safePhase.Success) {
+                $phase = $safePhase.Value
+                Write-Output "Mobile native phase: $phase"
+            }
+        }
         $testExit = $LASTEXITCODE
     } finally { Pop-Location }
-    foreach ($entry in $result) {
-        $safePhase = [regex]::Match([string]$entry, 'MOBILE_NATIVE_PHASE: (start|sign-in|discovery|pagination|secure-restore|provider-logout)\b')
-        if ($safePhase.Success) { $phase = $safePhase.Value }
-    }
     if ($testExit -eq 0) { $browser.WaitForExit(10000) | Out-Null }
     if ($testExit -ne 0 -or -not $browser.HasExited -or $browser.ExitCode -ne 0) {
         # Fixed test descriptions can be inspected without serializing exception contents.
@@ -59,4 +76,5 @@ try {
     & $adb -s $device reverse --remove tcp:8080 2>$null | Out-Null
     & $adb -s $device reverse --remove tcp:5000 2>$null | Out-Null
     & $adb -s $device forward --remove tcp:9223 2>$null | Out-Null
+    & $adb -s $device shell am clear-debug-app 2>$null | Out-Null
 }

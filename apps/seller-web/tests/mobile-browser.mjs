@@ -9,7 +9,7 @@ const deadline = Date.now() + 20 * 60_000;
 try {
   while (Date.now() < deadline && !signedOut) {
     try {
-      browser ??= await chromium.connectOverCDP('http://127.0.0.1:9223', { timeout: 1000 });
+      if (!browser?.isConnected()) browser = await chromium.connectOverCDP('http://127.0.0.1:9223', { timeout: 1000 });
       for (const context of browser.contexts()) for (const page of context.pages()) {
         // Never manipulate a page outside the generated fixture issuer.
         if (!page.url().startsWith(`${issuer}/`)) continue;
@@ -37,7 +37,7 @@ try {
     } catch (error) {
       if (error.message?.startsWith('Invalid native')) throw error;
       // Browser/socket can disappear when Android returns to Flutter.
-      browser = undefined;
+      // Keep a live connection across transient page/navigation failures.
     }
     await new Promise(resolve => setTimeout(resolve, 300));
   }

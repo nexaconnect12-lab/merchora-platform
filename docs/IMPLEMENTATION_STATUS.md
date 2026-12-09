@@ -305,6 +305,14 @@ Observed [implementation commit 159d737 on hosted CI](https://github.com/nexacon
 
 A small follow-up moves the opt-in native case into the existing live class/fixture rather than owning a second class fixture when skipped. It updates the documented method filter and repository overview without changing Flutter application code. Follow-up Release build passed with **0 warnings/errors**; the complete default local live suite passed **15**, skipped the **1 native case explicitly**, failed **0** (2 minutes 8 seconds). The follow-up's hosted run is separate from the directly observed implementation commit above. The foundation is implemented with native/iOS validation gates remaining; Phase 1 is not complete.
 
+## Mobile native validation follow-up — 2026-12-09
+
+Verified [aa65112 hosted CI](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/48097751587): all four jobs completed successfully, including the previously queued **unsigned iOS build**. This resolves the compilation-result gap, not iOS runtime/browser validation.
+
+Added a real platform secure-storage integration check covering persisted controller restoration, logout deletion and expired/environment-mismatched/corrupt session rejection. Identity/API are explicit fakes in that check; it cannot count as system-browser evidence. Hosted iOS CI now creates/removes a job-owned simulator to execute it. Added a pinned emulator-runner job for the existing **real Android AppAuth/Chrome/Keycloak** fixture on Linux/KVM, and made the credential-safe internal driver support that disposable CI environment. It accepts only the new named Android 35 Google APIs AVD, prepares Chrome without an account, preserves live CDP connections across navigation failures and streams only fixed phase labels. The prior Android 36 AVD is rejected. Local Flutter analysis and all 17 existing tests passed before native CI submission; script/JavaScript syntax and diff checks passed. New hosted runtime results remain pending until directly observed.
+
+The Windows host also stalled during a fresh Android 35 cold boot with emulator 37.3.10; emulator 37.1.11 and process-only CPU affinity were tried against the same disposable AVD. No system hypervisor/security configuration, global PATH, production client or real business data was changed. Local native callback evidence is still unresolved at this submission point. Real mobile remains disabled, and iOS system-browser/device validation remains a separate gate.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
