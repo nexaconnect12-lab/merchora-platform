@@ -313,6 +313,14 @@ Added a real platform secure-storage integration check covering persisted contro
 
 The Windows host also stalled during a fresh Android 35 cold boot with emulator 37.3.10; emulator 37.1.11 and process-only CPU affinity were tried against the same disposable AVD. No system hypervisor/security configuration, global PATH, production client or real business data was changed. Local native callback evidence is still unresolved at this submission point. Real mobile remains disabled, and iOS system-browser/device validation remains a separate gate.
 
+### Runtime-runner follow-up
+
+The initial iOS runtime job compiled the application but failed simulator creation with CoreSimulator **403 / incompatible device** before executing storage checks. The runner now clones an available compatible stock iPhone simulator into a job-owned UUID rather than pairing independently selected runtime/device versions. No runtime pass is inferred from that failed setup.
+
+The runner/startup follow-up built with **0 warnings/errors** and the complete default local live suite passed **15**, explicitly skipped **1 native case**, and failed **0** (2 minutes 8 seconds). Kotlin-generated local metadata is now ignored. These checks do not replace the pending hosted runtime scenarios.
+
+Local Android 35 reached boot completion, mounted storage and Chrome 124 CDP with emulator 37.1.11, but System UI became unresponsive again. The owned emulator was stopped; that run did not reach successful native assertions. A separate fixture-startup race returned 503 immediately after the test API began listening. Added a bounded thirty-second retry for startup 503 only, preserving strict outage/status assertions and failing other responses immediately. The subsequent local fixture initialized successfully. Android native CI remains the independent KVM validation path; hosted results are recorded after observation.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.

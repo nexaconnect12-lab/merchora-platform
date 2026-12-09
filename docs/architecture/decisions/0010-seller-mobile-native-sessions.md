@@ -24,6 +24,8 @@ Before production: verified application/domain identifiers and claimed HTTPS lin
 
 ## References
 
+Validation addendum, 2026-12-09: the real Android fixture also runs on a disposable Linux/KVM CI runner through a commit-pinned [Android Emulator Runner](https://github.com/ReactiveCircus/android-emulator-runner). It accepts only the named API 35 Google APIs AVD and keeps Docker/API/identity/CDP traffic on loopback. The driver prepares test Chrome without an account, removes forwards/debug flags, and emits fixed phase labels only. A separate job-owned iOS simulator runs real platform storage with fake identity/API boundaries; that result must never be described as native iOS browser/Keycloak evidence. Successful compilation or a storage-only result does not authorize full mobile activation.
+
 - [Flutter installation](https://docs.flutter.dev/install/manual)
 - [Flutter AppAuth](https://pub.dev/packages/flutter_appauth)
 - [Flutter secure storage](https://pub.dev/packages/flutter_secure_storage)

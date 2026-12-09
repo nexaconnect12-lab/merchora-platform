@@ -111,8 +111,17 @@ public sealed class LiveStack : IAsyncLifetime
             });
             hosts.Add(gateway);
             Bases = [api.Address, gateway.Address];
-            using var ready = await Http.GetAsync(api.Address + "/health/ready");
-            await RequireStatus(ready, HttpStatusCode.OK, "isolated API database readiness");
+            // Listening is not readiness: fresh JIT, database and issuer metadata may still warm up.
+            // Retry only startup 503s; the existing outage assertions remain strict.
+            var readinessDeadline = DateTime.UtcNow.AddSeconds(30);
+            while (true)
+            {
+                using var ready = await Http.GetAsync(api.Address + "/health/ready");
+                if (ready.StatusCode == HttpStatusCode.OK) break;
+                if (ready.StatusCode != HttpStatusCode.ServiceUnavailable || DateTime.UtcNow >= readinessDeadline)
+                    await RequireStatus(ready, HttpStatusCode.OK, "isolated API database readiness");
+                await Task.Delay(250);
+            }
         }
         catch
         {
