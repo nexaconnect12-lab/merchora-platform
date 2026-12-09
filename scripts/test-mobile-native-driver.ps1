@@ -6,6 +6,7 @@ $adb = Join-Path $sdk $(if ($IsWindows) { 'platform-tools/adb.exe' } else { 'pla
 $flutter = Join-Path $root $(if ($IsWindows) { '.artifacts/toolchains/flutter/bin/flutter.bat' } else { '.artifacts/toolchains/flutter/bin/flutter' })
 $device = 'emulator-5580'
 $browser = $null
+$browserLog = Join-Path $root '.artifacts/mobile-browser-phase.log'
 $phase = 'owned emulator preflight'
 try {
     if (-not $IsWindows -and (-not $IsLinux -or $env:CI -ne 'true')) { throw 'Expected Windows development or a disposable Linux CI runner.' }
@@ -44,7 +45,7 @@ try {
     }
     if (-not $chromeReady) { throw 'Disposable Chrome CDP is unavailable.' }
     $phase = 'browser driver'
-    $browserOptions = @{ FilePath='node'; ArgumentList=@('tests/mobile-browser.mjs'); WorkingDirectory=(Join-Path $root 'apps/seller-web'); PassThru=$true }
+    $browserOptions = @{ FilePath='node'; ArgumentList=@('tests/mobile-browser.mjs'); WorkingDirectory=(Join-Path $root 'apps/seller-web'); PassThru=$true; RedirectStandardOutput=$browserLog }
     if ($IsWindows) { $browserOptions.WindowStyle = 'Hidden' }
     $browser = Start-Process @browserOptions
     $env:MERCHORA_MOBILE_PASSWORD = $null
@@ -58,6 +59,8 @@ try {
                 $phase = $safePhase.Value
                 Write-Output "Mobile native phase: $phase"
             }
+            $authResult = [regex]::Match([string]$_, 'MOBILE_AUTH_RESULT: (waiting|cancelled|token-returned|discovery_failed|authorize_and_exchange_code_failed|authorize_failed|token_failed|no_browser_available|null_intent|null_activity|platform-failure|provider-failure|api-session-rejected)\b')
+            if ($authResult.Success) { Write-Output "Mobile native phase: $($authResult.Value)" }
         }
         $testExit = $LASTEXITCODE
     } finally { Pop-Location }
@@ -73,6 +76,13 @@ try {
 } finally {
     $env:MERCHORA_MOBILE_PASSWORD = $null
     if ($browser -and -not $browser.HasExited) { Stop-Process -Id $browser.Id -Force }
+    if ($browser -and (Test-Path -LiteralPath $browserLog)) {
+        foreach ($line in Get-Content -LiteralPath $browserLog) {
+            if ($line -match '^MOBILE_BROWSER_PHASE: (waiting-for-browser|connected|login-visible|request-(pkce|redirect|client|state|nonce)-invalid|pkce-checked|credentials-submitted|logout-visible|logout-submitted)$') {
+                Write-Output "Mobile native phase: $line"
+            }
+        }
+    }
     & $adb -s $device reverse --remove tcp:8080 2>$null | Out-Null
     & $adb -s $device reverse --remove tcp:5000 2>$null | Out-Null
     & $adb -s $device forward --remove tcp:9223 2>$null | Out-Null

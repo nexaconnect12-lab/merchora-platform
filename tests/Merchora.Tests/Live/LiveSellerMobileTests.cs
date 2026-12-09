@@ -49,7 +49,7 @@ internal static class LiveSellerMobileTests
         {
             await process.WaitForExitAsync(timeout.Token);
             var lines = (await output).Split('\n'); await errors;
-            var phase = lines.LastOrDefault(l => l.StartsWith("Mobile native phase:", StringComparison.Ordinal));
+            var phase = string.Join("; ", lines.Where(l => l.StartsWith("Mobile native phase:", StringComparison.Ordinal)).TakeLast(4));
             Assert.True(process.ExitCode == 0 && lines.Any(l => l.Trim() == "Mobile native checks passed"), phase ?? "Native mobile driver did not finish.");
             Assert.Equal(before, new[] { await db.UserProfiles.CountAsync(), await db.SellerProfiles.CountAsync(), await db.Stores.CountAsync(), await db.StoreMembers.CountAsync() });
         }

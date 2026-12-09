@@ -319,6 +319,8 @@ The initial iOS runtime job compiled the application but failed simulator creati
 
 The runner/startup follow-up built with **0 warnings/errors** and the complete default local live suite passed **15**, explicitly skipped **1 native case**, and failed **0** (2 minutes 8 seconds). Kotlin-generated local metadata is now ignored. These checks do not replace the pending hosted runtime scenarios.
 
+The first dedicated Linux Android job booted its emulator successfully (reported 31 seconds) and reached the Flutter sign-in step, but the native scenario failed there. This is a concrete authentication/harness failure, not a passing check or merely a Windows blocker. Added allowlisted provider-result and browser-stage diagnostics (no raw errors, URLs, tokens or passwords), retained the last safe stages in the test failure and stopped waiting unnecessarily after a completed failed sign-in. The real client remains disabled while this is investigated.
+
 Local Android 35 reached boot completion, mounted storage and Chrome 124 CDP with emulator 37.1.11, but System UI became unresponsive again. The owned emulator was stopped; that run did not reach successful native assertions. A separate fixture-startup race returned 503 immediately after the test API began listening. Added a bounded thirty-second retry for startup 503 only, preserving strict outage/status assertions and failing other responses immediately. The subsequent local fixture initialized successfully. Android native CI remains the independent KVM validation path; hosted results are recorded after observation.
 
 ## Security review and limitations
