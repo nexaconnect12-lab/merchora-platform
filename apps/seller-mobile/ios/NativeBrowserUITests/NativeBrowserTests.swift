@@ -51,16 +51,16 @@ final class NativeBrowserTests: XCTestCase {
     }
 
     private func browserField(secure: Bool) -> XCUIElement? {
-        for host in hosts where host.state != .notRunning {
-            let view = host.webViews.firstMatch
-            let field = secure ? view.secureTextFields.firstMatch : view.textFields.firstMatch
+        // Address the system surface directly before considering the app's remote AX mirror.
+        for host in [hosts[1], app, hosts[3]] where host.state == .runningForeground {
+            let field = secure ? host.webViews.secureTextFields.firstMatch : host.webViews.textFields.firstMatch
             if field.exists && field.isHittable { return field }
         }
         return nil
     }
 
     private func browserButton(_ names: [String]) -> XCUIElement? {
-        for host in hosts where host.state != .notRunning {
+        for host in [hosts[1], app, hosts[3]] where host.state == .runningForeground {
             let query = host.webViews.buttons.matching(NSPredicate(format: "label IN %@", names))
             let button = query.firstMatch
             if button.exists && button.isHittable { return button }
@@ -86,9 +86,14 @@ final class NativeBrowserTests: XCTestCase {
         XCTAssertTrue(ready)
         print("IOS_BROWSER_PHASE: provider-fields-ready")
         let username = try XCTUnwrap(browserField(secure: false))
-        username.tap(); username.typeText("mobile-owner")
+        username.tap()
+        print("IOS_BROWSER_PHASE: provider-username-focused")
+        username.typeText("mobile-owner")
+        print("IOS_BROWSER_PHASE: provider-username-entered")
         let secure = try XCTUnwrap(browserField(secure: true))
-        secure.tap(); secure.typeText(password)
+        secure.tap()
+        print("IOS_BROWSER_PHASE: provider-password-focused")
+        secure.typeText(password)
         print("IOS_BROWSER_PHASE: provider-credentials-entered")
         let login = try XCTUnwrap(browserButton(["Sign In", "Sign in", "Log In", "Log in"]))
         login.tap()
@@ -122,6 +127,7 @@ final class NativeBrowserTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Signed out of this app. Browser sign-out did not finish."].exists)
         app.terminate(); app.launch()
         XCTAssertTrue(signIn.waitForExistence(timeout: 30))
+        XCTAssertTrue(wait { self.signIn.isEnabled })
         XCTAssertFalse(stores.exists)
         print("IOS_BROWSER_PHASE: passed")
         app.terminate()

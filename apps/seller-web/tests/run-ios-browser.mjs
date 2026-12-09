@@ -11,7 +11,7 @@ import { createIOSFixture, request } from './ios-native-fixture.mjs';
 
 const root = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const mobile = join(root, 'apps/seller-mobile');
-const phaseNames = new Set(['launch', 'provider-login', 'provider-fields-ready', 'provider-credentials-entered', 'provider-submitted', 'private-stores', 'process-restoration', 'provider-logout', 'passed']);
+const phaseNames = new Set(['launch', 'provider-login', 'provider-fields-ready', 'provider-username-focused', 'provider-username-entered', 'provider-password-focused', 'provider-credentials-entered', 'provider-submitted', 'private-stores', 'process-restoration', 'provider-logout', 'passed']);
 let phase = 'preflight', directory, device, keycloak, fixture;
 let uiPassed = false;
 
@@ -35,6 +35,13 @@ async function run(command, args, { cwd = root, env = process.env, collect = fal
         }
         const diagnostic = line.match(/IOS_BROWSER_DIAGNOSTIC: host=[0-4] state=\d+ web=\d+ text=\d+ secure=\d+ alerts=\d+/);
         if (diagnostic) console.log(diagnostic[0]);
+        const issue = line.match(/NativeBrowserTests\.swift:(\d+)(?::\d+)?: error:/);
+        if (issue && !['public-dependency-restore', 'public-build-configuration', 'build-for-testing'].includes(phase)) {
+          const categories = ['XCTUnwrap failed', 'XCTAssertTrue failed', 'XCTAssertFalse failed', 'keyboard focus',
+            'not hittable', 'Failed to get matching snapshot', 'Failed to synthesize event', 'Timed out'];
+          const category = categories.find(value => line.includes(value)) || 'native assertion or interaction';
+          console.log('iOS native issue: source line ' + issue[1] + ', ' + category);
+        }
         if (phase === 'build-for-testing' && /NativeBrowserTests\.swift:\d+:\d+: error:/.test(line)) {
           // This phase has no secret environment. Emit only source compiler diagnostics.
           console.log('iOS test compiler: ' + line.slice(line.indexOf('NativeBrowserTests.swift:')).slice(0, 300));
