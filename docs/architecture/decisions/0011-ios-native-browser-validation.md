@@ -1,0 +1,28 @@
+# ADR 0011: Disposable iOS system-browser validation
+
+Status: accepted for test infrastructure; execution evidence is recorded separately.
+
+## Decision
+
+Exercise the production Flutter entry point with a separate simulator-only Xcode UI-test target and shared `NativeBrowser` scheme. XCTest interacts with the actual AppAuth system-browser login, secure password field, callback, private store list/detail/pagination, OS process termination/relaunch, and token-free provider-confirmed logout. The production archive scheme and authentication implementation are unchanged.
+
+Run only on a disposable macOS CI runner. Clone a compatible available iPhone simulator and remove only that UUID afterwards. Generate a short-lived private CA and localhost leaf, with TLS 1.2 minimum, and add the CA only to that simulator's trust store. Never change host trust, app ATS policy, Dart certificate validation, global environment or production TLS configuration. Probe that an untrusted connection fails and an explicitly trusted connection succeeds before the native test.
+
+Use checksum-verified Keycloak 26.4.7 with Java 21, an isolated development database, loopback bindings, and a generated realm/user/password. Enable only the disposable realm's public Seller mobile client with exact development callback/logout and S256. Proxy HTTPS to that job-owned Keycloak; no main development realm, database, user or app client is changed.
+
+The HTTPS API is an explicit **synthetic read-only fixture**, with 21 deterministic unpublished stores. It verifies real Keycloak RS256 access-token signatures, issuer, subject, client, API audience and expiry. It exposes no commands. This proves iOS HTTPS/token interoperability and production UI behavior; it does **not** independently prove backend ownership, tenant isolation or database behavior. Existing real backend/Android live tests provide those separate checks.
+
+Build without credential environment. Pass the generated password only to the test runner with Xcode's `TEST_RUNNER_` environment forwarding, then type it only into the provider's secure field. No password/token belongs in Dart defines, command arguments, app configuration or output. Suppress raw Xcode/provider/UI diagnostics and report fixed phases only; do not upload result bundles, screenshots or credentials. Delete the generated realm, owned identity process, simulator and ignored temporary certificates/results on exit. Hosted-runner disposal is the final interruption boundary.
+
+The local protocol preflight creates a separate loopback Docker container, validates strict TLS, real PKCE/code exchange, signed reads, invalid-token/write denial and provider logout, then removes its own resources. It is infrastructure evidence, never a substitute for executing the iOS browser.
+
+## Consequences
+
+Physical-device behavior, production certificate/domain/claimed-link registration, signing/distribution, and release security remain separate gates. Keep the real mobile client disabled until the required native result and exact development activation have been reviewed. Compilation, fixtures or queued CI do not establish a passing runtime result.
+
+## References
+
+- [Xcode environment variable reference](https://developer.apple.com/documentation/xcode/environment-variable-reference)
+- [Xcode 13 release notes: test-runner environment forwarding](https://developer.apple.com/documentation/Xcode-Release-Notes/xcode-13-release-notes)
+- [Dart default security context](https://api.dart.dev/dart-io/SecurityContext/defaultContext.html)
+- [Keycloak 26.4.7 release](https://github.com/keycloak/keycloak/releases/tag/26.4.7)

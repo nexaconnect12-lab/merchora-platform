@@ -38,6 +38,7 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 - Seller mobile application foundation.
 - Seller mobile native validation/activation gate: foundation code and automated build/unit coverage are separate from successful Android/iOS system-browser, secure-storage and signed device validation. Keep real mobile disabled while callback/logout evidence is incomplete; see ADR 0010 and implementation status.
 - Verified 2026-12-09: hosted Android system-browser PKCE/private discovery/secure restoration/logout and Android/iOS vault runtime checks pass, alongside unsigned iOS compilation. Next gate: the real iOS system-browser/provider flow against trusted HTTPS, followed by reviewed development activation. Physical devices and signed releases remain separate.
+- Added the dedicated iOS XCTest/HTTPS/Keycloak gate and executed its local protocol preflight; native hosted execution is pending until observed. The iOS API fixture is synthetic, with backend isolation covered separately. See ADR 0011 and implementation status; real mobile remains disabled.
 - Basic seller dashboard.
 
 ### Phase 2 — Smart Product Studio

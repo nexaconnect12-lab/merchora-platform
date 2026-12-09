@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 — iOS browser validation infrastructure
+
+- Added a separate XCTest UI target and hosted macOS gate for the production AppAuth browser, HTTPS private discovery, process-restored Keychain session and provider-confirmed logout.
+- Added a disposable real Keycloak/TLS fixture with a signed-token, synthetic read-only API; no main client or business data is changed. Trust is confined to the job-owned simulator and credential output is suppressed.
+- Added two fixture security tests and a real local HTTPS/PKCE/logout protocol preflight. Executed results and pending native evidence are recorded in implementation status; release and real-client activation remain separate gates.
+
 ## 2026-12-09 — Native mobile validation gates
 
 - Confirmed all prior hosted jobs, including unsigned iOS compilation, passed for aa65112.

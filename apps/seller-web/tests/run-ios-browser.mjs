@@ -1,0 +1,135 @@
+// CI-only macOS runner. No credentials are embedded in Dart defines, arguments or output.
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, appendFileSync } from 'node:fs';
+import { resolve, join, sep } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:net';
+import assert from 'node:assert/strict';
+import { createFixturePki } from './ios-native-pki.mjs';
+import { createIOSFixture, request } from './ios-native-fixture.mjs';
+
+const root = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
+const mobile = join(root, 'apps/seller-mobile');
+const phaseNames = new Set(['launch', 'provider-login', 'private-stores', 'process-restoration', 'provider-logout', 'passed']);
+let phase = 'preflight', directory, device, keycloak, fixture;
+let uiPassed = false;
+
+async function run(command, args, { cwd = root, env = process.env, collect = false, timeout = 180000 } = {}) {
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let text = '', pending = '';
+    const timer = setTimeout(() => { child.kill('SIGTERM'); reject(Error('Owned command timeout')); }, timeout);
+    child.stdout.on('data', chunk => {
+      if (collect && text.length < 1048576) text += chunk;
+      pending += chunk;
+      const lines = pending.split(/\r?\n/); pending = lines.pop().slice(-2000);
+      for (const line of lines) {
+        const match = line.match(/IOS_BROWSER_PHASE: ([a-z-]+)/);
+        if (match && phaseNames.has(match[1])) {
+          phase = match[1]; uiPassed ||= phase === 'passed';
+          console.log('iOS native phase: ' + phase);
+        }
+        if (phase === 'build-for-testing' && /NativeBrowserTests\.swift:\d+:\d+: error:/.test(line)) {
+          // This phase has no secret environment. Emit only source compiler diagnostics.
+          console.log('iOS test compiler: ' + line.slice(line.indexOf('NativeBrowserTests.swift:')).slice(0, 300));
+        }
+      }
+    });
+    child.stderr.resume();
+    child.on('error', () => { clearTimeout(timer); reject(Error('Owned command failed to start')); });
+    child.on('exit', code => { clearTimeout(timer); code === 0 ? resolvePromise(text) : reject(Error('Owned command failed')); });
+  });
+}
+
+async function freePort(port) {
+  await new Promise((resolvePromise, reject) => {
+    const probe = createServer(); probe.once('error', reject);
+    probe.listen(port, '127.0.0.1', () => probe.close(resolvePromise));
+  });
+}
+
+try {
+  if (process.platform !== 'darwin' || process.env.CI !== 'true') throw Error('Disposable macOS CI required');
+  await Promise.all([8080, 8443, 5443].map(freePort));
+  mkdirSync(join(root, '.artifacts'), { recursive: true });
+  directory = mkdtempSync(join(root, '.artifacts/ios-browser-'));
+  createFixturePki(directory);
+  const adminPassword = randomBytes(32).toString('hex'), password = randomBytes(32).toString('hex');
+  phase = 'owned-keycloak-startup';
+  keycloak = spawn(join(root, '.artifacts/toolchains/keycloak-26.4.7/bin/kc.sh'), ['start-dev',
+    '--http-host=127.0.0.1', '--http-port=8080', '--hostname=https://localhost:8443', '--proxy-headers=xforwarded', '--db=dev-file'], {
+    cwd: directory, detached: true, stdio: 'ignore', env: { ...process.env,
+      KC_BOOTSTRAP_ADMIN_USERNAME: 'ios-fixture-admin', KC_BOOTSTRAP_ADMIN_PASSWORD: adminPassword,
+      JAVA_OPTS_APPEND: '-Xms256m -Xmx768m',
+    },
+  });
+  keycloak.on('error', () => {});
+  if (!keycloak.pid) throw Error('Owned identity host did not start');
+  const deadline = Date.now() + 180000;
+  let ready = false;
+  while (Date.now() < deadline) {
+    try { ready = (await request('http://127.0.0.1:8080/realms/master/.well-known/openid-configuration')).status === 200; } catch {}
+    if (ready) break;
+    if (keycloak.exitCode !== null) throw Error('Owned identity host exited');
+    await new Promise(r => setTimeout(r, 500));
+  }
+  if (!ready) throw Error('Owned identity readiness timeout');
+  phase = 'fixture-and-tls';
+  fixture = await createIOSFixture({ directory, adminPassword, password });
+  const ca = readFileSync(join(directory, 'ca.pem'));
+  let untrustedDenied = false;
+  try { await request(fixture.issuer + '/.well-known/openid-configuration'); } catch { untrustedDenied = true; }
+  assert.ok(untrustedDenied);
+  const discovery = await request(fixture.issuer + '/.well-known/openid-configuration', { ca });
+  assert.equal(discovery.status, 200); assert.equal(JSON.parse(discovery.text).issuer, fixture.issuer);
+  phase = 'owned-simulator';
+  const inventory = JSON.parse(await run('xcrun', ['simctl', 'list', 'devices', 'available', '-j'], { collect: true }));
+  const compatible = Object.entries(inventory.devices).filter(([runtime]) => runtime.includes('.iOS-'))
+    .flatMap(([, devices]) => devices).filter(d => d.isAvailable && d.state === 'Shutdown' && d.name.startsWith('iPhone'));
+  assert.ok(compatible.length);
+  device = (await run('xcrun', ['simctl', 'clone', compatible.at(-1).udid, 'MerchoraBrowserGate'], { collect: true })).trim();
+  assert.match(device, /^[A-Fa-f0-9-]{36}$/);
+  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `MERCHORA_IOS_BROWSER_DEVICE=${device}\n`);
+  await run('xcrun', ['simctl', 'boot', device]);
+  await run('xcrun', ['simctl', 'bootstatus', device, '-b'], { timeout: 300000 });
+  await run('xcrun', ['simctl', 'keychain', device, 'add-root-cert', join(directory, 'ca.pem')]);
+  phase = 'public-build-configuration';
+  const flutter = join(root, '.artifacts/toolchains/flutter/bin/flutter');
+  await run(flutter, ['pub', 'get', '--enforce-lockfile'], { cwd: mobile });
+  await run(flutter, ['build', 'ios', '--config-only', '--simulator', '--debug', '-t', 'lib/main.dart',
+    '--dart-define=MERCHORA_ISSUER=' + fixture.issuer, '--dart-define=MERCHORA_API=' + fixture.api], { cwd: mobile, timeout: 300000 });
+  const args = ['-workspace', 'Runner.xcworkspace', '-scheme', 'NativeBrowser', '-configuration', 'Debug',
+    '-sdk', 'iphonesimulator', '-destination', 'id=' + device, '-derivedDataPath', join(directory, 'xcode'),
+    '-parallel-testing-enabled', 'NO', '-hideShellScriptEnvironment'];
+  phase = 'build-for-testing';
+  await run('xcodebuild', ['build-for-testing', ...args], { cwd: join(mobile, 'ios'), timeout: 900000 });
+  phase = 'native-ui-test';
+  await run('xcodebuild', ['test-without-building', ...args,
+    '-only-testing:NativeBrowserUITests/NativeBrowserTests/testSystemBrowserPKCEStorageAndLogout'], {
+    cwd: join(mobile, 'ios'), timeout: 600000,
+    env: { ...process.env, TEST_RUNNER_MERCHORA_IOS_NATIVE_GATE: '1', TEST_RUNNER_MERCHORA_IOS_PASSWORD: password },
+  });
+  assert.ok(uiPassed);
+  assert.ok(fixture.stats.authorizations >= 1 && fixture.stats.authorizations === fixture.stats.validAuthorizations);
+  assert.ok(fixture.stats.logoutRequests >= 1 && fixture.stats.logoutRequests === fixture.stats.validLogoutRequests);
+  assert.ok(fixture.stats.apiReads >= 6 && fixture.stats.deniedApi === 0);
+  console.log('iOS native HTTPS/Keycloak/browser/restoration/logout checks passed.');
+} catch {
+  console.error('iOS native check failed at: ' + phase + '. Private command/provider/UI diagnostics suppressed.');
+  process.exitCode = 1;
+} finally {
+  let cleanupFailed = false;
+  try { await fixture?.close(); } catch { cleanupFailed = true; }
+  if (keycloak?.pid) {
+    try { process.kill(-keycloak.pid, 'SIGTERM'); } catch {}
+  }
+  if (device && /^[A-Fa-f0-9-]{36}$/.test(device)) {
+    try { await run('xcrun', ['simctl', 'shutdown', device]); } catch {}
+    try { await run('xcrun', ['simctl', 'delete', device]); } catch { cleanupFailed = true; }
+  }
+  if (directory && resolve(directory).startsWith(join(root, '.artifacts') + sep) && directory.includes('ios-browser-')) {
+    try { rmSync(directory, { recursive: true, force: true }); } catch { cleanupFailed = true; }
+  }
+  if (cleanupFailed) { console.error('iOS native fixture cleanup failed.'); process.exitCode = 1; }
+}

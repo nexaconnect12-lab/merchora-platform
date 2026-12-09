@@ -6,6 +6,22 @@
 	objectVersion = 54;
 	objects = {
 
+/* Dedicated simulator-only browser validation target; not part of the app's archive scheme. */
+		D09B00000000000000000001 /* NativeBrowserUITests */ = {isa = PBXNativeTarget; buildConfigurationList = D09B00000000000000000002; buildPhases = (D09B00000000000000000008, D09B00000000000000000009, D09B0000000000000000000A); buildRules = (); dependencies = (D09B0000000000000000000D); name = NativeBrowserUITests; productName = NativeBrowserUITests; productReference = D09B0000000000000000000B; productType = "com.apple.product-type.bundle.ui-testing"; };
+		D09B00000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (D09B00000000000000000003, D09B00000000000000000004, D09B00000000000000000005); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		D09B00000000000000000003 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 15.0; PRODUCT_BUNDLE_IDENTIFIER = dev.merchora.seller.NativeBrowserUITests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; TEST_TARGET_NAME = Runner; SUPPORTED_PLATFORMS = iphonesimulator; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks"); }; };
+		D09B00000000000000000004 = {isa = XCBuildConfiguration; name = Release; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 15.0; PRODUCT_BUNDLE_IDENTIFIER = dev.merchora.seller.NativeBrowserUITests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; TEST_TARGET_NAME = Runner; SUPPORTED_PLATFORMS = iphonesimulator; }; };
+		D09B00000000000000000005 = {isa = XCBuildConfiguration; name = Profile; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 15.0; PRODUCT_BUNDLE_IDENTIFIER = dev.merchora.seller.NativeBrowserUITests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; TEST_TARGET_NAME = Runner; SUPPORTED_PLATFORMS = iphonesimulator; }; };
+		D09B00000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBrowserTests.swift; sourceTree = "<group>"; };
+		D09B00000000000000000007 = {isa = PBXBuildFile; fileRef = D09B00000000000000000006; };
+		D09B00000000000000000008 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D09B00000000000000000007); runOnlyForDeploymentPostprocessing = 0; };
+		D09B00000000000000000009 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		D09B0000000000000000000A = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		D09B0000000000000000000B = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NativeBrowserUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D09B0000000000000000000C = {isa = PBXGroup; children = (D09B00000000000000000006); path = NativeBrowserUITests; sourceTree = "<group>"; };
+		D09B0000000000000000000D = {isa = PBXTargetDependency; target = 97C146ED1CF9000F007C117D; targetProxy = D09B0000000000000000000E; };
+		D09B0000000000000000000E = {isa = PBXContainerItemProxy; containerPortal = 97C146E61CF9000F007C117D; proxyType = 1; remoteGlobalIDString = 97C146ED1CF9000F007C117D; remoteInfo = Runner; };
+
 /* Begin PBXBuildFile section */
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
@@ -100,6 +116,7 @@
 				97C146F01CF9000F007C117D /* Runner */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
+				D09B0000000000000000000C /* NativeBrowserUITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -108,6 +125,7 @@
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
+				D09B0000000000000000000B /* NativeBrowserUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -181,6 +199,7 @@
 				LastUpgradeCheck = 1510;
 				ORGANIZATIONNAME = "";
 				TargetAttributes = {
+					D09B00000000000000000001 = {CreatedOnToolsVersion = 15.0; TestTargetID = 97C146ED1CF9000F007C117D; };
 					331C8080294A63A400263BE5 = {
 						CreatedOnToolsVersion = 14.0;
 						TestTargetID = 97C146ED1CF9000F007C117D;
@@ -209,6 +228,7 @@
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
+				D09B00000000000000000001 /* NativeBrowserUITests */,
 			);
 		};
 /* End PBXProject section */

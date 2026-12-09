@@ -339,6 +339,14 @@ Verified [final code follow-up 3395276 on hosted CI](https://github.com/nexaconn
 
 Final local privacy/operations review: main profile/seller/store/configuration counts **0/0/0/0**, generated schemas/test realms **0/0**, only seller-web active among six public apps, and API/gateway/web health **200/200/200**. The Windows test emulator and owned test processes/forwards were stopped; SDKs, AVDS, generated Kotlin metadata, screenshots, build output and credentials remain ignored. The next recommended implementation slice is the real iOS system-browser/provider flow against trusted HTTPS, before reviewed mobile activation and mobile onboarding.
 
+## iOS system-browser validation infrastructure — 2026-12-09
+
+Added a dedicated simulator-only XCTest target/scheme and sixth hosted CI job. It builds the production Flutter app, drives actual provider login/callback/logout, private list/detail/pagination and OS process restoration. The job uses checksum-verified Keycloak 26.4.7/Java 21, a generated realm/user, short-lived localhost HTTPS and a CA trusted only by its cloned simulator. Its API is explicitly synthetic/read-only and validates real signed Keycloak tokens; backend isolation is still covered separately by the real Android/backend suite. See ADR 0011 and the mobile runbook.
+
+Executed locally: **14 Node tests passed** (including two new fixture security cases), route generation/TypeScript passed, and the disposable Docker protocol preflight passed strict trust denial/acceptance, real S256 authorization/code exchange, signed private reads, invalid-token/write denial and confirmed provider logout. A relative logout-form URL found in the first preflight was corrected and the check rerun successfully. The generated realm/container/certificates were removed; main clients and business records were not touched. Native Xcode execution requires hosted macOS and is **pending at submission**; no iOS browser pass or real mobile activation is claimed yet.
+
+The intended next step is to observe and repair any hosted native failures, record concrete evidence, then review exact development activation. Physical devices, production TLS/claimed links, signing/distribution and mobile onboarding remain later work. The real mobile client and all app templates stay disabled.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.

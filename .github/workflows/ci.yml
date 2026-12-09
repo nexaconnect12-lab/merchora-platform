@@ -7,6 +7,39 @@ permissions:
 env:
   NEXT_TELEMETRY_DISABLED: '1'
 jobs:
+  seller-mobile-native-ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Flutter and isolated Keycloak
+        shell: bash
+        run: |
+          git clone --depth 1 --branch 3.50.2 https://github.com/flutter/flutter.git .artifacts/toolchains/flutter
+          test "$(git -C .artifacts/toolchains/flutter rev-parse HEAD)" = 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+          curl --fail --silent --show-error --location https://github.com/keycloak/keycloak/releases/download/26.4.7/keycloak-26.4.7.zip -o .artifacts/toolchains/keycloak.zip
+          echo 'dd9834c023460be856f731423d86228c23b5d002194a2064642bec0cc6573eaa  .artifacts/toolchains/keycloak.zip' | shasum -a 256 -c -
+          unzip -q .artifacts/toolchains/keycloak.zip -d .artifacts/toolchains
+      - name: Exercise production iOS browser, HTTPS and process restoration
+        run: node apps/seller-web/tests/run-ios-browser.mjs
+      - name: Remove job-owned browser simulator after interruption
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "$MERCHORA_IOS_BROWSER_DEVICE" ]; then
+            xcrun simctl shutdown "$MERCHORA_IOS_BROWSER_DEVICE" || true
+            xcrun simctl delete "$MERCHORA_IOS_BROWSER_DEVICE" || true
+          fi
   seller-mobile-native-android:
     runs-on: ubuntu-latest
     timeout-minutes: 35
