@@ -18,13 +18,17 @@ HTTPS is required except explicit debug-only literal loopback. Android debug net
 
 ## Consequences and gates
 
-Tests inject identity/storage/transport boundaries; real HTTP tests cover redirect/size behavior. An opt-in Windows Android integration harness owns a named disposable AVD, generated realm/schema/identities and exact fixture client. Passwords travel only through scoped environment and Chrome CDP DOM fills, never command arguments or logs. Normal live CI skips this native scenario explicitly; Android builds and unsigned macOS iOS compilation are separate CI jobs. None substitutes for physical-device validation.
+Tests inject identity/storage/transport boundaries; real HTTP tests cover redirect/size behavior. An Android integration harness owns a named disposable AVD, generated realm/schema/identities and exact fixture client, supporting Windows development and dedicated Linux/KVM CI. Passwords travel only through scoped environment and Chrome CDP DOM fills, never command arguments or logs. The standard live suite explicitly skips the opt-in native case; the dedicated native job executes it and checks platform storage first. Android builds and unsigned macOS iOS compilation/storage checks are separate jobs. None substitutes for physical-device validation.
 
 Before production: verified application/domain identifiers and claimed HTTPS links, exact release callbacks, signed platform builds, supported OS/device/browser testing, TLS, token/session/back-channel policy, privacy retention, branded release assets and store distribution review. No real mobile-client enablement or release is implied by a compile/test-only result.
 
-## References
+## Validation follow-up — 2026-12-09
 
 Validation addendum, 2026-12-09: the real Android fixture also runs on a disposable Linux/KVM CI runner through a commit-pinned [Android Emulator Runner](https://github.com/ReactiveCircus/android-emulator-runner). It accepts only the named API 35 Google APIs AVD and keeps Docker/API/identity/CDP traffic on loopback. The driver prepares test Chrome without an account, removes forwards/debug flags, and emits fixed phase labels only. A separate job-owned iOS simulator runs real platform storage with fake identity/API boundaries; that result must never be described as native iOS browser/Keycloak evidence. Successful compilation or a storage-only result does not authorize full mobile activation.
+
+Hosted evidence now verifies the Android native flow and Android/iOS platform storage; see implementation status for exact commits/runs and failed attempts. Real iOS system-browser authentication remains unexecuted and the real mobile client stays disabled pending that activation gate.
+
+## References
 
 - [Flutter installation](https://docs.flutter.dev/install/manual)
 - [Flutter AppAuth](https://pub.dev/packages/flutter_appauth)

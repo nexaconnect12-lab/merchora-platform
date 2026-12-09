@@ -5,6 +5,7 @@
 - Confirmed all prior hosted jobs, including unsigned iOS compilation, passed for aa65112.
 - Added real platform storage runtime coverage and a job-owned iOS simulator gate, plus a pinned Linux/KVM Android job for real system-browser PKCE/private discovery/logout fixtures.
 - Updated native driver ownership checks for a fresh API 35 AVD, cross-platform CI paths, Chrome preparation, fixed phase diagnostics and CDP connection reuse. Runtime results and remaining activation gates are recorded separately in implementation status; real mobile activation remains conditional.
+- Verified all five hosted jobs for 35df653: real Android AppAuth/Chrome/Keycloak login, private store reads, secure restoration and logout; actual Android/iOS platform vault checks; Android and unsigned iOS builds; established backend/web/live regressions. Fixed Android fixture form submission, added a separate credential-safe companion preflight and corrected iOS simulator compatibility. Real iOS browser/provider flow and physical-device/release gates remain open; the real mobile client is still disabled.
 
 ## 2026-12-08 — Seller mobile native session and discovery foundation
 
