@@ -17,9 +17,12 @@ let uiPassed = false;
 
 async function run(command, args, { cwd = root, env = process.env, collect = false, timeout = 180000 } = {}) {
   return new Promise((resolvePromise, reject) => {
-    const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
-    let text = '', pending = '';
-    const timer = setTimeout(() => { child.kill('SIGTERM'); reject(Error('Owned command timeout')); }, timeout);
+    const child = spawn(command, args, { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    let text = '', pending = '', timedOut = false, forceTimer;
+    const signal = value => { try { process.kill(-child.pid, value); } catch {} };
+    const timer = setTimeout(() => {
+      timedOut = true; signal('SIGTERM'); forceTimer = setTimeout(() => signal('SIGKILL'), 5000);
+    }, timeout);
     const output = chunk => {
       if (collect && text.length < 1048576) text += chunk;
       pending += chunk;
@@ -35,7 +38,7 @@ async function run(command, args, { cwd = root, env = process.env, collect = fal
           console.log('iOS test compiler: ' + line.slice(line.indexOf('NativeBrowserTests.swift:')).slice(0, 300));
         }
         if (['public-dependency-restore', 'public-build-configuration', 'build-for-testing'].includes(phase) &&
-            /error:|Error:|failed|Could not|requires|must specify|Unable to/i.test(line)) {
+            /error:|Error:|failed|Could not|requires|must specify|Unable to|Downloading|Building flutter tool|Resolving dependencies|Got dependencies/i.test(line)) {
           // Build commands have no fixture credentials and cannot contact a login form.
           console.log('iOS public build diagnostic: ' + line.trim().slice(0, 400));
         }
@@ -44,7 +47,12 @@ async function run(command, args, { cwd = root, env = process.env, collect = fal
     child.stdout.on('data', output);
     child.stderr.on('data', output);
     child.on('error', () => { clearTimeout(timer); reject(Error('Owned command failed to start')); });
-    child.on('exit', code => { clearTimeout(timer); code === 0 ? resolvePromise(text) : reject(Error('Owned command failed')); });
+    child.on('close', code => {
+      clearTimeout(timer); clearTimeout(forceTimer);
+      if (timedOut) console.error('iOS owned command exceeded its deadline at: ' + phase);
+      else if (code !== 0) console.error('iOS owned command exited at: ' + phase + ' (code ' + (Number.isInteger(code) ? code : 'signal') + ')');
+      code === 0 && !timedOut ? resolvePromise(text) : reject(Error('Owned command failed'));
+    });
   });
 }
 
@@ -102,10 +110,10 @@ try {
   await run('xcrun', ['simctl', 'keychain', device, 'add-root-cert', join(directory, 'ca.pem')]);
   phase = 'public-dependency-restore';
   const flutter = join(root, '.artifacts/toolchains/flutter/bin/flutter');
-  await run(flutter, ['pub', 'get', '--enforce-lockfile'], { cwd: mobile });
+  await run(flutter, ['pub', 'get', '--enforce-lockfile'], { cwd: mobile, timeout: 900000 });
   phase = 'public-build-configuration';
   await run(flutter, ['build', 'ios', '--config-only', '--simulator', '--debug', '-t', 'lib/main.dart',
-    '--dart-define=MERCHORA_ISSUER=' + fixture.issuer, '--dart-define=MERCHORA_API=' + fixture.api], { cwd: mobile, timeout: 300000 });
+    '--dart-define=MERCHORA_ISSUER=' + fixture.issuer, '--dart-define=MERCHORA_API=' + fixture.api], { cwd: mobile, timeout: 900000 });
   const args = ['-workspace', 'Runner.xcworkspace', '-scheme', 'NativeBrowser', '-configuration', 'Debug',
     '-sdk', 'iphonesimulator', '-destination', 'id=' + device, '-derivedDataPath', join(directory, 'xcode'),
     '-parallel-testing-enabled', 'NO', '-hideShellScriptEnvironment'];

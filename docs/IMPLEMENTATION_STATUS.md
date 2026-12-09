@@ -349,6 +349,8 @@ The intended next step is to observe and repair any hosted native failures, reco
 
 The initial hosted iOS attempt for `2c41d43` passed fixture/TLS setup and simulator creation but failed during public Flutter build configuration before native UI execution. Added bounded diagnostics only to credential-free dependency/build steps to identify the concrete setup failure. This attempt is not passing iOS browser evidence; backend/web and standard live-security jobs passed independently.
 
+The diagnostic retry `b94ea93` failed earlier during first-time dependency restoration without a matched compiler/package diagnostic, and reported a cleanup failure. Extended fresh-toolchain restore/configuration deadlines, added fixed timeout/exit reporting and safe public download progress, and terminate an owned command's process group before cleanup on timeout. Native execution remains unproven until a successful observed run.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
