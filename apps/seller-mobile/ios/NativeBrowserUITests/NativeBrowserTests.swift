@@ -4,6 +4,7 @@ final class NativeBrowserTests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "dev.merchora.seller")
     private var hosts: [XCUIApplication] {
         [app, XCUIApplication(bundleIdentifier: "com.apple.SafariViewService"),
+         XCUIApplication(bundleIdentifier: "com.apple.AuthenticationServicesUI"),
          XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"),
          XCUIApplication(bundleIdentifier: "com.apple.springboard")]
     }
@@ -29,6 +30,22 @@ final class NativeBrowserTests: XCTestCase {
             if alert.exists && alert.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'localhost'")).firstMatch.exists {
                 let button = alert.buttons["Continue"]
                 if button.exists { button.tap(); return }
+            }
+            let consent = host.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'localhost' AND label CONTAINS[c] 'sign in'")).firstMatch
+            let continueButton = host.buttons["Continue"]
+            if consent.exists && continueButton.exists && continueButton.isHittable && host.webViews.count == 0 {
+                continueButton.tap(); return
+            }
+        }
+    }
+
+    private func diagnoseBrowser() {
+        for (index, host) in hosts.enumerated() {
+            let state = host.state.rawValue
+            if host.state != .notRunning {
+                print("IOS_BROWSER_DIAGNOSTIC: host=\(index) state=\(state) web=\(host.webViews.count) text=\(host.webViews.textFields.count) secure=\(host.webViews.secureTextFields.count) alerts=\(host.alerts.count)")
+            } else {
+                print("IOS_BROWSER_DIAGNOSTIC: host=\(index) state=\(state) web=0 text=0 secure=0 alerts=0")
             }
         }
     }
@@ -64,13 +81,18 @@ final class NativeBrowserTests: XCTestCase {
         XCTAssertTrue(wait { self.signIn.isEnabled })
         signIn.tap()
         print("IOS_BROWSER_PHASE: provider-login")
-        XCTAssertTrue(wait(90) { self.consentIfPresent(); return self.browserField(secure: false) != nil && self.browserField(secure: true) != nil })
+        let ready = wait(90) { self.consentIfPresent(); return self.browserField(secure: false) != nil && self.browserField(secure: true) != nil }
+        if !ready { diagnoseBrowser() }
+        XCTAssertTrue(ready)
+        print("IOS_BROWSER_PHASE: provider-fields-ready")
         let username = try XCTUnwrap(browserField(secure: false))
         username.tap(); username.typeText("mobile-owner")
         let secure = try XCTUnwrap(browserField(secure: true))
         secure.tap(); secure.typeText(password)
+        print("IOS_BROWSER_PHASE: provider-credentials-entered")
         let login = try XCTUnwrap(browserButton(["Sign In", "Sign in", "Log In", "Log in"]))
         login.tap()
+        print("IOS_BROWSER_PHASE: provider-submitted")
         XCTAssertTrue(stores.waitForExistence(timeout: 60))
         print("IOS_BROWSER_PHASE: private-stores")
         let first = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "iOS fixture store 001")).firstMatch

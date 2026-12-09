@@ -351,6 +351,8 @@ The initial hosted iOS attempt for `2c41d43` passed fixture/TLS setup and simula
 
 The diagnostic retry `b94ea93` failed earlier during first-time dependency restoration without a matched compiler/package diagnostic, and reported a cleanup failure. Extended fresh-toolchain restore/configuration deadlines, added fixed timeout/exit reporting and safe public download progress, and terminate an owned command's process group before cleanup on timeout. Native execution remains unproven until a successful observed run.
 
+The initial commit's separate pull-request run reached the production app and provider-login stage before failing, so Xcode target compilation and app launch have also executed successfully. Added the system authentication-consent host, a localhost-bound consent fallback and numeric-only UI/fixture diagnostics to distinguish a blocked consent surface, missing web fields and provider/network failure without exporting accessibility text or secrets. The same commit's pull-request iOS build/Keychain job passed; the browser flow has not yet passed.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.

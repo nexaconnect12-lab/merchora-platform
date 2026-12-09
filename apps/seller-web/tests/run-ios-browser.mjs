@@ -11,7 +11,7 @@ import { createIOSFixture, request } from './ios-native-fixture.mjs';
 
 const root = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const mobile = join(root, 'apps/seller-mobile');
-const phaseNames = new Set(['launch', 'provider-login', 'private-stores', 'process-restoration', 'provider-logout', 'passed']);
+const phaseNames = new Set(['launch', 'provider-login', 'provider-fields-ready', 'provider-credentials-entered', 'provider-submitted', 'private-stores', 'process-restoration', 'provider-logout', 'passed']);
 let phase = 'preflight', directory, device, keycloak, fixture;
 let uiPassed = false;
 
@@ -33,6 +33,8 @@ async function run(command, args, { cwd = root, env = process.env, collect = fal
           phase = match[1]; uiPassed ||= phase === 'passed';
           console.log('iOS native phase: ' + phase);
         }
+        const diagnostic = line.match(/IOS_BROWSER_DIAGNOSTIC: host=[0-4] state=\d+ web=\d+ text=\d+ secure=\d+ alerts=\d+/);
+        if (diagnostic) console.log(diagnostic[0]);
         if (phase === 'build-for-testing' && /NativeBrowserTests\.swift:\d+:\d+: error:/.test(line)) {
           // This phase has no secret environment. Emit only source compiler diagnostics.
           console.log('iOS test compiler: ' + line.slice(line.indexOf('NativeBrowserTests.swift:')).slice(0, 300));
@@ -132,6 +134,7 @@ try {
   console.log('iOS native HTTPS/Keycloak/browser/restoration/logout checks passed.');
 } catch {
   console.error('iOS native check failed at: ' + phase + '. Private command/provider/UI diagnostics suppressed.');
+  if (fixture) console.log('iOS fixture counters: ' + JSON.stringify(fixture.stats));
   process.exitCode = 1;
 } finally {
   let cleanupFailed = false;
