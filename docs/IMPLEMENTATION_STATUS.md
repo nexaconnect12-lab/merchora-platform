@@ -347,6 +347,8 @@ Executed locally: **14 Node tests passed** (including two new fixture security c
 
 The intended next step is to observe and repair any hosted native failures, record concrete evidence, then review exact development activation. Physical devices, production TLS/claimed links, signing/distribution and mobile onboarding remain later work. The real mobile client and all app templates stay disabled.
 
+The initial hosted iOS attempt for `2c41d43` passed fixture/TLS setup and simulator creation but failed during public Flutter build configuration before native UI execution. Added bounded diagnostics only to credential-free dependency/build steps to identify the concrete setup failure. This attempt is not passing iOS browser evidence; backend/web and standard live-security jobs passed independently.
+
 ## Security review and limitations
 
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
