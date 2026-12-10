@@ -387,6 +387,14 @@ The `1b9fb81` pull-request browser run passed anonymous warmup, real discovery a
 
 Started the already-installed Docker Desktop for the updated protocol check. The `1b9fb81` preflight passed against its separate real Keycloak container: anonymous warmup with **zero native authorization requests**, strict untrusted/trusted TLS checks, accepted fixture credentials, exact code/state callback, public S256 token exchange, signed private reads, invalid-token/write denial and provider-confirmed logout. Its generated realm, container and certificates were removed; no containers remained running after cleanup. This is protocol/fixture evidence, not a native iOS browser pass. The hosted native run remains pending at this recording point.
 
+### Native callback and private-screen handoff — 2026-12-10
+
+The `9b5bd8c` push run accepted the actual fixture credentials (302), returned the exact code/state callback, completed one valid public S256 token exchange (200), and made two authenticated HTTPS fixture API reads with zero denials or transport errors. The secure-element typing correction is therefore exercised successfully. The UI test then failed finding the private-store heading through a static-text-only selector. Its duplicate pull-request run failed earlier waiting for provider fields; intermittent browser accessibility readiness remains separately recorded. All five established jobs passed in both runs, including real Android authentication/restoration/logout and iOS Keychain.
+
+Updated private-screen selectors to tolerate Flutter accessibility roles and reactivate the still-running main app only after the system browser leaves the foreground. The driver requires process survival at callback handoff. Strengthened final assertions to require exactly one authorization/token exchange across process restoration, a real provider logout confirmation POST with 302 custom callback, cleared-storage error absence and signed-out process relaunch. No application authentication, TLS or business authorization behavior changed.
+
+Validation: **15 Node tests**, JavaScript syntax/diff checks and the real disposable Docker/Keycloak protocol preflight passed, including the new logout confirmation/callback counters. The fixture's synthetic read-only API is not backend tenant-isolation evidence. Hosted execution of the handoff correction and full native restoration/logout gate remains pending; real mobile stays disabled.
+
 ## Security review and limitations
 
 ### CI dependency advisory follow-up — 2026-12-10

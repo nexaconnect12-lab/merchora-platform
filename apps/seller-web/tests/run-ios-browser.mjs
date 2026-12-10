@@ -177,10 +177,11 @@ try {
     env: { ...process.env, TEST_RUNNER_MERCHORA_IOS_NATIVE_GATE: '1', TEST_RUNNER_MERCHORA_IOS_PASSWORD: password },
   });
   assert.ok(uiPassed);
-  assert.ok(fixture.stats.authorizations >= 1 && fixture.stats.authorizations === fixture.stats.validAuthorizations);
+  assert.ok(fixture.stats.authorizations === 1 && fixture.stats.authorizations === fixture.stats.validAuthorizations);
   assert.ok(fixture.stats.matchingFixtureCredentials >= 1 && fixture.stats.codeCallbacks >= 1);
-  assert.ok(fixture.stats.tokenRequests >= 1 && fixture.stats.tokenRequests === fixture.stats.validTokenRequests && fixture.stats.tokenStatus === 200);
+  assert.ok(fixture.stats.tokenRequests === 1 && fixture.stats.tokenRequests === fixture.stats.validTokenRequests && fixture.stats.tokenStatus === 200);
   assert.ok(fixture.stats.logoutRequests >= 1 && fixture.stats.logoutRequests === fixture.stats.validLogoutRequests);
+  assert.ok(fixture.stats.logoutSubmissions >= 1 && fixture.stats.logoutStatus === 302 && fixture.stats.logoutCallbacks >= 1);
   assert.ok(fixture.stats.apiReads >= 6 && fixture.stats.deniedApi === 0);
   console.log('iOS native HTTPS/Keycloak/browser/restoration/logout checks passed.');
 } catch {

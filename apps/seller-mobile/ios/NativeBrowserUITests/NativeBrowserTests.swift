@@ -40,7 +40,7 @@ final class NativeBrowserTests: XCTestCase {
     }
 
     private func diagnoseBrowser() {
-        print("IOS_APP_DIAGNOSTIC: signin=\(signIn.exists ? 1 : 0) enabled=\(signIn.exists && signIn.isEnabled ? 1 : 0) failed=\(app.staticTexts["Sign-in could not finish. Please try again."].exists ? 1 : 0) cancelled=\(app.staticTexts["Sign-in cancelled."].exists ? 1 : 0)")
+        print("IOS_APP_DIAGNOSTIC: signin=\(signIn.exists ? 1 : 0) enabled=\(signIn.exists && signIn.isEnabled ? 1 : 0) failed=\(text("Sign-in could not finish. Please try again.").exists ? 1 : 0) cancelled=\(text("Sign-in cancelled.").exists ? 1 : 0)")
         for (index, host) in hosts.enumerated() {
             let state = host.state.rawValue
             if host.state != .notRunning {
@@ -70,7 +70,16 @@ final class NativeBrowserTests: XCTestCase {
     }
 
     private var signIn: XCUIElement { app.buttons["Sign in with Merchora"] }
-    private var stores: XCUIElement { app.staticTexts["Your stores"] }
+    private func text(_ value: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch
+    }
+    private var stores: XCUIElement { text("Your stores") }
+
+    private func resumeAfterBrowser(_ browser: XCUIApplication) {
+        XCTAssertTrue(wait(60) { browser.state != .runningForeground })
+        XCTAssertTrue([XCUIApplication.State.runningForeground, .runningBackground, .runningBackgroundSuspended].contains(app.state), "Application must survive browser handoff")
+        app.activate()
+    }
 
     private func focusTextArea(_ field: XCUIElement, browser: XCUIApplication) {
         let keyboard = browser.keyboards.firstMatch
@@ -127,6 +136,7 @@ final class NativeBrowserTests: XCTestCase {
         let go = browser.keyboards.buttons["Go"]
         if go.exists && go.isHittable { go.tap() } else { secure.typeText("\n") }
         print("IOS_BROWSER_PHASE: provider-submitted")
+        resumeAfterBrowser(browser)
         let privateStores = stores.waitForExistence(timeout: 60)
         if !privateStores { diagnoseBrowser() }
         XCTAssertTrue(privateStores)
@@ -134,7 +144,8 @@ final class NativeBrowserTests: XCTestCase {
         let first = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "iOS fixture store 001")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 20))
         first.tap()
-        XCTAssertTrue(app.staticTexts["Status: Unpublished"].waitForExistence(timeout: 20))
+        XCTAssertTrue(text("Status: Unpublished").waitForExistence(timeout: 20))
+        XCTAssertTrue(text("/ios-store-001").exists)
         app.buttons["All stores"].tap()
         let more = app.buttons["Load more stores"]
         for _ in 0..<12 {
@@ -153,12 +164,15 @@ final class NativeBrowserTests: XCTestCase {
         app.buttons["Sign out"].tap()
         XCTAssertTrue(wait(60) { self.consentIfPresent(); return self.browserButton(["Log out", "Log Out"]) != nil })
         try XCTUnwrap(browserButton(["Log out", "Log Out"])).tap()
+        resumeAfterBrowser(browser)
         XCTAssertTrue(signIn.waitForExistence(timeout: 40))
         XCTAssertTrue(wait { self.signIn.isEnabled })
-        XCTAssertFalse(app.staticTexts["Signed out of this app. Browser sign-out did not finish."].exists)
+        XCTAssertFalse(text("Signed out of this app. Browser sign-out did not finish.").exists)
+        XCTAssertFalse(text("Secure storage could not be cleared.").exists)
         app.terminate(); app.launch()
         XCTAssertTrue(signIn.waitForExistence(timeout: 30))
         XCTAssertTrue(wait { self.signIn.isEnabled })
+        XCTAssertFalse(text("Secure storage is unavailable.").exists)
         XCTAssertFalse(stores.exists)
         print("IOS_BROWSER_PHASE: passed")
         app.terminate()

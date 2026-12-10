@@ -2,6 +2,8 @@
 
 ## 2026-12-10 — iOS secure-field test and CI dependency repair
 
+- Observed real iOS credentials, code callback, S256 exchange and authenticated HTTPS reads; repaired the subsequent private-screen accessibility handoff. Added stricter single-login restoration and provider-confirmed logout counters; full native gate remains pending.
+
 - Continued the real iOS browser gate with focused-browser typing after secure-field tap, keyboard readiness and allowlisted interaction/provider-page counters. Native execution results remain explicit in implementation status; real mobile remains disabled.
 - Pinned the vulnerable transitive Microsoft.Bcl.Cryptography dependency to the advisory's patched 10.0.16 without suppressing audit. Local Release build and 59 deterministic tests passed; host runtime patching remains a separate deployment requirement.
 

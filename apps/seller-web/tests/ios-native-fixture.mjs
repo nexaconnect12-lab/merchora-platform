@@ -38,7 +38,8 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
     discoveryRequests: 0, discoveryResponses: 0, discoveryStatus: 0, transportErrors: 0,
     credentialSubmissions: 0, matchingFixtureCredentials: 0, credentialStatus: 0, codeCallbacks: 0,
     tokenRequests: 0, validTokenRequests: 0, tokenStatus: 0, upstreamTimeouts: 0, upstreamError: 'none',
-    warmupStatus: 0, warmupForm: 0, warmupResources: 0, upstreamTimeoutKind: 'none' };
+    warmupStatus: 0, warmupForm: 0, warmupResources: 0, upstreamTimeoutKind: 'none',
+    logoutSubmissions: 0, logoutStatus: 0, logoutCallbacks: 0 };
   const authorizationStates = new Set();
   let adminToken, adminExpires = 0, subject, jwks, realmCreated = false;
   let proxy, apiServer;
@@ -106,6 +107,8 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
       }
       const credentials = incoming.method === 'POST' && url.pathname === `/realms/${realm}/login-actions/authenticate`;
       const token = incoming.method === 'POST' && url.pathname.endsWith('/protocol/openid-connect/token');
+      const logout = incoming.method === 'POST' && url.pathname.endsWith('/protocol/openid-connect/logout/logout-confirm');
+      if (logout) ++stats.logoutSubmissions;
       if (credentials || token) {
         const pieces = []; let bytes = 0;
         incoming.on('data', piece => { bytes += piece.length; if (bytes <= 65536) pieces.push(piece); });
@@ -128,10 +131,12 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
         if (discovery) { ++stats.discoveryResponses; stats.discoveryStatus = upstream.statusCode; }
         if (credentials) stats.credentialStatus = upstream.statusCode;
         if (token) stats.tokenStatus = upstream.statusCode;
+        if (logout) stats.logoutStatus = upstream.statusCode;
         if (upstream.statusCode === 302 && upstream.headers.location) {
           const callback = new URL(upstream.headers.location, issuer);
           if (callback.protocol === 'dev.merchora.seller:' && !callback.host && callback.pathname === '/oauthredirect' &&
               callback.searchParams.get('code') && authorizationStates.has(callback.searchParams.get('state'))) ++stats.codeCallbacks;
+          if (logout && callback.protocol === 'dev.merchora.seller:' && !callback.host && callback.pathname === '/logout') ++stats.logoutCallbacks;
         }
         if (url.pathname.endsWith('/protocol/openid-connect/auth')) {
           ++stats.authorizationResponses; stats.authorizationStatus = upstream.statusCode;

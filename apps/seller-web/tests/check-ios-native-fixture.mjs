@@ -100,6 +100,7 @@ try {
   assert.equal(fixture.stats.loginFormResponses, 1); assert.equal(fixture.stats.authorizationStatus, 200);
   assert.equal(fixture.stats.matchingFixtureCredentials, 1); assert.equal(fixture.stats.codeCallbacks, 1);
   assert.equal(fixture.stats.validTokenRequests, 1); assert.equal(fixture.stats.tokenStatus, 200);
+  assert.equal(fixture.stats.logoutSubmissions, 1); assert.equal(fixture.stats.logoutStatus, 302); assert.equal(fixture.stats.logoutCallbacks, 1);
   console.log('iOS fixture preflight passed: strict TLS, real Keycloak S256/code exchange, signed read-only API, denial and provider logout.');
 } catch {
   console.error('iOS fixture preflight failed at: ' + phase + '. Private diagnostics suppressed.'); process.exitCode = 1;
