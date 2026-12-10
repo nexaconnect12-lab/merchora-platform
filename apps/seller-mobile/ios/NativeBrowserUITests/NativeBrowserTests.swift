@@ -109,13 +109,14 @@ final class NativeBrowserTests: XCTestCase {
         print("IOS_INPUT_DIAGNOSTIC: username=\(usernameEntered ? 1 : 0) secureField=2")
         XCTAssertTrue(usernameEntered, "Fixture username was not entered")
         let secure = try XCTUnwrap(browserField(secure: true))
-        focusTextArea(secure, browser: browser)
+        let next = browser.toolbars.buttons.matching(NSPredicate(format: "label IN %@", ["Next", "Next field"])).firstMatch
+        if next.exists && next.isEnabled && next.isHittable { next.tap() }
+        else { focusTextArea(secure, browser: browser) }
         print("IOS_BROWSER_PHASE: provider-password-focused")
         XCTAssertTrue(secure.exists, "Provider password field must remain secure")
         XCTAssertTrue(browser.keyboards.firstMatch.waitForExistence(timeout: 15))
-        // Secure-field AX snapshots can change when WebKit hands focus to Password AutoFill.
-        // The browser application types into its focused descendant without re-resolving that field.
-        browser.typeText(password)
+        // Field-scoped typing requires focus on this secure input, rather than another browser descendant.
+        secure.typeText(password)
         print("IOS_BROWSER_PHASE: provider-credentials-entered")
         let usernameMatches = (username.value as? String) == "mobile-owner"
         let secretValue = secure.exists ? (secure.value as? String) : nil
@@ -124,7 +125,7 @@ final class NativeBrowserTests: XCTestCase {
         XCTAssertTrue(usernameMatches, "Fixture username changed before submission")
         // Submit through the focused form field; a web button may sit behind the keyboard.
         let go = browser.keyboards.buttons["Go"]
-        if go.exists && go.isHittable { go.tap() } else { browser.typeText("\n") }
+        if go.exists && go.isHittable { go.tap() } else { secure.typeText("\n") }
         print("IOS_BROWSER_PHASE: provider-submitted")
         let privateStores = stores.waitForExistence(timeout: 60)
         if !privateStores { diagnoseBrowser() }

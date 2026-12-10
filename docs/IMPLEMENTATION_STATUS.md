@@ -371,6 +371,10 @@ Added bounded in-memory fixture-credential comparisons, exact code/state redirec
 
 ### Real protocol recheck — 2026-12-10
 
+Both `150630c` browser runs verified the username before password entry, then observed a changed username and empty secure input after parent-application typing; no form POST was made. Switched secret typing and Return fallback to the secure element itself, so XCTest requires that field's keyboard focus, and prefer the keyboard toolbar's Next control before coordinate fallback. Native success is still pending. The push run had zero transport errors after warming five provider resources; the pull-request run recorded resource timeouts, which remain diagnosed separately from input routing.
+
+Closed a command-runner timeout gap: normal process exit now permits only a one-second output drain if inherited pipes remain open, and deadline termination settles after a bounded five-second process-group cleanup even without a close event. Raw command/provider output stays filtered. JavaScript syntax/diff checks passed; the actual native rerun is required before recording a pass.
+
 The `a69e576` Android native push job failed during the first Gradle download with `ConnectException` before executing storage tests. The next `150630c` Android job passed platform storage but failed before native application phases. Found that the job's first Flutter build used the default Gradle home while the driver switched to a separate cold project cache. Aligned the job with that existing project-scoped cache and added fixed network/build classifications to the privacy-filtered driver/test error summary. This removes a redundant cold download; the second failure's exact cause is not claimed without the new diagnostics. Native Android is retried by the next normal CI run.
 
 Cache/diagnostic follow-up validation: PowerShell parsing passed; .NET Release build completed with **0 warnings/errors** and **59 deterministic tests passed**. Native runtime evidence remains a separate hosted check.

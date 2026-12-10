@@ -18,11 +18,21 @@ let uiPassed = false;
 async function run(command, args, { cwd = root, env = process.env, collect = false, timeout = 180000 } = {}) {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(command, args, { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    let text = '', pending = '', timedOut = false, forceTimer;
+    let text = '', pending = '', timedOut = false, settled = false, forceTimer, drainTimer;
     const reportedCategories = new Set();
     const signal = value => { try { process.kill(-child.pid, value); } catch {} };
+    const finish = code => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer); clearTimeout(forceTimer); clearTimeout(drainTimer);
+      child.stdout?.destroy(); child.stderr?.destroy(); child.unref();
+      if (timedOut) console.error('iOS owned command exceeded its deadline at: ' + phase);
+      else if (code !== 0) console.error('iOS owned command exited at: ' + phase + ' (code ' + (Number.isInteger(code) ? code : 'signal') + ')');
+      code === 0 && !timedOut ? resolvePromise(text) : reject(Error('Owned command failed'));
+    };
     const timer = setTimeout(() => {
-      timedOut = true; signal('SIGTERM'); forceTimer = setTimeout(() => signal('SIGKILL'), 5000);
+      timedOut = true; signal('SIGTERM');
+      forceTimer = setTimeout(() => { signal('SIGKILL'); finish(null); }, 5000);
     }, timeout);
     const output = chunk => {
       if (collect && text.length < 1048576) text += chunk;
@@ -68,13 +78,15 @@ async function run(command, args, { cwd = root, env = process.env, collect = fal
     };
     child.stdout.on('data', output);
     child.stderr.on('data', output);
-    child.on('error', () => { clearTimeout(timer); reject(Error('Owned command failed to start')); });
-    child.on('close', code => {
-      clearTimeout(timer); clearTimeout(forceTimer);
-      if (timedOut) console.error('iOS owned command exceeded its deadline at: ' + phase);
-      else if (code !== 0) console.error('iOS owned command exited at: ' + phase + ' (code ' + (Number.isInteger(code) ? code : 'signal') + ')');
-      code === 0 && !timedOut ? resolvePromise(text) : reject(Error('Owned command failed'));
+    child.on('error', () => finish(-1));
+    child.on('exit', code => {
+      if (timedOut || settled) return;
+      drainTimer = setTimeout(() => {
+        console.log('iOS owned command bounded output drain at: ' + phase);
+        finish(code);
+      }, 1000);
     });
+    child.on('close', code => { if (!timedOut) finish(code); });
   });
 }
 
