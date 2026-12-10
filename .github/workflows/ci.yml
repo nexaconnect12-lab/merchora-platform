@@ -47,6 +47,7 @@ jobs:
       FLUTTER_SUPPRESS_ANALYTICS: 'true'
       DART_SUPPRESS_ANALYTICS: 'true'
       PUB_CACHE: ${{ github.workspace }}/.artifacts/toolchains/pub-cache
+      GRADLE_USER_HOME: ${{ github.workspace }}/.artifacts/toolchains/gradle
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

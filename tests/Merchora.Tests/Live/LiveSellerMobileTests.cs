@@ -53,6 +53,7 @@ internal static class LiveSellerMobileTests
             var phase = string.Join("; ", new[] {
                 stages.LastOrDefault(l => l.Contains("MOBILE_NATIVE_PHASE:", StringComparison.Ordinal)),
                 stages.LastOrDefault(l => l.Contains("MOBILE_AUTH_RESULT:", StringComparison.Ordinal)),
+                stages.LastOrDefault(l => l.Contains("MOBILE_BUILD_RESULT:", StringComparison.Ordinal)),
                 stages.LastOrDefault(l => l.Contains("MOBILE_BROWSER_PHASE:", StringComparison.Ordinal)),
             }.Where(l => l != null));
             if (phase.Length == 0) phase = stages.LastOrDefault() ?? "Native mobile driver did not finish.";

@@ -59,10 +59,13 @@ try {
     $browser = Start-Process @browserOptions
     $env:MERCHORA_MOBILE_PASSWORD = $null
     $phase = 'Flutter native integration test'
+    $buildFailure = $null
     Push-Location (Join-Path $root 'apps/seller-mobile')
     try {
         # Never write raw plugin/provider diagnostics, credentials or callback URLs to test output.
         & $flutter test integration_test/native_session_test.dart -d $device "--dart-define=MERCHORA_ISSUER=$env:MERCHORA_MOBILE_ISSUER" '--dart-define=MERCHORA_API=http://127.0.0.1:5000' '--dart-define=MERCHORA_ALLOW_LOCAL_HTTP=true' 2>&1 | ForEach-Object {
+            if ($phase -eq 'Flutter native integration test' -and [string]$_ -match 'ConnectException|Connection timed out|Network is unreachable|UnknownHostException') { $buildFailure = 'network-failure' }
+            elseif ($phase -eq 'Flutter native integration test' -and -not $buildFailure -and [string]$_ -match 'Gradle task .+failed|assembleDebug failed') { $buildFailure = 'build-failure' }
             $safePhase = [regex]::Match([string]$_, 'MOBILE_NATIVE_PHASE: (start|sign-in|discovery|pagination|secure-restore|provider-logout)\b')
             if ($safePhase.Success) {
                 $phase = $safePhase.Value
@@ -72,6 +75,7 @@ try {
             if ($authResult.Success) { Write-Output "Mobile native phase: $($authResult.Value)" }
         }
         $testExit = $LASTEXITCODE
+        if ($testExit -ne 0 -and $buildFailure) { Write-Output "Mobile native phase: MOBILE_BUILD_RESULT: $buildFailure" }
     } finally { Pop-Location }
     if ($testExit -eq 0) { $browser.WaitForExit(10000) | Out-Null }
     if ($testExit -ne 0 -or -not $browser.HasExited -or $browser.ExitCode -ne 0) {
