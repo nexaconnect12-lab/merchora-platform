@@ -363,6 +363,12 @@ Added bounded provider status/form-presence counters and allowlisted native inte
 
 ## Security review and limitations
 
+### CI dependency advisory follow-up — 2026-12-10
+
+The `ef16e90` push run failed .NET restore with NU1903 for the existing transitive `Microsoft.Bcl.Cryptography 10.0.2`, following the updated [GHSA-jhxf-6qff-p2jg advisory](https://github.com/advisories/GHSA-jhxf-6qff-p2jg). Pinned the advisory's patched **10.0.16** directly in the API, covering its test-project consumers. Local restore and Release build passed with **0 warnings/errors**, and **59 deterministic tests passed**. No audit suppression, SDK/runtime installation or application behavior change was used. Existing local .NET runtime 10.0.11 still requires a separate patched-runtime update before deployment; the package override is not a host-runtime upgrade.
+
+The optional local Docker preflight rerun on this date stopped before fixture creation because Docker Engine is not running. The prior successful protocol preflight remains recorded above; no new local protocol pass is claimed. Hosted iOS browser execution continues independently of local Docker.
+
 Reviewed JWT audience/issuer validation, exact membership scope, default denial, separation of approval/publication, disabled unconfigured clients, loopback bindings and credential handling. No real credentials, production signing material or provider keys were added. Environment templates contain explicit placeholders; local `.env`, local settings and outputs are ignored. Delivery requires a staged-content review before every commit.
 
 Private business/store labels are returned only by authenticated owner-scoped endpoints; store reads additionally require store membership. The offline signing key is deterministic test-only material, confined to the test assembly. Public app and admin clients are not production-ready. No paid AI, live commerce, public exposure, billing, marketplace calls, 3D or AR was enabled.

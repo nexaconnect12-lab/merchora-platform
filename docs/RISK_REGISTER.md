@@ -2,6 +2,7 @@
 
 | Risk / limitation | Impact | Required action |
 | --- | --- | --- |
+| Local .NET runtime 10.0.11 is in the affected range of GHSA-jhxf-6qff-p2jg; the transitive cryptography package is pinned separately to 10.0.16 | Updating a NuGet dependency does not patch the host's JSON/CBOR runtime implementation | Update and validate the deployment runtime to a patched supported 10.0 release (10.0.16 or later) before deployment; this test-driver slice does not change global runtimes |
 | Android native flow and Android/iOS vault runtime are verified, but iOS system-browser flow is not | Shared client activation and iOS authentication are not fully validated | Keep real mobile disabled; add trusted-HTTPS iOS PKCE/callback/logout validation, then complete device/signing/TLS/release gates |
 | Initial Docker-engine blocker resolved; live protocol/isolation/controlled-outage suite implemented | Graphical browser/TLS, key rotation and production failure modes remain unverified | Complete later application/release environment checks |
 | Only local seller-web has reviewed login/session callbacks; other five apps remain disabled | SMTP/social, mobile/customer clients and production login are not ready | Keep activation scoped; validate other applications separately |

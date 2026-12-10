@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 — iOS secure-field test and CI dependency repair
+
+- Continued the real iOS browser gate with focused-browser typing after secure-field tap, keyboard readiness and allowlisted interaction/provider-page counters. Native execution results remain explicit in implementation status; real mobile remains disabled.
+- Pinned the vulnerable transitive Microsoft.Bcl.Cryptography dependency to the advisory's patched 10.0.16 without suppressing audit. Local Release build and 59 deterministic tests passed; host runtime patching remains a separate deployment requirement.
+
 ## 2026-12-09 — iOS browser validation infrastructure
 
 - Added a separate XCTest UI target and hosted macOS gate for the production AppAuth browser, HTTPS private discovery, process-restored Keychain session and provider-confirmed logout.
