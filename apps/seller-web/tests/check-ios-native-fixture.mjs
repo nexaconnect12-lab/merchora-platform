@@ -44,6 +44,7 @@ try {
     assert.equal(new URL(url).origin, 'https://localhost:8443');
     const result = await request(url, { ca, method: body ? 'POST' : 'GET', body,
       headers: { cookie: [...jar].map(([k, v]) => k + '=' + v).join('; '),
+        'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 Version/26.2 Mobile/15E148 Safari/604.1',
         ...(body ? { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://localhost:8443' } : {}) } });
     for (const cookie of result.headers['set-cookie'] || []) {
       const pair = cookie.split(';')[0], index = pair.indexOf('='); jar.set(pair.slice(0, index), pair.slice(index + 1));
@@ -53,7 +54,7 @@ try {
   phase = 'real-keycloak-pkce';
   const verifier = randomBytes(32).toString('base64url'), state = randomBytes(32).toString('hex');
   const auth = new URL(discovery.authorization_endpoint);
-  auth.search = new URLSearchParams({ client_id: 'merchora-seller-mobile', response_type: 'code', scope: 'openid profile email',
+  auth.search = new URLSearchParams({ client_id: 'merchora-seller-mobile', response_type: 'code', scope: 'openid profile', prompt: 'select_account',
     redirect_uri: 'dev.merchora.seller:/oauthredirect', state, nonce: randomBytes(32).toString('hex'),
     code_challenge_method: 'S256', code_challenge: createHash('sha256').update(verifier).digest('base64url') }).toString();
   const page = await browser(auth.href);
@@ -94,6 +95,7 @@ try {
   assert.equal(done.status, 302); assert.equal(done.headers.location, 'dev.merchora.seller:/logout');
   phase = 'logout-statistics';
   assert.equal(fixture.stats.validAuthorizations, 1); assert.equal(fixture.stats.validLogoutRequests, 1);
+  assert.equal(fixture.stats.loginFormResponses, 1); assert.equal(fixture.stats.authorizationStatus, 200);
   console.log('iOS fixture preflight passed: strict TLS, real Keycloak S256/code exchange, signed read-only API, denial and provider logout.');
 } catch {
   console.error('iOS fixture preflight failed at: ' + phase + '. Private diagnostics suppressed.'); process.exitCode = 1;

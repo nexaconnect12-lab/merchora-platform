@@ -32,7 +32,8 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
   const realm = 'merchora-ios-integration-' + randomUUID().replaceAll('-', '');
   const issuer = `https://localhost:8443/realms/${realm}`, api = 'https://localhost:5443';
   const tls = { key: readFileSync(directory + '/server.key'), cert: readFileSync(directory + '/server.pem'), minVersion: 'TLSv1.2' };
-  const stats = { authorizations: 0, validAuthorizations: 0, logoutRequests: 0, validLogoutRequests: 0, apiReads: 0, deniedApi: 0 };
+  const stats = { authorizations: 0, validAuthorizations: 0, logoutRequests: 0, validLogoutRequests: 0, apiReads: 0, deniedApi: 0,
+    providerErrors: 0, loginFormResponses: 0, authorizationResponses: 0, authorizationStatus: 0 };
   let adminToken, adminExpires = 0, subject, jwks, realmCreated = false;
   let proxy, apiServer;
   const admin = async (method, path, data) => {
@@ -95,8 +96,20 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
       }
       const outgoing = http.request(backend + incoming.url, { method: incoming.method, headers: {
         ...incoming.headers, host: 'localhost:8443', 'x-forwarded-proto': 'https', 'x-forwarded-host': 'localhost:8443',
-        'x-forwarded-port': '8443', 'x-forwarded-for': '127.0.0.1',
-      } }, upstream => { response.writeHead(upstream.statusCode, upstream.headers); upstream.pipe(response); });
+        'x-forwarded-port': '8443', 'x-forwarded-for': '127.0.0.1', 'accept-encoding': 'identity',
+      } }, upstream => {
+        if (upstream.statusCode >= 400) ++stats.providerErrors;
+        if (url.pathname.endsWith('/protocol/openid-connect/auth')) {
+          ++stats.authorizationResponses; stats.authorizationStatus = upstream.statusCode;
+          const pieces = []; let bytes = 0;
+          upstream.on('data', piece => { bytes += piece.length; if (bytes <= 262144) pieces.push(piece); });
+          upstream.on('end', () => {
+            const html = Buffer.concat(pieces).toString('utf8');
+            if (bytes <= 262144 && /name="username"/.test(html) && /name="password"/.test(html)) ++stats.loginFormResponses;
+          });
+        }
+        response.writeHead(upstream.statusCode, upstream.headers); upstream.pipe(response);
+      });
       outgoing.on('error', () => { if (!response.headersSent) response.writeHead(502); response.end(); });
       incoming.pipe(outgoing);
     });

@@ -19,6 +19,7 @@ async function run(command, args, { cwd = root, env = process.env, collect = fal
   return new Promise((resolvePromise, reject) => {
     const child = spawn(command, args, { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let text = '', pending = '', timedOut = false, forceTimer;
+    const reportedCategories = new Set();
     const signal = value => { try { process.kill(-child.pid, value); } catch {} };
     const timer = setTimeout(() => {
       timedOut = true; signal('SIGTERM'); forceTimer = setTimeout(() => signal('SIGKILL'), 5000);
@@ -36,6 +37,14 @@ async function run(command, args, { cwd = root, env = process.env, collect = fal
         const diagnostic = line.match(/IOS_BROWSER_DIAGNOSTIC: host=[0-4] state=\d+ web=\d+ text=\d+ secure=\d+ alerts=\d+/);
         if (diagnostic) console.log(diagnostic[0]);
         const issue = line.match(/NativeBrowserTests\.swift:(\d+)(?::\d+)?: error:/);
+        if (!['public-dependency-restore', 'public-build-configuration', 'build-for-testing'].includes(phase) && /error|failed|failure/i.test(line)) {
+          const categories = ['keyboard focus', 'not hittable', 'Failed to get matching snapshot', 'Failed to get matching elements',
+            'Failed to synthesize event', 'Timed out', 'execution time allowance', 'Failed to scroll'];
+          const category = categories.find(value => line.toLowerCase().includes(value.toLowerCase()));
+          if (category && !reportedCategories.has(category)) {
+            reportedCategories.add(category); console.log('iOS native interaction category: ' + category);
+          }
+        }
         if (issue && !['public-dependency-restore', 'public-build-configuration', 'build-for-testing'].includes(phase)) {
           const categories = ['XCTUnwrap failed', 'XCTAssertTrue failed', 'XCTAssertFalse failed', 'keyboard focus',
             'not hittable', 'Failed to get matching snapshot', 'Failed to synthesize event', 'Timed out'];

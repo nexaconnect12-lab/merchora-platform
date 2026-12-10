@@ -93,7 +93,11 @@ final class NativeBrowserTests: XCTestCase {
         let secure = try XCTUnwrap(browserField(secure: true))
         secure.tap()
         print("IOS_BROWSER_PHASE: provider-password-focused")
-        secure.typeText(password)
+        let browser = hosts[1]
+        XCTAssertTrue(browser.keyboards.firstMatch.waitForExistence(timeout: 15))
+        // Secure-field AX snapshots can change when WebKit hands focus to Password AutoFill.
+        // The browser application types into its focused descendant without re-resolving that field.
+        browser.typeText(password)
         print("IOS_BROWSER_PHASE: provider-credentials-entered")
         let login = try XCTUnwrap(browserButton(["Sign In", "Sign in", "Log In", "Log in"]))
         login.tap()
