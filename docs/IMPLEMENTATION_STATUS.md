@@ -397,6 +397,8 @@ Validation: **15 Node tests**, JavaScript syntax/diff checks and the real dispos
 
 The `cbcfbd6` pull-request run repeated the complete credential/code/token/two-read success with zero transport errors, then failed the browser-process background wait. SafariViewService can retain a foreground process state after its remote web view closes. The handoff now also accepts a closed browser web view with the main app foregrounded, still requires a surviving main process, and diagnoses a failed wait. Actual private-screen/restoration/logout assertions remain mandatory; this correction requires hosted execution.
 
+The `b60124c` push run reached accepted credentials and an exact code callback, but a native alert remained over the live browser and no token request followed. Added only narrowly matched password-save dismissal (`Not Now`) and Merchora-named `Open` confirmation during callback handoff, with fixed numeric prompt classifications. The alert's actual kind is not inferred from its presence; hosted flags must establish it. The duplicate iOS run timed out on upstream authorization before fields. Both runs passed backend/web, standard live, Android builds and iOS Keychain; their Android native jobs failed before application phases (the PR run explicitly received Maven HTTP 429). These are failed attempts, not a full native pass.
+
 ## Security review and limitations
 
 ### CI dependency advisory follow-up — 2026-12-10

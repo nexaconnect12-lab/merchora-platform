@@ -50,6 +50,8 @@ async function run(command, args, { cwd = root, env = process.env, collect = fal
         if (appDiagnostic) console.log(appDiagnostic[0]);
         const inputDiagnostic = line.match(/IOS_INPUT_DIAGNOSTIC: username=[01] secureField=[012]/);
         if (inputDiagnostic) console.log(inputDiagnostic[0]);
+        const alertDiagnostic = line.match(/IOS_ALERT_DIAGNOSTIC: host=[0-4] passwordPrompt=[01] merchoraPrompt=[01] later=[01] open=[01]/);
+        if (alertDiagnostic) console.log(alertDiagnostic[0]);
         const issue = line.match(/NativeBrowserTests\.swift:(\d+)(?::\d+)?: error:/);
         if (!['public-dependency-restore', 'public-build-configuration', 'build-for-testing'].includes(phase) && /error|failed|failure/i.test(line)) {
           const categories = ['keyboard focus', 'not hittable', 'Failed to get matching snapshot', 'Failed to get matching elements',

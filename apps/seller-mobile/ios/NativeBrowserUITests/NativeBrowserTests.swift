@@ -78,13 +78,28 @@ final class NativeBrowserTests: XCTestCase {
     private func resumeAfterBrowser(_ browser: XCUIApplication) {
         // SafariViewService may retain foreground process state after its remote view closes.
         let returned = wait(60) {
-            browser.state != .runningForeground ||
+            self.callbackPromptIfPresent()
+            return browser.state != .runningForeground ||
                 (self.app.state == .runningForeground && browser.webViews.count == 0)
         }
         if !returned { diagnoseBrowser() }
         XCTAssertTrue(returned)
         XCTAssertTrue([XCUIApplication.State.runningForeground, .runningBackground, .runningBackgroundSuspended].contains(app.state), "Application must survive browser handoff")
         app.activate()
+    }
+
+    private func callbackPromptIfPresent() {
+        for (index, host) in hosts.enumerated() where host.state != .notRunning {
+            let alert = host.alerts.firstMatch
+            guard alert.exists else { continue }
+            let password = alert.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'password'")).firstMatch.exists
+            let merchora = alert.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Merchora'")).firstMatch.exists
+            let later = alert.buttons["Not Now"]
+            let open = alert.buttons["Open"]
+            print("IOS_ALERT_DIAGNOSTIC: host=\(index) passwordPrompt=\(password ? 1 : 0) merchoraPrompt=\(merchora ? 1 : 0) later=\(later.exists ? 1 : 0) open=\(open.exists ? 1 : 0)")
+            if password && later.exists && later.isHittable { later.tap(); return }
+            if merchora && open.exists && open.isHittable { open.tap(); return }
+        }
     }
 
     private func focusTextArea(_ field: XCUIElement, browser: XCUIApplication) {
