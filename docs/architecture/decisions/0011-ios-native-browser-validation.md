@@ -18,6 +18,8 @@ The local protocol preflight creates a separate loopback Docker container, valid
 
 Compile before booting the simulator and starting the job's bounded identity JVM, using a generated and strictly validated planned realm name for public build configuration. Recheck HTTPS discovery immediately before native execution. Diagnostic counters may compare only generated fixture form values in memory and classify exact code/state redirects and public PKCE token exchanges; never serialize those values or response bodies. This separates discovery, form submission, callback and token failures while limiting compiler/runtime resource overlap.
 
+Before simulator boot, warm the real provider's anonymous login page directly through the owned loopback backend and require its actual form. No credential/code exchange occurs during warmup, and it is excluded from native authorization counters. The HTTPS proxy uses fresh upstream connections with bounded timeouts and removes response hop-by-hop framing headers. Only predefined transport/resource error categories may be reported; raw provider output remains suppressed.
+
 ## Consequences
 
 Physical-device behavior, production certificate/domain/claimed-link registration, signing/distribution, and release security remain separate gates. Keep the real mobile client disabled until the required native result and exact development activation have been reviewed. Compilation, fixtures or queued CI do not establish a passing runtime result.

@@ -2,14 +2,14 @@
 import http from 'node:http';
 import https from 'node:https';
 import { readFileSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { acceptsFixtureToken, fixtureRead } from './ios-native-contract.mjs';
 
-export function request(url, { method = 'GET', headers = {}, body, ca } = {}) {
+export function request(url, { method = 'GET', headers = {}, body, ca, timeout = 15000 } = {}) {
   return new Promise((resolve, reject) => {
     const endpoint = new URL(url);
     const client = endpoint.protocol === 'https:' ? https : http;
-    const outgoing = client.request(endpoint, { method, headers, ca, timeout: 15000 }, response => {
+    const outgoing = client.request(endpoint, { method, headers, ca, timeout }, response => {
       const chunks = []; let size = 0;
       response.on('data', chunk => {
         size += chunk.length;
@@ -20,7 +20,7 @@ export function request(url, { method = 'GET', headers = {}, body, ca } = {}) {
         text: Buffer.concat(chunks).toString('utf8') }));
       response.on('error', reject);
     });
-    outgoing.on('timeout', () => outgoing.destroy(Error('Fixture request timeout')));
+    outgoing.on('timeout', () => outgoing.destroy(Object.assign(Error('Fixture request timeout'), { code: 'OWNED_TIMEOUT' })));
     outgoing.on('error', reject);
     if (body !== undefined) outgoing.write(body);
     outgoing.end();
@@ -37,7 +37,8 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
     providerErrors: 0, loginFormResponses: 0, authorizationResponses: 0, authorizationStatus: 0,
     discoveryRequests: 0, discoveryResponses: 0, discoveryStatus: 0, transportErrors: 0,
     credentialSubmissions: 0, matchingFixtureCredentials: 0, credentialStatus: 0, codeCallbacks: 0,
-    tokenRequests: 0, validTokenRequests: 0, tokenStatus: 0 };
+    tokenRequests: 0, validTokenRequests: 0, tokenStatus: 0, upstreamTimeouts: 0, upstreamError: 'none',
+    warmupStatus: 0, warmupForm: 0 };
   const authorizationStates = new Set();
   let adminToken, adminExpires = 0, subject, jwks, realmCreated = false;
   let proxy, apiServer;
@@ -119,9 +120,9 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
               form.get('code') && form.get('code_verifier') && !form.has('client_secret') && !form.has('password')) ++stats.validTokenRequests;
         });
       }
-      const outgoing = http.request(backend + incoming.url, { method: incoming.method, timeout: 15000, headers: {
+      const outgoing = http.request(backend + incoming.url, { method: incoming.method, agent: false, timeout: 60000, headers: {
         ...incoming.headers, host: 'localhost:8443', 'x-forwarded-proto': 'https', 'x-forwarded-host': 'localhost:8443',
-        'x-forwarded-port': '8443', 'x-forwarded-for': '127.0.0.1', 'accept-encoding': 'identity',
+        'x-forwarded-port': '8443', 'x-forwarded-for': '127.0.0.1', 'accept-encoding': 'identity', connection: 'close',
       } }, upstream => {
         if (upstream.statusCode >= 400) ++stats.providerErrors;
         if (discovery) { ++stats.discoveryResponses; stats.discoveryStatus = upstream.statusCode; }
@@ -141,11 +142,17 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
             if (bytes <= 262144 && /name="username"/.test(html) && /name="password"/.test(html)) ++stats.loginFormResponses;
           });
         }
-        response.writeHead(upstream.statusCode, upstream.headers); upstream.pipe(response);
+        const headers = { ...upstream.headers };
+        delete headers.connection; delete headers['keep-alive']; delete headers['transfer-encoding'];
+        response.writeHead(upstream.statusCode, headers); upstream.pipe(response);
         upstream.on('error', () => { ++stats.transportErrors; response.destroy(); });
       });
-      outgoing.on('timeout', () => outgoing.destroy(Error('Owned provider response timeout')));
-      outgoing.on('error', () => { ++stats.transportErrors; if (!response.headersSent) response.writeHead(502); response.end(); });
+      outgoing.on('timeout', () => { ++stats.upstreamTimeouts; outgoing.destroy(Error('Owned provider response timeout')); });
+      outgoing.on('error', error => {
+        ++stats.transportErrors;
+        stats.upstreamError = ['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'HPE_HEADER_OVERFLOW', 'HPE_INVALID_HEADER_TOKEN'].includes(error.code) ? error.code : 'other';
+        if (!response.headersSent) response.writeHead(502); response.end();
+      });
       incoming.pipe(outgoing);
     });
     apiServer = https.createServer(tls, (incoming, response) => {
@@ -163,7 +170,22 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
     });
     await Promise.all([new Promise((resolve, reject) => { proxy.once('error', reject); proxy.listen(8443, '127.0.0.1', resolve); }),
       new Promise((resolve, reject) => { apiServer.once('error', reject); apiServer.listen(5443, '127.0.0.1', resolve); })]);
-    return { issuer, api, realm, subject, stats, close };
+    async function warmAuthorizationPage() {
+      const params = new URLSearchParams({ client_id: 'merchora-seller-mobile', response_type: 'code', scope: 'openid profile',
+        prompt: 'select_account', redirect_uri: 'dev.merchora.seller:/oauthredirect',
+        state: randomBytes(32).toString('base64url'), nonce: randomBytes(32).toString('base64url'), code_challenge_method: 'S256',
+        code_challenge: createHash('sha256').update(randomBytes(32).toString('base64url')).digest('base64url') });
+      // Anonymous setup only, directly to the owned backend: excluded from native authorization counters.
+      const result = await request(backend + `/realms/${realm}/protocol/openid-connect/auth?` + params, {
+        timeout: 120000, headers: { host: 'localhost:8443', 'x-forwarded-proto': 'https',
+          'x-forwarded-host': 'localhost:8443', 'x-forwarded-port': '8443', 'x-forwarded-for': '127.0.0.1',
+          'accept-encoding': 'identity', connection: 'close' },
+      });
+      stats.warmupStatus = result.status;
+      stats.warmupForm = /name="username"/.test(result.text) && /name="password"/.test(result.text) ? 1 : 0;
+      if (stats.warmupStatus !== 200 || stats.warmupForm !== 1) throw Error('Owned login form warmup failed');
+    }
+    return { issuer, api, realm, subject, stats, close, warmAuthorizationPage };
   } catch (error) {
     try { await close(); } catch {}
     throw error;

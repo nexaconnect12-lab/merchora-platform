@@ -115,11 +115,18 @@ try {
   phase = 'owned-keycloak-startup';
   keycloak = spawn(join(root, '.artifacts/toolchains/keycloak-26.4.7/bin/kc.sh'), ['start-dev',
     '--http-host=127.0.0.1', '--http-port=8080', '--hostname=https://localhost:8443', '--proxy-headers=xforwarded', '--db=dev-file'], {
-    cwd: directory, detached: true, stdio: 'ignore', env: { ...process.env,
+    cwd: directory, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env,
       KC_BOOTSTRAP_ADMIN_USERNAME: 'ios-fixture-admin', KC_BOOTSTRAP_ADMIN_PASSWORD: adminPassword,
-      JAVA_OPTS_APPEND: '-Xms128m -Xmx512m -XX:ActiveProcessorCount=2',
+      JAVA_OPTS_APPEND: '-Xms128m -Xmx768m -XX:ActiveProcessorCount=2',
     },
   });
+  let memoryFaultReported = false;
+  const observeIdentity = chunk => {
+    if (!memoryFaultReported && /OutOfMemoryError|Cannot allocate memory/.test(chunk.toString('utf8'))) {
+      memoryFaultReported = true; console.error('iOS owned identity resource failure: memory');
+    }
+  };
+  keycloak.stdout.on('data', observeIdentity); keycloak.stderr.on('data', observeIdentity);
   keycloak.on('error', () => {});
   if (!keycloak.pid) throw Error('Owned identity host did not start');
   const deadline = Date.now() + 180000;
@@ -140,6 +147,8 @@ try {
   assert.ok(untrustedDenied);
   const discovery = await request(fixture.issuer + '/.well-known/openid-configuration', { ca });
   assert.equal(discovery.status, 200); assert.equal(JSON.parse(discovery.text).issuer, fixture.issuer);
+  phase = 'owned-login-form-warmup';
+  await fixture.warmAuthorizationPage();
   phase = 'owned-simulator';
   await run('xcrun', ['simctl', 'boot', device]);
   await run('xcrun', ['simctl', 'bootstatus', device, '-b'], { timeout: 300000 });

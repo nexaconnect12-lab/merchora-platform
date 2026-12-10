@@ -39,6 +39,8 @@ try {
   await assert.rejects(request(fixture.issuer + '/.well-known/openid-configuration'));
   const discovery = JSON.parse((await request(fixture.issuer + '/.well-known/openid-configuration', { ca })).text);
   assert.equal(discovery.issuer, fixture.issuer);
+  await fixture.warmAuthorizationPage();
+  assert.equal(fixture.stats.authorizations, 0);
   const jar = new Map();
   async function browser(url, body) {
     assert.equal(new URL(url).origin, 'https://localhost:8443');
