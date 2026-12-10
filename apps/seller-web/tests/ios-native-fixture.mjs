@@ -27,13 +27,18 @@ export function request(url, { method = 'GET', headers = {}, body, ca } = {}) {
   });
 }
 
-export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', adminPassword, password, directory }) {
+export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', adminPassword, password, directory, realmName }) {
   if (!/^http:\/\/127\.0\.0\.1:(8080|18880)$/.test(backend) || !password || !adminPassword) throw Error('Invalid fixture setup');
-  const realm = 'merchora-ios-integration-' + randomUUID().replaceAll('-', '');
+  const realm = realmName ?? 'merchora-ios-integration-' + randomUUID().replaceAll('-', '');
+  if (!/^merchora-ios-integration-[a-f0-9]{32}$/.test(realm)) throw Error('Invalid disposable realm name');
   const issuer = `https://localhost:8443/realms/${realm}`, api = 'https://localhost:5443';
   const tls = { key: readFileSync(directory + '/server.key'), cert: readFileSync(directory + '/server.pem'), minVersion: 'TLSv1.2' };
   const stats = { authorizations: 0, validAuthorizations: 0, logoutRequests: 0, validLogoutRequests: 0, apiReads: 0, deniedApi: 0,
-    providerErrors: 0, loginFormResponses: 0, authorizationResponses: 0, authorizationStatus: 0 };
+    providerErrors: 0, loginFormResponses: 0, authorizationResponses: 0, authorizationStatus: 0,
+    discoveryRequests: 0, discoveryResponses: 0, discoveryStatus: 0, transportErrors: 0,
+    credentialSubmissions: 0, matchingFixtureCredentials: 0, credentialStatus: 0, codeCallbacks: 0,
+    tokenRequests: 0, validTokenRequests: 0, tokenStatus: 0 };
+  const authorizationStates = new Set();
   let adminToken, adminExpires = 0, subject, jwks, realmCreated = false;
   let proxy, apiServer;
   const admin = async (method, path, data) => {
@@ -82,11 +87,15 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
       if (![ `/realms/${realm}/`, '/resources/', '/js/' ].some(prefix => url.pathname.startsWith(prefix))) {
         response.writeHead(404); response.end(); return;
       }
+      const discovery = url.pathname.endsWith('/.well-known/openid-configuration');
+      if (discovery) ++stats.discoveryRequests;
       if (url.pathname.endsWith('/protocol/openid-connect/auth')) {
         ++stats.authorizations;
         const p = url.searchParams;
         if (p.get('client_id') === 'merchora-seller-mobile' && p.get('redirect_uri') === 'dev.merchora.seller:/oauthredirect' &&
-            p.get('code_challenge_method') === 'S256' && p.get('code_challenge') && p.get('state') && p.get('nonce')) ++stats.validAuthorizations;
+            p.get('code_challenge_method') === 'S256' && p.get('code_challenge') && p.get('state') && p.get('nonce')) {
+          ++stats.validAuthorizations; authorizationStates.add(p.get('state'));
+        }
       }
       if (url.pathname.endsWith('/protocol/openid-connect/logout')) {
         ++stats.logoutRequests;
@@ -94,11 +103,35 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
         if (p.get('client_id') === 'merchora-seller-mobile' && p.get('post_logout_redirect_uri') === 'dev.merchora.seller:/logout' &&
             !p.has('id_token_hint') && !p.has('access_token')) ++stats.validLogoutRequests;
       }
-      const outgoing = http.request(backend + incoming.url, { method: incoming.method, headers: {
+      const credentials = incoming.method === 'POST' && url.pathname === `/realms/${realm}/login-actions/authenticate`;
+      const token = incoming.method === 'POST' && url.pathname.endsWith('/protocol/openid-connect/token');
+      if (credentials || token) {
+        const pieces = []; let bytes = 0;
+        incoming.on('data', piece => { bytes += piece.length; if (bytes <= 65536) pieces.push(piece); });
+        incoming.on('end', () => {
+          if (credentials) ++stats.credentialSubmissions;
+          if (token) ++stats.tokenRequests;
+          if (bytes > 65536) return;
+          // Compare generated fixture inputs only in memory; never retain or emit form values.
+          const form = new URLSearchParams(Buffer.concat(pieces).toString('utf8'));
+          if (credentials && form.get('username') === 'mobile-owner' && form.get('password') === password) ++stats.matchingFixtureCredentials;
+          if (token && form.get('client_id') === 'merchora-seller-mobile' && form.get('grant_type') === 'authorization_code' &&
+              form.get('code') && form.get('code_verifier') && !form.has('client_secret') && !form.has('password')) ++stats.validTokenRequests;
+        });
+      }
+      const outgoing = http.request(backend + incoming.url, { method: incoming.method, timeout: 15000, headers: {
         ...incoming.headers, host: 'localhost:8443', 'x-forwarded-proto': 'https', 'x-forwarded-host': 'localhost:8443',
         'x-forwarded-port': '8443', 'x-forwarded-for': '127.0.0.1', 'accept-encoding': 'identity',
       } }, upstream => {
         if (upstream.statusCode >= 400) ++stats.providerErrors;
+        if (discovery) { ++stats.discoveryResponses; stats.discoveryStatus = upstream.statusCode; }
+        if (credentials) stats.credentialStatus = upstream.statusCode;
+        if (token) stats.tokenStatus = upstream.statusCode;
+        if (upstream.statusCode === 302 && upstream.headers.location) {
+          const callback = new URL(upstream.headers.location, issuer);
+          if (callback.protocol === 'dev.merchora.seller:' && !callback.host && callback.pathname === '/oauthredirect' &&
+              callback.searchParams.get('code') && authorizationStates.has(callback.searchParams.get('state'))) ++stats.codeCallbacks;
+        }
         if (url.pathname.endsWith('/protocol/openid-connect/auth')) {
           ++stats.authorizationResponses; stats.authorizationStatus = upstream.statusCode;
           const pieces = []; let bytes = 0;
@@ -109,8 +142,10 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
           });
         }
         response.writeHead(upstream.statusCode, upstream.headers); upstream.pipe(response);
+        upstream.on('error', () => { ++stats.transportErrors; response.destroy(); });
       });
-      outgoing.on('error', () => { if (!response.headersSent) response.writeHead(502); response.end(); });
+      outgoing.on('timeout', () => outgoing.destroy(Error('Owned provider response timeout')));
+      outgoing.on('error', () => { ++stats.transportErrors; if (!response.headersSent) response.writeHead(502); response.end(); });
       incoming.pipe(outgoing);
     });
     apiServer = https.createServer(tls, (incoming, response) => {

@@ -363,6 +363,10 @@ Added bounded provider status/form-presence counters and allowlisted native inte
 
 ## Security review and limitations
 
+The `ef16e90` push browser run **typed the password and submitted the real provider form**, confirming the secure-field interaction progressed. It then failed waiting for the private-store screen; no successful callback/token/API/logout result is inferred. The pull-request browser run failed earlier with zero authorization requests, demonstrating intermittent setup/discovery behavior. Reordered the runner to compile before starting the identity JVM and booting its cloned simulator, reduced the job-only JVM heap/CPU allocation, and added a pre-login HTTPS discovery/liveness check. This reduces resource overlap without claiming memory pressure as a proven root cause.
+
+Added bounded in-memory fixture-credential comparisons, exact code/state redirect counts, public S256 token-request/response counters, transport/discovery diagnostics and fixed app-state flags. Raw values/HTML/callbacks/tokens are never emitted. Planned realm names are constrained to the generated fixture namespace before I/O; **15 Node tests passed**, including real-realm/path rejection, and JavaScript syntax/diff checks passed. The new sequence and counters require hosted runtime validation. Local Docker remains stopped, so no new real-provider preflight pass is claimed for this follow-up.
+
 ### CI dependency advisory follow-up — 2026-12-10
 
 The `ef16e90` push run failed .NET restore with NU1903 for the existing transitive `Microsoft.Bcl.Cryptography 10.0.2`, following the updated [GHSA-jhxf-6qff-p2jg advisory](https://github.com/advisories/GHSA-jhxf-6qff-p2jg). Pinned the advisory's patched **10.0.16** directly in the API, covering its test-project consumers. Local restore and Release build passed with **0 warnings/errors**, and **59 deterministic tests passed**. No audit suppression, SDK/runtime installation or application behavior change was used. Existing local .NET runtime 10.0.11 still requires a separate patched-runtime update before deployment; the package override is not a host-runtime upgrade.

@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, appendFileSync } from 'node:fs';
 import { resolve, join, sep } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:net';
 import assert from 'node:assert/strict';
@@ -36,6 +36,8 @@ async function run(command, args, { cwd = root, env = process.env, collect = fal
         }
         const diagnostic = line.match(/IOS_BROWSER_DIAGNOSTIC: host=[0-4] state=\d+ web=\d+ text=\d+ secure=\d+ alerts=\d+/);
         if (diagnostic) console.log(diagnostic[0]);
+        const appDiagnostic = line.match(/IOS_APP_DIAGNOSTIC: signin=[01] enabled=[01] failed=[01] cancelled=[01]/);
+        if (appDiagnostic) console.log(appDiagnostic[0]);
         const issue = line.match(/NativeBrowserTests\.swift:(\d+)(?::\d+)?: error:/);
         if (!['public-dependency-restore', 'public-build-configuration', 'build-for-testing'].includes(phase) && /error|failed|failure/i.test(line)) {
           const categories = ['keyboard focus', 'not hittable', 'Failed to get matching snapshot', 'Failed to get matching elements',
@@ -87,13 +89,35 @@ try {
   mkdirSync(join(root, '.artifacts'), { recursive: true });
   directory = mkdtempSync(join(root, '.artifacts/ios-browser-'));
   createFixturePki(directory);
+  const realmName = 'merchora-ios-integration-' + randomUUID().replaceAll('-', '');
+  const issuer = 'https://localhost:8443/realms/' + realmName, api = 'https://localhost:5443';
+  // Compile while the owned simulator is shut down and before starting the JVM.
+  phase = 'owned-simulator';
+  const inventory = JSON.parse(await run('xcrun', ['simctl', 'list', 'devices', 'available', '-j'], { collect: true }));
+  const compatible = Object.entries(inventory.devices).filter(([runtime]) => runtime.includes('.iOS-'))
+    .flatMap(([, devices]) => devices).filter(d => d.isAvailable && d.state === 'Shutdown' && d.name.startsWith('iPhone'));
+  assert.ok(compatible.length);
+  device = (await run('xcrun', ['simctl', 'clone', compatible.at(-1).udid, 'MerchoraBrowserGate'], { collect: true })).trim();
+  assert.match(device, /^[A-Fa-f0-9-]{36}$/);
+  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `MERCHORA_IOS_BROWSER_DEVICE=${device}\n`);
+  phase = 'public-dependency-restore';
+  const flutter = join(root, '.artifacts/toolchains/flutter/bin/flutter');
+  await run(flutter, ['pub', 'get', '--enforce-lockfile'], { cwd: mobile, timeout: 900000 });
+  phase = 'public-build-configuration';
+  await run(flutter, ['build', 'ios', '--config-only', '--simulator', '--debug', '-t', 'lib/main.dart',
+    '--dart-define=MERCHORA_ISSUER=' + issuer, '--dart-define=MERCHORA_API=' + api], { cwd: mobile, timeout: 900000 });
+  const args = ['-workspace', 'Runner.xcworkspace', '-scheme', 'NativeBrowser', '-configuration', 'Debug',
+    '-sdk', 'iphonesimulator', '-destination', 'id=' + device, '-derivedDataPath', join(directory, 'xcode'),
+    '-parallel-testing-enabled', 'NO', '-hideShellScriptEnvironment'];
+  phase = 'build-for-testing';
+  await run('xcodebuild', ['build-for-testing', ...args], { cwd: join(mobile, 'ios'), timeout: 900000 });
   const adminPassword = randomBytes(32).toString('hex'), password = randomBytes(32).toString('hex');
   phase = 'owned-keycloak-startup';
   keycloak = spawn(join(root, '.artifacts/toolchains/keycloak-26.4.7/bin/kc.sh'), ['start-dev',
     '--http-host=127.0.0.1', '--http-port=8080', '--hostname=https://localhost:8443', '--proxy-headers=xforwarded', '--db=dev-file'], {
     cwd: directory, detached: true, stdio: 'ignore', env: { ...process.env,
       KC_BOOTSTRAP_ADMIN_USERNAME: 'ios-fixture-admin', KC_BOOTSTRAP_ADMIN_PASSWORD: adminPassword,
-      JAVA_OPTS_APPEND: '-Xms256m -Xmx768m',
+      JAVA_OPTS_APPEND: '-Xms128m -Xmx512m -XX:ActiveProcessorCount=2',
     },
   });
   keycloak.on('error', () => {});
@@ -108,7 +132,8 @@ try {
   }
   if (!ready) throw Error('Owned identity readiness timeout');
   phase = 'fixture-and-tls';
-  fixture = await createIOSFixture({ directory, adminPassword, password });
+  fixture = await createIOSFixture({ directory, adminPassword, password, realmName });
+  assert.equal(fixture.issuer, issuer); assert.equal(fixture.api, api);
   const ca = readFileSync(join(directory, 'ca.pem'));
   let untrustedDenied = false;
   try { await request(fixture.issuer + '/.well-known/openid-configuration'); } catch { untrustedDenied = true; }
@@ -116,27 +141,12 @@ try {
   const discovery = await request(fixture.issuer + '/.well-known/openid-configuration', { ca });
   assert.equal(discovery.status, 200); assert.equal(JSON.parse(discovery.text).issuer, fixture.issuer);
   phase = 'owned-simulator';
-  const inventory = JSON.parse(await run('xcrun', ['simctl', 'list', 'devices', 'available', '-j'], { collect: true }));
-  const compatible = Object.entries(inventory.devices).filter(([runtime]) => runtime.includes('.iOS-'))
-    .flatMap(([, devices]) => devices).filter(d => d.isAvailable && d.state === 'Shutdown' && d.name.startsWith('iPhone'));
-  assert.ok(compatible.length);
-  device = (await run('xcrun', ['simctl', 'clone', compatible.at(-1).udid, 'MerchoraBrowserGate'], { collect: true })).trim();
-  assert.match(device, /^[A-Fa-f0-9-]{36}$/);
-  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `MERCHORA_IOS_BROWSER_DEVICE=${device}\n`);
   await run('xcrun', ['simctl', 'boot', device]);
   await run('xcrun', ['simctl', 'bootstatus', device, '-b'], { timeout: 300000 });
   await run('xcrun', ['simctl', 'keychain', device, 'add-root-cert', join(directory, 'ca.pem')]);
-  phase = 'public-dependency-restore';
-  const flutter = join(root, '.artifacts/toolchains/flutter/bin/flutter');
-  await run(flutter, ['pub', 'get', '--enforce-lockfile'], { cwd: mobile, timeout: 900000 });
-  phase = 'public-build-configuration';
-  await run(flutter, ['build', 'ios', '--config-only', '--simulator', '--debug', '-t', 'lib/main.dart',
-    '--dart-define=MERCHORA_ISSUER=' + fixture.issuer, '--dart-define=MERCHORA_API=' + fixture.api], { cwd: mobile, timeout: 900000 });
-  const args = ['-workspace', 'Runner.xcworkspace', '-scheme', 'NativeBrowser', '-configuration', 'Debug',
-    '-sdk', 'iphonesimulator', '-destination', 'id=' + device, '-derivedDataPath', join(directory, 'xcode'),
-    '-parallel-testing-enabled', 'NO', '-hideShellScriptEnvironment'];
-  phase = 'build-for-testing';
-  await run('xcodebuild', ['build-for-testing', ...args], { cwd: join(mobile, 'ios'), timeout: 900000 });
+  phase = 'pre-login-provider-health';
+  assert.equal(keycloak.exitCode, null);
+  assert.equal((await request(issuer + '/.well-known/openid-configuration', { ca })).status, 200);
   phase = 'native-ui-test';
   await run('xcodebuild', ['test-without-building', ...args,
     '-only-testing:NativeBrowserUITests/NativeBrowserTests/testSystemBrowserPKCEStorageAndLogout'], {
@@ -145,12 +155,15 @@ try {
   });
   assert.ok(uiPassed);
   assert.ok(fixture.stats.authorizations >= 1 && fixture.stats.authorizations === fixture.stats.validAuthorizations);
+  assert.ok(fixture.stats.matchingFixtureCredentials >= 1 && fixture.stats.codeCallbacks >= 1);
+  assert.ok(fixture.stats.tokenRequests >= 1 && fixture.stats.tokenRequests === fixture.stats.validTokenRequests && fixture.stats.tokenStatus === 200);
   assert.ok(fixture.stats.logoutRequests >= 1 && fixture.stats.logoutRequests === fixture.stats.validLogoutRequests);
   assert.ok(fixture.stats.apiReads >= 6 && fixture.stats.deniedApi === 0);
   console.log('iOS native HTTPS/Keycloak/browser/restoration/logout checks passed.');
 } catch {
   console.error('iOS native check failed at: ' + phase + '. Private command/provider/UI diagnostics suppressed.');
   if (fixture) console.log('iOS fixture counters: ' + JSON.stringify(fixture.stats));
+  if (keycloak) console.log('iOS owned identity state: ' + (keycloak.exitCode === null && keycloak.signalCode === null ? 'running' : 'exited'));
   process.exitCode = 1;
 } finally {
   let cleanupFailed = false;

@@ -40,6 +40,7 @@ final class NativeBrowserTests: XCTestCase {
     }
 
     private func diagnoseBrowser() {
+        print("IOS_APP_DIAGNOSTIC: signin=\(signIn.exists ? 1 : 0) enabled=\(signIn.exists && signIn.isEnabled ? 1 : 0) failed=\(app.staticTexts["Sign-in could not finish. Please try again."].exists ? 1 : 0) cancelled=\(app.staticTexts["Sign-in cancelled."].exists ? 1 : 0)")
         for (index, host) in hosts.enumerated() {
             let state = host.state.rawValue
             if host.state != .notRunning {
@@ -102,7 +103,9 @@ final class NativeBrowserTests: XCTestCase {
         let login = try XCTUnwrap(browserButton(["Sign In", "Sign in", "Log In", "Log in"]))
         login.tap()
         print("IOS_BROWSER_PHASE: provider-submitted")
-        XCTAssertTrue(stores.waitForExistence(timeout: 60))
+        let privateStores = stores.waitForExistence(timeout: 60)
+        if !privateStores { diagnoseBrowser() }
+        XCTAssertTrue(privateStores)
         print("IOS_BROWSER_PHASE: private-stores")
         let first = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "iOS fixture store 001")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 20))

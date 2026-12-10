@@ -2,6 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { acceptsFixtureToken, fixtureRead, fixtureStores } from './ios-native-contract.mjs';
+import { createIOSFixture } from './ios-native-fixture.mjs';
+
+test('planned iOS fixture realms cannot address a real realm or arbitrary path', async () => {
+  for (const realmName of ['merchora', 'master', '../merchora', 'merchora-ios-integration-', 'merchora-ios-integration-' + 'z'.repeat(32)]) {
+    await assert.rejects(createIOSFixture({ realmName, adminPassword: 'fixture-only', password: 'fixture-only', directory: 'unused' }),
+      /Invalid disposable realm name/);
+  }
+});
 
 test('iOS read fixture accepts only an actual signed access token for its issuer, subject, client and API audience', () => {
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
