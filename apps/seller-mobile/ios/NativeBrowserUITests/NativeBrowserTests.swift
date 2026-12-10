@@ -100,8 +100,13 @@ final class NativeBrowserTests: XCTestCase {
         // The browser application types into its focused descendant without re-resolving that field.
         browser.typeText(password)
         print("IOS_BROWSER_PHASE: provider-credentials-entered")
-        let login = try XCTUnwrap(browserButton(["Sign In", "Sign in", "Log In", "Log in"]))
-        login.tap()
+        let usernameMatches = (username.value as? String) == "mobile-owner"
+        let secretValue = secure.exists ? (secure.value as? String) : nil
+        let secretState = secretValue.map { $0.isEmpty || $0 == "Password" ? 0 : 1 } ?? 2
+        print("IOS_INPUT_DIAGNOSTIC: username=\(usernameMatches ? 1 : 0) password=\(secretState)")
+        XCTAssertTrue(usernameMatches, "Fixture username changed before submission")
+        // Submit through the focused form field; a web button may sit behind the keyboard.
+        browser.typeText("\n")
         print("IOS_BROWSER_PHASE: provider-submitted")
         let privateStores = stores.waitForExistence(timeout: 60)
         if !privateStores { diagnoseBrowser() }
