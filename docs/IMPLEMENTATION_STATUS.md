@@ -399,6 +399,8 @@ The `cbcfbd6` pull-request run repeated the complete credential/code/token/two-r
 
 The `b60124c` push run reached accepted credentials and an exact code callback, but a native alert remained over the live browser and no token request followed. Added only narrowly matched password-save dismissal (`Not Now`) and Merchora-named `Open` confirmation during callback handoff, with fixed numeric prompt classifications. The alert's actual kind is not inferred from its presence; hosted flags must establish it. The duplicate iOS run timed out on upstream authorization before fields. Both runs passed backend/web, standard live, Android builds and iOS Keychain; their Android native jobs failed before application phases (the PR run explicitly received Maven HTTP 429). These are failed attempts, not a full native pass.
 
+The `09b48e1` pull-request run identified and dismissed a **password-save prompt** using fixed flags, then completed real code/token exchange and two authenticated reads with zero transport errors. The sixty-second handoff deadline expired before the closing browser finished transitioning; diagnostics subsequently observed its background state. Check for an already-closed browser before scanning prompts, allow a bounded three-minute handoff, and increase the whole native case/outer command ceilings to fifteen/twenty minutes for slow hosted UI calls. All behavior assertions remain intact; a full pass is still pending. Standard iOS build/Keychain and established build/live checks passed. Both Android jobs built/installed successfully but failed starting DDS before tests; this is recorded independently rather than bypassing the runner's required service.
+
 ## Security review and limitations
 
 ### CI dependency advisory follow-up — 2026-12-10

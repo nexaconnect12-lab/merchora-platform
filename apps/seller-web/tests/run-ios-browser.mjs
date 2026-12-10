@@ -175,7 +175,7 @@ try {
   phase = 'native-ui-test';
   await run('xcodebuild', ['test-without-building', ...args,
     '-only-testing:NativeBrowserUITests/NativeBrowserTests/testSystemBrowserPKCEStorageAndLogout'], {
-    cwd: join(mobile, 'ios'), timeout: 600000,
+    cwd: join(mobile, 'ios'), timeout: 1200000,
     env: { ...process.env, TEST_RUNNER_MERCHORA_IOS_NATIVE_GATE: '1', TEST_RUNNER_MERCHORA_IOS_PASSWORD: password },
   });
   assert.ok(uiPassed);

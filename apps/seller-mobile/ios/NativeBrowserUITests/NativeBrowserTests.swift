@@ -11,7 +11,7 @@ final class NativeBrowserTests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-        executionTimeAllowance = 420
+        executionTimeAllowance = 900
         XCTAssertEqual(ProcessInfo.processInfo.environment["MERCHORA_IOS_NATIVE_GATE"], "1", "Disposable native fixture required")
     }
 
@@ -77,7 +77,9 @@ final class NativeBrowserTests: XCTestCase {
 
     private func resumeAfterBrowser(_ browser: XCUIApplication) {
         // SafariViewService may retain foreground process state after its remote view closes.
-        let returned = wait(60) {
+        let returned = wait(180) {
+            if browser.state != .runningForeground ||
+                (self.app.state == .runningForeground && browser.webViews.count == 0) { return true }
             self.callbackPromptIfPresent()
             return browser.state != .runningForeground ||
                 (self.app.state == .runningForeground && browser.webViews.count == 0)
