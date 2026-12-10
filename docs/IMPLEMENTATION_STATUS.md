@@ -395,6 +395,8 @@ Updated private-screen selectors to tolerate Flutter accessibility roles and rea
 
 Validation: **15 Node tests**, JavaScript syntax/diff checks and the real disposable Docker/Keycloak protocol preflight passed, including the new logout confirmation/callback counters. The fixture's synthetic read-only API is not backend tenant-isolation evidence. Hosted execution of the handoff correction and full native restoration/logout gate remains pending; real mobile stays disabled.
 
+The `cbcfbd6` pull-request run repeated the complete credential/code/token/two-read success with zero transport errors, then failed the browser-process background wait. SafariViewService can retain a foreground process state after its remote web view closes. The handoff now also accepts a closed browser web view with the main app foregrounded, still requires a surviving main process, and diagnoses a failed wait. Actual private-screen/restoration/logout assertions remain mandatory; this correction requires hosted execution.
+
 ## Security review and limitations
 
 ### CI dependency advisory follow-up — 2026-12-10

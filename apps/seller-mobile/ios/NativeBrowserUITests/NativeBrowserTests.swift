@@ -76,7 +76,13 @@ final class NativeBrowserTests: XCTestCase {
     private var stores: XCUIElement { text("Your stores") }
 
     private func resumeAfterBrowser(_ browser: XCUIApplication) {
-        XCTAssertTrue(wait(60) { browser.state != .runningForeground })
+        // SafariViewService may retain foreground process state after its remote view closes.
+        let returned = wait(60) {
+            browser.state != .runningForeground ||
+                (self.app.state == .runningForeground && browser.webViews.count == 0)
+        }
+        if !returned { diagnoseBrowser() }
+        XCTAssertTrue(returned)
         XCTAssertTrue([XCUIApplication.State.runningForeground, .runningBackground, .runningBackgroundSuspended].contains(app.state), "Application must survive browser handoff")
         app.activate()
     }
