@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { acceptsFixtureToken, fixtureRead } from './ios-native-contract.mjs';
 
-export function request(url, { method = 'GET', headers = {}, body, ca, timeout = 15000 } = {}) {
+export function request(url, { method = 'GET', headers = {}, body, ca, timeout = 15000, maxBytes = 262144 } = {}) {
   return new Promise((resolve, reject) => {
     const endpoint = new URL(url);
     const client = endpoint.protocol === 'https:' ? https : http;
@@ -13,7 +13,7 @@ export function request(url, { method = 'GET', headers = {}, body, ca, timeout =
       const chunks = []; let size = 0;
       response.on('data', chunk => {
         size += chunk.length;
-        if (size > 262144) outgoing.destroy(Error('Fixture response limit'));
+        if (size > maxBytes) outgoing.destroy(Error('Fixture response limit'));
         else chunks.push(chunk);
       });
       response.on('end', () => resolve({ status: response.statusCode, headers: response.headers,
@@ -38,7 +38,7 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
     discoveryRequests: 0, discoveryResponses: 0, discoveryStatus: 0, transportErrors: 0,
     credentialSubmissions: 0, matchingFixtureCredentials: 0, credentialStatus: 0, codeCallbacks: 0,
     tokenRequests: 0, validTokenRequests: 0, tokenStatus: 0, upstreamTimeouts: 0, upstreamError: 'none',
-    warmupStatus: 0, warmupForm: 0 };
+    warmupStatus: 0, warmupForm: 0, warmupResources: 0, upstreamTimeoutKind: 'none' };
   const authorizationStates = new Set();
   let adminToken, adminExpires = 0, subject, jwks, realmCreated = false;
   let proxy, apiServer;
@@ -147,7 +147,11 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
         response.writeHead(upstream.statusCode, headers); upstream.pipe(response);
         upstream.on('error', () => { ++stats.transportErrors; response.destroy(); });
       });
-      outgoing.on('timeout', () => { ++stats.upstreamTimeouts; outgoing.destroy(Error('Owned provider response timeout')); });
+      outgoing.on('timeout', () => {
+        ++stats.upstreamTimeouts;
+        stats.upstreamTimeoutKind = /^\/(resources|js)\//.test(url.pathname) ? 'resource' : discovery ? 'discovery' : credentials ? 'credentials' : token ? 'token' : url.pathname.endsWith('/auth') ? 'authorization' : url.pathname.includes('/login-actions/') ? 'login-action' : 'other';
+        outgoing.destroy(Error('Owned provider response timeout'));
+      });
       outgoing.on('error', error => {
         ++stats.transportErrors;
         stats.upstreamError = ['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'HPE_HEADER_OVERFLOW', 'HPE_INVALID_HEADER_TOKEN'].includes(error.code) ? error.code : 'other';
@@ -184,6 +188,19 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
       stats.warmupStatus = result.status;
       stats.warmupForm = /name="username"/.test(result.text) && /name="password"/.test(result.text) ? 1 : 0;
       if (stats.warmupStatus !== 200 || stats.warmupForm !== 1) throw Error('Owned login form warmup failed');
+      const resources = new Set();
+      for (const match of result.text.matchAll(/\b(?:src|href)=["']([^"'<>\s]+)["']/g)) {
+        const resource = new URL(match[1].replaceAll('&amp;', '&'), issuer);
+        if (resource.origin === new URL(issuer).origin && /^\/(resources|js)\//.test(resource.pathname)) resources.add(resource.pathname + resource.search);
+      }
+      if (resources.size === 0 || resources.size > 32) throw Error('Owned resource warmup limit');
+      for (const path of resources) {
+        const resource = await request(backend + path, { timeout: 120000, maxBytes: 8388608,
+          headers: { host: 'localhost:8443', 'x-forwarded-proto': 'https', 'x-forwarded-host': 'localhost:8443',
+            'x-forwarded-port': '8443', 'accept-encoding': 'identity', connection: 'close' } });
+        if (resource.status !== 200) throw Error('Owned login resource warmup failed');
+        ++stats.warmupResources;
+      }
     }
     return { issuer, api, realm, subject, stats, close, warmAuthorizationPage };
   } catch (error) {

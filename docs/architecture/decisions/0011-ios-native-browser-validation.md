@@ -20,6 +20,8 @@ Compile before booting the simulator and starting the job's bounded identity JVM
 
 Before simulator boot, warm the real provider's anonymous login page directly through the owned loopback backend and require its actual form. No credential/code exchange occurs during warmup, and it is excluded from native authorization counters. The HTTPS proxy uses fresh upstream connections with bounded timeouts and removes response hop-by-hop framing headers. Only predefined transport/resource error categories may be reported; raw provider output remains suppressed.
 
+Warmup also fetches a bounded set of same-origin stylesheet/script/link resources before native rendering. XCTest scrolls editable fields above the keyboard/accessory area, targets their text area rather than visibility controls, verifies the fixture username and keeps the password field secure. Input diagnostics report flags only. The stock provider form and native keyboard remain in use; no credentials are prefilled into HTML or application configuration.
+
 ## Consequences
 
 Physical-device behavior, production certificate/domain/claimed-link registration, signing/distribution, and release security remain separate gates. Keep the real mobile client disabled until the required native result and exact development activation have been reviewed. Compilation, fixtures or queued CI do not establish a passing runtime result.

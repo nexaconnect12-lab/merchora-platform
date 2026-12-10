@@ -55,7 +55,7 @@ final class NativeBrowserTests: XCTestCase {
         // Address the system surface directly before considering the app's remote AX mirror.
         for host in [hosts[1], app, hosts[3]] where host.state == .runningForeground {
             let field = secure ? host.webViews.secureTextFields.firstMatch : host.webViews.textFields.firstMatch
-            if field.exists && field.isHittable { return field }
+            if field.exists { return field }
         }
         return nil
     }
@@ -72,6 +72,18 @@ final class NativeBrowserTests: XCTestCase {
     private var signIn: XCUIElement { app.buttons["Sign in with Merchora"] }
     private var stores: XCUIElement { app.staticTexts["Your stores"] }
 
+    private func focusTextArea(_ field: XCUIElement, browser: XCUIApplication) {
+        let keyboard = browser.keyboards.firstMatch
+        for _ in 0..<4 {
+            let covered = keyboard.exists && field.frame.maxY >= keyboard.frame.minY - 64
+            if field.isHittable && !covered { break }
+            browser.webViews.firstMatch.swipeUp()
+        }
+        XCTAssertTrue(field.exists && field.isHittable)
+        // Avoid password visibility controls and keyboard/accessory overlap at the field edge.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
+    }
+
     func testSystemBrowserPKCEStorageAndLogout() throws {
         guard let password = ProcessInfo.processInfo.environment["MERCHORA_IOS_PASSWORD"], password.count >= 32 else {
             XCTFail("Missing scoped fixture credential"); return
@@ -86,15 +98,20 @@ final class NativeBrowserTests: XCTestCase {
         if !ready { diagnoseBrowser() }
         XCTAssertTrue(ready)
         print("IOS_BROWSER_PHASE: provider-fields-ready")
-        let username = try XCTUnwrap(browserField(secure: false))
-        username.tap()
-        print("IOS_BROWSER_PHASE: provider-username-focused")
-        username.typeText("mobile-owner")
-        print("IOS_BROWSER_PHASE: provider-username-entered")
-        let secure = try XCTUnwrap(browserField(secure: true))
-        secure.tap()
-        print("IOS_BROWSER_PHASE: provider-password-focused")
         let browser = hosts[1]
+        let username = try XCTUnwrap(browserField(secure: false))
+        focusTextArea(username, browser: browser)
+        print("IOS_BROWSER_PHASE: provider-username-focused")
+        XCTAssertTrue(browser.keyboards.firstMatch.waitForExistence(timeout: 15))
+        browser.typeText("mobile-owner")
+        print("IOS_BROWSER_PHASE: provider-username-entered")
+        let usernameEntered = wait(15) { (username.value as? String) == "mobile-owner" }
+        print("IOS_INPUT_DIAGNOSTIC: username=\(usernameEntered ? 1 : 0) secureField=2")
+        XCTAssertTrue(usernameEntered, "Fixture username was not entered")
+        let secure = try XCTUnwrap(browserField(secure: true))
+        focusTextArea(secure, browser: browser)
+        print("IOS_BROWSER_PHASE: provider-password-focused")
+        XCTAssertTrue(secure.exists, "Provider password field must remain secure")
         XCTAssertTrue(browser.keyboards.firstMatch.waitForExistence(timeout: 15))
         // Secure-field AX snapshots can change when WebKit hands focus to Password AutoFill.
         // The browser application types into its focused descendant without re-resolving that field.
@@ -103,10 +120,11 @@ final class NativeBrowserTests: XCTestCase {
         let usernameMatches = (username.value as? String) == "mobile-owner"
         let secretValue = secure.exists ? (secure.value as? String) : nil
         let secretState = secretValue.map { $0.isEmpty || $0 == "Password" ? 0 : 1 } ?? 2
-        print("IOS_INPUT_DIAGNOSTIC: username=\(usernameMatches ? 1 : 0) password=\(secretState)")
+        print("IOS_INPUT_DIAGNOSTIC: username=\(usernameMatches ? 1 : 0) secureField=\(secretState)")
         XCTAssertTrue(usernameMatches, "Fixture username changed before submission")
         // Submit through the focused form field; a web button may sit behind the keyboard.
-        browser.typeText("\n")
+        let go = browser.keyboards.buttons["Go"]
+        if go.exists && go.isHittable { go.tap() } else { browser.typeText("\n") }
         print("IOS_BROWSER_PHASE: provider-submitted")
         let privateStores = stores.waitForExistence(timeout: 60)
         if !privateStores { diagnoseBrowser() }

@@ -38,7 +38,7 @@ async function run(command, args, { cwd = root, env = process.env, collect = fal
         if (diagnostic) console.log(diagnostic[0]);
         const appDiagnostic = line.match(/IOS_APP_DIAGNOSTIC: signin=[01] enabled=[01] failed=[01] cancelled=[01]/);
         if (appDiagnostic) console.log(appDiagnostic[0]);
-        const inputDiagnostic = line.match(/IOS_INPUT_DIAGNOSTIC: username=[01] password=[012]/);
+        const inputDiagnostic = line.match(/IOS_INPUT_DIAGNOSTIC: username=[01] secureField=[012]/);
         if (inputDiagnostic) console.log(inputDiagnostic[0]);
         const issue = line.match(/NativeBrowserTests\.swift:(\d+)(?::\d+)?: error:/);
         if (!['public-dependency-restore', 'public-build-configuration', 'build-for-testing'].includes(phase) && /error|failed|failure/i.test(line)) {
