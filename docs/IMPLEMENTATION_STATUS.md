@@ -401,6 +401,14 @@ The `b60124c` push run reached accepted credentials and an exact code callback, 
 
 The `09b48e1` pull-request run identified and dismissed a **password-save prompt** using fixed flags, then completed real code/token exchange and two authenticated reads with zero transport errors. The sixty-second handoff deadline expired before the closing browser finished transitioning; diagnostics subsequently observed its background state. Check for an already-closed browser before scanning prompts, allow a bounded three-minute handoff, and increase the whole native case/outer command ceilings to fifteen/twenty minutes for slow hosted UI calls. All behavior assertions remain intact; a full pass is still pending. Standard iOS build/Keychain and established build/live checks passed. Both Android jobs built/installed successfully but failed starting DDS before tests; this is recorded independently rather than bypassing the runner's required service.
 
+### iOS continuation — 2026-12-11
+
+Reviewed the completed `06a9069` runs. All five established jobs passed in both, including actual Android browser/secure-session checks and iOS Keychain. The push iOS browser job failed before form loading on an upstream authorization timeout; it did not exercise the latest callback wait. The duplicate browser job was cancelled. Retried only the failed push browser job on the unchanged commit; the full iOS gate remains pending until observed. No DDS bypass, native assertion relaxation or real client activation was introduced.
+
+The targeted retry loaded real fields and submitted matching fixture credentials, then the upstream credential request exceeded sixty seconds without response headers; no code/token/API result followed. Password-save handling executed, but this is not passing native authentication. Increased only the fixture's upstream inactivity limit to three minutes, with bounded four-minute form readiness and five-minute callback handoff. Added fixed timeout flags for connection, completed upstream writes and response-header receipt to distinguish transport delivery from provider stalls; no body/header/URL values are logged. The existing fifteen/twenty-minute case/command ceilings remain. Hosted validation of this correction is pending.
+
+Local validation on this date: **15 Node tests**, JavaScript syntax/diff checks and real disposable Docker/Keycloak protocol preflight passed, including strict TLS, signed API denial and confirmed logout. Generated fixture resources were removed. This remains protocol evidence; no native restoration/logout pass is claimed.
+
 ## Security review and limitations
 
 ### CI dependency advisory follow-up — 2026-12-10

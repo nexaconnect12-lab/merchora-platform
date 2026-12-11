@@ -77,7 +77,7 @@ final class NativeBrowserTests: XCTestCase {
 
     private func resumeAfterBrowser(_ browser: XCUIApplication) {
         // SafariViewService may retain foreground process state after its remote view closes.
-        let returned = wait(180) {
+        let returned = wait(300) {
             if browser.state != .runningForeground ||
                 (self.app.state == .runningForeground && browser.webViews.count == 0) { return true }
             self.callbackPromptIfPresent()
@@ -126,7 +126,7 @@ final class NativeBrowserTests: XCTestCase {
         XCTAssertTrue(wait { self.signIn.isEnabled })
         signIn.tap()
         print("IOS_BROWSER_PHASE: provider-login")
-        let ready = wait(90) { self.consentIfPresent(); return self.browserField(secure: false) != nil && self.browserField(secure: true) != nil }
+        let ready = wait(240) { self.consentIfPresent(); return self.browserField(secure: false) != nil && self.browserField(secure: true) != nil }
         if !ready { diagnoseBrowser() }
         XCTAssertTrue(ready)
         print("IOS_BROWSER_PHASE: provider-fields-ready")

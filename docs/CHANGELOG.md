@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — iOS provider transport follow-up
+
+- Confirmed all five established jobs pass on `06a9069`; its targeted iOS retry reached real credentials before an upstream response timeout. Expanded bounded fixture/UI waits and added fixed transport-delivery flags. Fifteen Node tests and real Keycloak/TLS protocol preflight pass; the full native iOS gate remains pending.
+
 ## 2026-12-10 — iOS secure-field test and CI dependency repair
 
 - Observed real iOS credentials, code callback, S256 exchange and authenticated HTTPS reads; repaired the subsequent private-screen accessibility handoff. Added stricter single-login restoration and provider-confirmed logout counters; full native gate remains pending.

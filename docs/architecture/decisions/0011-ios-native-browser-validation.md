@@ -24,6 +24,10 @@ Warmup also fetches a bounded set of same-origin stylesheet/script/link resource
 
 ## Consequences
 
+During callback handoff, decline only a password-save alert's `Not Now` action or confirm `Open` on a Merchora-named alert. Unknown prompts fail the gate. Report fixed prompt flags only. Allow the browser's remote view to close before reactivating the surviving main process; Flutter text queries must tolerate accessibility roles. Native UI operations have bounded deadlines that include slow hosted alert transitions.
+
+Require exactly one native authorization and token exchange across process termination/relaunch, so silent browser reauthentication cannot stand in for Keychain restoration. Provider logout requires the actual confirmation POST, successful custom callback, local deletion and signed-out process relaunch. Keep these assertions separate from protocol-preflight and storage-only results.
+
 Physical-device behavior, production certificate/domain/claimed-link registration, signing/distribution, and release security remain separate gates. Keep the real mobile client disabled until the required native result and exact development activation have been reviewed. Compilation, fixtures or queued CI do not establish a passing runtime result.
 
 ## References

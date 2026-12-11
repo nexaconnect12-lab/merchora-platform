@@ -39,7 +39,8 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
     credentialSubmissions: 0, matchingFixtureCredentials: 0, credentialStatus: 0, codeCallbacks: 0,
     tokenRequests: 0, validTokenRequests: 0, tokenStatus: 0, upstreamTimeouts: 0, upstreamError: 'none',
     warmupStatus: 0, warmupForm: 0, warmupResources: 0, upstreamTimeoutKind: 'none',
-    logoutSubmissions: 0, logoutStatus: 0, logoutCallbacks: 0 };
+    logoutSubmissions: 0, logoutStatus: 0, logoutCallbacks: 0,
+    timeoutConnected: 0, timeoutRequestFinished: 0, timeoutResponseStarted: 0 };
   const authorizationStates = new Set();
   let adminToken, adminExpires = 0, subject, jwks, realmCreated = false;
   let proxy, apiServer;
@@ -123,10 +124,12 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
               form.get('code') && form.get('code_verifier') && !form.has('client_secret') && !form.has('password')) ++stats.validTokenRequests;
         });
       }
-      const outgoing = http.request(backend + incoming.url, { method: incoming.method, agent: false, timeout: 60000, headers: {
+      let upstreamStarted = false;
+      const outgoing = http.request(backend + incoming.url, { method: incoming.method, agent: false, timeout: 180000, headers: {
         ...incoming.headers, host: 'localhost:8443', 'x-forwarded-proto': 'https', 'x-forwarded-host': 'localhost:8443',
         'x-forwarded-port': '8443', 'x-forwarded-for': '127.0.0.1', 'accept-encoding': 'identity', connection: 'close',
       } }, upstream => {
+        upstreamStarted = true;
         if (upstream.statusCode >= 400) ++stats.providerErrors;
         if (discovery) { ++stats.discoveryResponses; stats.discoveryStatus = upstream.statusCode; }
         if (credentials) stats.credentialStatus = upstream.statusCode;
@@ -154,6 +157,9 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
       });
       outgoing.on('timeout', () => {
         ++stats.upstreamTimeouts;
+        stats.timeoutConnected = outgoing.socket && !outgoing.socket.connecting && !outgoing.socket.destroyed ? 1 : 0;
+        stats.timeoutRequestFinished = outgoing.writableFinished ? 1 : 0;
+        stats.timeoutResponseStarted = upstreamStarted ? 1 : 0;
         stats.upstreamTimeoutKind = /^\/(resources|js)\//.test(url.pathname) ? 'resource' : discovery ? 'discovery' : credentials ? 'credentials' : token ? 'token' : url.pathname.endsWith('/auth') ? 'authorization' : url.pathname.includes('/login-actions/') ? 'login-action' : 'other';
         outgoing.destroy(Error('Owned provider response timeout'));
       });
