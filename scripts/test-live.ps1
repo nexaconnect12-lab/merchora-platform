@@ -15,7 +15,9 @@ foreach ($settingName in @('PLATFORM_DB_PASSWORD','KEYCLOAK_ADMIN','KEYCLOAK_ADM
         throw "Configure a private local value for $settingName before running live tests."
     }
 }
-docker compose --env-file infrastructure/.env -f infrastructure/compose.yml up -d --wait --wait-timeout 120
+$composeFiles = @('-f','infrastructure/compose.yml')
+if (Test-Path '.artifacts/development/https.json') { $composeFiles += @('-f','infrastructure/compose.https.yml') }
+docker compose --env-file infrastructure/.env @composeFiles up -d --wait --wait-timeout 120
 if ($LASTEXITCODE -ne 0) { throw 'Development infrastructure startup failed.' }
 $discoveryUrl = 'http://127.0.0.1:8080/realms/merchora/.well-known/openid-configuration'
 $identityReady = $false
@@ -33,6 +35,9 @@ if (-not $identityReady) { throw 'Public Keycloak realm did not become ready wit
 
 $artifactsPath = Join-Path $repoPath '.artifacts/live'
 if (-not $NoBuild) {
+    if ($IsWindows -and (Get-NetTCPConnection -State Listen -LocalPort 3000 -ErrorAction SilentlyContinue)) {
+        throw 'Stop the verified owned Seller web process before dependency restoration; Windows may lock native Node modules.'
+    }
     # Separate artifacts avoid overwriting DLLs held by the user's running development hosts on Windows.
     dotnet restore Merchora.slnx --artifacts-path $artifactsPath -m:1
     if ($LASTEXITCODE -ne 0) { throw 'Live-suite dependency restore failed.' }
@@ -57,6 +62,7 @@ $databaseSettings['Database'] = 'merchora'
 $databaseSettings['Username'] = 'merchora'
 $databaseSettings['Password'] = $localSettings['PLATFORM_DB_PASSWORD']
 $testEnvironment = @{
+    MERCHORA_LIVE_MOBILE_ACTIVATED = $(if ((Test-Path '.artifacts/development/https.json') -and (Get-Content '.artifacts/development/https.json' -Raw | ConvertFrom-Json).enabled) { '1' } else { '0' })
     MERCHORA_MOBILE_NATIVE = $(if ($NativeMobile) { '1' } else { '0' })
     MERCHORA_LIVE_TESTS = '1'
     MERCHORA_LIVE_REPO_ROOT = $repoPath

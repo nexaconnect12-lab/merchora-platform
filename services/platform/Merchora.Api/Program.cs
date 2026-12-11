@@ -33,9 +33,20 @@ builder.Services.AddSingleton<IProductRecognitionProvider, MockRecognitionProvid
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
     options.Authority = builder.Configuration["Identity:Authority"] ?? throw new InvalidOperationException("Configure Identity:Authority.");
+    var developmentMetadata = DevelopmentIdentityMetadata.Address(builder.Configuration, builder.Environment);
+    if (developmentMetadata != null)
+    {
+        options.MetadataAddress = developmentMetadata;
+        options.BackchannelHttpHandler = new HttpClientHandler { AllowAutoRedirect = false };
+    }
     options.Audience = "merchora-api";
     options.MapInboundClaims = false;
     options.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30);
+    options.TokenValidationParameters.ValidIssuer = options.Authority.TrimEnd('/');
+    var expectedIssuer = options.Authority.TrimEnd('/');
+    options.TokenValidationParameters.IssuerValidator = (issuer, _, _) =>
+        string.Equals(issuer, expectedIssuer, StringComparison.Ordinal) ? issuer :
+            throw new Microsoft.IdentityModel.Tokens.SecurityTokenInvalidIssuerException("The token issuer does not match the configured authority.");
     options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
 });
 builder.Services.AddAuthorization();

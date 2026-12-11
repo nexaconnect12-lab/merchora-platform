@@ -6,8 +6,12 @@ if (Get-NetTCPConnection -State Listen -LocalPort 3000 -ErrorAction SilentlyCont
 $logPath = Join-Path $repoPath '.artifacts/seller-web'
 $null = New-Item -ItemType Directory -Path $logPath -Force
 $previousTelemetry = $env:NEXT_TELEMETRY_DISABLED
+$previousCertificate = $env:NODE_EXTRA_CA_CERTS
 try {
  $env:NEXT_TELEMETRY_DISABLED = '1'
+ if (Test-Path (Join-Path $repoPath '.artifacts/development/https.json')) { $env:NODE_EXTRA_CA_CERTS = Join-Path $repoPath '.artifacts/development-tls/ca.pem' }
  $process = Start-Process node -ArgumentList @('node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3000') -WorkingDirectory $webPath -WindowStyle Hidden -RedirectStandardOutput (Join-Path $logPath 'web.stdout.log') -RedirectStandardError (Join-Path $logPath 'web.stderr.log') -PassThru
+ $actual = Get-CimInstance Win32_Process -Filter "ProcessId=$($process.Id)"
+ @{ processId=$process.Id; created=$actual.CreationDate.ToUniversalTime().ToString('O'); repo=$repoPath } | ConvertTo-Json | Set-Content (Join-Path $logPath 'process.json')
  Write-Output "Seller web started on http://127.0.0.1:3000 (PID $($process.Id))."
-} finally { $env:NEXT_TELEMETRY_DISABLED = $previousTelemetry }
+} finally { $env:NEXT_TELEMETRY_DISABLED = $previousTelemetry; $env:NODE_EXTRA_CA_CERTS = $previousCertificate }

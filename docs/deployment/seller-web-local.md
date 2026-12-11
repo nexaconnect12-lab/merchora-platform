@@ -2,6 +2,8 @@
 
 Requires Node **24.19.0**, npm, existing .NET API/YARP and loopback Docker/Keycloak. The app is not a public deployment. Keep infrastructure/.env and apps/seller-web/.env.local ignored and private. No NEXT_PUBLIC secret or credential belongs in source.
 
+After reviewed [mobile development activation](seller-mobile-local.md), the shared identity issuer is `https://localhost:8443/realms/merchora` and API origin is `https://localhost:5443`. This supersedes the legacy HTTP identity/API addresses below for that profile. The Seller web address/callback/logout stay exact `http://127.0.0.1:3000`; startup scopes `NODE_EXTRA_CA_CERTS` to the web process without changing global trust. Existing secret/session key/database are preserved; old HTTP-issuer sessions need fresh sign-in. Use `node scripts/open-development-seller.mjs` from the repository root for the optional isolated development browser; its leaf SPKI exception is development-only. Both reviewed Seller clients may be enabled; customer/Studio/admin stay disabled. Do not overwrite the HTTPS overlay or issue a new web secret when restarting this profile. Stop the owned web process before `npm ci` on Windows to avoid native-module locks.
+
 From apps/seller-web:
 
 ```powershell

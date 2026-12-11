@@ -141,6 +141,10 @@ public sealed class LiveStack : IAsyncLifetime
         var document = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(root, "infrastructure/keycloak/merchora-realm.json")))!;
         document["realm"] = realm;
         document["registrationAllowed"] = false;
+        // Generated fixture identities keep their own HTTP loopback issuer even when
+        // the shared development realm uses its reviewed HTTPS frontend.
+        document["attributes"] ??= new JsonObject();
+        document["attributes"]!["frontendUrl"] = keycloak;
         if (legacy)
         {
             document["clientScopes"] = new JsonArray(document["clientScopes"]!.AsArray()

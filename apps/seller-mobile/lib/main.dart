@@ -18,7 +18,10 @@ void main() {
               config,
               NativeIdentityProvider(config),
               const PlatformSessionVault(),
-              StoreApi(config, NativeJsonTransport()),
+              StoreApi(
+                config,
+                NativeJsonTransport(developmentCaPem: config.developmentCaPem),
+              ),
             ),
     ),
   );

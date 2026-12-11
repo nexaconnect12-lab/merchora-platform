@@ -79,6 +79,21 @@ public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack
                     Assert.Equal("http://127.0.0.1:3000/?signedout=1", client["attributes"]!["post.logout.redirect.uris"]!.GetValue<string>());
                     Assert.Empty(client["webOrigins"]!.AsArray());
                 }
+                else if (app == "seller" && surface == "mobile" && client["enabled"]!.GetValue<bool>())
+                {
+                    Assert.Equal("1", Environment.GetEnvironmentVariable("MERCHORA_LIVE_MOBILE_ACTIVATED"));
+                    Assert.True(client["publicClient"]!.GetValue<bool>());
+                    Assert.True(client["standardFlowEnabled"]!.GetValue<bool>());
+                    Assert.False(client["directAccessGrantsEnabled"]!.GetValue<bool>());
+                    Assert.False(client["implicitFlowEnabled"]!.GetValue<bool>());
+                    Assert.False(client["serviceAccountsEnabled"]!.GetValue<bool>());
+                    Assert.False(client["fullScopeAllowed"]!.GetValue<bool>());
+                    Assert.Equal("S256", client["attributes"]!["pkce.code.challenge.method"]!.GetValue<string>());
+                    Assert.Equal("dev.merchora.seller:/oauthredirect", Assert.Single(client["redirectUris"]!.AsArray())!.GetValue<string>());
+                    Assert.Equal("dev.merchora.seller:/logout", client["attributes"]!["post.logout.redirect.uris"]!.GetValue<string>());
+                    Assert.Empty(client["webOrigins"]!.AsArray());
+                    Assert.Empty(client["optionalClientScopes"]!.AsArray());
+                }
                 else Assert.False(client["enabled"]!.GetValue<bool>());
             }
         Assert.False((await stack.AdminGet("merchora-admin"))["enabled"]!.GetValue<bool>());

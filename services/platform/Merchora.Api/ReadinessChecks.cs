@@ -87,14 +87,16 @@ public sealed class IdentityReadinessCheck(IHttpClientFactory clients, IConfigur
             if (!Uri.TryCreate(authority, UriKind.Absolute, out var issuer) || issuer.Query.Length > 0 || issuer.Fragment.Length > 0 ||
                 issuer.UserInfo.Length > 0 || (issuer.Scheme != "https" && !(environment.IsDevelopment() && issuer.IsLoopback && issuer.Scheme == "http")))
                 return Unavailable();
+            var metadataAddress = DevelopmentIdentityMetadata.Address(configuration, environment) ?? authority + "/.well-known/openid-configuration";
+            var backchannel = new Uri(metadataAddress);
             using var http = clients.CreateClient(ClientName);
-            using var discovery = await http.GetAsync(authority + "/.well-known/openid-configuration", cancellationToken);
+            using var discovery = await http.GetAsync(metadataAddress, cancellationToken);
             if (discovery.StatusCode != HttpStatusCode.OK) return Unavailable();
             using var metadata = JsonDocument.Parse(await discovery.Content.ReadAsStringAsync(cancellationToken));
             if (metadata.RootElement.GetProperty("issuer").GetString() != authority ||
                 !Uri.TryCreate(metadata.RootElement.GetProperty("jwks_uri").GetString(), UriKind.Absolute, out var jwks) ||
                 jwks.UserInfo.Length > 0 || jwks.Fragment.Length > 0 ||
-                jwks.GetLeftPart(UriPartial.Authority) != issuer.GetLeftPart(UriPartial.Authority) ||
+                jwks.GetLeftPart(UriPartial.Authority) != backchannel.GetLeftPart(UriPartial.Authority) ||
                 !jwks.AbsolutePath.StartsWith(issuer.AbsolutePath.TrimEnd('/') + "/", StringComparison.Ordinal))
                 return Unavailable(); // No cross-origin redirects or metadata-directed requests to other services.
             using var keys = await http.GetAsync(jwks, cancellationToken);

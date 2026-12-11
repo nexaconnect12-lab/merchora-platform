@@ -27,7 +27,7 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 
 ### Phase 1 — Shared accounts and seller stores
 
-Status: backend account/store APIs, seller web foundation and explicit onboarding/store setup forms are completed. Setup passed 59 deterministic .NET, 12 web security and 15 live tests locally and on hosted Linux CI; evidence is in [implementation status](IMPLEMENTATION_STATUS.md). Phase 1 remains in progress: the read-only Flutter foundation is implemented with native validation/activation gates; mobile setup and verification administration remain. Sign-in/GETs create no business records; explicit commands require protected user submissions. Only the reviewed local seller-web client is enabled, and stores stay unpublished.
+Status: backend account/store APIs, seller web foundation and explicit onboarding/store setup forms are completed. Evidence is in [implementation status](IMPLEMENTATION_STATUS.md). The read-only Flutter foundation has passing hosted native gates and reviewed local HTTPS activation. Only the reviewed Seller web/mobile development clients are enabled. Phase 1 remains in progress: mobile setup and verification administration remain. Sign-in/GETs create no business records; explicit commands require protected user submissions. Stores stay unpublished.
 
 - Shared authentication.
 - User profile provisioning.
@@ -38,7 +38,8 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 - Seller mobile application foundation.
 - Seller mobile native validation/activation gate: foundation code and automated build/unit coverage are separate from successful Android/iOS system-browser, secure-storage and signed device validation. Keep real mobile disabled while callback/logout evidence is incomplete; see ADR 0010 and implementation status.
 - Verified 2026-12-11: hosted Android and iOS system-browser PKCE/private discovery/secure restoration/provider logout, Android/iOS vault runtime checks and unsigned iOS compilation pass. The iOS test also terminates/relaunches the production app, displays store 21 after pagination and relaunches signed out. Next gate: reviewed exact development activation; physical devices and signed releases remain separate.
-- The dedicated iOS XCTest/HTTPS/Keycloak gate passed on `64dfdd2` and again with the accessibility follow-up on `a0e41f1`; see ADR 0011 and implementation status for observed evidence and prior failures. Its API is synthetic, with backend isolation covered separately. Real mobile remains disabled; Phase 1 and release work remain open.
+- The dedicated iOS XCTest/HTTPS/Keycloak gate passed on `64dfdd2` and again with the accessibility follow-up on `a0e41f1`; see ADR 0011 and implementation status for observed evidence and prior failures. Its API is synthetic, with backend isolation covered separately.
+- Reviewed local development activation completed 2026-12-11 with one shared HTTPS issuer/API, exact mobile callback/logout and unchanged web secrets/business counts. Templates and unrelated apps/admin remain disabled; see ADR 0012. Next recommended slice: explicit mobile account/seller onboarding, requiring its own authorized write scope. Physical-device and release work remain open.
 - Basic seller dashboard.
 
 ### Phase 2 — Smart Product Studio

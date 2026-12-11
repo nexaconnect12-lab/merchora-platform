@@ -5,6 +5,9 @@ Set-Location $repoPath
 $callback = 'http://127.0.0.1:3000/auth/callback'
 $logout = 'http://127.0.0.1:3000/?signedout=1'
 $envPath = Join-Path $repoPath 'apps/seller-web/.env.local'
+$expectedIssuer = 'http://localhost:8080/realms/merchora'
+$expectedApi = 'http://127.0.0.1:5000'
+if (Test-Path (Join-Path $repoPath '.artifacts/development/https.json')) { $expectedIssuer='https://localhost:8443/realms/merchora'; $expectedApi='https://localhost:5443' }
 git check-ignore --quiet $envPath
 if ($LASTEXITCODE -ne 0) { throw 'Seller environment must be ignored by Git.' }
 $local = @{}
@@ -40,14 +43,14 @@ try {
   $phase = 'ignored settings creation'
   $secret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
   $key = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
-  $content = "SELLER_WEB_ORIGIN=http://127.0.0.1:3000`nSELLER_API_ORIGIN=http://127.0.0.1:5000`nSELLER_OIDC_ISSUER=http://localhost:8080/realms/merchora`nSELLER_OIDC_CLIENT_ID=merchora-seller-web`nSELLER_OIDC_CLIENT_SECRET=$secret`nSELLER_SESSION_KEY=$key`nSELLER_SESSION_DATABASE=../../.artifacts/seller-web/sessions.sqlite`n"
+  $content = "SELLER_WEB_ORIGIN=http://127.0.0.1:3000`nSELLER_API_ORIGIN=$expectedApi`nSELLER_OIDC_ISSUER=$expectedIssuer`nSELLER_OIDC_CLIENT_ID=merchora-seller-web`nSELLER_OIDC_CLIENT_SECRET=$secret`nSELLER_SESSION_KEY=$key`nSELLER_SESSION_DATABASE=../../.artifacts/seller-web/sessions.sqlite`n"
   [IO.File]::WriteAllText($envPath,$content)
   $private['SELLER_OIDC_CLIENT_SECRET']=$secret
  }
  $phase = 'exact local environment verification'
  $private = @{}
  foreach ($line in Get-Content $envPath) { if ($line -match '^([A-Z_]+)=(.*)$') { $private[$Matches[1]]=$Matches[2] } }
- foreach ($entry in @{ SELLER_WEB_ORIGIN='http://127.0.0.1:3000'; SELLER_API_ORIGIN='http://127.0.0.1:5000'; SELLER_OIDC_ISSUER='http://localhost:8080/realms/merchora'; SELLER_OIDC_CLIENT_ID='merchora-seller-web' }.GetEnumerator()) {
+ foreach ($entry in @{ SELLER_WEB_ORIGIN='http://127.0.0.1:3000'; SELLER_API_ORIGIN=$expectedApi; SELLER_OIDC_ISSUER=$expectedIssuer; SELLER_OIDC_CLIENT_ID='merchora-seller-web' }.GetEnumerator()) {
   if ($private[$entry.Key] -ne $entry.Value) { throw 'Conflicting local environment.' }
  }
  if ($private['SELLER_SESSION_KEY'] -notmatch '^[a-fA-F0-9]{64}$' -or $private['SELLER_OIDC_CLIENT_SECRET'] -notmatch '^[a-fA-F0-9]{64}$' -or -not $private['SELLER_SESSION_DATABASE']) { throw 'Invalid private local settings.' }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Seller mobile development activation
+
+- Enabled only the reviewed local Seller mobile client beside Seller web after the recorded native gates. Exact Code/S256 callback/logout, narrow scopes and disabled unrelated apps/admin are verified; import templates stay disabled.
+- Added shared loopback HTTPS, project-scoped development trust, guarded issuer transition and strict API issuer/backchannel validation. Preserved web secrets, session database and business counts; no real seller users or stores seeded.
+- Added preview/apply/enable and owned-process start/stop tooling, Flutter debug public-CA configuration, TLS/authorization guard tests, ADR 0012 and runbooks. Local executed results and remaining physical-device/mobile-setup/release gates are recorded in implementation status.
+
 ## 2026-12-11 — iOS browser gate verified
 
 - Passed the full production iOS simulator AppAuth/Keychain/HTTPS scenario on `64dfdd2`: private detail, visible paginated store 21, real process restoration, provider-confirmed logout, local deletion and signed-out relaunch. Fixed actionable-row and pinned-provider logout selectors and synchronized browser return on the surviving app.

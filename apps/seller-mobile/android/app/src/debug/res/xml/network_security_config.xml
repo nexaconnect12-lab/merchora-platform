@@ -2,6 +2,11 @@
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
     <domain-config cleartextTrafficPermitted="true">
+        <!-- Only localhost in this debug build may use an explicitly installed development CA. -->
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" overridePins="false" />
+        </trust-anchors>
         <domain>localhost</domain>
         <domain>127.0.0.1</domain>
     </domain-config>

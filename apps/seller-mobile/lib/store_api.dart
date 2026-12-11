@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'config.dart';
 
 class ApiFailure implements Exception {
@@ -14,9 +16,29 @@ abstract interface class JsonTransport {
 }
 
 class NativeJsonTransport implements JsonTransport {
+  final String developmentCaPem;
+  NativeJsonTransport({this.developmentCaPem = ''});
   @override
   Future<Object?> get(Uri uri, String token) async {
-    final client = HttpClient()
+    SecurityContext? context;
+    if (developmentCaPem.isNotEmpty) {
+      if (!kDebugMode ||
+          uri.scheme != 'https' ||
+          uri.host != 'localhost' ||
+          uri.port != 5443) {
+        throw const FormatException(
+          'Development trust is restricted to debug localhost API',
+        );
+      }
+      // iOS uses the owned simulator/device trust store. Other debug runtimes
+      // trust this public development CA for this connection only, with normal
+      // chain, hostname and expiry validation; never use badCertificateCallback.
+      if (!Platform.isIOS) {
+        context = SecurityContext()
+          ..setTrustedCertificatesBytes(utf8.encode(developmentCaPem));
+      }
+    }
+    final client = HttpClient(context: context)
       ..connectionTimeout = const Duration(seconds: 10);
     try {
       return await (() async {
