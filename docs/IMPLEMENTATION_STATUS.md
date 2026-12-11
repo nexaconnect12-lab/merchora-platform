@@ -409,6 +409,8 @@ The targeted retry loaded real fields and submitted matching fixture credentials
 
 Local validation on this date: **15 Node tests**, JavaScript syntax/diff checks and real disposable Docker/Keycloak protocol preflight passed, including strict TLS, signed API denial and confirmed logout. Generated fixture resources were removed. This remains protocol evidence; no native restoration/logout pass is claimed.
 
+The `5d2c0c6` push run reached the actual **private-stores UI** after real credentials/code/S256 exchange and two authenticated reads, with zero transport errors or denials. Its first-store element existed and was tapped, but no detail request followed and the detail assertion failed. Replaced the arbitrary descendant match with the actual Material ListTile button, requiring it to be enabled and hittable; the pinned Material implementation marks tappable ListTiles as buttons. Added fixed detail/pagination phases. The duplicate run ended with no native authorization request and an enabled sign-in button. Initial sign-in now verifies the busy/browser transition and retries only an unchanged idle button once, stopping on known failure/cancellation/storage messages; exact single-authorization assertions remain required. No application/authentication code changed. Hosted validation of these driver corrections is pending; all five established PR jobs passed for `5d2c0c6`.
+
 ## Security review and limitations
 
 ### CI dependency advisory follow-up — 2026-12-10

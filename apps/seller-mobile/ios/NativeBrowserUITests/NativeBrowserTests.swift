@@ -75,6 +75,19 @@ final class NativeBrowserTests: XCTestCase {
     }
     private var stores: XCUIElement { text("Your stores") }
 
+    private func beginSignIn() {
+        for _ in 0..<2 {
+            XCTAssertTrue(wait { self.signIn.exists && self.signIn.isEnabled && self.signIn.isHittable })
+            signIn.tap()
+            if wait(15, { !self.signIn.exists || !self.signIn.isEnabled }) { return }
+            // Retry only an unchanged idle button, never a completed failed/cancelled attempt.
+            if text("Sign-in could not finish.").exists || text("Sign-in cancelled.").exists ||
+                text("Secure storage").exists { break }
+        }
+        diagnoseBrowser()
+        XCTFail("Sign-in action did not start")
+    }
+
     private func resumeAfterBrowser(_ browser: XCUIApplication) {
         // SafariViewService may retain foreground process state after its remote view closes.
         let returned = wait(300) {
@@ -124,7 +137,7 @@ final class NativeBrowserTests: XCTestCase {
         app.launch()
         XCTAssertTrue(signIn.waitForExistence(timeout: 60))
         XCTAssertTrue(wait { self.signIn.isEnabled })
-        signIn.tap()
+        beginSignIn()
         print("IOS_BROWSER_PHASE: provider-login")
         let ready = wait(240) { self.consentIfPresent(); return self.browserField(secure: false) != nil && self.browserField(secure: true) != nil }
         if !ready { diagnoseBrowser() }
@@ -164,12 +177,15 @@ final class NativeBrowserTests: XCTestCase {
         if !privateStores { diagnoseBrowser() }
         XCTAssertTrue(privateStores)
         print("IOS_BROWSER_PHASE: private-stores")
-        let first = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "iOS fixture store 001")).firstMatch
+        let first = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "iOS fixture store 001")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 20))
+        XCTAssertTrue(wait { first.isEnabled && first.isHittable })
         first.tap()
         XCTAssertTrue(text("Status: Unpublished").waitForExistence(timeout: 20))
         XCTAssertTrue(text("/ios-store-001").exists)
+        print("IOS_BROWSER_PHASE: private-detail")
         app.buttons["All stores"].tap()
+        print("IOS_BROWSER_PHASE: pagination")
         let more = app.buttons["Load more stores"]
         for _ in 0..<12 {
             if more.exists && more.isHittable { break }

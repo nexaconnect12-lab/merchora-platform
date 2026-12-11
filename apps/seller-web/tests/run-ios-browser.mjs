@@ -11,7 +11,7 @@ import { createIOSFixture, request } from './ios-native-fixture.mjs';
 
 const root = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const mobile = join(root, 'apps/seller-mobile');
-const phaseNames = new Set(['launch', 'provider-login', 'provider-fields-ready', 'provider-username-focused', 'provider-username-entered', 'provider-password-focused', 'provider-credentials-entered', 'provider-submitted', 'private-stores', 'process-restoration', 'provider-logout', 'passed']);
+const phaseNames = new Set(['launch', 'provider-login', 'provider-fields-ready', 'provider-username-focused', 'provider-username-entered', 'provider-password-focused', 'provider-credentials-entered', 'provider-submitted', 'private-stores', 'private-detail', 'pagination', 'process-restoration', 'provider-logout', 'passed']);
 let phase = 'preflight', directory, device, keycloak, fixture;
 let uiPassed = false;
 
