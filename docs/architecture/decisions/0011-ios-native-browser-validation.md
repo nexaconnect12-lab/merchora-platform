@@ -22,13 +22,17 @@ Before simulator boot, warm the real provider's anonymous login page directly th
 
 Warmup also fetches a bounded set of same-origin stylesheet/script/link resources before native rendering. XCTest scrolls editable fields above the keyboard/accessory area, targets their text area rather than visibility controls, verifies the fixture username and keeps the password field secure. Input diagnostics report flags only. The stock provider form and native keyboard remain in use; no credentials are prefilled into HTML or application configuration.
 
+Initial readiness may make at most three native viewport swipes on the hittable browser surface to expose offscreen/lazy accessibility fields. This does not reload authorization or submit the form. Failure diagnostics report only label counts and fixed public-label/error flags; never export page text.
+
 ## Consequences
 
-During callback handoff, decline only a password-save alert's `Not Now` action or confirm `Open` on a Merchora-named alert. Unknown prompts fail the gate. Report fixed prompt flags only. Allow the browser's remote view to close before reactivating the surviving main process; Flutter text queries must tolerate accessibility roles. Native UI operations have bounded deadlines that include slow hosted alert transitions.
+During callback handoff, decline only a password-save alert's `Not Now` action or confirm `Open` on a Merchora-named alert through the surviving app's alert mirror. Report fixed prompt flags only. Synchronize on the app's completed authenticated or enabled signed-out UI before reactivation, avoiding Safari's disposed remote accessibility process. Target the enabled/hittable logout button's measured screen point through the surviving app. Flutter text queries tolerate accessibility roles and private rows use their actual button role. Native UI operations have bounded deadlines that include slow hosted alert transitions.
 
 Require exactly one native authorization and token exchange across process termination/relaunch, so silent browser reauthentication cannot stand in for Keychain restoration. Provider logout requires the actual confirmation POST, successful custom callback, local deletion and signed-out process relaunch. Keep these assertions separate from protocol-preflight and storage-only results.
 
 Physical-device behavior, production certificate/domain/claimed-link registration, signing/distribution, and release security remain separate gates. Keep the real mobile client disabled until the required native result and exact development activation have been reviewed. Compilation, fixtures or queued CI do not establish a passing runtime result.
+
+Observed 2026-12-11: the complete gate passed on `64dfdd2`, including all final runner assertions and cleanup. See implementation status for the native job link, earlier failures and independently pending environment retries. This result advances simulator interoperability evidence only.
 
 ## References
 

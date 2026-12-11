@@ -31,6 +31,8 @@ final class NativeBrowserTests: XCTestCase {
                 let button = alert.buttons["Continue"]
                 if button.exists { button.tap(); return }
             }
+            // System-consent fallback has no web view; avoid scanning rendered provider text for it.
+            if host.webViews.count > 0 { continue }
             let consent = host.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'localhost' AND label CONTAINS[c] 'sign in'")).firstMatch
             let continueButton = host.buttons["Continue"]
             if consent.exists && continueButton.exists && continueButton.isHittable && host.webViews.count == 0 {
@@ -45,6 +47,13 @@ final class NativeBrowserTests: XCTestCase {
             let state = host.state.rawValue
             if host.state != .notRunning {
                 print("IOS_BROWSER_DIAGNOSTIC: host=\(index) state=\(state) web=\(host.webViews.count) text=\(host.webViews.textFields.count) secure=\(host.webViews.secureTextFields.count) alerts=\(host.alerts.count)")
+                if host.webViews.count > 0 {
+                    let labels = host.webViews.staticTexts
+                    let usernameLabel = labels.matching(NSPredicate(format: "label CONTAINS[c] 'username'")).firstMatch.exists
+                    let passwordLabel = labels.matching(NSPredicate(format: "label CONTAINS[c] 'password'")).firstMatch.exists
+                    let networkError = labels.matching(NSPredicate(format: "label CONTAINS[c] 'cannot open' OR label CONTAINS[c] 'can’t open' OR label CONTAINS[c] 'could not establish' OR label CONTAINS[c] 'connection was lost' OR label CONTAINS[c] 'problem repeatedly occurred' OR label CONTAINS[c] 'server stopped responding'")).firstMatch.exists
+                    print("IOS_PROVIDER_DIAGNOSTIC: host=\(index) labels=\(labels.count) usernameLabel=\(usernameLabel ? 1 : 0) secureLabel=\(passwordLabel ? 1 : 0) networkError=\(networkError ? 1 : 0)")
+                }
             } else {
                 print("IOS_BROWSER_DIAGNOSTIC: host=\(index) state=\(state) web=0 text=0 secure=0 alerts=0")
             }
@@ -136,7 +145,27 @@ final class NativeBrowserTests: XCTestCase {
         XCTAssertTrue(wait { self.signIn.isEnabled })
         beginSignIn()
         print("IOS_BROWSER_PHASE: provider-login")
-        let ready = wait(240) { self.consentIfPresent(); return self.browserField(secure: false) != nil && self.browserField(secure: true) != nil }
+        var nudges = 0
+        var nextNudge = Date().addingTimeInterval(15)
+        let ready = wait(240) {
+            self.consentIfPresent()
+            let username = self.browserField(secure: false)
+            let usernameReady = username != nil
+            let passwordReady = self.browserField(secure: true) != nil
+            if usernameReady && passwordReady && username!.isHittable { return true }
+            let browser = self.hosts[1]
+            if nudges < 3 && Date() >= nextNudge && browser.state == .runningForeground {
+                let web = browser.webViews.firstMatch
+                if web.exists && web.isHittable {
+                    // A native viewport gesture exposes offscreen/lazy WebKit AX fields; it submits nothing.
+                    if passwordReady || nudges == 1 { web.swipeDown() } else { web.swipeUp() }
+                    nudges += 1
+                    nextNudge = Date().addingTimeInterval(15)
+                    print("IOS_BROWSER_PHASE: provider-form-scroll")
+                }
+            }
+            return false
+        }
         if !ready { diagnoseBrowser() }
         XCTAssertTrue(ready)
         print("IOS_BROWSER_PHASE: provider-fields-ready")

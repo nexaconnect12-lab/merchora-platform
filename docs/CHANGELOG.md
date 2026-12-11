@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — iOS browser gate verified
+
+- Passed the full production iOS simulator AppAuth/Keychain/HTTPS scenario on `64dfdd2`: private detail, visible paginated store 21, real process restoration, provider-confirmed logout, local deletion and signed-out relaunch. Fixed actionable-row and pinned-provider logout selectors and synchronized browser return on the surviving app.
+- Recorded observed native evidence and remaining physical-device/activation/release gates. Real mobile stays disabled. Separate Android DDS startup failures are retried without relaxing test assertions.
+- Continued initial WebKit accessibility stabilization after a duplicate attempt delivered the form without exposed fields: bounded native viewport swipes and fixed diagnostic flags, with no authorization reload or HTML injection. Its hosted result is tracked separately from the passing `64dfdd2` run.
+
 ## 2026-12-11 — iOS provider transport follow-up
 
 - Confirmed all five established jobs pass on `06a9069`; its targeted iOS retry reached real credentials before an upstream response timeout. Expanded bounded fixture/UI waits and added fixed transport-delivery flags. Fifteen Node tests and real Keycloak/TLS protocol preflight pass; the full native iOS gate remains pending.

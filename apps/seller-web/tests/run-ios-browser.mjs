@@ -11,7 +11,7 @@ import { createIOSFixture, request } from './ios-native-fixture.mjs';
 
 const root = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const mobile = join(root, 'apps/seller-mobile');
-const phaseNames = new Set(['launch', 'provider-login', 'provider-fields-ready', 'provider-username-focused', 'provider-username-entered', 'provider-password-focused', 'provider-credentials-entered', 'provider-submitted', 'private-stores', 'private-detail', 'pagination', 'process-restoration', 'provider-logout', 'logout-confirmation', 'logout-submitted', 'local-signout', 'signed-out-relaunch', 'passed']);
+const phaseNames = new Set(['launch', 'provider-login', 'provider-form-scroll', 'provider-fields-ready', 'provider-username-focused', 'provider-username-entered', 'provider-password-focused', 'provider-credentials-entered', 'provider-submitted', 'private-stores', 'private-detail', 'pagination', 'process-restoration', 'provider-logout', 'logout-confirmation', 'logout-submitted', 'local-signout', 'signed-out-relaunch', 'passed']);
 let phase = 'preflight', directory, device, keycloak, fixture;
 let uiPassed = false;
 
@@ -52,6 +52,8 @@ async function run(command, args, { cwd = root, env = process.env, collect = fal
         if (inputDiagnostic) console.log(inputDiagnostic[0]);
         const alertDiagnostic = line.match(/IOS_ALERT_DIAGNOSTIC: host=[0-4] passwordPrompt=[01] merchoraPrompt=[01] later=[01] open=[01]/);
         if (alertDiagnostic) console.log(alertDiagnostic[0]);
+        const providerDiagnostic = line.match(/IOS_PROVIDER_DIAGNOSTIC: host=[0-4] labels=\d+ usernameLabel=[01] secureLabel=[01] networkError=[01]/);
+        if (providerDiagnostic) console.log(providerDiagnostic[0]);
         const issue = line.match(/NativeBrowserTests\.swift:(\d+)(?::\d+)?: error:/);
         if (!['public-dependency-restore', 'public-build-configuration', 'build-for-testing'].includes(phase) && /error|failed|failure/i.test(line)) {
           const categories = ['keyboard focus', 'not hittable', 'Failed to get matching snapshot', 'Failed to get matching elements',

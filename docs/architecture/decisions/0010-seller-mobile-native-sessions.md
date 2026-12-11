@@ -26,7 +26,7 @@ Before production: verified application/domain identifiers and claimed HTTPS lin
 
 Validation addendum, 2026-12-09: the real Android fixture also runs on a disposable Linux/KVM CI runner through a commit-pinned [Android Emulator Runner](https://github.com/ReactiveCircus/android-emulator-runner). It accepts only the named API 35 Google APIs AVD and keeps Docker/API/identity/CDP traffic on loopback. The driver prepares test Chrome without an account, removes forwards/debug flags, and emits fixed phase labels only. A separate job-owned iOS simulator runs real platform storage with fake identity/API boundaries; that result must never be described as native iOS browser/Keycloak evidence. Successful compilation or a storage-only result does not authorize full mobile activation.
 
-Hosted evidence now verifies the Android native flow and Android/iOS platform storage; see implementation status for exact commits/runs and failed attempts. Real iOS system-browser authentication remains unexecuted and the real mobile client stays disabled pending that activation gate.
+Hosted evidence on 2026-12-09 verified the Android native flow and Android/iOS platform storage. Follow-up on 2026-12-11 verified real iOS system-browser login, private detail/pagination, OS process restoration, provider logout and signed-out relaunch on `64dfdd2`; see ADR 0011 and implementation status for observed runs and failed attempts. The real mobile client stays disabled pending exact development activation review; physical-device and release gates remain open.
 
 ## References
 
