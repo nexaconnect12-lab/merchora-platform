@@ -88,14 +88,12 @@ final class NativeBrowserTests: XCTestCase {
         XCTFail("Sign-in action did not start")
     }
 
-    private func resumeAfterBrowser(_ browser: XCUIApplication) {
-        // SafariViewService may retain foreground process state after its remote view closes.
+    private func resumeAfterBrowser(_ completed: () -> Bool) {
+        // The app's completed UI is authoritative; Safari's remote AX process can disappear mid-query.
         let returned = wait(300) {
-            if browser.state != .runningForeground ||
-                (self.app.state == .runningForeground && browser.webViews.count == 0) { return true }
+            if completed() { return true }
             self.callbackPromptIfPresent()
-            return browser.state != .runningForeground ||
-                (self.app.state == .runningForeground && browser.webViews.count == 0)
+            return completed()
         }
         if !returned { diagnoseBrowser() }
         XCTAssertTrue(returned)
@@ -104,17 +102,16 @@ final class NativeBrowserTests: XCTestCase {
     }
 
     private func callbackPromptIfPresent() {
-        for (index, host) in hosts.enumerated() where host.state != .notRunning {
-            let alert = host.alerts.firstMatch
-            guard alert.exists else { continue }
-            let password = alert.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'password'")).firstMatch.exists
-            let merchora = alert.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Merchora'")).firstMatch.exists
-            let later = alert.buttons["Not Now"]
-            let open = alert.buttons["Open"]
-            print("IOS_ALERT_DIAGNOSTIC: host=\(index) passwordPrompt=\(password ? 1 : 0) merchoraPrompt=\(merchora ? 1 : 0) later=\(later.exists ? 1 : 0) open=\(open.exists ? 1 : 0)")
-            if password && later.exists && later.isHittable { later.tap(); return }
-            if merchora && open.exists && open.isHittable { open.tap(); return }
-        }
+        // The main app mirrors the observed password/callback prompt and survives dismissal.
+        let alert = app.alerts.firstMatch
+        guard alert.exists else { return }
+        let password = alert.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'password'")).firstMatch.exists
+        let merchora = alert.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Merchora'")).firstMatch.exists
+        let later = alert.buttons["Not Now"]
+        let open = alert.buttons["Open"]
+        print("IOS_ALERT_DIAGNOSTIC: host=0 passwordPrompt=\(password ? 1 : 0) merchoraPrompt=\(merchora ? 1 : 0) later=\(later.exists ? 1 : 0) open=\(open.exists ? 1 : 0)")
+        if password && later.exists && later.isHittable { later.tap(); return }
+        if merchora && open.exists && open.isHittable { open.tap(); return }
     }
 
     private func focusTextArea(_ field: XCUIElement, browser: XCUIApplication) {
@@ -172,7 +169,7 @@ final class NativeBrowserTests: XCTestCase {
         let go = browser.keyboards.buttons["Go"]
         if go.exists && go.isHittable { go.tap() } else { secure.typeText("\n") }
         print("IOS_BROWSER_PHASE: provider-submitted")
-        resumeAfterBrowser(browser)
+        resumeAfterBrowser { self.stores.exists }
         let privateStores = stores.waitForExistence(timeout: 60)
         if !privateStores { diagnoseBrowser() }
         XCTAssertTrue(privateStores)
@@ -209,12 +206,22 @@ final class NativeBrowserTests: XCTestCase {
         print("IOS_BROWSER_PHASE: provider-logout")
         app.buttons["Sign out"].tap()
         XCTAssertTrue(wait(240) { self.consentIfPresent(); return self.browserButton(["Logout", "Log out", "Log Out"]) != nil })
-        try XCTUnwrap(browserButton(["Logout", "Log out", "Log Out"])).tap()
-        resumeAfterBrowser(browser)
+        let logout = try XCTUnwrap(browserButton(["Logout", "Log out", "Log Out"]))
+        XCTAssertTrue(logout.isEnabled && logout.isHittable)
+        let point = CGPoint(x: logout.frame.midX, y: logout.frame.midY)
+        let appFrame = app.frame
+        XCTAssertTrue(appFrame.contains(point))
+        print("IOS_BROWSER_PHASE: logout-confirmation")
+        // Anchor the observed button's screen point to the surviving app, not Safari's closing AX process.
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x - appFrame.minX, dy: point.y - appFrame.minY)).tap()
+        print("IOS_BROWSER_PHASE: logout-submitted")
+        resumeAfterBrowser { self.signIn.exists && self.signIn.isEnabled }
+        print("IOS_BROWSER_PHASE: local-signout")
         XCTAssertTrue(signIn.waitForExistence(timeout: 40))
         XCTAssertTrue(wait { self.signIn.isEnabled })
         XCTAssertFalse(text("Signed out of this app. Browser sign-out did not finish.").exists)
         XCTAssertFalse(text("Secure storage could not be cleared.").exists)
+        print("IOS_BROWSER_PHASE: signed-out-relaunch")
         app.terminate(); app.launch()
         XCTAssertTrue(signIn.waitForExistence(timeout: 30))
         XCTAssertTrue(wait { self.signIn.isEnabled })

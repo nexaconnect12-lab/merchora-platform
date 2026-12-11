@@ -415,6 +415,10 @@ Reviewed the remaining driver against pinned provider source: Keycloak 26.4.7's 
 
 The real disposable Keycloak/TLS protocol preflight passed with the exact logout-input assertion; syntax/diff checks also passed. Native button/detail/pagination/restoration/logout validation remains the next hosted check. Superseded UI runs may be cancelled to release runner capacity; queued or cancelled runs provide no passing evidence.
 
+The `ea53e88` push run **verified private detail, displayed store 21 and restored the session after real process termination**, with one authorization/token exchange total and six authenticated API reads. It also sent a valid token-free provider logout, submitted confirmation and received the 302 custom callback. Zero provider/transport/denial errors occurred. The test then failed with a transient accessibility-snapshot error during logout; signed-out relaunch is not yet proven. Its duplicate run failed earlier with a delivered login form but no accessible fields. All five established jobs passed in both runs.
+
+Reworked callback waiting around the surviving app's completed UI, including an enabled signed-out button for logout, rather than querying Safari's disappearing remote accessibility process. Password/callback prompts are inspected only through the main app's observed alert mirror. Anchor the actual enabled/hittable logout button's measured screen point to that surviving app and keep explicit provider POST/callback plus local-error/deletion/relaunch assertions. Added fixed logout-confirmation/submission/local-signout/relaunch phases. These are driver-only changes and still require hosted execution.
+
 ## Security review and limitations
 
 ### CI dependency advisory follow-up — 2026-12-10
