@@ -427,6 +427,8 @@ This proves real iOS AppAuth/Keychain/HTTPS interoperability with the synthetic 
 
 The duplicate `64dfdd2` push browser attempt received a 200 login form but never exposed accessible fields and submitted no credentials; transport/provider errors were zero. Added at most three native viewport swipes during initial readiness, only on a hittable system-browser web view, without reloading authorization, submitting credentials or altering provider HTML. Require a hittable username before entry and avoid scanning rendered provider text for the web-view-free system-consent fallback. Fixed label-count/known-error flags help distinguish offscreen/lazy accessibility from a browser error page without exporting text. This follow-up requires hosted validation; the completed `64dfdd2` end-to-end result above remains separate evidence. JavaScript syntax and diff checks passed locally.
 
+Viewport direction uses the existing username's measured vertical position when available; otherwise an exposed password indicates that the username is above it, with bounded alternating gestures when neither field is exposed. This avoids scrolling a below-viewport username farther out of view. No credentials are entered until readiness succeeds.
+
 ## Security review and limitations
 
 ### CI dependency advisory follow-up — 2026-12-10

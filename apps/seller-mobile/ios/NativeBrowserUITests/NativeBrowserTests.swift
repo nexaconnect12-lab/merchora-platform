@@ -158,7 +158,8 @@ final class NativeBrowserTests: XCTestCase {
                 let web = browser.webViews.firstMatch
                 if web.exists && web.isHittable {
                     // A native viewport gesture exposes offscreen/lazy WebKit AX fields; it submits nothing.
-                    if passwordReady || nudges == 1 { web.swipeDown() } else { web.swipeUp() }
+                    let revealAbove = username.map { $0.frame.midY < web.frame.midY } ?? (passwordReady || nudges == 1)
+                    if revealAbove { web.swipeDown() } else { web.swipeUp() }
                     nudges += 1
                     nextNudge = Date().addingTimeInterval(15)
                     print("IOS_BROWSER_PHASE: provider-form-scroll")
