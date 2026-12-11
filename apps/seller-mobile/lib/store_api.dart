@@ -15,11 +15,30 @@ abstract interface class JsonTransport {
   Future<Object?> get(Uri uri, String token);
 }
 
-class NativeJsonTransport implements JsonTransport {
+abstract interface class JsonCommandTransport {
+  Future<Object?> post(Uri uri, String token, {Map<String, String>? body});
+}
+
+class NativeJsonTransport implements JsonTransport, JsonCommandTransport {
   final String developmentCaPem;
   NativeJsonTransport({this.developmentCaPem = ''});
   @override
-  Future<Object?> get(Uri uri, String token) async {
+  Future<Object?> get(Uri uri, String token) => _request(uri, token, 'GET');
+
+  @override
+  Future<Object?> post(Uri uri, String token, {Map<String, String>? body}) =>
+      _request(uri, token, 'POST', body: body);
+
+  Future<Object?> _request(
+    Uri uri,
+    String token,
+    String method, {
+    Map<String, String>? body,
+  }) async {
+    final payload = body == null ? null : utf8.encode(jsonEncode(body));
+    if (payload != null && payload.length > 2048) {
+      throw const FormatException('Request too large');
+    }
     SecurityContext? context;
     if (developmentCaPem.isNotEmpty) {
       if (!kDebugMode ||
@@ -42,10 +61,17 @@ class NativeJsonTransport implements JsonTransport {
       ..connectionTimeout = const Duration(seconds: 10);
     try {
       return await (() async {
-        final request = await client.getUrl(uri);
+        final request = await client.openUrl(method, uri);
         request.followRedirects = false;
         request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
         request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        if (method == 'POST') {
+          request.contentLength = payload?.length ?? 0;
+          if (payload != null) {
+            request.headers.contentType = ContentType.json;
+            request.add(payload);
+          }
+        }
         final response = await request.close();
         if (response.statusCode != 200) throw ApiFailure(response.statusCode);
         if (response.headers.contentType?.mimeType != 'application/json') {

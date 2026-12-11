@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Seller mobile account and seller onboarding
+
+- Added explicit account provisioning and seller business creation from a separate signed-in setup screen, using existing authenticated APIs and server-derived ownership. Sign-in/status reads remain read-only; new businesses stay pending verification.
+- Added bounded native POST transport, business-name validation, existing-business readback, conflict/uncertain-result handling, duplicate submission guards and logout/expiry protection. Unsaved names stay in form memory and clear on leaving/sign-out.
+- Added controller/transport/widget regression coverage, ADR 0013 and runbook/status updates. Mobile store creation/settings, staff, verification approval and publication remain separate.
+
 ## 2026-12-11 — Seller mobile development activation
 
 - Enabled only the reviewed local Seller mobile client beside Seller web after the recorded native gates. Exact Code/S256 callback/logout, narrow scopes and disabled unrelated apps/admin are verified; import templates stay disabled.

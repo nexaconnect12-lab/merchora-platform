@@ -12,7 +12,7 @@ void main() {
     ),
   );
   test(
-    'opt-in shared development TLS preserves issuer and anonymous API denial',
+    'opt-in shared development TLS preserves issuer and rejects invalid-token reads and commands',
     () async {
       final client = HttpClient(
         context: SecurityContext()
@@ -40,6 +40,21 @@ void main() {
             isA<ApiFailure>().having((error) => error.status, 'status', 401),
           ),
         );
+        final transport = NativeJsonTransport(developmentCaPem: ca);
+        for (final path in ['/api/account/profile', '/api/seller/onboarding']) {
+          await expectLater(
+            transport.post(
+              Uri.parse('https://localhost:5443$path'),
+              'fixture-invalid-only',
+              body: path.endsWith('/onboarding')
+                  ? {'businessName': 'Fixture denial only'}
+                  : null,
+            ),
+            throwsA(
+              isA<ApiFailure>().having((error) => error.status, 'status', 401),
+            ),
+          );
+        }
       } finally {
         client.close(force: true);
       }

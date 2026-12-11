@@ -1,6 +1,14 @@
 # Seller mobile development
 
-The Android/iOS Flutter app is in `apps/seller-mobile`. Read [ADR 0010](../architecture/decisions/0010-seller-mobile-native-sessions.md) and current validation evidence in [implementation status](../IMPLEMENTATION_STATUS.md). This is a private read-only foundation; use Seller web for explicit account/business/store setup.
+The Android/iOS Flutter app is in `apps/seller-mobile`. Read [ADR 0010](../architecture/decisions/0010-seller-mobile-native-sessions.md) and current validation evidence in [implementation status](../IMPLEMENTATION_STATUS.md). Mobile supports private store discovery and explicit account/seller onboarding. Use Seller web for store creation/settings.
+
+## Account and seller onboarding
+
+After sign-in, select **Account and seller setup**. Opening it or selecting **Refresh setup** only reads your current status. Select **Create account profile** to provision the shared account explicitly; it grants no business/store permission. Then enter a business name (1–160 characters, no control characters) and select **Create seller business** to create the initial business and owner membership. Each action requires its own submission. New sellers remain **Pending verification**; no store or publication is created.
+
+Existing businesses show their server-returned name/status without an edit form. If setup changed in another client, refresh and review its current state; this screen cannot rename a business or restore revoked ownership. After a connection failure, refresh before retrying because the server may have saved the command. No automatic command retries occur. Validation/rate-limit errors use fixed messages; a session-ending 401 signs out locally.
+
+Unsaved names remain only in this screen's memory through loading/errors and disappear when leaving setup, signing out or terminating the process. No account/business text is stored in the session vault or diagnostics. See [ADR 0013](../architecture/decisions/0013-explicit-mobile-onboarding.md). Device onboarding against a real seller session remains a separate validation check; automated widget and backend-fixture evidence are recorded individually in implementation status.
 
 ## Reviewed shared development profile
 

@@ -6,6 +6,7 @@ import 'config.dart';
 import 'session.dart';
 import 'store_api.dart';
 import 'seller_controller.dart';
+import 'onboarding_panel.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -138,6 +139,8 @@ class _Home extends StatelessWidget {
                 const Text(
                   'Store setup is available in Seller web. Signing in does not create a seller business.',
                 ),
+              ] else if (state.setupOpen) ...[
+                OnboardingPanel(state, key: const ValueKey('seller-setup')),
               ] else if (state.selected case final store?) ...[
                 Align(
                   alignment: Alignment.centerLeft,
@@ -176,6 +179,11 @@ class _Home extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
+                OutlinedButton(
+                  onPressed: state.busy ? null : state.openSetup,
+                  child: const Text('Account and seller setup'),
+                ),
+                const SizedBox(height: 16),
                 if (state.summary case final summary?)
                   Wrap(
                     spacing: 12,
@@ -191,7 +199,7 @@ class _Home extends StatelessWidget {
                     state.stores.isEmpty &&
                     state.message == null)
                   const Text(
-                    'No stores yet. Set up your seller business and create a store in Seller web.',
+                    'No stores yet. Complete account and seller setup here, then create a store in Seller web.',
                   ),
                 for (final store in state.stores)
                   Card(
