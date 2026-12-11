@@ -1,0 +1,104 @@
+using System.Threading.RateLimiting;
+using Merchora.Application;
+using Merchora.Infrastructure;
+using Merchora.Api;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Http.Features;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<InvalidRequestHandler>();
+builder.Services.AddOpenApi();
+builder.Services.AddHttpClient(IdentityReadinessCheck.ClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(3);
+    client.MaxResponseContentBufferSize = 64 * 1024;
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseReadinessCheck>("database", tags: ["ready"], timeout: TimeSpan.FromSeconds(5))
+    .AddCheck<IdentityReadinessCheck>("identity", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
+builder.Services.AddDbContext<PlatformDbContext>(options => options.UseNpgsql(
+    builder.Configuration.GetConnectionString("Platform") ?? throw new InvalidOperationException("Configure ConnectionStrings:Platform.")));
+builder.Services.AddScoped<IStoreAuthorization, StoreAuthorization>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IUserProfiles, UserProfiles>();
+builder.Services.AddScoped<ISellerOnboarding, SellerOnboarding>();
+builder.Services.AddScoped<IStores, Stores>();
+builder.Services.AddScoped<IStoreConfigurations, StoreConfigurations>();
+builder.Services.AddScoped<IStoreDiscovery, StoreDiscovery>();
+builder.Services.AddSingleton<IProductRecognitionProvider, MockRecognitionProvider>();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.Authority = builder.Configuration["Identity:Authority"] ?? throw new InvalidOperationException("Configure Identity:Authority.");
+    var developmentMetadata = DevelopmentIdentityMetadata.Address(builder.Configuration, builder.Environment);
+    if (developmentMetadata != null)
+    {
+        options.MetadataAddress = developmentMetadata;
+        options.BackchannelHttpHandler = new HttpClientHandler { AllowAutoRedirect = false };
+    }
+    options.Audience = "merchora-api";
+    options.MapInboundClaims = false;
+    options.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30);
+    options.TokenValidationParameters.ValidIssuer = options.Authority.TrimEnd('/');
+    var expectedIssuer = options.Authority.TrimEnd('/');
+    options.TokenValidationParameters.IssuerValidator = (issuer, _, _) =>
+        string.Equals(issuer, expectedIssuer, StringComparison.Ordinal) ? issuer :
+            throw new Microsoft.IdentityModel.Tokens.SecurityTokenInvalidIssuerException("The token issuer does not match the configured authority.");
+    options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+});
+builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("api", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
+var app = builder.Build();
+app.UseExceptionHandler();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = registration => registration.Tags.Contains("ready"),
+    ResponseWriter = (context, report) => context.Response.WriteAsJsonAsync(new
+    {
+        status = report.Status == HealthStatus.Healthy ? "ready" : "not-ready"
+    }, context.RequestAborted)
+});
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
+app.MapSellerEndpoints();
+app.MapStoreEndpoints();
+app.MapStoreConfigurationEndpoints();
+app.MapStoreDiscoveryEndpoints();
+var account = app.MapGroup("/api/account").RequireAuthorization().RequireRateLimiting("api");
+account.MapGet("/profile", async (HttpContext context, IUserProfiles profiles, CancellationToken ct) =>
+{
+    if (!IdentityClaims.TryRead(context.User, out var identity)) return Results.Forbid();
+    var profile = await profiles.FindAsync(identity, ct);
+    return profile == null ? Results.NotFound() : Results.Ok(profile);
+}).Produces<UserProfileView>(StatusCodes.Status200OK).Produces(StatusCodes.Status404NotFound)
+    .Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status429TooManyRequests);
+account.MapPost("/profile", async (HttpContext context, IUserProfiles profiles, CancellationToken ct) =>
+{
+    if (!IdentityClaims.TryRead(context.User, out var identity)) return Results.Forbid();
+    if (context.Request.ContentLength is > 0 || context.Features.Get<IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true)
+        return Results.BadRequest(new { error = "This endpoint does not accept a request body." });
+    return Results.Ok(await profiles.ProvisionAsync(identity, ct));
+}).Produces<UserProfileView>(StatusCodes.Status200OK).Produces(StatusCodes.Status400BadRequest)
+    .Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status429TooManyRequests);
+// Provisioning a shared profile never grants store access; seller onboarding is a separate use case.
+app.MapGet("/api/tenants/{tenantId:guid}/stores/{storeId:guid}/studio/access", async (
+    Guid tenantId, Guid storeId, HttpContext context, IStoreAuthorization authorization, CancellationToken ct) =>
+{
+    if (!IdentityClaims.TryRead(context.User, out var identity)) return Results.Forbid();
+    return await authorization.AllowsAsync(identity, tenantId, storeId, StorePermission.EditProducts, ct)
+        ? Results.Ok(new { allowed = true }) : Results.Forbid();
+}).RequireAuthorization().RequireRateLimiting("api");
+app.Run();
+public partial class Program;

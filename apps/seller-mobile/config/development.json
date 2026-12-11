@@ -1,0 +1,4 @@
+{
+  "MERCHORA_ISSUER": "https://localhost:8443/realms/merchora",
+  "MERCHORA_API": "https://localhost:5443"
+}

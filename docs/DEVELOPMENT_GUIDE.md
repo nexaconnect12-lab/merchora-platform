@@ -1,0 +1,48 @@
+# Development guide
+
+Seller mobile is a separate Flutter Android/iOS application in `apps/seller-mobile`. Follow the pinned toolchain, public-only deployment defines and native validation gates in [its local runbook](deployment/seller-mobile-local.md). Project-local SDKs/caches/builds stay ignored; platform credentials are never committed. See [ADR 0010](architecture/decisions/0010-seller-mobile-native-sessions.md) for PKCE, secure sessions and read-only discovery boundaries.
+
+Prerequisites: .NET SDK 10.0.400, Node 24.19.0/npm for seller web, Git and Docker Desktop Linux engine. Flutter is not yet required. Use the existing `feature/product-studio-foundation` branch. Preserve local work. The owner has authorized a commit and normal GitHub push after each completed implementation slice; merging requires separate authorization. See [seller web local setup](deployment/seller-web-local.md) for exact callbacks, private settings and startup.
+
+For each slice, run relevant checks, update affected documentation/status, review the diff and staged files for secrets and unrelated changes, then commit only the slice with a clear scoped message. Push to the matching feature branch and verify the remote commit matches the local commit. Report the commit and push outcome. Never force-push, rewrite history or push directly to main. If delivery is blocked, preserve the work and report the exact reason. Environment-blocked checks must remain documented even when a buildable slice is delivered; later phases still require approval. See AGENTS.md for the standing workflow.
+
+```powershell
+dotnet tool restore
+dotnet restore Merchora.slnx -m:1
+dotnet build Merchora.slnx -c Release --no-restore -m:1
+dotnet test Merchora.slnx -c Release --no-build -m:1 --filter 'Category!=Live'
+if (-not (Test-Path infrastructure/.env)) { Copy-Item infrastructure/.env.example infrastructure/.env }
+# Edit infrastructure/.env with your own local passwords; this file is ignored.
+docker compose --env-file infrastructure/.env -f infrastructure/compose.yml up -d
+```
+
+Development containers bind only to loopback. Keycloak is at `http://localhost:8080`; platform PostgreSQL at `127.0.0.1:5432`. Do not publish these ports externally. The example passwords are placeholders, not usable production secrets.
+
+The first live startup created an ignored `infrastructure/.env` with random local passwords. Preserve that file while reusing these database volumes; do not replace it with example values. The local Keycloak bootstrap username is `local-admin`; its password is available only in that file. API and gateway were started as hidden host processes, with ignored `development.stdout.log` and `development.stderr.log` in their project directories. These host processes must be restarted after reboot; the commands below run them in foreground terminals. Check for existing listeners on ports 5100/5000 before starting duplicates.
+
+The readiness slice subsequently restarted the API from a separate ignored `.artifacts/runtime/api` copy, with logs there, so rebuilding `.artifacts/live` remains possible on Windows. The gateway still uses its earlier project-local logs. Enhanced API readiness requires current migrations, the required membership schema/index and reachable valid Keycloak metadata/keys; liveness stays independent. No runtime file or credential belongs in Git.
+
+Set a local connection string in the same PowerShell session; use the platform password you configured. No connection password belongs in tracked appsettings.
+
+```powershell
+$env:ConnectionStrings__Platform = 'Host=127.0.0.1;Database=merchora;Username=merchora;Password=YOUR_LOCAL_PASSWORD'
+dotnet ef database update --project services/platform/Merchora.Infrastructure --configuration Release --no-build
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet run --project services/platform/Merchora.Api -c Release --no-build --urls http://127.0.0.1:5100
+# In another shell:
+dotnet run --project services/api-gateway/Merchora.Gateway -c Release --no-build --urls http://127.0.0.1:5000
+```
+
+Check API `/health/live`, `/health/ready`, `/openapi/v1.json`. The gateway routes `/api/**` only. No default store memberships exist; protected access returns 401 without a token and 403 without trusted membership. Phase 1 introduces onboarding; do not add an insecure membership grant endpoint for testing.
+
+Keycloak imports apply on first startup only, not as an update mechanism for an existing realm. The corrected import explicitly defines `basic`, `profile`, `email` and `merchora-api-audience`, and assigns all four as public app default scopes. `basic` supplies the required subject claim. For an older local realm, preview with `./scripts/upgrade-keycloak-scopes.ps1` and apply with `./scripts/upgrade-keycloak-scopes.ps1 -Apply -NoBuild`; repeat to verify zero changes. See the [additive upgrade procedure](security/realm-scope-upgrade.md) for conflict guards and partial-failure handling. Do not delete/recreate realms or database volumes to refresh an import. Public app clients remain disabled, with empty redirect allowlists. Enable only the specific client being developed after setting exact redirects. Mobile uses PKCE S256; web clients require a generated secret held by their server plus secure session cookies. Configure SMTP before testing verification/recovery. Configure Google/Apple through environment-specific secret management in Phase 1. The admin realm remains disabled pending secure ingress and verified MFA flows. No mobile callback scheme has been invented.
+
+The pinned local EF tool and design-time factory generate migrations without database access. To add migrations, build first, then use `dotnet ef migrations add NAME --project services/platform/Merchora.Infrastructure --configuration Release --no-build`. Applying migrations requires your explicit connection string and a running database.
+
+Run `./scripts/test-live.ps1` to build and execute the isolated real Keycloak/PostgreSQL security tests. It reuses local Docker infrastructure, builds in ignored `.artifacts/live` to avoid locked running-host binaries, and provisions/cleans only generated test realms, a schema and its own API/gateway processes. Use `-NoBuild` only when the test binaries already match source. See [live security suite](testing/live-security-suite.md) for isolation, credential handling and coverage. The API's explicit JWT clock tolerance is 30 seconds; restart an already-running host after rebuilding to pick up changes.
+
+If a sandbox build exits without useful errors, use single-node MSBuild (`-m:1`); workloads are unnecessary for this backend. NuGet network access may require a sandbox escalation. Do not treat missing network or Docker as passing tests. Use `docker compose ... stop` to stop local services without deleting persistent volumes.
+
+Current seller web exception to the original disabled-client baseline: after real Chromium callback/session/logout validation, configure only merchora-seller-web with `scripts/configure-seller-web.ps1`. Other five app clients and admin stay disabled. Checked-in realm templates remain disabled. The scope-upgrade tool intentionally refuses enabled app clients and must be used before activation or under a reviewed maintenance plan. `verify.ps1` now checks .NET and web types/tests/build/audit; `test-live.ps1` additionally builds web/installs Chromium and runs the isolated browser scenario. `-NoBuild` assumes both application builds and browser installation are current.
+
+The setup UI now adds explicit account/seller/store/configuration commands. Sign-in and GETs still write no business records. Do not use a real account for test seeding: Chromium exercises creation and conflict handling only inside generated realms/schema. Web command handlers accept only allowlisted bounded fields with Origin/session/resource-bound CSRF; they never proxy arbitrary methods/URLs or grant verification/publication. After a conflict, retain the submitted revision and compare/reload rather than auto-retrying with a newer revision.

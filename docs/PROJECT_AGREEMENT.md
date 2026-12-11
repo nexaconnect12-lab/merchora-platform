@@ -1,0 +1,1080 @@
+<!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
+
+> Owner progression, 2026-12-11: after reviewed mobile development activation, the owner requested Seller mobile account/seller onboarding. This authorizes separate explicit native submissions to existing account-profile provisioning and seller-onboarding commands, current-status reads, bounded validation, conflict/readback handling and relevant tests. Sign-in/GETs remain read-only; identity comes from validated issuer/subject, business ownership stays server-derived, new sellers remain pending verification and stores unpublished. No mobile store creation/settings, staff, verification approval, publication or release activation is included.
+
+> Owner progression, 2026-12-11: following passing Android and iOS native browser/session gates, the owner requested Seller mobile development activation. Review and configure the single shared loopback HTTPS identity/API environment, exact development callback/logout and enable only Seller mobile alongside the reviewed Seller web client. Preserve web secrets and business authorization; refuse issuer migration where identity/business bindings already exist without separate review. Keep templates, other applications and admin disabled, stores unpublished, trust scoped to development processes/owned devices, and mobile setup/verification/publication/physical-device/release work separate.
+
+> Owner progression, 2026-12-09: the owner requested continuation of the recommended native mobile validation slice. This authorizes replacing the disposable Android test environment, real AppAuth/Chrome/Keycloak fixture validation, hosted unsigned iOS compilation and job-owned simulator/runtime checks. Keep platform-storage-only evidence separate from real browser authentication; record unexecuted iOS browser/device gates explicitly. Use generated fixture identities/business data and keep real mobile disabled while required callback/logout validation is unresolved. No mobile onboarding, verification, publishing or commercial activation is included.
+
+> Owner progression, 2026-12-08: following explicit seller web setup delivery, the owner requested the recommended seller mobile foundation. This authorizes Flutter/toolchain prerequisite work, shared Keycloak system-browser PKCE, platform secure token storage and read-only private store discovery, with generated native test fixtures. Configure/enable only the exact development mobile callback after native validation; real mobile remains disabled while that gate is unresolved. Sign-in/GETs create no business records, stores stay unpublished and mobile onboarding, verification, staff, publication and commercial activation remain separate.
+
+> Owner progression, 2026-12-08: after seller web foundation delivery, the owner requested explicit seller web onboarding and store setup forms using existing account/seller/store/configuration commands. This authorizes user-submitted writes with exact-Origin/session-bound CSRF, current ownership checks, bounded server-side validation, clear pending status and revision-conflict preservation. Sign-in/GET remain read-only; policies are shown only to the authorized settings editor, tokens stay server-held and stores unpublished. No additional client activation, mobile, verification approval or publishing is included.
+
+> Owner progression, 2026-12-08: following private store discovery delivery, the owner requested the recommended seller web foundation with secure Authorization Code sign-in, server-side sessions and a private store-selection/dashboard UI. This authorizes a separate Next.js seller application, real browser validation and exact local seller-web callback/logout/secret setup, with that development client enabled only after validation. Other clients/admin remain disabled, stores unpublished and all business creation/editing/verification/publication workflows separate.
+
+> Owner progression, 2026-12-08: after versioned store configuration delivery, the owner requested the recommended next slice: private owner store listing/dashboard summaries with bounded pagination and configuration state. This authorizes read-only discovery APIs and relevant validation/docs; existing membership checks, private policy text and Unpublished state remain intact. Client application and verification/publication workflows remain separate work.
+
+> Owner progression, 2026-12-08: following store creation/authorization delivery, the owner requested the recommended store configuration slice: description, country, currency, preferred language and delivery/return/cancellation policies under current owner/store membership checks, with explicit validation and concurrency behavior. Stores remain unpublished; no verification, commercial activation or client enablement is included.
+
+> Owner progression, 2026-12-08: after seller onboarding completion, the owner requested the recommended next slice: authorized store creation under an owned tenant, globally unique public slugs and profile-linked store memberships with explicit permissions. This authorizes the legacy membership reconciliation and relevant tests/migrations; stores remain unpublished. Staff, verification administration, publication and client application work remain separate slices.
+
+> Owner progression, 2026-12-07: following shared-profile completion, the owner requested the recommended next slice: explicit seller onboarding and initial tenant creation with owner membership. This authorizes that Phase 1 work; store creation, staff/ownership administration and verification approval remain separate slices.
+
+> Owner progression, 2026-12-07: after Phase 0 foundation completion, the owner requested implementation of the recommended next slice, authorizing Phase 1 idempotent shared UserProfile provisioning keyed by validated issuer and subject. This supersedes the original Phase-0-only immediate-execution restriction for this slice. Seller/tenant/store onboarding and later phases are not automatically included.
+
+> Owner amendment, 2026-12-07: after each completed implementation slice, run relevant checks, update documentation, review staged content, create a clear scoped commit and push it to the configured GitHub origin on the approved feature branch. This is standing authorization for routine slice commits and normal pushes; no repeated permission request is needed. It supersedes earlier restrictions on automatic pushes. Preserve unrelated work, never commit secrets, never force-push or merge to main without separate authorization, and report the commit and push result. Record environment-blocked checks accurately; completing a slice does not imply completing its whole phase. See AGENTS.md for the delivery workflow.
+
+# MERCHORA PLATFORM — MASTER PROJECT AGREEMENT AND IMPLEMENTATION INSTRUCTIONS
+
+## 1. Project identification
+
+Project name: Merchora
+
+Slogan: Capture Once. Sell Everywhere.
+
+GitHub repository: merchora-platform
+
+Windows project directory: D:\DevOps\merchora-platform
+
+Working branch: feature/product-studio-foundation
+
+This document consolidates the latest project requirements and architectural decisions discussed with the project owner.
+
+It supersedes previous requirements and implementation roadmaps wherever conflicts exist.
+
+Inspect the existing repository, branch, documentation and implementation status before making changes.
+
+Preserve existing valid implementation and user modifications.
+
+## 2. Business vision
+
+Merchora is an AI-powered product sourcing, professional product photography, multi-channel listing and reseller commerce platform.
+
+The primary target users are:
+
+- Branded product resellers.
+- Personal shoppers.
+- Cross-border sellers.
+- Small online merchants.
+- Fashion retailers.
+- Independent store owners.
+- Marketplace sellers.
+
+The initial target market is Singapore, with future expansion into Southeast Asia.
+
+The platform must support localization, multiple currencies, country-specific configurations and marketplace-specific requirements.
+
+The primary business workflow is:
+
+Capture → Scan → Identify → Verify → Enhance → Edit → Price → Save → Publish → Sell → Fulfill.
+
+The main competitive advantage is allowing resellers to capture products inside retail shops and rapidly generate accurate product information and professional marketplace-ready photographs.
+
+The platform must not prioritize 3D photography, AR or other advanced technologies over this core commercial workflow.
+
+## 3. Application ecosystem
+
+Implement separate applications with shared backend services and reusable packages.
+
+### Merchora Seller
+
+- Flutter iOS application.
+- Flutter Android application.
+- Next.js seller web portal.
+- Store creation and management.
+- AI Product Studio.
+- Product sourcing.
+- Product catalog management.
+- Pricing and inventory.
+- Order management.
+- Marketplace export and publishing.
+- Seller subscriptions and AI credits.
+
+### Merchora Customer
+
+- Flutter iOS application.
+- Flutter Android application.
+- Next.js customer shopping website.
+- Guest browsing.
+- Store discovery.
+- Product browsing and search.
+- Product details and professional photographs.
+- Product variants.
+- Shopping cart.
+- Order placement.
+- Order tracking.
+- Favorite products.
+- Store following.
+- Customer profiles.
+- Reviews and ratings in later phases.
+
+### Merchora Studio
+
+Future standalone AI product photography and listing application.
+
+Product Studio must be architecturally independent and reusable from the beginning.
+
+Do not duplicate Product Studio business logic.
+
+### Merchora Admin
+
+Internal web administration portal supporting:
+
+- Seller verification.
+- Store moderation.
+- User management.
+- Product moderation.
+- Subscription administration.
+- AI usage monitoring.
+- Marketplace integration monitoring.
+- Audit logs.
+- Platform configuration.
+
+## 4. Technology architecture
+
+Use the following baseline technology stack:
+
+- Backend: .NET 10 and ASP.NET Core.
+- Architecture: Domain-Driven Design.
+- API gateway: YARP.
+- Authentication: Keycloak.
+- Database: PostgreSQL.
+- ORM: Entity Framework Core.
+- Messaging: RabbitMQ.
+- Caching: Redis.
+- Media storage: S3-compatible object storage.
+- Mobile: Flutter and Dart.
+- Native iOS integration: Swift where necessary.
+- Native Android integration: Kotlin where necessary.
+- Web: Next.js and TypeScript.
+- Containerization: Docker.
+- Local orchestration: Docker Compose.
+- Source control: Git and GitHub.
+- CI/CD: GitHub Actions.
+- Observability: OpenTelemetry and structured logging.
+- API documentation: OpenAPI.
+
+Apply SOLID principles, clean architecture, dependency inversion and domain-driven boundaries.
+
+Use microservices-ready architecture without unnecessarily deploying every bounded context as a separate service during the MVP.
+
+Prefer pragmatic deployment boundaries and incremental extraction.
+
+Avoid unnecessary infrastructure and operational complexity.
+
+Document significant architectural decisions using Architecture Decision Records.
+
+## 5. Shared identity and authentication
+
+Use Keycloak as the centralized identity provider.
+
+Implement one shared public Merchora realm per environment.
+
+Customers, sellers and future Studio users must use the same identity account.
+
+Do not create separate identity databases for each application.
+
+Configure independent OpenID Connect clients for:
+
+- merchora-customer-mobile
+- merchora-customer-web
+- merchora-seller-mobile
+- merchora-seller-web
+- merchora-studio-mobile
+- merchora-studio-web
+- merchora-api
+
+Isolate privileged platform administrators from public user identities.
+
+Support:
+
+- Email registration.
+- Email verification.
+- Password authentication.
+- Password recovery.
+- Google login.
+- Sign in with Apple.
+- Session management.
+- Secure logout.
+- Future MFA and passkeys.
+
+Require MFA for privileged platform administrators.
+
+Use Authorization Code Flow with PKCE for mobile applications.
+
+Use secure system-browser authentication.
+
+Use iOS Keychain and Android Keystore-backed secure storage.
+
+Do not embed confidential client secrets or administrative credentials in mobile applications.
+
+Use secure server-side web sessions and HTTP-only cookies.
+
+Associate Merchora user profiles with the identity issuer and Keycloak subject identifier.
+
+Do not use email addresses as permanent identity references.
+
+Implement idempotent user profile provisioning.
+
+Allow existing customers to become sellers without creating another identity.
+
+Do not grant seller permissions merely because a user signs into the seller application.
+
+Keep business permissions and store memberships within Merchora business services.
+
+Do not store user passwords in Merchora business databases.
+
+## 6. Multi-tenancy and store management
+
+Support multiple independent reseller businesses.
+
+Allow a seller account to create and manage multiple stores.
+
+Implement appropriate domain entities for:
+
+- UserProfile.
+- CustomerProfile.
+- SellerProfile.
+- Tenant.
+- TenantMember.
+- Store.
+- StoreMember.
+- StorePolicy.
+- StoreConfiguration.
+- Subscription.
+
+Store management must support:
+
+- Store name.
+- Unique public store slug.
+- Store logo.
+- Store banner.
+- Store description.
+- Business contact information.
+- Business country.
+- Default currency.
+- Preferred language.
+- Delivery options.
+- Return and cancellation policies.
+- Store publication status.
+- Seller verification status.
+- Staff memberships.
+- Store-specific permissions.
+
+Support roles such as:
+
+- Store owner.
+- Store manager.
+- Product editor.
+- Order fulfillment staff.
+- Customer support staff.
+
+Enforce tenant and store isolation at the backend and database access layers.
+
+Validate resource ownership and permissions on every protected operation.
+
+Never trust a tenant ID or store ID supplied by a client without authorization checks.
+
+Do not create separate Keycloak realms for each store.
+
+## 7. AI Product Studio — highest business priority
+
+Product Studio is the primary commercial differentiator of Merchora.
+
+Implement it as an independent bounded context.
+
+### Smart camera
+
+Support:
+
+- Indoor product photography.
+- Outdoor product photography.
+- Retail shop photography.
+- Multiple product angles.
+- Gallery import.
+- Camera preview.
+- Retake.
+- Cancellation.
+- Product framing guidance.
+- Image quality validation.
+- Blur detection.
+- Lighting quality checks.
+- Quick capture mode.
+- Batch capture.
+- Offline capture.
+- Resumable uploads.
+- Persistent product drafts.
+
+Users must be able to photograph multiple products quickly inside shops and complete product editing later.
+
+### Product recognition
+
+Combine:
+
+- Multimodal AI image recognition.
+- OCR.
+- Barcode scanning.
+- QR scanning.
+- Manufacturer SKU recognition.
+- Model number recognition.
+- Authorized product reference sources.
+- User confirmation.
+
+If the product cannot be identified accurately, request additional photographs or label scans.
+
+Do not fabricate product specifications.
+
+Do not assume exact branded product identity based solely on appearance.
+
+### Structured product information
+
+Generate and maintain:
+
+- Product name.
+- Brand.
+- Category.
+- Subcategory.
+- Model number.
+- Manufacturer SKU.
+- Seller SKU.
+- Barcode or GTIN where available.
+- Description.
+- Unit of measurement.
+- Tags.
+- Color.
+- Size.
+- Material.
+- Condition.
+- Product variants.
+- Dimensions.
+- Weight.
+- Category-specific attributes.
+- Product care instructions where verified.
+- Country of origin where verified.
+- Warranty information where verified.
+
+Support dynamic category-specific attributes.
+
+Track field-level information provenance.
+
+Distinguish:
+
+- AI-suggested values.
+- OCR-extracted values.
+- Barcode-derived values.
+- Reference-verified values.
+- User-entered values.
+- User-confirmed values.
+- Unknown or unverified values.
+
+Never silently overwrite user-confirmed information.
+
+### Product editor
+
+Allow users to:
+
+- Review generated product information.
+- Edit all permitted fields.
+- Correct product recognition.
+- Add missing information.
+- Replace photographs.
+- Reorder photographs.
+- Select a primary product image.
+- Save drafts.
+- Cancel changes.
+- Approve products for publication.
+
+### Studio Gallery
+
+Maintain a persistent gallery containing:
+
+- Original captures.
+- Product drafts.
+- Enhanced images.
+- Processing status.
+- AI recognition results.
+- Verification status.
+- Publication status.
+- Export history.
+
+Support filtering, searching, sorting and batch operations.
+
+Studio drafts must not automatically become public product listings.
+
+## 8. Professional AI photography
+
+Implement product-preserving photo processing.
+
+Priority features:
+
+- Product segmentation.
+- Background removal.
+- White background replacement.
+- Background distraction removal.
+- Automatic cropping.
+- Product centering.
+- Brightness correction.
+- Contrast correction.
+- Color correction.
+- Image sharpening.
+- Image compression.
+- Marketplace-specific image resizing.
+- Product detail cropping.
+- Thumbnail generation.
+
+Later enhancements:
+
+- Natural shadow generation.
+- Premium studio backgrounds.
+- Lifestyle backgrounds.
+- Promotional banners.
+- Marketing images.
+- Product videos.
+
+Preserve original photographs as immutable source assets.
+
+Never materially alter actual product logos, stitching, colors, textures, proportions or identifying characteristics.
+
+Do not remove third-party copyright watermarks.
+
+Generated lifestyle images must be distinguishable from original product photography.
+
+Require user review before publishing AI-enhanced images.
+
+Maintain media asset versions and processing metadata.
+
+## 9. AI provider architecture
+
+Create provider-independent AI contracts.
+
+Support interchangeable providers for:
+
+- Image recognition.
+- OCR.
+- Product information generation.
+- Product categorization.
+- Description generation.
+- Background removal.
+- Image enhancement.
+- Product reference retrieval.
+
+Implement deterministic mock providers for development and automated testing.
+
+Use native on-device capabilities where practical to reduce latency and external API costs.
+
+Track:
+
+- Provider.
+- Model.
+- Processing duration.
+- Request usage.
+- Estimated processing cost.
+- Result confidence where available.
+- Errors.
+- Retry history.
+
+Implement usage limits, rate limiting, caching and configurable provider selection.
+
+Do not hardcode AI credentials.
+
+ChatGPT subscription access must not be assumed to include production AI API usage.
+
+Do not activate paid AI providers without explicit configuration and approval.
+
+## 10. Product sourcing
+
+Support branded retail shop sourcing and personal shopping workflows.
+
+Capture:
+
+- Source shop.
+- Outlet or branch.
+- Source country.
+- Source currency.
+- Original retail price.
+- Discounted purchase price.
+- Discount amount.
+- Purchase cost.
+- Product availability.
+- Available sizes and variants.
+- Last availability verification.
+- Purchase status.
+- Supplier reference.
+- Receipt attachments.
+- Authenticity evidence.
+- Sourcing notes.
+
+Support:
+
+- Ready-stock products.
+- Pre-order products.
+- Personal shopper orders.
+- Cross-border reselling.
+
+Never represent unpurchased or unverified products as confirmed available inventory.
+
+Do not use AI to certify branded product authenticity.
+
+## 11. Pricing engine
+
+Implement configurable reseller pricing.
+
+Support:
+
+- Purchase cost.
+- Shipping cost.
+- Handling cost.
+- Packaging cost.
+- Currency conversion.
+- Applicable taxes.
+- Marketplace fees.
+- Promotional costs.
+- Target profit margin.
+- Target markup.
+- Manual price overrides.
+- Marketplace-specific prices.
+- Store-specific prices.
+
+Use decimal monetary values and explicit currency codes.
+
+Define consistent rounding rules.
+
+Do not use floating-point types for monetary calculations.
+
+Do not hardcode marketplace fee percentages.
+
+Keep purchase costs and profit information private to authorized seller users.
+
+## 12. Product catalog and publication
+
+Separate Product Studio drafts from published product listings.
+
+Implement appropriate entities for:
+
+- Product.
+- ProductVariant.
+- ProductAttribute.
+- ProductAsset.
+- ProductListing.
+- StoreListing.
+- MarketplaceListing.
+- ProductPrice.
+- InventoryItem.
+
+Support one master product record with independent store-specific and marketplace-specific listings.
+
+Publishing must require seller approval.
+
+Public product listings should contain only approved customer-facing information.
+
+Support listing statuses:
+
+- Draft.
+- Pending review.
+- Published.
+- Unpublished.
+- Out of stock.
+- Archived.
+- Rejected.
+
+Keep source shop information, purchase costs, profit margins, receipts and private seller notes inaccessible through customer APIs.
+
+## 13. Marketplace publishing engine
+
+Target channels:
+
+1. Merchora Customer.
+2. Merchora public storefront website.
+3. TikTok Shop.
+4. Shopee.
+5. Lazada.
+
+Implement provider-independent marketplace adapter contracts.
+
+Support:
+
+- Category mapping.
+- Brand mapping.
+- Attribute mapping.
+- Product title transformation.
+- Product description transformation.
+- Image formatting.
+- Image validation.
+- Product variant mapping.
+- SKU mapping.
+- Pricing mapping.
+- Stock mapping.
+- Shipping information.
+- Required field validation.
+- Export history.
+- Publishing status.
+- Error reporting.
+- Retry handling.
+- Idempotency.
+
+Implement manual export packages before direct marketplace API integrations.
+
+Export packages should contain:
+
+- High-quality product photographs.
+- Product titles.
+- Product descriptions.
+- Product attributes.
+- Variant information.
+- SKU information.
+- Selling prices.
+- Structured JSON or CSV.
+- Channel-specific validation results.
+
+Direct integrations must depend on verified official documentation, seller authorization, API availability, regional eligibility and application approval.
+
+Do not bypass marketplace restrictions or implement unauthorized automation.
+
+Design future order and inventory synchronization.
+
+## 14. Customer shopping experience
+
+Provide a dedicated customer-facing application and public website.
+
+Support:
+
+- Public storefronts.
+- Store discovery.
+- Product discovery.
+- Product categories.
+- Product search.
+- Filtering and sorting.
+- High-quality product photographs.
+- Product details.
+- Product variant selection.
+- Store information.
+- Favorites.
+- Store following.
+- Shopping cart.
+- Order placement.
+- Delivery addresses.
+- Order history.
+- Order tracking.
+- Customer notifications.
+
+Customers should be able to access public storefronts without installing the mobile application.
+
+Use shareable store and product URLs.
+
+Allow guest browsing.
+
+Require appropriate authentication and verification for protected operations.
+
+Optimize the customer experience for mobile performance and product discovery.
+
+## 15. Order management
+
+Support ready-stock and pre-order workflows.
+
+Ready-stock orders must support inventory reservation and prevent overselling.
+
+Pre-order requests must support seller confirmation of sourcing availability and final price before order acceptance.
+
+Support:
+
+- Order creation.
+- Seller confirmation.
+- Order cancellation.
+- Inventory reservation.
+- Payment status.
+- Fulfillment status.
+- Shipment tracking.
+- Refund status.
+- Order history.
+- Customer notifications.
+- Seller notifications.
+
+Design seller-specific order splitting for future multi-store shopping carts.
+
+Initially prefer a simpler single-store checkout workflow.
+
+Do not implement live payment processing or seller settlements until the payment architecture and commercial requirements have been explicitly approved.
+
+Use mock payment providers for development.
+
+## 16. Commercial business model
+
+Prepare the architecture for:
+
+- Free trial or free subscription tier.
+- Seller subscriptions.
+- AI processing credits.
+- Professional subscriptions.
+- Business subscriptions.
+- Multiple store allowances.
+- Premium storefront features.
+- Marketplace integration plans.
+- Standalone Product Studio subscriptions.
+- Future transaction commissions.
+
+Pricing plans and credit allowances must be configurable.
+
+Do not hardcode previously discussed illustrative subscription prices as final commercial decisions.
+
+Track AI usage and processing costs.
+
+Prepare subscription entitlement contracts.
+
+Do not activate commercial billing until approved.
+
+## 17. Future features — explicitly outside MVP
+
+Defer:
+
+- 360-degree product photography.
+- True 3D reconstruction.
+- Photogrammetry.
+- Apple Object Capture.
+- LiDAR-assisted scanning.
+- USDZ and GLB processing pipelines.
+- Augmented reality.
+- Virtual try-on.
+- Virtual showrooms.
+- Advanced AI commerce.
+- Dedicated GPU reconstruction infrastructure.
+
+Cancel any previously proposed early Apple Object Capture proof of concept.
+
+Maintain extensible media asset contracts for future support.
+
+Do not implement these features during the MVP unless explicitly requested by the project owner.
+
+## 18. Development hardware and environments
+
+Available hardware:
+
+- Windows development PC.
+- MacBook Pro.
+- iPhone 15 Pro Max.
+- Existing Linux server.
+
+Windows is the primary backend and web development environment.
+
+MacBook Pro is the primary Apple development and signing environment.
+
+iPhone 15 Pro Max is the primary physical iOS test device.
+
+Support Android physical devices and emulators.
+
+Use GitHub to synchronize implementation and documentation between development computers.
+
+Use separate development, staging and production configurations.
+
+The existing Linux server may host initial staging services after checking hardware capacity, network security, backup capabilities and deployment readiness.
+
+Do not assume GPU availability.
+
+Do not expose development infrastructure publicly without appropriate security controls.
+
+## 19. Repository organization
+
+Use a monorepo.
+
+Proposed structure:
+
+```
+merchora-platform/
+    AGENTS.md
+    README.md
+    .openai/
+        agents/
+    .github/
+        workflows/
+    apps/
+        seller-mobile/
+        customer-mobile/
+        seller-web/
+        customer-web/
+        admin-portal/
+    packages/
+        flutter/
+        typescript/
+    services/
+        api-gateway/
+        identity/
+        tenancy/
+        seller/
+        store/
+        product-studio/
+        product-catalog/
+        inventory/
+        order/
+        marketplace/
+        notification/
+        billing/
+    engines/
+        ai-engine/
+        media-engine/
+        pricing-engine/
+    infrastructure/
+    tests/
+    scripts/
+    docs/
+```
+
+This is a target logical structure.
+
+Inspect and adapt to existing repository conventions.
+
+Do not create unnecessary empty projects or independently deployed services merely to match this structure.
+
+Future Studio applications should reuse shared packages.
+
+## 20. Development agents
+
+Create or update root AGENTS.md.
+
+Create reusable role instructions under .openai/agents/ for:
+
+- Solution architect.
+- Backend developer.
+- Flutter developer.
+- Web developer.
+- AI integration engineer.
+- Media processing engineer.
+- Database engineer.
+- Security engineer.
+- DevOps engineer.
+- QA engineer.
+- Documentation maintainer.
+- Product and business analyst.
+- Marketplace integration engineer.
+
+AGENTS.md must explicitly instruct Codex to consult the relevant role instructions.
+
+Do not assume that files inside .openai/agents automatically activate independent agents.
+
+After every implementation task:
+
+1. Review applicable architecture and requirements.
+2. Implement the smallest appropriate scope.
+3. Run relevant builds and tests.
+4. Review security and tenant isolation.
+5. Update affected documentation.
+6. Update implementation status.
+7. Record outstanding issues.
+8. Report the next recommended task.
+
+Documentation maintenance is mandatory.
+
+## 21. Required documentation
+
+Create or consolidate the following documentation:
+
+```
+docs/
+    PROJECT_AGREEMENT.md
+    PROJECT_OVERVIEW.md
+    BUSINESS_REQUIREMENTS.md
+    FUNCTIONAL_REQUIREMENTS.md
+    NON_FUNCTIONAL_REQUIREMENTS.md
+    HIGH_LEVEL_ARCHITECTURE.md
+    LOW_LEVEL_ARCHITECTURE.md
+    DATABASE_DESIGN.md
+    API_DESIGN.md
+    SECURITY_ARCHITECTURE.md
+    MULTI_TENANCY.md
+    DEVELOPMENT_ROADMAP.md
+    IMPLEMENTATION_STATUS.md
+    DEVELOPMENT_GUIDE.md
+    TESTING_STRATEGY.md
+    BUSINESS_MODEL.md
+    RISK_REGISTER.md
+    CHANGELOG.md
+    architecture/
+        decisions/
+    modules/
+    security/
+    deployment/
+    integrations/
+    testing/
+```
+
+Create module documentation for:
+
+- Account management.
+- Seller management.
+- Store management.
+- Product Studio.
+- AI recognition.
+- Product sourcing.
+- Media processing.
+- Pricing.
+- Product catalog.
+- Inventory.
+- Customer shopping.
+- Order management.
+- Marketplace publishing.
+- Subscription management.
+
+Create deployment documentation for Windows, macOS, Linux, iOS and Android.
+
+Create documentation for TikTok Shop, Shopee and Lazada integration requirements.
+
+Maintain one authoritative roadmap.
+
+Mark superseded requirements clearly.
+
+Do not maintain conflicting project agreements.
+
+## 22. Security and compliance
+
+Implement:
+
+- Secure authentication.
+- Backend authorization.
+- Tenant isolation.
+- Store-level access controls.
+- Input validation.
+- Rate limiting.
+- Audit logging.
+- Secure secret management.
+- Private object storage.
+- Authorized media access.
+- Secure upload validation.
+- Backup and restoration procedures.
+- Data retention policies.
+- Account deletion workflows.
+- Personal data protection.
+
+Consider Singapore PDPA and applicable regional privacy requirements.
+
+Respect photography restrictions inside branded retail shops.
+
+Use authorized product photographs and reference information.
+
+Do not misrepresent product authenticity or seller authorization.
+
+Maintain sourcing evidence where available.
+
+Protect customer and seller personal information.
+
+Do not log passwords, access tokens, confidential credentials or unnecessary personal information.
+
+## 23. Testing requirements
+
+Implement appropriate:
+
+- Unit tests.
+- Domain tests.
+- Integration tests.
+- API tests.
+- Authorization tests.
+- Cross-tenant isolation tests.
+- Store permission tests.
+- Product draft tests.
+- Product publication tests.
+- Pricing calculation tests.
+- AI provider contract tests.
+- Media processing tests.
+- Marketplace export validation tests.
+- Mobile widget tests.
+- End-to-end tests.
+
+Use deterministic test data and mock external services.
+
+Do not claim physical-device tests have passed unless actually performed.
+
+Do not claim successful builds or tests without executing them.
+
+## 24. Authoritative implementation roadmap
+
+See [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md), the only authoritative roadmap.
+
+## 25. Immediate execution instructions
+
+Historical kickoff instructions: Phase 0 was completed. The owner progression amendment above authorizes the current Phase 1 profile slice; consult IMPLEMENTATION_STATUS.md and DEVELOPMENT_ROADMAP.md for current scope. The original kickoff text below is retained for traceability, not as a restriction superseding that amendment.
+
+Start implementation now with Phase 0 only.
+
+First:
+
+1. Verify the current working directory.
+2. Inspect Git status and existing branches.
+3. Verify the repository remote.
+4. Inspect existing source code and documentation.
+5. Identify previously completed work.
+6. Identify conflicting requirements.
+7. Preserve existing user modifications.
+8. Create or switch to feature/product-studio-foundation only when safe.
+9. Consolidate the project agreement.
+10. Update AGENTS.md and development agent instructions.
+
+Then implement the smallest buildable Phase 0 foundation.
+
+Include:
+
+- .NET solution and appropriate initial projects.
+- Domain-driven architecture foundation.
+- Product Studio draft domain skeleton.
+- Shared identity integration foundation.
+- Tenant and store authorization foundation.
+- Media asset contracts.
+- AI provider contracts and deterministic mocks.
+- API gateway foundation.
+- PostgreSQL and Keycloak development configuration.
+- Docker Compose.
+- Health endpoints.
+- OpenAPI.
+- Initial automated tests.
+- GitHub Actions CI configuration.
+
+Do not implement all future phases in one task.
+
+Do not install unnecessary infrastructure.
+
+Do not use paid external services without approval.
+
+Do not expose services publicly.
+
+Do not commit credentials.
+
+Do not perform destructive Git operations.
+
+Do not merge to main without separate authorization. Normal feature-branch commits and pushes after each implementation slice are authorized by the owner amendment above.
+
+If prerequisites are missing, report the exact blocker and continue with independent safe tasks where possible.
+
+## 26. Definition of done
+
+An implementation task is complete only when:
+
+- Requirements are satisfied.
+- Relevant code builds successfully.
+- Relevant tests have been executed.
+- Security implications have been reviewed.
+- Tenant isolation has been considered.
+- Documentation is updated.
+- Implementation status is updated.
+- Outstanding limitations are recorded.
+- No secrets are committed.
+- The next implementation task is identified.
+
+## 27. Final reporting format
+
+At the end of the implementation session, report:
+
+1. Repository and branch status.
+2. Existing implementation discovered.
+3. Architectural decisions.
+4. Files created.
+5. Files modified.
+6. Features implemented.
+7. Build results.
+8. Test results.
+9. Documentation updates.
+10. Security considerations.
+11. Outstanding blockers.
+12. Phase completion status.
+13. Recommended next task.
+
+Do not report unverified success.
+
+Do not silently change the agreed business direction.
+
+Begin Phase 0 implementation.

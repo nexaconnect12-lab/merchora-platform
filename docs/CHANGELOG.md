@@ -1,0 +1,143 @@
+# Changelog
+
+## 2026-12-11 — Seller mobile account and seller onboarding
+
+- Added explicit account provisioning and seller business creation from a separate signed-in setup screen, using existing authenticated APIs and server-derived ownership. Sign-in/status reads remain read-only; new businesses stay pending verification.
+- Added bounded native POST transport, business-name validation, existing-business readback, conflict/uncertain-result handling, duplicate submission guards and logout/expiry protection. Unsaved names stay in form memory and clear on leaving/sign-out.
+- Added controller/transport/widget regression coverage, ADR 0013 and runbook/status updates. Mobile store creation/settings, staff, verification approval and publication remain separate.
+
+## 2026-12-11 — Seller mobile development activation
+
+- Enabled only the reviewed local Seller mobile client beside Seller web after the recorded native gates. Exact Code/S256 callback/logout, narrow scopes and disabled unrelated apps/admin are verified; import templates stay disabled.
+- Added shared loopback HTTPS, project-scoped development trust, guarded issuer transition and strict API issuer/backchannel validation. Preserved web secrets, session database and business counts; no real seller users or stores seeded.
+- Added preview/apply/enable and owned-process start/stop tooling, Flutter debug public-CA configuration, TLS/authorization guard tests, ADR 0012 and runbooks. Local executed results and remaining physical-device/mobile-setup/release gates are recorded in implementation status.
+
+## 2026-12-11 — iOS browser gate verified
+
+- Passed the full production iOS simulator AppAuth/Keychain/HTTPS scenario on `64dfdd2`: private detail, visible paginated store 21, real process restoration, provider-confirmed logout, local deletion and signed-out relaunch. Fixed actionable-row and pinned-provider logout selectors and synchronized browser return on the surviving app.
+- Recorded observed native evidence and remaining physical-device/activation/release gates. Real mobile stays disabled. The targeted Android DDS-startup retry passed, making all six jobs green for `64dfdd2`, without relaxing test assertions.
+- Continued initial WebKit accessibility stabilization after a duplicate attempt delivered the form without exposed fields: bounded native viewport swipes and fixed diagnostic flags, with no authorization reload or HTML injection. Its hosted result is tracked separately from the passing `64dfdd2` run.
+- Passed the full native gate again on `a0e41f1`, exercising two viewport swipes before secure input and completing all restoration/logout/relaunch assertions and cleanup. The same commit's PR Android native test also passed without skips.
+- Confirmed the independent `a0e41f1` PR iOS run also passed after three viewport swipes; all six PR workflow jobs are green. Closed the simulator validation slice with real mobile still disabled and later activation/device/release work explicit.
+
+## 2026-12-11 — iOS provider transport follow-up
+
+- Confirmed all five established jobs pass on `06a9069`; its targeted iOS retry reached real credentials before an upstream response timeout. Expanded bounded fixture/UI waits and added fixed transport-delivery flags. Fifteen Node tests and real Keycloak/TLS protocol preflight pass; the full native iOS gate remains pending.
+
+## 2026-12-10 — iOS secure-field test and CI dependency repair
+
+- Observed real iOS credentials, code callback, S256 exchange and authenticated HTTPS reads; repaired the subsequent private-screen accessibility handoff. Added stricter single-login restoration and provider-confirmed logout counters; full native gate remains pending.
+
+- Continued the real iOS browser gate with focused-browser typing after secure-field tap, keyboard readiness and allowlisted interaction/provider-page counters. Native execution results remain explicit in implementation status; real mobile remains disabled.
+- Pinned the vulnerable transitive Microsoft.Bcl.Cryptography dependency to the advisory's patched 10.0.16 without suppressing audit. Local Release build and 59 deterministic tests passed; host runtime patching remains a separate deployment requirement.
+
+## 2026-12-09 — iOS browser validation infrastructure
+
+- Added a separate XCTest UI target and hosted macOS gate for the production AppAuth browser, HTTPS private discovery, process-restored Keychain session and provider-confirmed logout.
+- Added a disposable real Keycloak/TLS fixture with a signed-token, synthetic read-only API; no main client or business data is changed. Trust is confined to the job-owned simulator and credential output is suppressed.
+- Added two fixture security tests and a real local HTTPS/PKCE/logout protocol preflight. Executed results and pending native evidence are recorded in implementation status; release and real-client activation remain separate gates.
+
+## 2026-12-09 — Native mobile validation gates
+
+- Confirmed all prior hosted jobs, including unsigned iOS compilation, passed for aa65112.
+- Added real platform storage runtime coverage and a job-owned iOS simulator gate, plus a pinned Linux/KVM Android job for real system-browser PKCE/private discovery/logout fixtures.
+- Updated native driver ownership checks for a fresh API 35 AVD, cross-platform CI paths, Chrome preparation, fixed phase diagnostics and CDP connection reuse. Runtime results and remaining activation gates are recorded separately in implementation status; real mobile activation remains conditional.
+- Verified all five hosted jobs for 35df653: real Android AppAuth/Chrome/Keycloak login, private store reads, secure restoration and logout; actual Android/iOS platform vault checks; Android and unsigned iOS builds; established backend/web/live regressions. Fixed Android fixture form submission, added a separate credential-safe companion preflight and corrected iOS simulator compatibility. Real iOS browser/provider flow and physical-device/release gates remain open; the real mobile client is still disabled.
+
+## 2026-12-08 — Seller mobile native session and discovery foundation
+
+- Added separate pinned Flutter Android/iOS Seller app with AppAuth system-browser PKCE, environment-bound short secure sessions, expiry/restore/logout and private dashboard/list/detail screens. Reuses existing read APIs; no business provisioning, permission grant, policy fetch or publication on login.
+- Added fail-closed configuration/storage behavior, serialized credential deletion, stale-operation guards, bounded nonredirecting HTTP reads, Android backup/transfer exclusions and debug-only loopback cleartext. Release is unsigned and HTTPS-only; iOS uses device-only Keychain and an app-specific access group.
+- Added Flutter security/widget tests, opt-in disposable Android/Chrome/Keycloak integration harness, Android and unsigned iOS CI builds, ADR 0010 and a local runbook. Exact executed results, failed attempts and remaining native/platform gates are recorded in implementation status. Real mobile activation is gated on native evidence; other app/admin activation is unchanged.
+
+## 2026-12-08 — Explicit seller web onboarding and store setup
+
+- Added dedicated account setup, pending seller onboarding, private store creation and owner configuration forms. Sign-in/GETs stay read-only; tenant selection for creation comes from the authenticated seller, and all stores remain unpublished.
+- Added closed command/method/path allowlists, exact-Origin plus session/resource-bound CSRF, streamed form limits and strict field validation. No tokens reach browser requests; private policy text appears only as escaped owner settings fields.
+- Added encrypted five-minute session/action-bound form drafts for validation/conflict feedback, original-revision preservation, comparison/discard/reload and safe integer revision handling. Added explicit field labels and responsive settings layout.
+- Extended web security tests from 5 to 12 and the existing real Chromium scenario for fresh explicit setup, forged requests, collisions/idempotence, stale tabs, new-session draft isolation, plain-text markup and revoked writes. Added ADR 0009 and updated setup/security/testing documentation. Final build/live/CI evidence is recorded in implementation status.
+- Verified [hosted Linux CI for 612af5e](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/48030476235): 59 deterministic .NET, 12 web security and 15 live tests passed, including the expanded Chromium setup scenario. Builds/types, migration/Compose checks, production audit (zero vulnerabilities) and stack cleanup passed. The web setup slice is complete; Phase 1 remains in progress.
+
+## 2026-12-08 — Seller web sign-in and private dashboard foundation
+
+- Added a separate pinned Next.js seller application with confidential Authorization Code + S256/state/nonce sign-in, ID-token signature verification, server-only encrypted SQLite sessions, opaque HTTP-only cookies and exact-Origin POST logout/login. Refresh/ID tokens are discarded; no tokens or policy text enter browser props/storage.
+- Added responsive private dashboard/store selection, bounded pagination, read-only authorized store details and empty/error states. Existing backend authorization remains authoritative; sign-in creates no account/business/grant and all stores stay unpublished.
+- Added five web security tests and a real Chromium live scenario covering callback attacks/replay, session expiry/cookies, pagination, layout, outage, revocation and logout. Extended verification/CI for Node, web types/build/audit and browser installation. Added ADR 0008/local runbook and scoped client setup/start scripts.
+- Configured only local seller-web after fixture validation, with exact loopback callback/logout and private generated secrets; repeated configuration converged. Other five public clients/admin remain disabled. Local app health and real client login-page navigation passed without submitting real credentials. Final local/hosted evidence is recorded in implementation status.
+- Verified [hosted Linux CI for b1af038](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/48019758118): 59 deterministic .NET, 5 web security and 15 live tests passed, including real Chromium/Keycloak/Next.js. Builds, types, migration/Compose checks, production audit (zero vulnerabilities) and stack cleanup passed. The seller web foundation is complete; Phase 1 remains in progress.
+
+## 2026-12-08 — Private owner store discovery and dashboard summaries
+
+- Added authenticated self-scoped store listing with bounded slug-keyset pagination and minimal configuration-state summaries, plus a single-query dashboard aggregate for accessible total/configured/unconfigured stores.
+- Reused current founding-owner/store-member authorization; revoked/foreign stores are excluded from pages and counts. No policy text, locale, profile identity or member flags appear in summaries; empty accounts are not provisioned. Added ADR 0007 and updated API/security/module docs.
+- Local Release build passed with zero warnings/errors; 59 deterministic and 14 live tests passed. Verified SQL pagination, cursor continuation after grant removal, independent product flags, no policy leakage and current tenant/store revocation. No migration/dependency was added; model consistency and Compose validation passed.
+- Activated the tested API; health/OpenAPI and anonymous denial checks passed on direct/gateway paths. Real profiles/stores/configurations remain empty, public clients disabled and generated resources cleaned. Hosted CI is observed after push.
+- Verified [hosted Linux CI for 68be2ff](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/48013801153): 59 deterministic and 14 live tests passed, zero build warnings/errors, migration consistency, Compose validation and stack cleanup passed. The discovery/dashboard API slice is complete; Phase 1 remains in progress.
+
+## 2026-12-08 — Versioned owner store configuration
+
+- Added private owner-scoped configuration GET/full-replacement PUT for description, business country, default currency, preferred language and delivery/return/cancellation policies. Strict code/text bounds and unknown-field rejection preserve store metadata, memberships, verification and Unpublished state.
+- Added optional composite-parent StoreConfigurations with positive revisions and supported-code checks. Initial reads write nothing; compare-and-swap inserts/updates reject stale writes without overwrites. Current owner/member locks serialize writes against revocation. Added ADR 0006 and updated API/security/data documentation.
+- Local Release build passed with zero warnings/errors; 50 deterministic and 13 live tests passed, including concurrent first/subsequent writes, revoked/cross-tenant access, optional-text clearing and native constraints. Applied the additive migration, verified a no-op repeat and activated the tested healthy API. Real configuration/store/member tables remain empty; public clients disabled and test resources cleaned. Hosted CI is recorded after push.
+- Verified [hosted Linux CI for d35797f](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/48011946135): 50 deterministic and 13 live tests passed, zero build warnings/errors, migration consistency, Compose validation and stack cleanup passed. The configuration slice is complete; Phase 1 remains in progress.
+
+## 2026-12-08 — Unpublished stores and profile-linked authorization
+
+- Added strict owner-authorized store creation and private store reads with canonical globally unique slugs. Atomic insert/member creation, stable same-input retries, multiple stores, generic collision conflicts and revoked-grant preservation are implemented.
+- Added profile-linked StoreMembers with composite tenant/store and profile FKs. Authorization joins exact identity, current founding tenant ownership, store and explicit Studio edit/approve flags. Legacy StoreMemberships is retained unchanged but inactive; no grants are silently converted.
+- Added store migration, Unpublished-only/slug constraints, readiness projections/index checks and ADR 0005. Local Release build passed with zero warnings/errors; 42 deterministic and 12 live tests passed, covering rollback, concurrent global slug claims, cross-tenant privacy, revocation, legacy denial and native constraints.
+- Applied the additive development migration and verified a no-op repeat; activated the tested API and verified health/OpenAPI/anonymous denial. Real store/member/legacy counts remain zero, public clients disabled and generated resources cleaned. Hosted CI is recorded separately after push.
+- Verified [hosted Linux CI for 8ed62f7](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47909584927): 42 deterministic and 12 live tests passed, Release builds had zero warnings/errors, and migration consistency, Compose validation and stack cleanup passed. The store slice is complete; Phase 1 remains in progress.
+
+## 2026-12-07 — Explicit seller onboarding and tenant ownership
+
+- Added pending SellerProfile, initial Tenant and Owner TenantMember creation in one idempotent transaction, using the existing authenticated shared profile and server-assigned IDs/status/role.
+- Added strict self-only seller onboarding/profile and owner-scoped tenant reads. Changed names conflict; retries never restore revoked ownership, approve a seller or grant store access. Unknown body fields and binding errors return generic client errors.
+- Added parent FKs, uniqueness/state constraints, owner-index readiness, atomic rollback and real concurrent/cross-tenant/revocation/corrupt-membership tests. Added ADR 0004 and module/security/API documentation.
+- Applied the additive development migration and verified a no-op repeat; activated the tested API, verified health/OpenAPI/anonymous denial, and confirmed real seller/tenant/member counts remain zero with clients still disabled.
+- Verified [hosted Linux CI for a3fbd12](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47859453626): 32 deterministic and 11 live tests passed, Release builds had zero warnings/errors, and migration consistency, Compose validation and stack cleanup passed. The slice is complete; Phase 1 remains in progress.
+
+## 2026-12-07 — Phase 1 shared user profiles
+
+- Owner authorized the next slice after Phase 0 close-out. Added minimal global UserProfile persistence keyed by exact issuer+subject, with UTC creation and a unique PostgreSQL C-collated index.
+- Added authenticated self-only GET and bodyless idempotent POST account endpoints. Parameterized insert-on-conflict handles concurrent creation; responses expose only ID/creation time, and provisioning grants no business permissions.
+- Added profile migration, readiness checks for its table/index, explicit OpenAPI responses and ADR 0003. Extended tests for claim bounds, missing/duplicate identity, self-only/body rejection, twelve concurrent real-token requests, Seller/Customer reuse, changed email, identity separation and unchanged memberships.
+- Applied the additive migration locally and verified a no-op repeat; activated the tested API build with readiness/OpenAPI/anonymous-access checks. The real profile table remains empty and public app clients remain disabled.
+- Verified hosted Linux CI for implementation commit 663eb0a: 26 deterministic and 10 live tests, Release builds without warnings/errors, migration consistency and Compose cleanup passed. The profile slice is complete; remaining Phase 1 work is tracked separately.
+
+## 2026-12-07 — Additive realm upgrade and dependency readiness
+
+- Added a local-only identity setup CLI and PowerShell wrapper: preview/apply, missing scope/mapper/default-link creation, full conflict preflight, disabled-client guards and zero-change repetition. Custom settings are preserved.
+- Upgraded the existing development realm with three scopes and eighteen default links, then verified a repeat made no changes. All six app clients remain disabled.
+- API readiness now checks migration history, required membership columns/index, and fresh issuer-bound discovery/signing keys; bounded failures return generic 503 and liveness remains independent.
+- Added isolated upgrade, schema and controlled TCP/HTTP failure/recovery tests plus deterministic privacy/timeout/redirect/invalid-key tests. Extended fixture admin-token refresh to support longer runs and cleanup.
+- Restarted only the verified owned development API from a separate ignored runtime copy; API readiness/liveness/OpenAPI and gateway liveness return 200.
+- Verified hosted Linux CI for implementation commit 03a5896: 17 deterministic tests, 8 live tests, migration/Compose checks and Release builds passed without warnings/errors. Closed the Phase 0 development foundation; Phase 1 remains unstarted pending owner authorization.
+
+## 2026-12-07 — Live identity and authorization security slice
+
+- Added five opt-in real Keycloak/PostgreSQL integration tests, an isolated runner and a Linux CI job. Tests launch their own API/YARP hosts, use generated realms/schema, clean up owned resources and retain public app/admin client states.
+- Covered Authorization Code + S256 PKCE, challenge/verifier errors and replay; real JWT discovery/signature/issuer/audience/expiry; tenant/store/subject/permission isolation, revocation and PostgreSQL uniqueness through direct and gateway paths.
+- Fixed missing subject/profile/email token claims by explicitly defining and assigning the built-in scopes in the realm import. Existing realms are unchanged and require an additive scope migration before enabling clients.
+- Set JWT clock tolerance explicitly to 30 seconds. Test HTTP user-agent handles Secure cookies only for validated localhost realm login actions; production SSL policy is retained.
+- Allowed up to two minutes for cold Keycloak realm import after hosted CI exposed an insufficient initial startup wait; authentication checks remain unchanged.
+- Verified the corrective commit on hosted Linux CI: Release builds passed without warnings/errors, all six deterministic tests and all five live security tests passed, and the job-owned stack was cleaned up.
+
+## 2026-12-07 — Local services started and verified
+
+- Started PostgreSQL and Keycloak using ignored, randomly generated local credentials; applied the initial migration and verified repeated application was a no-op.
+- Started API and gateway on loopback; verified health/readiness/OpenAPI and anonymous access denial directly and through YARP. Verified public realm discovery and signing keys.
+- Resolved the Docker-engine blocker and recorded remaining authenticated integration checks. Prevented development-guide setup from overwriting an existing local environment file.
+
+## 2026-12-07 — Commit and push workflow
+
+- Owner authorized a clear scoped commit and normal GitHub push after every completed implementation slice, with no repeated permission request.
+- Updated root and role instructions, the agreement and development guide. Delivery includes relevant checks, documentation updates, staged-content review and remote-commit verification. Separate approval remains required for merging; force-pushes and unrelated user changes are excluded.
+
+## 2026-12-07 — Phase 0 foundation
+
+- Adopted the owner master agreement, with one authoritative roadmap and explicit 3D/AR/Object Capture deferral.
+- Added role instructions, architecture/security/requirements documents and module/environment/integration documentation.
+- Added modular .NET 10 platform, independent Studio domain/contracts, deterministic recognition and membership-based authorization.
+- Added YARP gateway, health checks, development OpenAPI, local PostgreSQL/Keycloak configuration, schema migration tooling, deterministic tests and CI.
+- No mobile/web applications, live providers, public hosting, payments, billing or publication implemented. See implementation status for executed validation and remaining blockers.

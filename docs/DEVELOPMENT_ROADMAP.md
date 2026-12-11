@@ -1,0 +1,149 @@
+# Authoritative development roadmap
+
+Approved 2026-12-07; scope advanced 2026-12-08. Backend account/store APIs and seller web foundation are complete. The owner authorized explicit web account/seller onboarding, store creation and configuration forms with CSRF/validation/revision conflict handling. Later slices and phases require their own authorization.
+
+## 24. Authoritative implementation roadmap
+
+### Phase 0 — Project foundation
+
+Status: development foundation completed on 2026-12-07. Local validation and hosted Linux CI passed, including 17 deterministic and 8 live security/operations tests at close-out. See [implementation status](IMPLEMENTATION_STATUS.md) for subsequent slice evidence and limitations. Production/browser/MFA release gates remain tracked.
+
+- Repository inspection.
+- Consolidated project agreement.
+- Architecture documentation.
+- Development agents.
+- Buildable .NET foundation.
+- Initial bounded contexts.
+- Keycloak configuration.
+- PostgreSQL configuration.
+- Docker Compose development infrastructure.
+- API gateway foundation.
+- Health checks.
+- OpenAPI.
+- AI provider contracts and mocks.
+- Tenant isolation foundation.
+- CI pipeline.
+- Automated tests.
+
+### Phase 1 — Shared accounts and seller stores
+
+Status: backend account/store APIs, seller web foundation and explicit onboarding/store setup forms are completed. Evidence is in [implementation status](IMPLEMENTATION_STATUS.md). The read-only Flutter foundation has passing hosted native gates and reviewed local HTTPS activation. Only the reviewed Seller web/mobile development clients are enabled. Phase 1 remains in progress: mobile setup and verification administration remain. Sign-in/GETs create no business records; explicit commands require protected user submissions. Stores stay unpublished.
+
+- Shared authentication.
+- User profile provisioning.
+- Seller onboarding.
+- Tenant creation.
+- Store creation.
+- Store membership and authorization.
+- Seller mobile application foundation.
+- Seller mobile native validation/activation gate: foundation code and automated build/unit coverage are separate from successful Android/iOS system-browser, secure-storage and signed device validation. Keep real mobile disabled while callback/logout evidence is incomplete; see ADR 0010 and implementation status.
+- Verified 2026-12-11: hosted Android and iOS system-browser PKCE/private discovery/secure restoration/provider logout, Android/iOS vault runtime checks and unsigned iOS compilation pass. The iOS test also terminates/relaunches the production app, displays store 21 after pagination and relaunches signed out. Next gate: reviewed exact development activation; physical devices and signed releases remain separate.
+- The dedicated iOS XCTest/HTTPS/Keycloak gate passed on `64dfdd2` and again with the accessibility follow-up on `a0e41f1`; see ADR 0011 and implementation status for observed evidence and prior failures. Its API is synthetic, with backend isolation covered separately.
+- Reviewed local development activation completed 2026-12-11 with one shared HTTPS issuer/API, exact mobile callback/logout and unchanged web secrets/business counts. Templates and unrelated apps/admin remain disabled; see ADR 0012.
+- Explicit mobile account/seller onboarding implemented 2026-12-11: separate user submissions, server-derived identity/ownership, pending verification, conflict readback and session-safe drafts; see ADR 0013. Next recommended slice: explicit mobile store creation under the existing owned tenant. Store settings, verification administration, physical-device and release work remain open.
+- Basic seller dashboard.
+
+### Phase 2 — Smart Product Studio
+
+- Camera capture.
+- Gallery import.
+- Product drafts.
+- OCR.
+- Barcode scanning.
+- AI product recognition.
+- Structured product information.
+- Verification and editing.
+- Persistent Studio Gallery.
+- Offline and quick capture workflows.
+
+### Phase 3 — Professional photo studio
+
+- Background removal.
+- Product segmentation.
+- Product-preserving enhancement.
+- Image formatting.
+- Media storage.
+- Image versioning.
+- Photo review and approval.
+
+### Phase 4 — Product sourcing, pricing and catalog
+
+- Source shop information.
+- Purchase costs.
+- Ready-stock and pre-order configuration.
+- Pricing engine.
+- Product variants.
+- Product catalog.
+- Store-specific product publication.
+
+### Phase 5 — Marketplace export
+
+- Manual export packages.
+- Marketplace category and attribute mappings.
+- TikTok Shop export.
+- Shopee export.
+- Lazada export.
+- Channel-specific image formatting.
+- Listing validation.
+
+### Phase 6 — Public storefront and customer orders
+
+- Public customer website.
+- Shareable storefront URLs.
+- Product browsing.
+- Product details.
+- Single-store shopping cart.
+- Order requests.
+- Seller confirmation.
+- Ready-stock and pre-order workflows.
+
+### Phase 7 — Dedicated customer mobile application
+
+- Flutter customer application.
+- Shared account authentication.
+- Store discovery.
+- Product search.
+- Shopping cart.
+- Orders.
+- Notifications.
+- Customer account management.
+
+### Phase 8 — Commercial integrations
+
+Subject to explicit approval:
+
+- Marketplace API integrations.
+- Payment provider integration.
+- Seller settlement architecture.
+- Inventory synchronization.
+- Subscription billing.
+- AI credit management.
+
+### Phase 9 — Commercial release
+
+- Physical iPhone testing.
+- Android testing.
+- TestFlight.
+- App Store preparation.
+- Google Play preparation.
+- Production deployment.
+- Security validation.
+- Performance validation.
+- Seller beta onboarding.
+- Customer feedback.
+- Commercial launch.
+
+### Phase 10 and later — Future expansion
+
+- Standalone Merchora Studio.
+- Advanced commerce.
+- Multi-store checkout.
+- Advanced analytics.
+- 360-degree photography.
+- True 3D reconstruction.
+- AR.
+- Virtual try-on.
+
+The seller Product Studio and marketplace export workflow may be released independently before the full customer marketplace is completed.
+
+Begin physical-device testing as early as possible.

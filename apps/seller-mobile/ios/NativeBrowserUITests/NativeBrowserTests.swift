@@ -1,0 +1,263 @@
+import XCTest
+
+final class NativeBrowserTests: XCTestCase {
+    private let app = XCUIApplication(bundleIdentifier: "dev.merchora.seller")
+    private var hosts: [XCUIApplication] {
+        [app, XCUIApplication(bundleIdentifier: "com.apple.SafariViewService"),
+         XCUIApplication(bundleIdentifier: "com.apple.AuthenticationServicesUI"),
+         XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"),
+         XCUIApplication(bundleIdentifier: "com.apple.springboard")]
+    }
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        executionTimeAllowance = 900
+        XCTAssertEqual(ProcessInfo.processInfo.environment["MERCHORA_IOS_NATIVE_GATE"], "1", "Disposable native fixture required")
+    }
+
+    private func wait(_ seconds: TimeInterval = 40, _ predicate: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline {
+            if predicate() { return true }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        return false
+    }
+
+    private func consentIfPresent() {
+        for host in hosts where host.state != .notRunning {
+            let alert = host.alerts.firstMatch
+            if alert.exists && alert.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'localhost'")).firstMatch.exists {
+                let button = alert.buttons["Continue"]
+                if button.exists { button.tap(); return }
+            }
+            // System-consent fallback has no web view; avoid scanning rendered provider text for it.
+            if host.webViews.count > 0 { continue }
+            let consent = host.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'localhost' AND label CONTAINS[c] 'sign in'")).firstMatch
+            let continueButton = host.buttons["Continue"]
+            if consent.exists && continueButton.exists && continueButton.isHittable && host.webViews.count == 0 {
+                continueButton.tap(); return
+            }
+        }
+    }
+
+    private func diagnoseBrowser() {
+        print("IOS_APP_DIAGNOSTIC: signin=\(signIn.exists ? 1 : 0) enabled=\(signIn.exists && signIn.isEnabled ? 1 : 0) failed=\(text("Sign-in could not finish. Please try again.").exists ? 1 : 0) cancelled=\(text("Sign-in cancelled.").exists ? 1 : 0)")
+        for (index, host) in hosts.enumerated() {
+            let state = host.state.rawValue
+            if host.state != .notRunning {
+                print("IOS_BROWSER_DIAGNOSTIC: host=\(index) state=\(state) web=\(host.webViews.count) text=\(host.webViews.textFields.count) secure=\(host.webViews.secureTextFields.count) alerts=\(host.alerts.count)")
+                if host.webViews.count > 0 {
+                    let labels = host.webViews.staticTexts
+                    let usernameLabel = labels.matching(NSPredicate(format: "label CONTAINS[c] 'username'")).firstMatch.exists
+                    let passwordLabel = labels.matching(NSPredicate(format: "label CONTAINS[c] 'password'")).firstMatch.exists
+                    let networkError = labels.matching(NSPredicate(format: "label CONTAINS[c] 'cannot open' OR label CONTAINS[c] 'can’t open' OR label CONTAINS[c] 'could not establish' OR label CONTAINS[c] 'connection was lost' OR label CONTAINS[c] 'problem repeatedly occurred' OR label CONTAINS[c] 'server stopped responding'")).firstMatch.exists
+                    print("IOS_PROVIDER_DIAGNOSTIC: host=\(index) labels=\(labels.count) usernameLabel=\(usernameLabel ? 1 : 0) secureLabel=\(passwordLabel ? 1 : 0) networkError=\(networkError ? 1 : 0)")
+                }
+            } else {
+                print("IOS_BROWSER_DIAGNOSTIC: host=\(index) state=\(state) web=0 text=0 secure=0 alerts=0")
+            }
+        }
+    }
+
+    private func browserField(secure: Bool) -> XCUIElement? {
+        // Address the system surface directly before considering the app's remote AX mirror.
+        for host in [hosts[1], app, hosts[3]] where host.state == .runningForeground {
+            let field = secure ? host.webViews.secureTextFields.firstMatch : host.webViews.textFields.firstMatch
+            if field.exists { return field }
+        }
+        return nil
+    }
+
+    private func browserButton(_ names: [String]) -> XCUIElement? {
+        for host in [hosts[1], app, hosts[3]] where host.state == .runningForeground {
+            let query = host.webViews.buttons.matching(NSPredicate(format: "label IN %@", names))
+            let button = query.firstMatch
+            if button.exists && button.isHittable { return button }
+        }
+        return nil
+    }
+
+    private var signIn: XCUIElement { app.buttons["Sign in with Merchora"] }
+    private func text(_ value: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch
+    }
+    private var stores: XCUIElement { text("Your stores") }
+
+    private func beginSignIn() {
+        for _ in 0..<2 {
+            XCTAssertTrue(wait { self.signIn.exists && self.signIn.isEnabled && self.signIn.isHittable })
+            signIn.tap()
+            if wait(15, { !self.signIn.exists || !self.signIn.isEnabled }) { return }
+            // Retry only an unchanged idle button, never a completed failed/cancelled attempt.
+            if text("Sign-in could not finish.").exists || text("Sign-in cancelled.").exists ||
+                text("Secure storage").exists { break }
+        }
+        diagnoseBrowser()
+        XCTFail("Sign-in action did not start")
+    }
+
+    private func resumeAfterBrowser(_ completed: () -> Bool) {
+        // The app's completed UI is authoritative; Safari's remote AX process can disappear mid-query.
+        let returned = wait(300) {
+            if completed() { return true }
+            self.callbackPromptIfPresent()
+            return completed()
+        }
+        if !returned { diagnoseBrowser() }
+        XCTAssertTrue(returned)
+        XCTAssertTrue([XCUIApplication.State.runningForeground, .runningBackground, .runningBackgroundSuspended].contains(app.state), "Application must survive browser handoff")
+        app.activate()
+    }
+
+    private func callbackPromptIfPresent() {
+        // The main app mirrors the observed password/callback prompt and survives dismissal.
+        let alert = app.alerts.firstMatch
+        guard alert.exists else { return }
+        let password = alert.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'password'")).firstMatch.exists
+        let merchora = alert.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Merchora'")).firstMatch.exists
+        let later = alert.buttons["Not Now"]
+        let open = alert.buttons["Open"]
+        print("IOS_ALERT_DIAGNOSTIC: host=0 passwordPrompt=\(password ? 1 : 0) merchoraPrompt=\(merchora ? 1 : 0) later=\(later.exists ? 1 : 0) open=\(open.exists ? 1 : 0)")
+        if password && later.exists && later.isHittable { later.tap(); return }
+        if merchora && open.exists && open.isHittable { open.tap(); return }
+    }
+
+    private func focusTextArea(_ field: XCUIElement, browser: XCUIApplication) {
+        let keyboard = browser.keyboards.firstMatch
+        for _ in 0..<4 {
+            let covered = keyboard.exists && field.frame.maxY >= keyboard.frame.minY - 64
+            if field.isHittable && !covered { break }
+            browser.webViews.firstMatch.swipeUp()
+        }
+        XCTAssertTrue(field.exists && field.isHittable)
+        // Avoid password visibility controls and keyboard/accessory overlap at the field edge.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
+    }
+
+    func testSystemBrowserPKCEStorageAndLogout() throws {
+        guard let password = ProcessInfo.processInfo.environment["MERCHORA_IOS_PASSWORD"], password.count >= 32 else {
+            XCTFail("Missing scoped fixture credential"); return
+        }
+        print("IOS_BROWSER_PHASE: launch")
+        app.launch()
+        XCTAssertTrue(signIn.waitForExistence(timeout: 60))
+        XCTAssertTrue(wait { self.signIn.isEnabled })
+        beginSignIn()
+        print("IOS_BROWSER_PHASE: provider-login")
+        var nudges = 0
+        var nextNudge = Date().addingTimeInterval(15)
+        let ready = wait(240) {
+            self.consentIfPresent()
+            let username = self.browserField(secure: false)
+            let usernameReady = username != nil
+            let passwordReady = self.browserField(secure: true) != nil
+            if usernameReady && passwordReady && username!.isHittable { return true }
+            let browser = self.hosts[1]
+            if nudges < 3 && Date() >= nextNudge && browser.state == .runningForeground {
+                let web = browser.webViews.firstMatch
+                if web.exists && web.isHittable {
+                    // A native viewport gesture exposes offscreen/lazy WebKit AX fields; it submits nothing.
+                    let revealAbove = username.map { $0.frame.midY < web.frame.midY } ?? (passwordReady || nudges == 1)
+                    if revealAbove { web.swipeDown() } else { web.swipeUp() }
+                    nudges += 1
+                    nextNudge = Date().addingTimeInterval(15)
+                    print("IOS_BROWSER_PHASE: provider-form-scroll")
+                }
+            }
+            return false
+        }
+        if !ready { diagnoseBrowser() }
+        XCTAssertTrue(ready)
+        print("IOS_BROWSER_PHASE: provider-fields-ready")
+        let browser = hosts[1]
+        let username = try XCTUnwrap(browserField(secure: false))
+        focusTextArea(username, browser: browser)
+        print("IOS_BROWSER_PHASE: provider-username-focused")
+        XCTAssertTrue(browser.keyboards.firstMatch.waitForExistence(timeout: 15))
+        browser.typeText("mobile-owner")
+        print("IOS_BROWSER_PHASE: provider-username-entered")
+        let usernameEntered = wait(15) { (username.value as? String) == "mobile-owner" }
+        print("IOS_INPUT_DIAGNOSTIC: username=\(usernameEntered ? 1 : 0) secureField=2")
+        XCTAssertTrue(usernameEntered, "Fixture username was not entered")
+        let secure = try XCTUnwrap(browserField(secure: true))
+        let next = browser.toolbars.buttons.matching(NSPredicate(format: "label IN %@", ["Next", "Next field"])).firstMatch
+        if next.exists && next.isEnabled && next.isHittable { next.tap() }
+        else { focusTextArea(secure, browser: browser) }
+        print("IOS_BROWSER_PHASE: provider-password-focused")
+        XCTAssertTrue(secure.exists, "Provider password field must remain secure")
+        XCTAssertTrue(browser.keyboards.firstMatch.waitForExistence(timeout: 15))
+        // Field-scoped typing requires focus on this secure input, rather than another browser descendant.
+        secure.typeText(password)
+        print("IOS_BROWSER_PHASE: provider-credentials-entered")
+        let usernameMatches = (username.value as? String) == "mobile-owner"
+        let secretValue = secure.exists ? (secure.value as? String) : nil
+        let secretState = secretValue.map { $0.isEmpty || $0 == "Password" ? 0 : 1 } ?? 2
+        print("IOS_INPUT_DIAGNOSTIC: username=\(usernameMatches ? 1 : 0) secureField=\(secretState)")
+        XCTAssertTrue(usernameMatches, "Fixture username changed before submission")
+        // Submit through the focused form field; a web button may sit behind the keyboard.
+        let go = browser.keyboards.buttons["Go"]
+        if go.exists && go.isHittable { go.tap() } else { secure.typeText("\n") }
+        print("IOS_BROWSER_PHASE: provider-submitted")
+        resumeAfterBrowser { self.stores.exists }
+        let privateStores = stores.waitForExistence(timeout: 60)
+        if !privateStores { diagnoseBrowser() }
+        XCTAssertTrue(privateStores)
+        print("IOS_BROWSER_PHASE: private-stores")
+        let first = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "iOS fixture store 001")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 20))
+        XCTAssertTrue(wait { first.isEnabled && first.isHittable })
+        first.tap()
+        XCTAssertTrue(text("Status: Unpublished").waitForExistence(timeout: 20))
+        XCTAssertTrue(text("/ios-store-001").exists)
+        print("IOS_BROWSER_PHASE: private-detail")
+        app.buttons["All stores"].tap()
+        print("IOS_BROWSER_PHASE: pagination")
+        let more = app.buttons["Load more stores"]
+        for _ in 0..<12 {
+            if more.exists && more.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(more.exists && more.isHittable)
+        XCTAssertTrue(wait { more.isEnabled })
+        more.tap()
+        XCTAssertTrue(wait { !more.exists })
+        let last = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "iOS fixture store 021")).firstMatch
+        for _ in 0..<4 {
+            if last.exists && last.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(last.exists && last.isHittable)
+        print("IOS_BROWSER_PHASE: process-restoration")
+        app.terminate(); app.launch()
+        XCTAssertTrue(stores.waitForExistence(timeout: 40))
+        XCTAssertTrue(first.waitForExistence(timeout: 20))
+        XCTAssertFalse(signIn.exists)
+        print("IOS_BROWSER_PHASE: provider-logout")
+        app.buttons["Sign out"].tap()
+        XCTAssertTrue(wait(240) { self.consentIfPresent(); return self.browserButton(["Logout", "Log out", "Log Out"]) != nil })
+        let logout = try XCTUnwrap(browserButton(["Logout", "Log out", "Log Out"]))
+        XCTAssertTrue(logout.isEnabled && logout.isHittable)
+        let point = CGPoint(x: logout.frame.midX, y: logout.frame.midY)
+        let appFrame = app.frame
+        XCTAssertTrue(appFrame.contains(point))
+        print("IOS_BROWSER_PHASE: logout-confirmation")
+        // Anchor the observed button's screen point to the surviving app, not Safari's closing AX process.
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x - appFrame.minX, dy: point.y - appFrame.minY)).tap()
+        print("IOS_BROWSER_PHASE: logout-submitted")
+        resumeAfterBrowser { self.signIn.exists && self.signIn.isEnabled }
+        print("IOS_BROWSER_PHASE: local-signout")
+        XCTAssertTrue(signIn.waitForExistence(timeout: 40))
+        XCTAssertTrue(wait { self.signIn.isEnabled })
+        XCTAssertFalse(text("Signed out of this app. Browser sign-out did not finish.").exists)
+        XCTAssertFalse(text("Secure storage could not be cleared.").exists)
+        print("IOS_BROWSER_PHASE: signed-out-relaunch")
+        app.terminate(); app.launch()
+        XCTAssertTrue(signIn.waitForExistence(timeout: 30))
+        XCTAssertTrue(wait { self.signIn.isEnabled })
+        XCTAssertFalse(text("Secure storage is unavailable.").exists)
+        XCTAssertFalse(stores.exists)
+        print("IOS_BROWSER_PHASE: passed")
+        app.terminate()
+    }
+}

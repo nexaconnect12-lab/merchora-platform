@@ -1,0 +1,226 @@
+name: Foundation CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+jobs:
+  seller-mobile-native-ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Flutter and isolated Keycloak
+        shell: bash
+        run: |
+          git clone --depth 1 --branch 3.50.2 https://github.com/flutter/flutter.git .artifacts/toolchains/flutter
+          test "$(git -C .artifacts/toolchains/flutter rev-parse HEAD)" = 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+          curl --fail --silent --show-error --location https://github.com/keycloak/keycloak/releases/download/26.4.7/keycloak-26.4.7.zip -o .artifacts/toolchains/keycloak.zip
+          echo 'dd9834c023460be856f731423d86228c23b5d002194a2064642bec0cc6573eaa  .artifacts/toolchains/keycloak.zip' | shasum -a 256 -c -
+          unzip -q .artifacts/toolchains/keycloak.zip -d .artifacts/toolchains
+      - name: Exercise production iOS browser, HTTPS and process restoration
+        run: node apps/seller-web/tests/run-ios-browser.mjs
+      - name: Remove job-owned browser simulator after interruption
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "$MERCHORA_IOS_BROWSER_DEVICE" ]; then
+            xcrun simctl shutdown "$MERCHORA_IOS_BROWSER_DEVICE" || true
+            xcrun simctl delete "$MERCHORA_IOS_BROWSER_DEVICE" || true
+          fi
+  seller-mobile-native-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+      PUB_CACHE: ${{ github.workspace }}/.artifacts/toolchains/pub-cache
+      GRADLE_USER_HOME: ${{ github.workspace }}/.artifacts/toolchains/gradle
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pinned Flutter SDK
+        shell: bash
+        run: |
+          git clone --depth 1 --branch 3.50.2 https://github.com/flutter/flutter.git .artifacts/toolchains/flutter
+          test "$(git -C .artifacts/toolchains/flutter rev-parse HEAD)" = 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+          echo "$GITHUB_WORKSPACE/.artifacts/toolchains/flutter/bin" >> "$GITHUB_PATH"
+      - name: Enable KVM on job-owned runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Create ephemeral local credentials
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('fs'), crypto = require('crypto');
+          const secret = () => crypto.randomBytes(32).toString('hex');
+          fs.writeFileSync('infrastructure/.env',
+            `PLATFORM_DB_PASSWORD=${secret()}\nKEYCLOAK_DB_PASSWORD=${secret()}\nKEYCLOAK_ADMIN=local-admin\nKEYCLOAK_ADMIN_PASSWORD=${secret()}\n`,
+            { flag: 'wx', mode: 0o600 });
+          NODE
+      - name: Exercise native PKCE and secure sessions in disposable Android
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          avd-name: merchora-seller-native-api35
+          emulator-port: 5580
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 2560 -cores 2
+          disable-animations: true
+          script: |
+            (cd apps/seller-mobile && flutter pub get --enforce-lockfile && flutter test integration_test/platform_storage_test.dart -d emulator-5580)
+            pwsh -NoProfile -File ./scripts/test-live.ps1 -NativeMobile -Filter 'FullyQualifiedName~SellerMobileUsesAndroidSystemBrowserAndSecureStorage'
+      - name: Stop job-owned native development stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -f infrastructure/.env ]; then
+            docker compose --env-file infrastructure/.env -f infrastructure/compose.yml down
+          fi
+  seller-mobile-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+      PUB_CACHE: ${{ github.workspace }}/.artifacts/toolchains/pub-cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pinned Flutter SDK
+        shell: bash
+        run: |
+          git clone --depth 1 --branch 3.50.2 https://github.com/flutter/flutter.git .artifacts/toolchains/flutter
+          test "$(git -C .artifacts/toolchains/flutter rev-parse HEAD)" = 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+          echo "$GITHUB_WORKSPACE/.artifacts/toolchains/flutter/bin" >> "$GITHUB_PATH"
+      - name: Analyze, test and build Android
+        working-directory: apps/seller-mobile
+        shell: bash
+        run: |
+          flutter pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed lib test integration_test
+          flutter analyze
+          flutter test
+          flutter build apk --debug
+          flutter build apk --release
+  seller-mobile-ios:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Flutter SDK
+        shell: bash
+        run: |
+          git clone --depth 1 --branch 3.50.2 https://github.com/flutter/flutter.git .artifacts/toolchains/flutter
+          test "$(git -C .artifacts/toolchains/flutter rev-parse HEAD)" = 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+          echo "$GITHUB_WORKSPACE/.artifacts/toolchains/flutter/bin" >> "$GITHUB_PATH"
+      - name: Build unsigned iOS application
+        working-directory: apps/seller-mobile
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build ios --release --no-codesign
+      - name: Create job-owned iOS simulator
+        shell: bash
+        run: |
+          source_device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print([d["udid"] for runtime,devices in json.load(sys.stdin)["devices"].items() if ".iOS-" in runtime for d in devices if d.get("isAvailable") and d["state"] == "Shutdown" and d["name"].startswith("iPhone")][-1])')
+          device=$(xcrun simctl clone "$source_device" MerchoraStorageGate)
+          echo "MERCHORA_IOS_TEST_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Exercise real iOS secure-storage plugin
+        working-directory: apps/seller-mobile
+        run: flutter test integration_test/platform_storage_test.dart -d "$MERCHORA_IOS_TEST_DEVICE"
+      - name: Remove job-owned iOS simulator
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "$MERCHORA_IOS_TEST_DEVICE" ]; then
+            xcrun simctl shutdown "$MERCHORA_IOS_TEST_DEVICE" || true
+            xcrun simctl delete "$MERCHORA_IOS_TEST_DEVICE"
+          fi
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - run: dotnet restore Merchora.slnx -m:1
+      - run: dotnet build Merchora.slnx --configuration Release --no-restore -m:1
+      - run: dotnet test Merchora.slnx --configuration Release --no-build -m:1 --filter 'Category!=Live' --logger trx
+      - run: dotnet ef migrations has-pending-model-changes --project services/platform/Merchora.Infrastructure --configuration Release --no-build
+      - run: docker compose --env-file infrastructure/.env.example -f infrastructure/compose.yml config --quiet
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+          cache: npm
+          cache-dependency-path: apps/seller-web/package-lock.json
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/seller-web
+      - run: npm run check && npm test && npm run build && npm audit --omit=dev --audit-level=high
+        working-directory: apps/seller-web
+  live-security:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+          cache: npm
+          cache-dependency-path: apps/seller-web/package-lock.json
+      - name: Create ephemeral local credentials
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('fs'), crypto = require('crypto');
+          const secret = () => crypto.randomBytes(32).toString('hex');
+          fs.writeFileSync('infrastructure/.env',
+            `PLATFORM_DB_PASSWORD=${secret()}\nKEYCLOAK_DB_PASSWORD=${secret()}\nKEYCLOAK_ADMIN=local-admin\nKEYCLOAK_ADMIN_PASSWORD=${secret()}\n`,
+            { flag: 'wx', mode: 0o600 });
+          NODE
+      - name: Run isolated live security suite
+        shell: pwsh
+        run: ./scripts/test-live.ps1
+      - name: Stop job-owned development stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -f infrastructure/.env ]; then
+            docker compose --env-file infrastructure/.env -f infrastructure/compose.yml down
+          fi

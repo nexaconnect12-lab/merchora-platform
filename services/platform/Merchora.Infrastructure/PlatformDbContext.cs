@@ -1,0 +1,119 @@
+using Merchora.Application;
+using Merchora.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace Merchora.Infrastructure;
+
+public sealed class StoreMembership
+{
+    public Guid Id { get; set; }
+    public string Issuer { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public Guid TenantId { get; set; }
+    public Guid StoreId { get; set; }
+    public bool CanEditProducts { get; set; }
+    public bool CanApproveProducts { get; set; }
+}
+
+public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> options) : DbContext(options)
+{
+    public DbSet<StoreMembership> StoreMemberships => Set<StoreMembership>();
+    public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
+    public DbSet<SellerProfile> SellerProfiles => Set<SellerProfile>();
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<TenantMember> TenantMembers => Set<TenantMember>();
+    public DbSet<Store> Stores => Set<Store>();
+    public DbSet<StoreMember> StoreMembers => Set<StoreMember>();
+    public DbSet<StoreConfiguration> StoreConfigurations => Set<StoreConfiguration>();
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        var membership = model.Entity<StoreMembership>();
+        membership.HasKey(x => x.Id);
+        membership.Property(x => x.Issuer).HasMaxLength(500);
+        membership.Property(x => x.Subject).HasMaxLength(200);
+        membership.HasIndex(x => new { x.Issuer, x.Subject, x.TenantId, x.StoreId }).IsUnique();
+        var profile = model.Entity<UserProfile>();
+        profile.HasKey(x => x.Id);
+        var issuer = profile.Property(x => x.Issuer).HasMaxLength(UserProfile.MaxIssuerLength);
+        var subject = profile.Property(x => x.Subject).HasMaxLength(UserProfile.MaxSubjectLength);
+        // Identity references are exact and case-sensitive; never normalize or merge them by email.
+        if (Database.IsNpgsql()) { issuer.UseCollation("C"); subject.UseCollation("C"); }
+        profile.HasIndex(x => new { x.Issuer, x.Subject }).IsUnique();
+        var seller = model.Entity<SellerProfile>();
+        seller.HasKey(x => x.Id);
+        seller.HasIndex(x => x.UserProfileId).IsUnique();
+        seller.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
+        seller.ToTable(table => table.HasCheckConstraint("CK_SellerProfiles_VerificationStatus", "\"VerificationStatus\" IN (0, 1, 2, 3)"));
+        var tenant = model.Entity<Tenant>();
+        tenant.HasKey(x => x.Id);
+        tenant.Property(x => x.BusinessName).HasMaxLength(Tenant.MaxBusinessNameLength);
+        tenant.HasIndex(x => x.SellerProfileId).IsUnique(); // One initial onboarding tenant per seller.
+        tenant.HasOne<SellerProfile>().WithMany().HasForeignKey(x => x.SellerProfileId).OnDelete(DeleteBehavior.Restrict);
+        var member = model.Entity<TenantMember>();
+        member.HasKey(x => new { x.TenantId, x.UserProfileId });
+        member.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        member.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
+        member.HasIndex(x => x.TenantId).IsUnique().HasFilter("\"Role\" = 0").HasDatabaseName("IX_TenantMembers_OneOwner");
+        member.ToTable(table => table.HasCheckConstraint("CK_TenantMembers_Role", "\"Role\" = 0"));
+        var store = model.Entity<Store>();
+        store.HasKey(x => x.Id);
+        store.HasAlternateKey(x => new { x.TenantId, x.Id });
+        store.Property(x => x.Name).HasMaxLength(Tenant.MaxBusinessNameLength);
+        var slug = store.Property(x => x.Slug).HasMaxLength(63);
+        if (Database.IsNpgsql()) slug.UseCollation("C");
+        store.HasIndex(x => x.Slug).IsUnique();
+        store.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        store.ToTable(table => table.HasCheckConstraint("CK_Stores_PublicationStatus", "\"PublicationStatus\" = 0"));
+        store.ToTable(table => table.HasCheckConstraint("CK_Stores_Slug", Database.IsNpgsql()
+            ? "\"Slug\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length(\"Slug\") BETWEEN 3 AND 63"
+            : "\"Slug\" = lower(\"Slug\") AND length(\"Slug\") BETWEEN 3 AND 63"));
+        var storeMember = model.Entity<StoreMember>();
+        storeMember.HasKey(x => new { x.TenantId, x.StoreId, x.UserProfileId });
+        storeMember.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
+        var configuration = model.Entity<StoreConfiguration>();
+        configuration.HasKey(x => new { x.TenantId, x.StoreId });
+        configuration.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        configuration.Property(x => x.Description).HasMaxLength(2000);
+        configuration.Property(x => x.BusinessCountry).HasMaxLength(2);
+        configuration.Property(x => x.DefaultCurrency).HasMaxLength(3);
+        configuration.Property(x => x.PreferredLanguage).HasMaxLength(3);
+        configuration.Property(x => x.DeliveryPolicy).HasMaxLength(4000);
+        configuration.Property(x => x.ReturnPolicy).HasMaxLength(4000);
+        configuration.Property(x => x.CancellationPolicy).HasMaxLength(4000);
+        configuration.Property(x => x.Revision).IsConcurrencyToken();
+        configuration.ToTable(table => table.HasCheckConstraint("CK_StoreConfigurations_Revision", "\"Revision\" > 0"));
+        configuration.ToTable(table => table.HasCheckConstraint("CK_StoreConfigurations_Country", "\"BusinessCountry\" IN ('" + StoreConfigurationInput.Countries.Replace(" ", "','") + "')"));
+        configuration.ToTable(table => table.HasCheckConstraint("CK_StoreConfigurations_Currency", "\"DefaultCurrency\" IN ('" + StoreConfigurationInput.Currencies.Replace(" ", "','") + "')"));
+        configuration.ToTable(table => table.HasCheckConstraint("CK_StoreConfigurations_Language", "\"PreferredLanguage\" IN ('" + StoreConfigurationInput.Languages.Replace(" ", "','") + "')"));
+    }
+}
+
+// Every lookup binds both identity and the requested tenant/store. There is no default grant.
+public sealed class StoreAuthorization(PlatformDbContext db) : IStoreAuthorization
+{
+    public Task<bool> AllowsAsync(IdentityKey identity, Guid tenantId, Guid storeId, StorePermission permission, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(identity.Issuer) || string.IsNullOrWhiteSpace(identity.Subject) ||
+            tenantId == Guid.Empty || storeId == Guid.Empty || !Enum.IsDefined(permission)) return Task.FromResult(false);
+        return ScopedMembers(db, identity, tenantId, storeId).AnyAsync(x =>
+            (permission == StorePermission.EditProducts ? x.CanEditProducts : x.CanApproveProducts), ct);
+    }
+
+    // Legacy string-key StoreMemberships are preserved for review but never authorize a request.
+    internal static IQueryable<StoreMember> ScopedMembers(PlatformDbContext db, IdentityKey identity, Guid tenantId, Guid storeId)
+        => OwnedMembers(db, identity).Where(member => member.TenantId == tenantId && member.StoreId == storeId);
+
+    internal static IQueryable<StoreMember> OwnedMembers(PlatformDbContext db, IdentityKey identity)
+        => from member in db.StoreMembers.AsNoTracking()
+           join profile in db.UserProfiles on member.UserProfileId equals profile.Id
+           join store in db.Stores on new { member.TenantId, Id = member.StoreId } equals new { store.TenantId, store.Id }
+           join tenant in db.Tenants on store.TenantId equals tenant.Id
+           join seller in db.SellerProfiles on tenant.SellerProfileId equals seller.Id
+           join owner in db.TenantMembers on new { member.TenantId, member.UserProfileId } equals new { owner.TenantId, owner.UserProfileId }
+           where profile.Issuer == identity.Issuer && profile.Subject == identity.Subject &&
+                 seller.UserProfileId == profile.Id && owner.Role == TenantRole.Owner
+           select member;
+}

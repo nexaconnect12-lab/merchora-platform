@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/services/" />
+  <Folder Name="/services/api-gateway/">
+    <Project Path="services/api-gateway/Merchora.Gateway/Merchora.Gateway.csproj" />
+  </Folder>
+  <Folder Name="/services/platform/">
+    <Project Path="services/platform/Merchora.Api/Merchora.Api.csproj" />
+    <Project Path="services/platform/Merchora.Application/Merchora.Application.csproj" />
+    <Project Path="services/platform/Merchora.Domain/Merchora.Domain.csproj" />
+    <Project Path="services/platform/Merchora.Infrastructure/Merchora.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Merchora.Tests/Merchora.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/" />
+  <Folder Name="/tools/identity-setup/">
+    <Project Path="tools/identity-setup/Merchora.IdentitySetup/Merchora.IdentitySetup.csproj" />
+  </Folder>
+</Solution>

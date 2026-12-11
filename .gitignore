@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+.vs/
+.env
+.env.*
+!.env.example
+**/appsettings.Local.json
+TestResults/
+*.user
+*.log
+.artifacts/
+**/node_modules/
+**/.next/
+**/playwright-report/
+**/test-results/
+**/tsconfig.tsbuildinfo
+**/next-env.d.ts
