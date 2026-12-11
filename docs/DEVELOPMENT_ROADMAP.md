@@ -38,7 +38,7 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 - Seller mobile application foundation.
 - Seller mobile native validation/activation gate: foundation code and automated build/unit coverage are separate from successful Android/iOS system-browser, secure-storage and signed device validation. Keep real mobile disabled while callback/logout evidence is incomplete; see ADR 0010 and implementation status.
 - Verified 2026-12-11: hosted Android and iOS system-browser PKCE/private discovery/secure restoration/provider logout, Android/iOS vault runtime checks and unsigned iOS compilation pass. The iOS test also terminates/relaunches the production app, displays store 21 after pagination and relaunches signed out. Next gate: reviewed exact development activation; physical devices and signed releases remain separate.
-- The dedicated iOS XCTest/HTTPS/Keycloak gate passed on `64dfdd2`; see ADR 0011 and implementation status for observed evidence and prior failures. Its API is synthetic, with backend isolation covered separately. Real mobile remains disabled; Phase 1 and release work remain open.
+- The dedicated iOS XCTest/HTTPS/Keycloak gate passed on `64dfdd2` and again with the accessibility follow-up on `a0e41f1`; see ADR 0011 and implementation status for observed evidence and prior failures. Its API is synthetic, with backend isolation covered separately. Real mobile remains disabled; Phase 1 and release work remain open.
 - Basic seller dashboard.
 
 ### Phase 2 — Smart Product Studio

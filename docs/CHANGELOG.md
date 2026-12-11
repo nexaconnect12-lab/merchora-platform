@@ -3,8 +3,10 @@
 ## 2026-12-11 — iOS browser gate verified
 
 - Passed the full production iOS simulator AppAuth/Keychain/HTTPS scenario on `64dfdd2`: private detail, visible paginated store 21, real process restoration, provider-confirmed logout, local deletion and signed-out relaunch. Fixed actionable-row and pinned-provider logout selectors and synchronized browser return on the surviving app.
-- Recorded observed native evidence and remaining physical-device/activation/release gates. Real mobile stays disabled. Separate Android DDS startup failures are retried without relaxing test assertions.
+- Recorded observed native evidence and remaining physical-device/activation/release gates. Real mobile stays disabled. The targeted Android DDS-startup retry passed, making all six jobs green for `64dfdd2`, without relaxing test assertions.
 - Continued initial WebKit accessibility stabilization after a duplicate attempt delivered the form without exposed fields: bounded native viewport swipes and fixed diagnostic flags, with no authorization reload or HTML injection. Its hosted result is tracked separately from the passing `64dfdd2` run.
+- Passed the full native gate again on `a0e41f1`, exercising two viewport swipes before secure input and completing all restoration/logout/relaunch assertions and cleanup. The same commit's PR Android native test also passed without skips.
+- Confirmed the independent `a0e41f1` PR iOS run also passed after three viewport swipes; all six PR workflow jobs are green. Closed the simulator validation slice with real mobile still disabled and later activation/device/release work explicit.
 
 ## 2026-12-11 — iOS provider transport follow-up
 

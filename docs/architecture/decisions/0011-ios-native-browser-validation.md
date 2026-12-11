@@ -32,7 +32,7 @@ Require exactly one native authorization and token exchange across process termi
 
 Physical-device behavior, production certificate/domain/claimed-link registration, signing/distribution, and release security remain separate gates. Keep the real mobile client disabled until the required native result and exact development activation have been reviewed. Compilation, fixtures or queued CI do not establish a passing runtime result.
 
-Observed 2026-12-11: the complete gate passed on `64dfdd2`, including all final runner assertions and cleanup. See implementation status for the native job link, earlier failures and independently pending environment retries. This result advances simulator interoperability evidence only.
+Observed 2026-12-11: the complete gate passed on `64dfdd2` and in both independent `a0e41f1` native jobs, exercising two and three viewport gestures respectively, all final runner assertions and cleanup. All six PR workflow jobs passed on `a0e41f1`. See implementation status for native job links, earlier failures and targeted environment-retry evidence. This result advances simulator interoperability evidence only.
 
 ## References
 
