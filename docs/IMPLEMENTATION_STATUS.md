@@ -411,6 +411,10 @@ Local validation on this date: **15 Node tests**, JavaScript syntax/diff checks 
 
 The `5d2c0c6` push run reached the actual **private-stores UI** after real credentials/code/S256 exchange and two authenticated reads, with zero transport errors or denials. Its first-store element existed and was tapped, but no detail request followed and the detail assertion failed. Replaced the arbitrary descendant match with the actual Material ListTile button, requiring it to be enabled and hittable; the pinned Material implementation marks tappable ListTiles as buttons. Added fixed detail/pagination phases. The duplicate run ended with no native authorization request and an enabled sign-in button. Initial sign-in now verifies the busy/browser transition and retries only an unchanged idle button once, stopping on known failure/cancellation/storage messages; exact single-authorization assertions remain required. No application/authentication code changed. Hosted validation of these driver corrections is pending; all five established PR jobs passed for `5d2c0c6`.
 
+Reviewed the remaining driver against pinned provider source: Keycloak 26.4.7's base confirmation uses `doLogout=Logout`, which the previous two-spelling selector omitted. Added the actual label and a real-provider preflight assertion for its confirmation input; logout readiness uses the same bounded provider allowance. Pagination must now show the actual 21st fixture row, in addition to removing the load-more control, before process termination. These are stricter native UI checks, not a passing hosted result.
+
+The real disposable Keycloak/TLS protocol preflight passed with the exact logout-input assertion; syntax/diff checks also passed. Native button/detail/pagination/restoration/logout validation remains the next hosted check. Superseded UI runs may be cancelled to release runner capacity; queued or cancelled runs provide no passing evidence.
+
 ## Security review and limitations
 
 ### CI dependency advisory follow-up — 2026-12-10

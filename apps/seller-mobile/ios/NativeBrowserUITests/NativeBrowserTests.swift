@@ -192,8 +192,15 @@ final class NativeBrowserTests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(more.exists && more.isHittable)
+        XCTAssertTrue(wait { more.isEnabled })
         more.tap()
         XCTAssertTrue(wait { !more.exists })
+        let last = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "iOS fixture store 021")).firstMatch
+        for _ in 0..<4 {
+            if last.exists && last.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(last.exists && last.isHittable)
         print("IOS_BROWSER_PHASE: process-restoration")
         app.terminate(); app.launch()
         XCTAssertTrue(stores.waitForExistence(timeout: 40))
@@ -201,8 +208,8 @@ final class NativeBrowserTests: XCTestCase {
         XCTAssertFalse(signIn.exists)
         print("IOS_BROWSER_PHASE: provider-logout")
         app.buttons["Sign out"].tap()
-        XCTAssertTrue(wait(60) { self.consentIfPresent(); return self.browserButton(["Log out", "Log Out"]) != nil })
-        try XCTUnwrap(browserButton(["Log out", "Log Out"])).tap()
+        XCTAssertTrue(wait(240) { self.consentIfPresent(); return self.browserButton(["Logout", "Log out", "Log Out"]) != nil })
+        try XCTUnwrap(browserButton(["Logout", "Log out", "Log Out"])).tap()
         resumeAfterBrowser(browser)
         XCTAssertTrue(signIn.waitForExistence(timeout: 40))
         XCTAssertTrue(wait { self.signIn.isEnabled })

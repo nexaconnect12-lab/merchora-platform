@@ -88,6 +88,7 @@ try {
   const confirmation = await browser(logout.href);
   phase = 'logout-confirmation-status-' + confirmation.status;
   assert.equal(confirmation.status, 200);
+  assert.match(confirmation.text, /<input\b(?=[^>]*\bname="confirmLogout")(?=[^>]*\bvalue="Logout")[^>]*>/i);
   const logoutAction = confirmation.text.match(/<form[^>]*\baction="([^"]+)"/i)?.[1]?.replaceAll('&amp;', '&');
   const session = confirmation.text.match(/name="session_code"\s+value="([^"]+)"/i)?.[1];
   phase = 'logout-form-' + Boolean(logoutAction) + '-session-' + Boolean(session);
