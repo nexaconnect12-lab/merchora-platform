@@ -41,6 +41,21 @@ void main() {
           ),
         );
         final transport = NativeJsonTransport(developmentCaPem: ca);
+        await expectLater(
+          transport.post(
+            Uri.parse(
+              'https://localhost:5443/api/tenants/55555555-5555-5555-5555-555555555555/stores',
+            ),
+            'fixture-invalid-only',
+            body: {
+              'name': 'Fixture denial only',
+              'slug': 'fixture-denial-only',
+            },
+          ),
+          throwsA(
+            isA<ApiFailure>().having((error) => error.status, 'status', 401),
+          ),
+        );
         for (final path in ['/api/account/profile', '/api/seller/onboarding']) {
           await expectLater(
             transport.post(

@@ -49,7 +49,8 @@ void main() {
         find.text('Verification status: Pending verification'),
         findsOneWidget,
       );
-      expect(find.byType(TextFormField), findsNothing);
+      expect(find.widgetWithText(TextFormField, 'Business name'), findsNothing);
+      expect(find.widgetWithText(TextFormField, 'Store name'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },

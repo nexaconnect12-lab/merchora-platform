@@ -1,6 +1,6 @@
 # Seller mobile development
 
-The Android/iOS Flutter app is in `apps/seller-mobile`. Read [ADR 0010](../architecture/decisions/0010-seller-mobile-native-sessions.md) and current validation evidence in [implementation status](../IMPLEMENTATION_STATUS.md). Mobile supports private store discovery and explicit account/seller onboarding. Use Seller web for store creation/settings.
+The Android/iOS Flutter app is in `apps/seller-mobile`. Read [ADR 0010](../architecture/decisions/0010-seller-mobile-native-sessions.md) and current validation evidence in [implementation status](../IMPLEMENTATION_STATUS.md). Mobile supports private store discovery, explicit account/seller onboarding and private store creation. Use Seller web for store settings.
 
 ## Account and seller onboarding
 
@@ -9,6 +9,14 @@ After sign-in, select **Account and seller setup**. Opening it or selecting **Re
 Existing businesses show their server-returned name/status without an edit form. If setup changed in another client, refresh and review its current state; this screen cannot rename a business or restore revoked ownership. After a connection failure, refresh before retrying because the server may have saved the command. No automatic command retries occur. Validation/rate-limit errors use fixed messages; a session-ending 401 signs out locally.
 
 Unsaved names remain only in this screen's memory through loading/errors and disappear when leaving setup, signing out or terminating the process. No account/business text is stored in the session vault or diagnostics. See [ADR 0013](../architecture/decisions/0013-explicit-mobile-onboarding.md). Device onboarding against a real seller session remains a separate validation check; automated widget and backend-fixture evidence are recorded individually in implementation status.
+
+## Private store creation
+
+After onboarding, open **Account and seller setup** and use **Create a private store** below the current business. Enter a store name (1–160 characters, no control characters) and slug (3–63 letters/digits with single internal hyphens). Slugs are saved lowercase and must be globally unique. Submit **Create private store** deliberately; no record is created by opening the form or refreshing. The business tenant comes from the current self-only seller profile and is checked again by the backend.
+
+On conflict or uncertain completion, both entries remain in memory and submission is disabled. Select **Review stores and ownership** to read the current business and private store list before choosing an explicit retry. Ordinary **Refresh setup** does not bypass this gate. An identical saved name/slug under the same owned tenant returns the same store; creation cannot rename existing facts or restore revoked memberships. Conflict messages do not identify another business or disclose its store data.
+
+A successful submission shows **Status: Unpublished** and refreshes the private store list/summary. If that later read fails, the app keeps the confirmed creation receipt and asks for review; it does not automatically submit again. Use **Back to stores** to return to discovery or **Create another store** for a fresh explicit form. Unsaved inputs disappear on leaving setup, sign-out, expiry or process loss and never enter the vault/logs. Store settings, verification approval and publication remain separate. See [ADR 0014](../architecture/decisions/0014-explicit-mobile-store-creation.md); native/device validation remains distinct from mocked widget and independent backend checks.
 
 ## Reviewed shared development profile
 

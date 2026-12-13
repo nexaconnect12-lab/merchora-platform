@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'onboarding_api.dart';
 import 'seller_controller.dart';
+import 'store_creation_panel.dart';
 
 class OnboardingPanel extends StatefulWidget {
   final SellerController state;
@@ -78,7 +79,7 @@ class _OnboardingPanelState extends State<OnboardingPanel> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'This is your existing business. Setup cannot rename it or restore revoked permissions. Store creation is available in Seller web.',
+              'This is your existing business. Setup cannot rename it or restore revoked permissions.',
             ),
           ] else
             Form(
@@ -128,6 +129,7 @@ class _OnboardingPanelState extends State<OnboardingPanel> {
               ),
             ),
         ],
+        StoreCreationPanel(state, key: const ValueKey('store-creation')),
       ],
     );
   }

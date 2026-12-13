@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Seller mobile private store creation
+
+- Added explicit store-name/slug submission under the current seller's owned tenant using the existing authenticated API; stores remain unpublished.
+- Added bounded validation, private response checks, conflict/uncertain-result review, ephemeral drafts and session-safe completion. Confirmed creation refreshes discovery and remains distinct from a later read failure.
+- Added controller/API/narrow-layout regression tests and invalid-token HTTPS store-command coverage, ADR 0014 and runbook/status updates. Mobile settings, verification approval, publication and native/device release gates remain separate.
+
 ## 2026-12-11 — Seller mobile account and seller onboarding
 
 - Added explicit account provisioning and seller business creation from a separate signed-in setup screen, using existing authenticated APIs and server-derived ownership. Sign-in/status reads remain read-only; new businesses stay pending verification.

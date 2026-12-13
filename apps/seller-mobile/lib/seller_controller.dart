@@ -29,6 +29,8 @@ class SellerController extends ChangeNotifier {
   bool setupReady = false;
   AccountProfile? accountProfile;
   SellerProfile? sellerProfile;
+  SellerStore? createdStore;
+  bool storeCreationNeedsReview = false;
   bool get signedIn => _session != null;
 
   SellerController(
@@ -124,6 +126,8 @@ class SellerController extends ChangeNotifier {
     setupReady = false;
     accountProfile = null;
     sellerProfile = null;
+    createdStore = null;
+    storeCreationNeedsReview = false;
     busy = true;
     message = null;
     _emit();
@@ -156,6 +160,7 @@ class SellerController extends ChangeNotifier {
   Future<void> _load(
     Future<void> Function(String token, int epoch) action, {
     bool setup = false,
+    bool creatingStore = false,
   }) async {
     await checkExpiry();
     if (busy || _session == null) return;
@@ -184,11 +189,24 @@ class SellerController extends ChangeNotifier {
         accountProfile = null;
         sellerProfile = null;
         setupReady = false;
+        createdStore = null;
       }
       if (setup && error.status != 400 && error.status != 429) {
         setupReady = false;
       }
-      message = setup
+      if (creatingStore && error.status != 400 && error.status != 429) {
+        storeCreationNeedsReview = true;
+      }
+      message = creatingStore
+          ? (createdStore != null
+                ? 'Store created. The store list could not refresh; review stores and ownership before continuing.'
+                : switch (error.status) {
+                    400 => 'Check the store name and slug. Use a name of 1–160 characters and a slug of 3–63 letters, digits or single hyphens.',
+                    409 => 'This slug is unavailable or conflicts with an existing store. Your entries have been kept. Review stores and ownership before retrying.',
+                    429 => 'Too many requests. Wait before trying again.',
+                    _ => 'Store creation is unavailable. Review stores and ownership before retrying.',
+                  })
+          : setup
           ? switch (error.status) {
               400 => 'Check the business name: use 1–160 characters without control characters.',
               409 => 'Setup changed or already exists. Refresh setup to review the current account and business before retrying. Your entry has been kept.',
@@ -198,7 +216,12 @@ class SellerController extends ChangeNotifier {
           : 'This information is unavailable. Refresh your stores and try again.';
     } catch (_) {
       if (_current(epoch)) {
-        message = setup
+        if (creatingStore) storeCreationNeedsReview = true;
+        message = creatingStore
+            ? (createdStore != null
+                  ? 'Store created. The store list could not refresh; review stores and ownership before continuing.'
+                  : 'The result is uncertain. Review stores and ownership before retrying. Your entries have been kept.')
+            : setup
             ? 'Setup could not finish. Refresh setup to check whether it was saved before retrying.'
             : 'Could not load stores. Check your connection and try again.';
         if (setup) setupReady = false;
@@ -209,7 +232,9 @@ class SellerController extends ChangeNotifier {
     _emit();
   }
 
-  Future<void> refresh() => _load((token, epoch) async {
+  Future<void> refresh() => _load(_readStores);
+
+  Future<void> _readStores(String token, int epoch) async {
     // Drop old private labels before rechecking current authorization.
     stores = [];
     summary = null;
@@ -224,7 +249,7 @@ class SellerController extends ChangeNotifier {
     final page = results[1] as StorePage;
     stores = page.stores;
     next = page.next;
-  });
+  }
 
   OnboardingApi get _onboarding => OnboardingApi(config, api.transport);
 
@@ -234,7 +259,9 @@ class SellerController extends ChangeNotifier {
     await refreshSetup();
   }
 
-  Future<void> refreshSetup() => _load((token, epoch) async {
+  Future<void> refreshSetup() => _load(_readSetup, setup: true);
+
+  Future<void> _readSetup(String token, int epoch) async {
     setupReady = false;
     accountProfile = null;
     sellerProfile = null;
@@ -244,8 +271,61 @@ class SellerController extends ChangeNotifier {
     if (!_current(epoch)) return;
     accountProfile = account;
     sellerProfile = seller;
+    if (seller == null) createdStore = null;
     setupReady = true;
-  }, setup: true);
+  }
+
+  Future<void> reviewStoreCreation() => _load(
+    (token, epoch) async {
+      await _readSetup(token, epoch);
+      if (!_current(epoch)) return;
+      await _readStores(token, epoch);
+      if (!_current(epoch)) return;
+      final receipt = createdStore;
+      if (receipt != null) await api.detail(token, receipt);
+      if (_current(epoch)) storeCreationNeedsReview = false;
+    },
+    setup: true,
+    creatingStore: true,
+  );
+
+  Future<void> createStore(String name, String slug) async {
+    if (!setupOpen ||
+        !setupReady ||
+        sellerProfile == null ||
+        createdStore != null ||
+        storeCreationNeedsReview) {
+      return;
+    }
+    await _load(
+      (token, epoch) async {
+        final tenant = sellerProfile!.tenantId;
+        final result = await api.create(
+          token,
+          tenantId: tenant,
+          name: name,
+          slug: slug,
+        );
+        if (!_current(epoch)) return;
+        createdStore = result;
+        await _readStores(token, epoch);
+      },
+      setup: true,
+      creatingStore: true,
+    );
+  }
+
+  void createAnotherStore() {
+    if (busy ||
+        storeCreationNeedsReview ||
+        !setupReady ||
+        sellerProfile == null) {
+      return;
+    }
+    createdStore = null;
+    message = null;
+    _emit();
+  }
 
   Future<void> createAccount() async {
     if (!setupOpen || !setupReady || accountProfile != null) return;
@@ -279,6 +359,8 @@ class SellerController extends ChangeNotifier {
     setupReady = false;
     accountProfile = null;
     sellerProfile = null;
+    createdStore = null;
+    storeCreationNeedsReview = false;
     message = null;
     _emit();
   }

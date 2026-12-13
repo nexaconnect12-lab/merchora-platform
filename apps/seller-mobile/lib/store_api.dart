@@ -103,6 +103,24 @@ String _text(Map<String, dynamic> data, String key, int max) {
 final _guid = RegExp(r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$');
 final _slug = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
 
+String normalizeStoreName(String value) {
+  final name = value.trim();
+  if (name.isEmpty ||
+      value.length > 160 ||
+      RegExp(r'[\x00-\x1f\x7f-\x9f]').hasMatch(value)) {
+    throw const FormatException('Invalid store name');
+  }
+  return name;
+}
+
+String normalizeStoreSlug(String value) {
+  final slug = value.trim().toLowerCase();
+  if (value.length > 63 || slug.length < 3 || !_slug.hasMatch(slug)) {
+    throw const FormatException('Invalid store slug');
+  }
+  return slug;
+}
+
 class SellerStore {
   final String id, tenantId, name, slug, publicationStatus;
   final bool? configured;
@@ -146,6 +164,39 @@ class StoreApi {
   final AppConfig config;
   final JsonTransport transport;
   StoreApi(this.config, this.transport);
+
+  Future<SellerStore> create(
+    String token, {
+    required String tenantId,
+    required String name,
+    required String slug,
+  }) async {
+    if (!_guid.hasMatch(tenantId) ||
+        tenantId == '00000000-0000-0000-0000-000000000000') {
+      throw const FormatException('Invalid tenant');
+    }
+    final normalizedName = normalizeStoreName(name);
+    final normalizedSlug = normalizeStoreSlug(slug);
+    final writer = transport;
+    if (writer is! JsonCommandTransport) {
+      throw const FormatException('Commands unavailable');
+    }
+    final result = SellerStore.fromJson(
+      await (writer as JsonCommandTransport).post(
+        config.api.replace(path: '/api/tenants/$tenantId/stores'),
+        token,
+        body: {'name': normalizedName, 'slug': normalizedSlug},
+      ) as Map<String, dynamic>,
+    );
+    if (result.tenantId.toLowerCase() != tenantId.toLowerCase() ||
+        result.name != normalizedName ||
+        result.slug != normalizedSlug ||
+        result.publicationStatus != 'Unpublished' ||
+        result.id == '00000000-0000-0000-0000-000000000000') {
+      throw const FormatException('Conflicting store response');
+    }
+    return result;
+  }
 
   Future<StoreSummary> summary(String token) async => StoreSummary.fromJson(
     await transport.get(

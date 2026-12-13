@@ -137,7 +137,7 @@ class _Home extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Store setup is available in Seller web. Signing in does not create a seller business.',
+                  'Account, seller and private store creation are available after sign-in. Signing in does not create business records.',
                 ),
               ] else if (state.setupOpen) ...[
                 OnboardingPanel(state, key: const ValueKey('seller-setup')),
@@ -199,7 +199,7 @@ class _Home extends StatelessWidget {
                     state.stores.isEmpty &&
                     state.message == null)
                   const Text(
-                    'No stores yet. Complete account and seller setup here, then create a store in Seller web.',
+                    'No stores yet. Open account and seller setup to create your business and a private store.',
                   ),
                 for (final store in state.stores)
                   Card(
