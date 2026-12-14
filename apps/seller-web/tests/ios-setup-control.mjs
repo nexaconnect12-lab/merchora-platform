@@ -39,7 +39,12 @@ export function setupControlHandler({ realm, providerLogoutCompleted, onPhase = 
           Number.isInteger(event.count) && event.count >= 0 && event.count <= 1 &&
           (!event.passed || (event.count === 1 && state.phases.length === setupPhases.length))) {
         state.result = { passed: event.passed, count: event.count };
-      } else { deny(400, 'event'); return; }
+      } else {
+        const reason = event.kind === 'phase' && keys === 'kind,phase'
+          ? (setupPhases.includes(event.phase) ? 'phase-order' : 'unknown-phase')
+          : 'event-schema';
+        deny(400, reason); return;
+      }
       response.writeHead(204); response.end();
     });
   };

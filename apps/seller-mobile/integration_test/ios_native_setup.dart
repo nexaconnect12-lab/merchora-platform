@@ -22,42 +22,34 @@ void main() {
     'https://localhost:5544/native-setup/${config.issuer.pathSegments.last}',
   );
   Future<void> report(Map<String, Object> event) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
     try {
       await (() async {
         final request = await client.postUrl(endpoint);
         request.followRedirects = false;
-        request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
-        request.write(jsonEncode(event));
+        request.headers.contentType = ContentType.json;
+        request.add(utf8.encode(jsonEncode(event)));
         final response = await request.close();
         await response.drain<void>();
         if (response.statusCode != 204) {
           throw StateError('Native test reporting failed');
         }
-      })().timeout(const Duration(seconds: 5));
+      })().timeout(const Duration(seconds: 20));
     } finally {
       client.close(force: true);
     }
   }
 
-  var pending = Future<void>.value();
-  var reportingFailed = false;
-  setup.observeNativeSetupPhase = (phase) {
-    pending = pending.then((_) async {
-      try {
-        await report({'kind': 'phase', 'phase': phase});
-      } catch (_) {
-        reportingFailed = true;
-      }
-    });
-  };
+  // Do not advance a widget phase until its report is acknowledged. In particular,
+  // the first cold-start TLS request cannot be lost behind an unawaited queue.
+  setup.observeNativeSetupPhase = (phase) =>
+      report({'kind': 'phase', 'phase': phase});
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   unawaited(
     binding.allTestsPassed.future.then((passed) async {
-      await pending;
       final successful =
           passed &&
-          !reportingFailed &&
           binding.results.length == 1 &&
           binding.results.values.single == 'success';
       await report({

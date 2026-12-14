@@ -11,11 +11,18 @@ import 'package:seller/store_api.dart';
 import 'package:seller/store_settings_api.dart';
 
 // Only the dedicated iOS test entrypoint installs this fixed-phase observer.
-void Function(String phase)? observeNativeSetupPhase;
+Future<void> Function(String phase)? observeNativeSetupPhase;
 
-void setupPhase(String phase) {
+Future<void> setupPhase(WidgetTester tester, String phase) async {
   debugPrint('MOBILE_SETUP_PHASE: $phase');
-  observeNativeSetupPhase?.call(phase);
+  final observer = observeNativeSetupPhase;
+  if (observer != null) {
+    final acknowledged = await tester.runAsync(() async {
+      await observer(phase);
+      return true;
+    });
+    check(acknowledged == true);
+  }
 }
 
 void check(bool condition) {
@@ -84,7 +91,7 @@ void main() {
   testWidgets(
     'native complete seller setup with real ownership and revision conflicts',
     (tester) async {
-      setupPhase('start');
+      await setupPhase(tester, 'start');
       final config = AppConfig.fromEnvironment()!;
       check(
         Platform.isIOS
@@ -115,7 +122,7 @@ void main() {
       var state = create();
       await tester.pumpWidget(SellerApp(controller: state));
       await ready(tester, state);
-      setupPhase('sign-in');
+      await setupPhase(tester, 'sign-in');
       await tap(tester, state, 'Sign in with Merchora');
       check(
         state.signedIn &&
@@ -125,16 +132,16 @@ void main() {
       );
       await tap(tester, state, 'Account and seller setup');
       check(state.accountProfile == null && state.sellerProfile == null);
-      setupPhase('account');
+      await setupPhase(tester, 'account');
       await tap(tester, state, 'Create account profile');
       check(state.accountProfile != null && state.sellerProfile == null);
-      setupPhase('business');
+      await setupPhase(tester, 'business');
       await enter(tester, 'Business name', 'Native setup business');
       await tap(tester, state, 'Create seller business');
       check(state.sellerProfile!.verificationStatus == 'PendingVerification');
       await tap(tester, state, 'Refresh setup');
       check(state.sellerProfile!.businessName == 'Native setup business');
-      setupPhase('slug-conflict');
+      await setupPhase(tester, 'slug-conflict');
       await tap(tester, state, 'Create private store');
       check(state.createdStore == null && !state.storeCreationNeedsReview);
       await enter(tester, 'Store name', 'Native setup store');
@@ -152,7 +159,7 @@ void main() {
       );
       await tap(tester, state, 'Review stores and ownership');
       check(state.stores.isEmpty);
-      setupPhase('store');
+      await setupPhase(tester, 'store');
       await enter(tester, 'Store slug', 'native-setup-store');
       await tap(tester, state, 'Create private store');
       final reason = state.message == null
@@ -192,7 +199,7 @@ void main() {
       );
       check(session != null);
       final transport = NativeJsonTransport();
-      setupPhase('isolation');
+      await setupPhase(tester, 'isolation');
       await tester.runAsync(() async {
         try {
           await transport.get(
@@ -218,7 +225,7 @@ void main() {
           check(error.status == 403);
         }
       });
-      setupPhase('settings');
+      await setupPhase(tester, 'settings');
       await tap(tester, state, 'Edit private settings');
       check(state.settingsSnapshot!.revision == 0);
       await enter(tester, 'Description', 'Native initial description');
@@ -229,7 +236,7 @@ void main() {
       await enter(tester, 'Return policy', 'Native return policy');
       await tap(tester, state, 'Save private settings');
       check(state.settingsSaved && state.settingsSnapshot!.revision == 1);
-      setupPhase('settings-conflict');
+      await setupPhase(tester, 'settings-conflict');
       await enter(tester, 'Delivery policy', 'Native draft policy');
       await enter(tester, 'Return policy', '');
       await tester.runAsync(() async {
@@ -271,7 +278,7 @@ void main() {
         state.settingsSnapshot == null &&
             find.textContaining('Native draft policy').evaluate().isEmpty,
       );
-      setupPhase('secure-restore');
+      await setupPhase(tester, 'secure-restore');
       await tester.pumpWidget(const SizedBox());
       state = create();
       await tester.pumpWidget(SellerApp(controller: state));
@@ -288,7 +295,7 @@ void main() {
             state.settingsSnapshot!.values.fields['deliveryPolicy'] ==
                 'Native draft policy',
       );
-      setupPhase('provider-logout');
+      await setupPhase(tester, 'provider-logout');
       await tap(tester, state, 'Sign out');
       check(
         !state.signedIn &&
@@ -296,7 +303,7 @@ void main() {
             state.message == null,
       );
       check((await tester.runAsync(vault.read)) == null);
-      setupPhase('signed-out-relaunch');
+      await setupPhase(tester, 'signed-out-relaunch');
       await tester.pumpWidget(const SizedBox());
       state = create();
       await tester.pumpWidget(SellerApp(controller: state));
@@ -307,7 +314,7 @@ void main() {
             state.settingsSnapshot == null,
       );
       await tester.pumpWidget(const SizedBox());
-      setupPhase('complete');
+      await setupPhase(tester, 'complete');
     },
     timeout: Timeout(Duration(minutes: Platform.isIOS ? 25 : 15)),
   );
