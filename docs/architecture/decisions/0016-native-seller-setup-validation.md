@@ -19,3 +19,9 @@ After the device succeeds, independently query the generated schema: exactly one
 CI runs discovery and setup as separate filtered opt-in cases on the job-owned emulator. Only fixed phase labels reach diagnostics; raw provider/plugin/command output is suppressed. Browser-companion preflight covers both fixture identities plus invalid nonce/scenario denial. Build/unit/CDP preflight results are reported separately from actual native execution.
 
 Native iOS setup against a real backend, physical devices, claimed links, signed distribution and production TLS remain separate gates. No administrator client, verification approval or publication is enabled.
+
+## iOS real-backend extension, 2026-12-14
+
+Keep the original read-only/synthetic browser job as a separate gate. Add a macOS setup job with a fresh PostgreSQL 17 cluster, real EF migrations/API/YARP, generated Keycloak realm, HTTPS loopback proxies and a cloned simulator with scoped CA trust. The shared native Flutter setup test drives application actions; an XCTest helper supplies only provider consent/credentials/logout. Independent SQL postconditions enforce exact graph counts, issuer/subject ownership, pending verification, unpublished state, settings revision/facts and foreign isolation.
+
+The HTTPS fixture has an explicit real-API proxy mode. It delegates token and business authorization to the real API and never synthesizes setup responses. Defaults retain the original synthetic read-only behavior. Passwords stay in scoped process environments/private files, never Dart defines or command arguments. PostgreSQL binds loopback and is stopped before its validated owned artifact directory is removed. Runtime diagnostics allow only fixed phases, booleans and source line numbers. Native execution results are recorded separately from analysis/unit results; physical-device and release gates remain open.

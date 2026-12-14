@@ -4,6 +4,12 @@ Updated: 2026-12-14, Asia/Singapore. Backend account/store APIs and Seller web/m
 
 ## Repository inspection
 
+### Native iOS complete setup validation implementation — 2026-12-14
+
+Added a separate macOS CI setup gate against fresh real PostgreSQL 17/Keycloak/API/YARP resources, with generated identities, simulator-scoped HTTPS trust and independent SQL postconditions. The shared production Flutter test covers explicit setup commands, foreign slug/ownership denial, real concurrent revision recovery, secure-vault controller reconstruction and provider/local logout. XCTest operates only the browser; the original synthetic read-only gate stays separate. Main realm/business records and unrelated client settings are unchanged.
+
+Local checks passed: Flutter analysis; 49 Flutter unit/widget tests (one separate opt-in TLS smoke test skipped); 20 Node tests including exact-write-effect regression checks and fixture-boundary rejection; JavaScript syntax and Git whitespace checks. Initial sandbox certificate execution failed and passed with the required process permissions. Native iOS execution requires hosted macOS; no runtime pass is claimed here yet. Observe the pushed commit's dedicated setup job and record its result before closing this gate. Phase 1, physical-device/signing/release, verification approval and publication remain open. Next task: resolve any observed hosted setup failure, then select the next separately authorized Phase 1 gate.
+
 Working directory: `D:\DevOps\merchora-platform`. Branch: `feature/product-studio-foundation` (already selected; no switch needed). Origin: `https://github.com/nexaconnect12-lab/merchora-platform.git`. Existing branches: main, develop, feature/product-studio-foundation and matching remote-tracking branches. Initial working tree was clean and contained only a one-line README. No earlier application code, role files or conflicting architecture documents existed.
 
 The initial implementation session left the foundation uncommitted and performed no pushes, merges, resets or branch mutations. The owner subsequently authorized committing and pushing after each completed implementation slice. This first delivery packages the foundation together with the standing workflow amendment; Git history and the remote branch record its delivery state. Local build/test output remains ignored. No merges, resets or force-pushes are authorized.

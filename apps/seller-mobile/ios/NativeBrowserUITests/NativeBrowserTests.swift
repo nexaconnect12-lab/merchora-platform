@@ -135,19 +135,11 @@ final class NativeBrowserTests: XCTestCase {
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
     }
 
-    func testSystemBrowserPKCEStorageAndLogout() throws {
-        guard let password = ProcessInfo.processInfo.environment["MERCHORA_IOS_PASSWORD"], password.count >= 32 else {
-            XCTFail("Missing scoped fixture credential"); return
-        }
-        print("IOS_BROWSER_PHASE: launch")
-        app.launch()
-        XCTAssertTrue(signIn.waitForExistence(timeout: 60))
-        XCTAssertTrue(wait { self.signIn.isEnabled })
-        beginSignIn()
+    private func authenticateFixture(_ password: String, timeout: TimeInterval = 240) throws {
         print("IOS_BROWSER_PHASE: provider-login")
         var nudges = 0
         var nextNudge = Date().addingTimeInterval(15)
-        let ready = wait(240) {
+        let ready = wait(timeout) {
             self.consentIfPresent()
             let username = self.browserField(secure: false)
             let usernameReady = username != nil
@@ -199,6 +191,43 @@ final class NativeBrowserTests: XCTestCase {
         let go = browser.keyboards.buttons["Go"]
         if go.exists && go.isHittable { go.tap() } else { secure.typeText("\n") }
         print("IOS_BROWSER_PHASE: provider-submitted")
+    }
+
+    // Flutter owns all application actions; this helper operates only the system browser.
+    func testAssistNativeSetupBrowser() throws {
+        executionTimeAllowance = 1800
+        guard let password = ProcessInfo.processInfo.environment["MERCHORA_IOS_PASSWORD"], password.count >= 32 else {
+            XCTFail("Missing scoped fixture credential"); return
+        }
+        print("IOS_BROWSER_PHASE: setup-assist-ready")
+        try authenticateFixture(password, timeout: 900)
+        XCTAssertTrue(wait(900) {
+            self.callbackPromptIfPresent()
+            self.consentIfPresent()
+            return self.browserButton(["Logout", "Log out", "Log Out"]) != nil
+        })
+        let logout = try XCTUnwrap(browserButton(["Logout", "Log out", "Log Out"]))
+        XCTAssertTrue(logout.isEnabled && logout.isHittable)
+        let point = CGPoint(x: logout.frame.midX, y: logout.frame.midY)
+        let frame = app.frame
+        XCTAssertTrue(frame.contains(point))
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x - frame.minX, dy: point.y - frame.minY)).tap()
+        XCTAssertTrue(wait(300) { self.callbackPromptIfPresent(); return self.signIn.exists && self.signIn.isEnabled })
+        print("IOS_BROWSER_PHASE: setup-assist-complete")
+        // Keep XCTest alive until Flutter has collected its native test result and stopped the app.
+        XCTAssertTrue(wait(300) { self.app.state == .notRunning })
+    }
+
+    func testSystemBrowserPKCEStorageAndLogout() throws {
+        guard let password = ProcessInfo.processInfo.environment["MERCHORA_IOS_PASSWORD"], password.count >= 32 else {
+            XCTFail("Missing scoped fixture credential"); return
+        }
+        print("IOS_BROWSER_PHASE: launch")
+        app.launch()
+        XCTAssertTrue(signIn.waitForExistence(timeout: 60))
+        XCTAssertTrue(wait { self.signIn.isEnabled })
+        beginSignIn()
+        try authenticateFixture(password)
         resumeAfterBrowser { self.stores.exists }
         let privateStores = stores.waitForExistence(timeout: 60)
         if !privateStores { diagnoseBrowser() }

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +17,9 @@ void check(bool condition) {
 Future<void> ready(WidgetTester tester, SellerController state) async {
   await tester.pump();
   await tester.runAsync(() async {
-    final deadline = DateTime.now().add(const Duration(minutes: 2));
+    final deadline = DateTime.now().add(
+      Duration(minutes: Platform.isIOS ? 8 : 2),
+    );
     while (state.busy && DateTime.now().isBefore(deadline)) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
@@ -75,8 +79,14 @@ void main() {
       debugPrint('MOBILE_SETUP_PHASE: start');
       final config = AppConfig.fromEnvironment()!;
       check(
-        RegExp(r'^http://localhost:8080/realms/merchora-integration-[a-f0-9]+$')
-            .hasMatch(config.issuer.toString()),
+        Platform.isIOS
+            ? RegExp(
+                    r'^https://localhost:8443/realms/merchora-ios-integration-[a-f0-9]{32}$',
+                  ).hasMatch(config.issuer.toString()) &&
+                  config.api.toString() == 'https://localhost:5443'
+            : RegExp(
+                r'^http://localhost:8080/realms/merchora-integration-[a-f0-9]+$',
+              ).hasMatch(config.issuer.toString()),
       );
       const foreignTenant = String.fromEnvironment(
         'MERCHORA_SETUP_FOREIGN_TENANT',
@@ -291,6 +301,6 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       debugPrint('MOBILE_SETUP_PHASE: complete');
     },
-    timeout: const Timeout(Duration(minutes: 15)),
+    timeout: Timeout(Duration(minutes: Platform.isIOS ? 25 : 15)),
   );
 }

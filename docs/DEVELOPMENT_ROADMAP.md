@@ -150,3 +150,5 @@ Subject to explicit approval:
 The seller Product Studio and marketplace export workflow may be released independently before the full customer marketplace is completed.
 
 Begin physical-device testing as early as possible.
+
+2026-12-14: a separate macOS CI gate now targets complete Seller setup with real isolated Keycloak/PostgreSQL/API/YARP and database postconditions. The synthetic read-only iOS browser gate remains separate. Record hosted runtime evidence before marking iOS setup validated; physical devices, verification administration and release remain open. See implementation status and ADR 0016.
