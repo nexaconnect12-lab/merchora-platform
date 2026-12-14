@@ -27,7 +27,7 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 
 ### Phase 1 — Shared accounts and seller stores
 
-Status: backend account/store APIs, seller web foundation and explicit onboarding/store setup forms are completed. Evidence is in [implementation status](IMPLEMENTATION_STATUS.md). The read-only Flutter foundation has passing hosted native gates and reviewed local HTTPS activation. Only the reviewed Seller web/mobile development clients are enabled. Phase 1 remains in progress: mobile setup and verification administration remain. Sign-in/GETs create no business records; explicit commands require protected user submissions. Stores stay unpublished.
+Status: backend account/store APIs, seller web foundation and explicit onboarding/store setup forms are completed. Evidence is in [implementation status](IMPLEMENTATION_STATUS.md). The read-only Flutter foundation has passing hosted native gates and reviewed local HTTPS activation. Only the reviewed Seller web/mobile development clients are enabled. Phase 1 remains in progress: verification administration and separately reviewed physical-device/operational release gates remain. Sign-in/GETs create no business records; explicit commands require protected user submissions. Stores stay unpublished.
 
 - Shared authentication.
 - User profile provisioning.
@@ -43,7 +43,7 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 - Explicit mobile account/seller onboarding implemented 2026-12-11: separate user submissions, server-derived identity/ownership, pending verification, conflict readback and session-safe drafts; see ADR 0013.
 - Explicit mobile private store creation implemented 2026-12-13 under the current owned tenant, with name/slug validation, conflict/uncertain-result review and private discovery refresh. Stores stay unpublished; see ADR 0014.
 - Mobile private store settings implemented 2026-12-14 with supported-code/text validation, expected-revision replacement and explicit keep/discard conflict choices. Policies stay in the authorized editor; see ADR 0015.
-- Native Android complete setup validated 2026-12-14 on the owned API 35 emulator against real isolated Keycloak/PostgreSQL: explicit account/business/store/settings UI, foreign isolation, revision conflict recovery, native vault restoration and provider/local logout; exact server effects verified. The read-only native gate passes independently. See ADR 0016. Next recommended slice: native iOS setup against a real isolated backend; its current browser fixture remains synthetic/read-only. Verification administration, physical-device and release work remain open.
+- Native Android complete setup validated 2026-12-14 on the owned API 35 emulator against real isolated Keycloak/PostgreSQL: explicit account/business/store/settings UI, foreign isolation, revision conflict recovery, native vault restoration and provider/local logout; exact server effects verified. The read-only native gate passes independently. See ADR 0016. Native iOS complete setup also passed on 2026-12-14 against real isolated Keycloak/PostgreSQL/API/YARP, with framework completion, strict protocol counters and SQL effects verified on `081005e`. Its synthetic read-only browser gate remains separate. Next recommended slice: review isolated verification administration and privileged MFA requirements for owner authorization. Physical-device and release work remain open.
 - Basic seller dashboard.
 
 ### Phase 2 — Smart Product Studio
@@ -151,4 +151,4 @@ The seller Product Studio and marketplace export workflow may be released indepe
 
 Begin physical-device testing as early as possible.
 
-2026-12-14: a separate macOS CI gate now targets complete Seller setup with real isolated Keycloak/PostgreSQL/API/YARP and database postconditions. The synthetic read-only iOS browser gate remains separate. Record hosted runtime evidence before marking iOS setup validated; physical devices, verification administration and release remain open. See implementation status and ADR 0016.
+2026-12-14: a separate macOS CI gate now targets complete Seller setup with real isolated Keycloak/PostgreSQL/API/YARP and database postconditions. The synthetic read-only iOS browser gate remains separate. Hosted complete setup passed on `081005e`; physical devices, verification administration and release remain open. See implementation status and ADR 0016.

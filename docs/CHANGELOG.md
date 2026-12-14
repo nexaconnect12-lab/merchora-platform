@@ -4,7 +4,7 @@
 
 - Added a separate macOS setup gate with fresh PostgreSQL 17, generated Keycloak identities, actual API/YARP and simulator-scoped HTTPS trust. Shared production widgets exercise explicit setup, foreign isolation, settings revision recovery, secure restoration and provider logout; SQL independently checks exact effects.
 - Added an XCTest-owned integration entrypoint whose bounded loopback result channel requires Flutter's actual post-teardown result. Corrected the fixture frontend origin, replaced the competing Flutter-CLI/XCTest attachment after startup failure and replaced a failed screen-marker observation. Preserve the separate read-only native gate and privacy-safe diagnostics.
-- Local protocol/API/SQL preflight, Flutter analysis, 49 Flutter tests, 23 Node tests, backend build and 69 deterministic .NET tests passed. Native iOS setup runtime evidence remains pending until recorded in implementation status. Physical-device/signing/release and verification/publication remain separate.
+- Local protocol/API/SQL preflight, Flutter analysis, 49 Flutter tests, 24 Node tests, backend build and 69 deterministic .NET tests passed. Native iOS setup passed on `081005e` in run `49263972717`, including all 13 phases, actual framework success, exact OAuth/logout counters and independent SQL postchecks; owned cleanup passed. Physical-device/signing/release and verification/publication remain separate.
 
 ## 2026-12-14 — Complete native Android Seller setup validation
 

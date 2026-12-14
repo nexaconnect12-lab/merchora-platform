@@ -2,7 +2,7 @@
 
 **Capture Once. Sell Everywhere.** AI product sourcing, photography and multi-channel commerce for resellers, initially in Singapore.
 
-Phase 0's .NET 10 foundation is complete. Phase 1 includes private store APIs and Seller web/mobile onboarding, unpublished store creation and revision-checked private settings. The complete Android setup flow passes against real isolated Keycloak/PostgreSQL, including conflict recovery and logout; the read-only native gate passes separately. iOS setup writes, verification administration, physical-device and release gates remain open. Exact evidence and failed attempts are recorded in implementation status. Commercial integrations remain planned work. See the [seller web guide](docs/deployment/seller-web-local.md) and [seller mobile guide](docs/deployment/seller-mobile-local.md).
+Phase 0's .NET 10 foundation is complete. Phase 1 includes private store APIs and Seller web/mobile onboarding, unpublished store creation and revision-checked private settings. Complete Android and iOS setup flows pass against real isolated Keycloak/PostgreSQL/API/YARP, including ownership checks, conflict recovery, secure restoration and logout. Read-only native evidence remains separate. Verification administration, physical-device and release gates remain open. Exact evidence and failed attempts are recorded in implementation status. Commercial integrations remain planned work. See the [seller web guide](docs/deployment/seller-web-local.md) and [seller mobile guide](docs/deployment/seller-mobile-local.md).
 
 - [Owner agreement](docs/PROJECT_AGREEMENT.md)
 - [Authoritative roadmap](docs/DEVELOPMENT_ROADMAP.md)

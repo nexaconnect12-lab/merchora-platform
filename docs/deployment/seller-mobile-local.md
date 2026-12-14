@@ -115,6 +115,8 @@ This test reconstructs the production controller using the native vault; the ori
 
 The XCTest helper receives only the generated realm, fixture password and public DER CA in its scoped runner environment. Its control-channel trust delegate accepts only localhost:5544 and validates that exact owned CA chain, certificate validity and SSL hostname; it does not install host trust or disable TLS validation. Control rejection diagnostics contain fixed categories/counts only, never headers or payload values. Production API/system-browser trust remains the owned simulator's CA store.
 
+Observed 2026-12-14: the complete iOS setup gate passed on `081005e`, [job 151564800955](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/49263972717/job/151564800955). All 13 phases, one successful framework result, exact single OAuth/provider logout events, independent SQL effects/isolation and owned cleanup passed. Earlier startup/reporting/post-test failures remain in implementation status. This is simulator development evidence; physical iPhone/signing/release gates remain open.
+
 Observed 2026-12-14: the complete setup native case passed locally on the owned Windows/WHPX API 35 emulator with zero skips, including the independent database assertions. The separate read-only native case also passed with unchanged business counts. Earlier failed attempts and exact limitations remain in implementation status; new-source hosted results are separate from these local runtime passes.
 
 ## Platform storage runtime gate
