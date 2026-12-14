@@ -7,6 +7,7 @@ import 'session.dart';
 import 'store_api.dart';
 import 'seller_controller.dart';
 import 'onboarding_panel.dart';
+import 'store_settings_panel.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -139,6 +140,13 @@ class _Home extends StatelessWidget {
                 const Text(
                   'Account, seller and private store creation are available after sign-in. Signing in does not create business records.',
                 ),
+              ] else if (state.settingsOpen) ...[
+                StoreSettingsPanel(
+                  state,
+                  key: ValueKey(
+                    'private-store-settings-${state.settingsStore?.tenantId}-${state.settingsStore?.id}',
+                  ),
+                ),
               ] else if (state.setupOpen) ...[
                 OnboardingPanel(state, key: const ValueKey('seller-setup')),
               ] else if (state.selected case final store?) ...[
@@ -159,8 +167,9 @@ class _Home extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text('Status: ${store.publicationStatus}'),
                 const SizedBox(height: 24),
-                const Text(
-                  'This is a private store overview. Manage store settings in Seller web.',
+                OutlinedButton(
+                  onPressed: state.busy ? null : state.openSettings,
+                  child: const Text('Edit private settings'),
                 ),
               ] else ...[
                 Row(

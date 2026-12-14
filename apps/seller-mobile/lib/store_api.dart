@@ -19,7 +19,16 @@ abstract interface class JsonCommandTransport {
   Future<Object?> post(Uri uri, String token, {Map<String, String>? body});
 }
 
-class NativeJsonTransport implements JsonTransport, JsonCommandTransport {
+abstract interface class JsonReplacementTransport {
+  Future<Object?> put(
+    Uri uri,
+    String token, {
+    required Map<String, Object> body,
+  });
+}
+
+class NativeJsonTransport
+    implements JsonTransport, JsonCommandTransport, JsonReplacementTransport {
   final String developmentCaPem;
   NativeJsonTransport({this.developmentCaPem = ''});
   @override
@@ -29,14 +38,21 @@ class NativeJsonTransport implements JsonTransport, JsonCommandTransport {
   Future<Object?> post(Uri uri, String token, {Map<String, String>? body}) =>
       _request(uri, token, 'POST', body: body);
 
+  @override
+  Future<Object?> put(
+    Uri uri,
+    String token, {
+    required Map<String, Object> body,
+  }) => _request(uri, token, 'PUT', body: body);
+
   Future<Object?> _request(
     Uri uri,
     String token,
     String method, {
-    Map<String, String>? body,
+    Map<String, Object>? body,
   }) async {
     final payload = body == null ? null : utf8.encode(jsonEncode(body));
-    if (payload != null && payload.length > 2048) {
+    if (payload != null && payload.length > (method == 'PUT' ? 65536 : 2048)) {
       throw const FormatException('Request too large');
     }
     SecurityContext? context;
@@ -65,7 +81,7 @@ class NativeJsonTransport implements JsonTransport, JsonCommandTransport {
         request.followRedirects = false;
         request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
         request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-        if (method == 'POST') {
+        if (method != 'GET') {
           request.contentLength = payload?.length ?? 0;
           if (payload != null) {
             request.headers.contentType = ContentType.json;

@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+Owner progression, 2026-12-14: implement Seller mobile private store settings through the existing authorized configuration API. Require deliberate full-replacement saves, supported-code/text validation and exact expected revisions. Retain drafts on conflicts/uncertain results; require explicit current-value comparison and keep/discard choice before retrying. Show private policies only in the authorized editor; clear them on exit, authorization loss and session end. Stores stay unpublished; verification approval, staff, publication and release activation remain separate.
+
 Owner progression, 2026-12-13: implement explicit Seller mobile store creation using the existing authenticated, ownership-checked API. Derive the tenant from the current caller's seller profile, validate name/slug, preserve conflict/uncertain-result drafts, refresh private discovery and keep stores unpublished. No mobile store settings, staff, verification approval or publication is included.
 
 Owner progression, 2026-12-11: implement explicit Seller mobile account/seller onboarding using the existing authenticated commands. Separate account provisioning and business creation require deliberate submissions, bounded validation and conflict readback; sign-in/GETs stay read-only. Preserve issuer/subject identity, owner isolation, pending verification and secure native sessions. No mobile store creation/settings, staff, verification approval or publication is included.

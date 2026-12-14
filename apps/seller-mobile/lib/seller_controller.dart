@@ -6,6 +6,7 @@ import 'config.dart';
 import 'session.dart';
 import 'store_api.dart';
 import 'onboarding_api.dart';
+import 'store_settings_api.dart';
 
 class SellerController extends ChangeNotifier {
   final AppConfig config;
@@ -31,6 +32,19 @@ class SellerController extends ChangeNotifier {
   SellerProfile? sellerProfile;
   SellerStore? createdStore;
   bool storeCreationNeedsReview = false;
+  bool settingsOpen = false, settingsNeedsReview = false, settingsSaved = false;
+  SellerStore? settingsStore;
+  StoreSettings? settingsSnapshot, latestSettings;
+
+  void _clearSettings() {
+    settingsOpen = false;
+    settingsNeedsReview = false;
+    settingsSaved = false;
+    settingsStore = null;
+    settingsSnapshot = null;
+    latestSettings = null;
+  }
+
   bool get signedIn => _session != null;
 
   SellerController(
@@ -128,6 +142,7 @@ class SellerController extends ChangeNotifier {
     sellerProfile = null;
     createdStore = null;
     storeCreationNeedsReview = false;
+    _clearSettings();
     busy = true;
     message = null;
     _emit();
@@ -161,6 +176,7 @@ class SellerController extends ChangeNotifier {
     Future<void> Function(String token, int epoch) action, {
     bool setup = false,
     bool creatingStore = false,
+    bool editingSettings = false,
   }) async {
     await checkExpiry();
     if (busy || _session == null) return;
@@ -190,6 +206,7 @@ class SellerController extends ChangeNotifier {
         sellerProfile = null;
         setupReady = false;
         createdStore = null;
+        _clearSettings();
       }
       if (setup && error.status != 400 && error.status != 429) {
         setupReady = false;
@@ -197,7 +214,19 @@ class SellerController extends ChangeNotifier {
       if (creatingStore && error.status != 400 && error.status != 429) {
         storeCreationNeedsReview = true;
       }
-      message = creatingStore
+      if (editingSettings && error.status != 400 && error.status != 429) {
+        settingsNeedsReview = true;
+        latestSettings = null;
+      }
+      message = editingSettings
+          ? switch (error.status) {
+              400 => 'Check the text limits and supported country, currency and language codes.',
+              409 => 'Settings changed in another save. Your edits are kept. Load current settings to compare before choosing how to continue.',
+              429 => 'Too many requests. Wait before trying again.',
+              403 || 404 => 'Store settings are unavailable. Refresh your stores to check access.',
+              _ => 'Settings are unavailable. Load current settings before retrying.',
+            }
+          : creatingStore
           ? (createdStore != null
                 ? 'Store created. The store list could not refresh; review stores and ownership before continuing.'
                 : switch (error.status) {
@@ -216,8 +245,14 @@ class SellerController extends ChangeNotifier {
           : 'This information is unavailable. Refresh your stores and try again.';
     } catch (_) {
       if (_current(epoch)) {
+        if (editingSettings) {
+          settingsNeedsReview = true;
+          latestSettings = null;
+        }
         if (creatingStore) storeCreationNeedsReview = true;
-        message = creatingStore
+        message = editingSettings
+            ? 'The settings result is uncertain. Your edits are kept. Load current settings to compare before retrying.'
+            : creatingStore
             ? (createdStore != null
                   ? 'Store created. The store list could not refresh; review stores and ownership before continuing.'
                   : 'The result is uncertain. Review stores and ownership before retrying. Your entries have been kept.')
@@ -379,6 +414,78 @@ class SellerController extends ChangeNotifier {
     if (_current(epoch)) selected = result;
   });
 
+  StoreSettingsApi get _settingsApi => StoreSettingsApi(config, api.transport);
+
+  Future<void> openSettings() async {
+    final store = selected;
+    if (busy || !signedIn || store == null || settingsOpen) return;
+    _clearSettings();
+    settingsStore = store;
+    settingsOpen = true;
+    await loadCurrentSettings();
+  }
+
+  Future<void> loadCurrentSettings() async {
+    final store = settingsStore;
+    if (busy || !settingsOpen || store == null) return;
+    settingsSaved = false;
+    settingsNeedsReview = true;
+    latestSettings = null;
+    await _load((token, epoch) async {
+      final result = await _settingsApi.read(token, store);
+      if (!_current(epoch)) return;
+      if (settingsSnapshot == null) {
+        settingsSnapshot = result;
+        settingsNeedsReview = false;
+      } else {
+        latestSettings = result;
+      }
+    }, editingSettings: true);
+  }
+
+  void useCurrentSettingsRevision() {
+    if (busy || !settingsOpen || latestSettings == null) return;
+    settingsSnapshot = latestSettings;
+    latestSettings = null;
+    settingsNeedsReview = false;
+    settingsSaved = false;
+    message = null;
+    _emit();
+  }
+
+  Future<void> saveSettings(SettingsValues values) async {
+    final store = settingsStore;
+    final base = settingsSnapshot;
+    if (busy ||
+        !settingsOpen ||
+        store == null ||
+        base == null ||
+        settingsNeedsReview) {
+      return;
+    }
+    settingsSaved = false;
+    await _load((token, epoch) async {
+      final result = await _settingsApi.replace(
+        token,
+        store,
+        base.revision,
+        values,
+      );
+      if (!_current(epoch)) return;
+      settingsSnapshot = result;
+      settingsSaved = true;
+      latestSettings = null;
+      message = 'Settings saved. The store remains unpublished.';
+    }, editingSettings: true);
+  }
+
+  void closeSettings() {
+    if (busy) return;
+    _clearSettings();
+    message = null;
+    _emit();
+  }
+
   void closeDetail() {
     selected = null;
     _emit();
@@ -390,6 +497,7 @@ class SellerController extends ChangeNotifier {
     ++_epoch;
     _expiry?.cancel();
     _session = null;
+    _clearSettings();
     super.dispose();
   }
 }

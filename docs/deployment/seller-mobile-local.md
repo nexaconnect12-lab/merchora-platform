@@ -1,6 +1,6 @@
 # Seller mobile development
 
-The Android/iOS Flutter app is in `apps/seller-mobile`. Read [ADR 0010](../architecture/decisions/0010-seller-mobile-native-sessions.md) and current validation evidence in [implementation status](../IMPLEMENTATION_STATUS.md). Mobile supports private store discovery, explicit account/seller onboarding and private store creation. Use Seller web for store settings.
+The Android/iOS Flutter app is in `apps/seller-mobile`. Read [ADR 0010](../architecture/decisions/0010-seller-mobile-native-sessions.md) and current validation evidence in [implementation status](../IMPLEMENTATION_STATUS.md). Mobile supports private discovery, explicit account/seller onboarding, unpublished store creation and private settings with revision-conflict handling.
 
 ## Account and seller onboarding
 
@@ -16,7 +16,15 @@ After onboarding, open **Account and seller setup** and use **Create a private s
 
 On conflict or uncertain completion, both entries remain in memory and submission is disabled. Select **Review stores and ownership** to read the current business and private store list before choosing an explicit retry. Ordinary **Refresh setup** does not bypass this gate. An identical saved name/slug under the same owned tenant returns the same store; creation cannot rename existing facts or restore revoked memberships. Conflict messages do not identify another business or disclose its store data.
 
-A successful submission shows **Status: Unpublished** and refreshes the private store list/summary. If that later read fails, the app keeps the confirmed creation receipt and asks for review; it does not automatically submit again. Use **Back to stores** to return to discovery or **Create another store** for a fresh explicit form. Unsaved inputs disappear on leaving setup, sign-out, expiry or process loss and never enter the vault/logs. Store settings, verification approval and publication remain separate. See [ADR 0014](../architecture/decisions/0014-explicit-mobile-store-creation.md); native/device validation remains distinct from mocked widget and independent backend checks.
+A successful submission shows **Status: Unpublished** and refreshes the private store list/summary. If that later read fails, the app keeps the confirmed creation receipt and asks for review; it does not automatically submit again. Use **Back to stores** to return to discovery or **Create another store** for a fresh explicit form. Unsaved inputs disappear on leaving setup, sign-out, expiry or process loss and never enter the vault/logs. Verification approval and publication remain separate; private settings are described below. See [ADR 0014](../architecture/decisions/0014-explicit-mobile-store-creation.md); native/device validation remains distinct from mocked widget and independent backend checks.
+
+## Private store settings
+
+Open an owned store, then **Edit private settings**. Policy text is fetched only inside that editor. Select supported business country, currency and language values and edit the description/delivery/return/cancellation text. Description is limited to 2,000 characters; each policy to 4,000. **Save private settings** replaces all seven fields; blank optional text clears its stored value. Saving does not approve policy suitability, seller verification or publication.
+
+After a revision conflict or uncertain result, your entries remain unchanged and Save is disabled. Select **Load current settings** to compare the server values. Choose **Keep my edits using current revision**, then press Save separately to deliberately replace that revision, or choose **Discard edits and load current settings** to replace your draft. Loading current values alone never changes your draft or retries a write.
+
+**Back to store — discard unsaved edits** closes the editor and removes private snapshots/drafts. Sign-out, expiry and access denial also clear them. Nothing is persisted in the vault or logs; process loss discards unsaved edits. Return to your stores and use the normal refresh action to update configuration counts after a save. See [ADR 0015](../architecture/decisions/0015-mobile-private-store-settings.md). Native/device settings validation and signed releases remain separate gates.
 
 ## Reviewed shared development profile
 

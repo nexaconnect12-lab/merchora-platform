@@ -2,7 +2,7 @@
 
 **Capture Once. Sell Everywhere.** AI product sourcing, photography and multi-channel commerce for resellers, initially in Singapore.
 
-Phase 0's .NET 10 foundation is complete. Phase 1 includes private store APIs and seller web sign-in, explicit onboarding/store creation, protected settings forms and a private dashboard. The separate Flutter Seller app adds secure native sessions, private discovery, explicit account/seller onboarding and unpublished store creation. Reviewed local mobile uses shared loopback HTTPS; native foundation evidence and failed attempts are tracked separately in implementation status. Mobile settings, verification administration, device and release gates remain open. Commercial integrations remain planned work. See the [seller web guide](docs/deployment/seller-web-local.md) and [seller mobile guide](docs/deployment/seller-mobile-local.md).
+Phase 0's .NET 10 foundation is complete. Phase 1 includes private store APIs and seller web onboarding, store creation and protected settings. The separate Flutter Seller app supports secure native sessions, private discovery, explicit account/seller onboarding, unpublished store creation and revision-checked private settings. Reviewed local mobile uses shared loopback HTTPS; native evidence and failed attempts are tracked separately in implementation status. Native setup validation, verification administration, device and release gates remain open. Commercial integrations remain planned work. See the [seller web guide](docs/deployment/seller-web-local.md) and [seller mobile guide](docs/deployment/seller-mobile-local.md).
 
 - [Owner agreement](docs/PROJECT_AGREEMENT.md)
 - [Authoritative roadmap](docs/DEVELOPMENT_ROADMAP.md)

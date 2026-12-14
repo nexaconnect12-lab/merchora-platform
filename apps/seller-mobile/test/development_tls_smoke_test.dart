@@ -41,6 +41,34 @@ void main() {
           ),
         );
         final transport = NativeJsonTransport(developmentCaPem: ca);
+        final settingsUri = Uri.parse(
+          'https://localhost:5443/api/tenants/55555555-5555-5555-5555-555555555555/stores/11111111-1111-1111-1111-111111111111/configuration',
+        );
+        await expectLater(
+          transport.get(settingsUri, 'fixture-invalid-only'),
+          throwsA(
+            isA<ApiFailure>().having((error) => error.status, 'status', 401),
+          ),
+        );
+        await expectLater(
+          transport.put(
+            settingsUri,
+            'fixture-invalid-only',
+            body: {
+              'expectedRevision': 0,
+              'description': '',
+              'businessCountry': 'SG',
+              'defaultCurrency': 'SGD',
+              'preferredLanguage': 'en',
+              'deliveryPolicy': '',
+              'returnPolicy': '',
+              'cancellationPolicy': '',
+            },
+          ),
+          throwsA(
+            isA<ApiFailure>().having((error) => error.status, 'status', 401),
+          ),
+        );
         await expectLater(
           transport.post(
             Uri.parse(

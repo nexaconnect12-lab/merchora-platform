@@ -2,6 +2,8 @@
 
 | Risk / limitation | Impact | Required action |
 | --- | --- | --- |
+| Mobile private settings have unit/widget and independent live backend coverage; native settings UI is not exercised | Mocked UI, host TLS and backend fixtures do not prove complete device write/conflict interoperability | Validate generated native setup flows and revision conflicts separately; keep physical-device, signing and release gates explicit |
+| Mobile settings drafts/comparisons live only in editor memory | Exit, expiry or process loss discards unsaved edits; full replacement can clear optional text | State clearing semantics, retain drafts through conflicts/uncertainty, require explicit keep/discard and separate Save, never auto-retry |
 | Mobile store creation has controller/widget and independent backend coverage; real native creation is not yet exercised | Local compile/fixture evidence does not prove end-to-end device creation | Validate native store creation separately; preserve physical-device, signing and release gates |
 | A store command may commit before its response or subsequent list refresh fails | Blind retries or treating a read failure as failed creation can confuse sellers | Preserve confirmed receipts, keep uncertain drafts, require ownership/discovery review and rely on exact server idempotence; never auto-resubmit or repair revoked grants |
 | Mobile onboarding has unit/widget/HTTP transport and independent live backend coverage; native onboarding UI over a real session is not yet exercised | Mocked UI and backend fixtures do not establish complete device onboarding interoperability | Validate explicit onboarding on an owned disposable native environment; preserve separate physical-device/signing/release gates |

@@ -44,7 +44,7 @@ class _StoreCreationPanelState extends State<StoreCreationPanel> {
         ),
         const SizedBox(height: 12),
         const Text(
-          'New stores remain unpublished. Creating a store does not approve seller verification or make anything public. Store settings remain in Seller web.',
+          'New stores remain unpublished. Creating a store does not approve seller verification or make anything public. Open the store overview to edit private settings.',
         ),
         const SizedBox(height: 12),
         OutlinedButton(

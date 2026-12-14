@@ -41,7 +41,8 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 - The dedicated iOS XCTest/HTTPS/Keycloak gate passed on `64dfdd2` and again with the accessibility follow-up on `a0e41f1`; see ADR 0011 and implementation status for observed evidence and prior failures. Its API is synthetic, with backend isolation covered separately.
 - Reviewed local development activation completed 2026-12-11 with one shared HTTPS issuer/API, exact mobile callback/logout and unchanged web secrets/business counts. Templates and unrelated apps/admin remain disabled; see ADR 0012.
 - Explicit mobile account/seller onboarding implemented 2026-12-11: separate user submissions, server-derived identity/ownership, pending verification, conflict readback and session-safe drafts; see ADR 0013.
-- Explicit mobile private store creation implemented 2026-12-13 under the current owned tenant, with name/slug validation, conflict/uncertain-result review and private discovery refresh. Stores stay unpublished; see ADR 0014. Next recommended slice: mobile store settings with revision-conflict handling. Verification administration, native/device and release work remain open.
+- Explicit mobile private store creation implemented 2026-12-13 under the current owned tenant, with name/slug validation, conflict/uncertain-result review and private discovery refresh. Stores stay unpublished; see ADR 0014.
+- Mobile private store settings implemented 2026-12-14 with supported-code/text validation, expected-revision replacement and explicit keep/discard conflict choices. Policies stay in the authorized editor; see ADR 0015. Next recommended slice: disposable native seller setup validation across account/business/store/settings writes and conflict recovery. Verification administration, native/device and release work remain open.
 - Basic seller dashboard.
 
 ### Phase 2 — Smart Product Studio

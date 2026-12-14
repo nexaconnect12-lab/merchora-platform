@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 — Mobile private store settings
+
+- Added a private settings editor with supported country/currency/language choices and bounded description/policies, using the existing authorized revision-checked configuration API.
+- Added explicit current-value comparison and keep/discard choices after conflicts or uncertain results, with no automatic retry or silent draft replacement. Private policies clear on exit, session end and access denial; stores remain unpublished.
+- Added bounded native PUT, controller/API/widget/HTTP tests, HTTPS denial coverage, ADR 0015 and runbook/status updates. Native write-flow, verification administration and release validation remain open.
+
 ## 2026-12-13 — Seller mobile private store creation
 
 - Added explicit store-name/slug submission under the current seller's owned tenant using the existing authenticated API; stores remain unpublished.
