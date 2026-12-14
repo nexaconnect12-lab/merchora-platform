@@ -3,6 +3,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:integration_test/integration_test.dart';
+import 'package:flutter_test/flutter_test.dart'
+    show LiveTestWidgetsFlutterBindingFramePolicy;
 import 'package:material_ui/material_ui.dart';
 
 import 'native_setup_test.dart' as setup;
@@ -23,6 +25,8 @@ void main() {
           passed &&
           binding.results.length == 1 &&
           binding.results.values.single == 'success';
+      // The test has finished; allow ordinary engine frames for the result UI.
+      binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
       _resultSemantics ??= binding.ensureSemantics();
       runApp(
         Directionality(

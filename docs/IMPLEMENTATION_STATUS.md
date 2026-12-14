@@ -2,11 +2,9 @@
 
 Updated: 2026-12-14, Asia/Singapore. Backend account/store APIs and Seller web/mobile setup are implemented. The complete native Android setup flow now passes against real isolated Keycloak/PostgreSQL, alongside the separate read-only native gate. Only reviewed local Seller web/mobile clients are enabled; iOS setup writes, verification administration, physical-device and release gates remain open.
 
-## Repository inspection
+## Native iOS complete setup validation implementation — 2026-12-14
 
-### Native iOS complete setup validation implementation — 2026-12-14
-
-Added a separate macOS CI setup gate against fresh real PostgreSQL 17/Keycloak/API/YARP resources, with generated identities, simulator-scoped HTTPS trust and independent SQL postconditions. The shared production Flutter test covers explicit setup commands, foreign slug/ownership denial, real concurrent revision recovery, secure-vault controller reconstruction and provider/local logout. XCTest operates only the browser; the original synthetic read-only gate stays separate. Main realm/business records and unrelated client settings are unchanged.
+Added a separate macOS CI setup gate against fresh real PostgreSQL 17/Keycloak/API/YARP resources, with generated identities, simulator-scoped HTTPS trust and independent SQL postconditions. The shared production Flutter test covers explicit setup commands, foreign slug/ownership denial, real concurrent revision recovery, secure-vault controller reconstruction and provider/local logout. XCTest owns native launch/browser prompts and observes Flutter's completion result; the original synthetic read-only gate stays separate. Main realm/business records and unrelated client settings are unchanged.
 
 Local checks passed: Flutter analysis; 49 Flutter unit/widget tests (one separate opt-in TLS smoke test skipped); 20 Node tests including exact-write-effect regression checks and fixture-boundary rejection; JavaScript syntax and Git whitespace checks. Initial sandbox certificate execution failed and passed with the required process permissions. Native iOS execution requires hosted macOS; no runtime pass is claimed here yet. Observe the pushed commit's dedicated setup job and record its result before closing this gate. Phase 1, physical-device/signing/release, verification approval and publication remain open. Next task: resolve any observed hosted setup failure, then select the next separately authorized Phase 1 gate.
 
@@ -15,6 +13,10 @@ Additional local evidence: a disposable PostgreSQL 17.7 container plus generated
 Hosted source `de34b18` has passed backend/web, live security, Android builds/unit checks, both actual Android native cases (one each, zero skips), unsigned iOS compilation, real iOS Keychain storage and the separate iOS read-only browser/process-relaunch/logout gate in run `49210089121`. Complete native iOS setup remains pending. Review also removed a helper-only race with Flutter's briefly displayed final signed-out widget: Flutter remains responsible for its explicit signed-out/vault assertions, while XCTest assists callbacks until the application stops. The setup runner now requires exactly one credential/code exchange and provider logout submission/callback. Revalidate this helper change on hosted macOS; no setup pass is implied.
 
 That superseded setup attempt was cancelled after its XCTest browser helper timed out waiting for login fields: the app was foregrounded but had no sign-in controls, and no shared Flutter setup phase was recorded. This is a runner startup failure, not a setup pass. Replace the concurrent XCTest/Flutter-CLI arrangement with one XCTest-owned app launch of a dedicated native integration entrypoint. It runs the unchanged shared test, observes Flutter's post-teardown `allTestsPassed` plus exactly one successful result, and renders only a fixed pass/fail marker for XCTest. Production code and real API/SQL assertions are unchanged. The newer runner still needs observed hosted native evidence.
+
+The completion wrapper switches to live engine frames only after the framework result is final, so XCTest can read its result UI after teardown. Setup assertions retain their original frame policy. This rendering detail was identified in pinned Flutter source review; runtime confirmation remains required.
+
+## Repository inspection
 
 Working directory: `D:\DevOps\merchora-platform`. Branch: `feature/product-studio-foundation` (already selected; no switch needed). Origin: `https://github.com/nexaconnect12-lab/merchora-platform.git`. Existing branches: main, develop, feature/product-studio-foundation and matching remote-tracking branches. Initial working tree was clean and contained only a one-line README. No earlier application code, role files or conflicting architecture documents existed.
 
