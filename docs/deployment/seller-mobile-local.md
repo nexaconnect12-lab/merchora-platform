@@ -91,6 +91,22 @@ The scenario is designed to sign in via real Chrome/AppAuth/Keycloak, check S256
 
 All native diagnostics must remain generic: never emit raw callback URLs, plugin/provider exceptions, tokens, passwords or private seller payloads. Fixture credentials arrive only through scoped process environment; the browser companion fills DOM fields through loopback CDP. Native fixtures never alter real-client enablement; a failed run cannot authorize a new activation. Emulator ANRs/startup/toolchain failures are recorded as blockers, not passes. Stop only the named test emulator when done; main Docker/web/API services are separate.
 
+## Complete native Seller setup scenario
+
+Use the same named disposable Android API 35 emulator and generated realm/schema prerequisites as the read-only native scenario. With current live-suite builds and browser dependencies, run from the repository root:
+
+```powershell
+./scripts/test-live.ps1 -NoBuild -NativeMobile -Filter 'FullyQualifiedName~SellerMobileCompletesNativeSetupAndRevisionConflict'
+```
+
+The dedicated Android CI job runs the existing read-only discovery test and this setup case as separate filtered invocations. The setup browser companion selects only the generated `mobile-setup` identity. Production widgets drive explicit profile/business/store/settings actions against the real backend. The scenario checks a foreign slug conflict, foreign read/write denial, a real second-client settings revision conflict, retained edits, explicit keep-and-save, optional clearing, secure-vault controller reconstruction and provider/local logout. Database postchecks require exactly one new owned business/store graph, pending verification, unpublished state and revision three with exact fixture settings. Foreign grants/configuration remain unchanged; fixture realms/schema/hosts are removed.
+
+No shared-realm users/business records are seeded. Passwords stay only in scoped process/browser memory; generated foreign IDs in Dart defines are fixture identifiers, not credentials. Only allowlisted phase labels reach output. Do not run overlapping native invocations on the same emulator or inspect raw provider/plugin output. A compile, desktop-CDP preflight or unit pass is not a device pass; executed runtime evidence and failures are recorded in implementation status.
+
+This scenario uses the existing Android debug loopback HTTP allowance. It does not establish release TLS, an Android OS process restart, physical hardware or iOS setup writes. The iOS native browser job still uses a synthetic read-only API; real iOS write-flow validation remains a separate next slice.
+
+Observed 2026-12-14: the complete setup native case passed locally on the owned Windows/WHPX API 35 emulator with zero skips, including the independent database assertions. The separate read-only native case also passed with unchanged business counts. Earlier failed attempts and exact limitations remain in implementation status; new-source hosted results are separate from these local runtime passes.
+
 ## Platform storage runtime gate
 
 Run `flutter test integration_test/platform_storage_test.dart` on a disposable Android emulator or iOS simulator. It uses the real platform storage plugin, isolated fixture session values and fake identity/API boundaries to verify persisted restoration, logout deletion, expiry, environment mismatch and corrupt-record rejection. It does not validate AppAuth/browser interoperability or physical hardware. Hosted iOS CI creates and removes its own simulator for this test; the Android native CI job runs real AppAuth/Chrome/Keycloak against generated fixture resources. Both are additional to compilation and unit checks, and their observed results belong in implementation status.

@@ -20,6 +20,9 @@ public sealed class LiveSecurityTests(LiveStack stack) : IClassFixture<LiveStack
     [MobileFact]
     public Task SellerMobileUsesAndroidSystemBrowserAndSecureStorage() => LiveSellerMobileTests.AndroidSystemBrowserAndSecureStorageUsePrivateDiscovery(stack);
 
+    [MobileFact]
+    public Task SellerMobileCompletesNativeSetupAndRevisionConflict() => LiveSellerMobileTests.AndroidCompleteSetupUsesRealOwnedCommands(stack);
+
     [LiveFact]
     public Task SellerOnboardingCreatesOneOwnedTenantAndPreservesIsolation() => LiveSellerOnboardingTests.OnboardingIsAtomicScopedAndDoesNotRegrantRevokedOwnership(stack);
 

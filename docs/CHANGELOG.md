@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 — Complete native Android Seller setup validation
+
+- Passed the complete production-widget setup flow on the owned Android API 35 emulator with real Keycloak/PostgreSQL/API/YARP, including foreign slug/access denial, settings concurrency, retained draft recovery, secure restoration and provider/local logout.
+- Independently verified exact owned database effects and unchanged foreign grants; the separate read-only native gate also passed with unchanged business counts. Main development business data stays empty.
+- Added the opt-in setup case to CI and strengthened the companion's single-submit/event reporting with delayed-response checks. Added privacy-safe native diagnostics, a loading-frame draft regression and ADR 0016/runbook/status evidence. iOS write-flow and physical/signing/release gates remain separate.
+
 ## 2026-12-14 — Mobile private store settings
 
 - Added a private settings editor with supported country/currency/language choices and bounded description/policies, using the existing authorized revision-checked configuration API.

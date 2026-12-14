@@ -3,13 +3,17 @@ import { chromium } from 'playwright';
 const issuer = process.env.MERCHORA_MOBILE_ISSUER;
 const password = process.env.MERCHORA_MOBILE_PASSWORD;
 const cdpPort = process.env.MERCHORA_MOBILE_CDP_PORT ?? '9223';
+const scenario = process.env.MERCHORA_MOBILE_SCENARIO ?? 'discovery';
+const username = scenario === 'setup' ? 'mobile-setup' : 'mobile-owner';
 delete process.env.MERCHORA_MOBILE_PASSWORD;
 let browser;
 let signedIn = false, signedOut = false;
 let phase = 'waiting-for-browser';
-const report = next => { if (phase !== next) { phase = next; console.log('MOBILE_BROWSER_PHASE: ' + phase); } };
+let reported = false;
+const report = next => { if (phase !== next || !reported) { phase = next; reported = true; console.log('MOBILE_BROWSER_PHASE: ' + phase); } };
 const deadline = Date.now() + 20 * 60_000;
 try {
+  if (!['discovery', 'setup'].includes(scenario)) throw new Error('Invalid native scenario');
   if (typeof password !== 'string' || password.length < 32) {
     report('fixture-unavailable');
     throw new Error('Invalid native fixture');
@@ -24,7 +28,7 @@ try {
       for (const context of browser.contexts()) for (const page of context.pages()) {
         // Never manipulate a page outside the generated fixture issuer.
         if (!page.url().startsWith(`${issuer}/`)) continue;
-        if (await page.locator('#username').isVisible()) {
+        if (!signedIn && await page.locator('#username').isVisible()) {
           report('login-visible');
           const url = new URL(page.url());
           const checks = [
@@ -57,7 +61,7 @@ try {
               field.dispatchEvent(new Event('change', { bubbles: true }));
             }
             form.requestSubmit(button);
-          }, { username: 'mobile-owner', password, issuer });
+          }, { username, password, issuer });
           signedIn = true;
           report('credentials-submitted');
         }
@@ -92,6 +96,6 @@ try {
   if (!signedIn || !signedOut) throw new Error('Native browser flow timed out');
 } catch { process.exitCode = 1; }
 finally {
-  console.log(`MOBILE_BROWSER_PHASE: ${phase}`);
+  if (!reported) console.log(`MOBILE_BROWSER_PHASE: ${phase}`);
   await browser?.close().catch(() => {});
 }

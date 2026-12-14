@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 
 const password = randomBytes(32).toString('hex');
 let browser, child, posted = 0, loggedOut = 0, invalidPost = false;
+let expectedUsername = 'mobile-owner';
 const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url, 'http://127.0.0.1');
@@ -18,7 +19,10 @@ const server = createServer(async (request, response) => {
       if (url.pathname.endsWith('/authenticate')) {
         ++posted;
         const form = new URLSearchParams(body);
-        invalidPost ||= form.get('username') !== 'mobile-owner' || form.get('password') !== password;
+        invalidPost ||= form.get('username') !== expectedUsername || form.get('password') !== password;
+        // Hold the real navigation pending across multiple companion polls.
+        // A single authorization must never resubmit credentials during this wait.
+        await new Promise(resolve => setTimeout(resolve, 900));
         response.writeHead(303, { location: '/realms/check/protocol/openid-connect/logout?' + new URLSearchParams({
           client_id: 'merchora-seller-mobile', post_logout_redirect_uri: 'dev.merchora.seller:/logout',
         }) }); response.end(); return;
@@ -45,10 +49,10 @@ try {
     client_id: 'merchora-seller-mobile', redirect_uri: 'dev.merchora.seller:/oauthredirect',
     code_challenge_method: 'S256', code_challenge: 'fixture-challenge', state: 'fixture-state', ...(nonce ? { nonce } : {}),
   });
-  async function companion() {
+  async function companion(scenario = 'discovery') {
     child = spawn(process.execPath, ['tests/mobile-browser.mjs'], { cwd: process.cwd(), windowsHide: true,
       env: { ...process.env, MERCHORA_MOBILE_ISSUER: issuer, MERCHORA_MOBILE_PASSWORD: password,
-        MERCHORA_MOBILE_CDP_PORT: `${debugPort}` }, stdio: ['ignore', 'pipe', 'pipe'] });
+        MERCHORA_MOBILE_CDP_PORT: `${debugPort}`, MERCHORA_MOBILE_SCENARIO: scenario }, stdio: ['ignore', 'pipe', 'pipe'] });
     let output = ''; child.stdout.on('data', chunk => { output += chunk; });
     child.stderr.resume();
     const [code] = await Promise.race([once(child, 'exit'), new Promise((_, reject) => {
@@ -60,11 +64,23 @@ try {
   const valid = await companion();
   assert.equal(valid.code, 0); assert.equal(posted, 1); assert.equal(loggedOut, 1); assert.equal(invalidPost, false);
   assert.ok(valid.output.includes('credentials-submitted') && valid.output.includes('logout-submitted'));
+  assert.equal(valid.output.split('\n').filter(line => line === 'MOBILE_BROWSER_PHASE: credentials-submitted').length, 1);
+  assert.equal(valid.output.split('\n').filter(line => line === 'MOBILE_BROWSER_PHASE: logout-submitted').length, 1);
   await page.goto(requestUrl());
   const invalid = await companion();
   assert.equal(invalid.code, 1); assert.ok(invalid.output.includes('request-nonce-invalid'));
   assert.equal(posted, 1); // No credential-bearing POST after failed request validation.
-  console.log('Mobile browser companion checks passed: DOM login/logout and nonce denial.');
+  expectedUsername = 'mobile-setup';
+  await page.goto(requestUrl('fixture-nonce'));
+  const setup = await companion('setup');
+  assert.equal(setup.code, 0);
+  assert.equal(setup.output.split('\n').filter(line => line === 'MOBILE_BROWSER_PHASE: credentials-submitted').length, 1);
+  assert.equal(setup.output.split('\n').filter(line => line === 'MOBILE_BROWSER_PHASE: logout-submitted').length, 1);
+  assert.equal(posted, 2); assert.equal(loggedOut, 2); assert.equal(invalidPost, false);
+  await page.goto(requestUrl('fixture-nonce'));
+  assert.equal((await companion('unreviewed')).code, 1);
+  assert.equal(posted, 2);
+  console.log('Mobile browser companion checks passed: both fixture identities, DOM login/logout, nonce and scenario denial.');
 } catch {
   console.error('Mobile browser companion checks failed; raw browser/credential diagnostics suppressed.');
   process.exitCode = 1;

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seller/main.dart';
 
 import 'security_test.dart' as fixture;
 import 'store_creation_test.dart' as creation;
+import 'onboarding_test.dart' as setup;
 
 Future<void> reveal(WidgetTester tester, Finder target) async {
   FocusManager.instance.primaryFocus?.unfocus();
@@ -30,6 +33,41 @@ Future<void> tapLabel(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets(
+    'store drafts survive an actual loading frame while ownership is rechecked',
+    (tester) async {
+      final transport = creation.CreationTransport();
+      final state = fixture.controller(
+        fixture.MemoryVault(),
+        fixture.FakeIdentity(),
+        transport,
+      );
+      await tester.pumpWidget(SellerApp(controller: state));
+      await tester.pumpAndSettle();
+      await tapLabel(tester, 'Sign in with Merchora');
+      await tapLabel(tester, 'Account and seller setup');
+      final name = find.widgetWithText(TextFormField, 'Store name');
+      await reveal(tester, name);
+      await tester.enterText(name, 'Preserved store');
+      await reveal(tester, find.text('Review stores and ownership'));
+      transport.reading = Completer<Object?>();
+      await tester.tap(find.text('Review stores and ownership').hitTestable());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(state.busy, isTrue);
+      expect(
+        tester.widget<TextFormField>(name).controller!.text,
+        'Preserved store',
+      );
+      transport.reading!.complete(setup.account());
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(name).controller!.text,
+        'Preserved store',
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets(
     'narrow store form validates, keeps conflict drafts and refreshes successful unpublished creation',
     (tester) async {

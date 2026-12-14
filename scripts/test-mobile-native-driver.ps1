@@ -1,4 +1,5 @@
 # Internal driver: disposable fixture credentials arrive only through scoped environment.
+param([ValidateSet('discovery','setup')][string]$Scenario = 'discovery')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $sdk = if ($IsWindows) { Join-Path $root '.artifacts/toolchains/android-sdk' } else { $env:ANDROID_HOME }
@@ -53,6 +54,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Browser companion preflight failed.' }
     } finally { Pop-Location }
     $phase = 'browser driver'
+    $env:MERCHORA_MOBILE_SCENARIO = $Scenario
     $env:MERCHORA_MOBILE_CDP_PORT = '9223'
     $browserOptions = @{ FilePath='node'; ArgumentList=@('tests/mobile-browser.mjs'); WorkingDirectory=(Join-Path $root 'apps/seller-web'); PassThru=$true; RedirectStandardOutput=$browserLog }
     if ($IsWindows) { $browserOptions.WindowStyle = 'Hidden' }
@@ -63,7 +65,16 @@ try {
     Push-Location (Join-Path $root 'apps/seller-mobile')
     try {
         # Never write raw plugin/provider diagnostics, credentials or callback URLs to test output.
-        & $flutter test integration_test/native_session_test.dart -d $device "--dart-define=MERCHORA_ISSUER=$env:MERCHORA_MOBILE_ISSUER" '--dart-define=MERCHORA_API=http://127.0.0.1:5000' '--dart-define=MERCHORA_ALLOW_LOCAL_HTTP=true' 2>&1 | ForEach-Object {
+        $testFile = if ($Scenario -eq 'setup') { 'integration_test/native_setup_test.dart' } else { 'integration_test/native_session_test.dart' }
+        $defines = @("--dart-define=MERCHORA_ISSUER=$env:MERCHORA_MOBILE_ISSUER", '--dart-define=MERCHORA_API=http://127.0.0.1:5000', '--dart-define=MERCHORA_ALLOW_LOCAL_HTTP=true')
+        if ($Scenario -eq 'setup') {
+            foreach ($name in @('MERCHORA_SETUP_FOREIGN_TENANT','MERCHORA_SETUP_FOREIGN_STORE')) {
+                $value = [Environment]::GetEnvironmentVariable($name,'Process')
+                if ($value -notmatch '^[a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12}$') { throw 'Expected generated setup fixture identifier.' }
+                $defines += "--dart-define=$name=$value"
+            }
+        }
+        & $flutter test $testFile -d $device @defines 2>&1 | ForEach-Object {
             if ($phase -eq 'Flutter native integration test' -and [string]$_ -match 'ConnectException|Connection timed out|Network is unreachable|UnknownHostException') { $buildFailure = 'network-failure' }
             elseif ($phase -eq 'Flutter native integration test' -and -not $buildFailure -and [string]$_ -match 'Gradle task .+failed|assembleDebug failed') { $buildFailure = 'build-failure' }
             $safePhase = [regex]::Match([string]$_, 'MOBILE_NATIVE_PHASE: (start|sign-in|discovery|pagination|secure-restore|provider-logout)\b')
@@ -71,6 +82,12 @@ try {
                 $phase = $safePhase.Value
                 Write-Output "Mobile native phase: $phase"
             }
+            $setupPhase = [regex]::Match([string]$_, 'MOBILE_SETUP_PHASE: (start|sign-in|account|business|slug-conflict|store|isolation|settings|settings-conflict|secure-restore|provider-logout|signed-out-relaunch|complete)\b')
+            if ($setupPhase.Success) { $phase=$setupPhase.Value; Write-Output "Mobile native phase: $phase" }
+            $setupLocation = [regex]::Match([string]$_, 'native_setup_test\.dart:(\d+):\d+')
+            if ($setupLocation.Success) { Write-Output "Mobile native phase: MOBILE_SETUP_LOCATION: line=$($setupLocation.Groups[1].Value)" }
+            $setupResult = [regex]::Match([string]$_, 'MOBILE_SETUP_STORE_RESULT: signedIn=[01] ready=[01] review=[01] receipt=[01] name=[01] slug=[01] message=[0-6]')
+            if ($setupResult.Success) { Write-Output "Mobile native phase: $($setupResult.Value)" }
             $authResult = [regex]::Match([string]$_, 'MOBILE_AUTH_RESULT: (waiting|cancelled|token-returned|discovery_failed|authorize_and_exchange_code_failed|authorize_failed|token_failed|no_browser_available|null_intent|null_activity|platform-failure|provider-failure|api-session-rejected)\b')
             if ($authResult.Success) { Write-Output "Mobile native phase: $($authResult.Value)" }
         }
@@ -81,6 +98,13 @@ try {
     if ($testExit -ne 0 -or -not $browser.HasExited -or $browser.ExitCode -ne 0) {
         # Fixed test descriptions can be inspected without serializing exception contents.
         throw 'Native integration assertion failed.'
+    }
+    if ($Scenario -eq 'setup') {
+        $events = @(Get-Content -LiteralPath $browserLog)
+        if (@($events | Where-Object { $_ -eq 'MOBILE_BROWSER_PHASE: credentials-submitted' }).Count -ne 1 -or
+            @($events | Where-Object { $_ -eq 'MOBILE_BROWSER_PHASE: logout-submitted' }).Count -ne 1 -or $phase -ne 'MOBILE_SETUP_PHASE: complete') {
+            throw 'Setup scenario did not prove single login, logout and completion.'
+        }
     }
     Write-Output 'Mobile native checks passed'
 } catch {
