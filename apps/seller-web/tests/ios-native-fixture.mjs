@@ -78,7 +78,8 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
       email: 'mobile-owner@fixture.invalid', firstName: 'iOS', lastName: 'Fixture',
       credentials: [{ type: 'password', value: password, temporary: false }] }];
     if (realApiBackend) {
-      document.attributes = { ...document.attributes, frontendUrl: issuer };
+      // Keycloak appends /realms/{realm}; this setting is the frontend origin, not its issuer URL.
+      document.attributes = { ...document.attributes, frontendUrl: new URL(issuer).origin };
       document.users.push({ ...document.users[0], username: 'mobile-other', email: 'mobile-other@fixture.invalid' });
     }
     const client = document.clients.find(c => c.clientId === 'merchora-seller-mobile');
