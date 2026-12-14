@@ -212,10 +212,11 @@ final class NativeBrowserTests: XCTestCase {
         let frame = app.frame
         XCTAssertTrue(frame.contains(point))
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x - frame.minX, dy: point.y - frame.minY)).tap()
-        XCTAssertTrue(wait(300) { self.callbackPromptIfPresent(); return self.signIn.exists && self.signIn.isEnabled })
         print("IOS_BROWSER_PHASE: setup-assist-complete")
-        // Keep XCTest alive until Flutter has collected its native test result and stopped the app.
-        XCTAssertTrue(wait(300) { self.app.state == .notRunning })
+        // Flutter asserts vault deletion and signed-out reconstruction, then clears its test widget.
+        // Do not race that short-lived UI frame. Assist any callback prompt and keep XCTest alive
+        // until Flutter has collected the actual native result and stopped the application.
+        XCTAssertTrue(wait(300) { self.callbackPromptIfPresent(); return self.app.state == .notRunning })
     }
 
     func testSystemBrowserPKCEStorageAndLogout() throws {

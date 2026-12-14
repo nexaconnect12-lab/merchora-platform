@@ -261,10 +261,10 @@ try {
   assert.equal(sql(postconditionsSql({ issuer, subject: fixture.subject, foreignSubject: fixture.foreignSubject,
     tenant: foreignTenant, store: foreignStore })), 't');
   assert.ok(fixture.stats.authorizations === 1 && fixture.stats.authorizations === fixture.stats.validAuthorizations);
-  assert.ok(fixture.stats.matchingFixtureCredentials >= 1 && fixture.stats.codeCallbacks >= 1);
+  assert.ok(fixture.stats.credentialSubmissions === 1 && fixture.stats.matchingFixtureCredentials === 1 && fixture.stats.codeCallbacks === 1);
   assert.ok(fixture.stats.tokenRequests === 1 && fixture.stats.tokenRequests === fixture.stats.validTokenRequests && fixture.stats.tokenStatus === 200);
-  assert.ok(fixture.stats.logoutRequests >= 1 && fixture.stats.logoutRequests === fixture.stats.validLogoutRequests);
-  assert.ok(fixture.stats.logoutSubmissions >= 1 && fixture.stats.logoutStatus === 302 && fixture.stats.logoutCallbacks >= 1);
+  assert.ok(fixture.stats.logoutRequests === 1 && fixture.stats.logoutRequests === fixture.stats.validLogoutRequests);
+  assert.ok(fixture.stats.logoutSubmissions === 1 && fixture.stats.logoutStatus === 302 && fixture.stats.logoutCallbacks === 1);
   assert.ok(fixture.stats.apiReads >= 6 && fixture.stats.transportErrors === 0);
   console.log('iOS native complete setup with real API/PostgreSQL, isolation, conflict, secure restoration and provider logout passed.');
 } catch {
