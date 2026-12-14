@@ -1,3 +1,7 @@
-# ios development and deployment
+# iOS development and deployment
 
-No Flutter application is scaffolded in Phase 0. Later use macOS/Xcode, system-browser PKCE and Keychain-backed storage. Test capture, cancellation, offline drafts, uploads and auth on iPhone 15 Pro Max early; signing/TestFlight/App Store are later approved tasks. No physical test has been performed.
+The Seller Flutter application is in `apps/seller-mobile`. It uses system-browser PKCE and platform Keychain storage, with explicit account/business/unpublished-store setup and revision-checked private settings. Follow the [Seller mobile runbook](seller-mobile-local.md) for the pinned toolchain and scoped development HTTPS profile.
+
+macOS CI keeps three gates separate: unsigned application compilation plus real Keychain storage, the production read-only browser/process-relaunch/logout flow with a synthetic API, and complete setup against disposable real Keycloak/PostgreSQL/API/YARP. The setup gate builds a dedicated integration entrypoint, gives XCTest ownership of application launch/browser prompts and observes Flutter's framework completion result through a bounded loopback test-control channel before independent SQL/protocol assertions. Executed evidence and failed attempts are in [implementation status](../IMPLEMENTATION_STATUS.md); adding the gate is not a runtime pass.
+
+Use only job-owned simulators and simulator-scoped CA trust. Do not install host-wide trust or use shared business data for fixture tests. No physical iPhone test has been performed. Owned-device testing, claimed links, signing, TestFlight/App Store and production TLS/release remain separately reviewed work; verification approval and publication are not enabled.

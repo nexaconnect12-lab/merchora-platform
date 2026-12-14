@@ -9,11 +9,12 @@ import assert from 'node:assert/strict';
 import { createFixturePki } from './ios-native-pki.mjs';
 import { createIOSFixture, request } from './ios-native-fixture.mjs';
 import { countsSql, seedForeignSql, postconditionsSql, verifyCounts } from './ios-setup-database.mjs';
+import { createSetupControl, setupPhases } from './ios-setup-control.mjs';
 
 const root = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const mobile = join(root, 'apps/seller-mobile');
 const phaseNames = new Set(['launch', 'provider-login', 'provider-form-scroll', 'provider-fields-ready', 'provider-username-focused', 'provider-username-entered', 'provider-password-focused', 'provider-credentials-entered', 'provider-submitted', 'private-stores', 'private-detail', 'pagination', 'process-restoration', 'provider-logout', 'logout-confirmation', 'logout-submitted', 'local-signout', 'signed-out-relaunch', 'passed', 'setup-assist-ready', 'setup-assist-complete']);
-let phase = 'preflight', directory, device, keycloak, fixture;
+let phase = 'preflight', directory, device, keycloak, fixture, nativeControl;
 let uiPassed = false, apiHost, gatewayHost, postgresStarted = false, pgEnv, pgBin;
 const foreignTenant = randomUUID(), foreignStore = randomUUID();
 const children = new Set();
@@ -134,7 +135,7 @@ async function freePort(port) {
 
 try {
   if (process.platform !== 'darwin' || process.env.CI !== 'true') throw Error('Disposable macOS CI required');
-  await Promise.all([8080, 8443, 5443, 15432, 15100, 15000].map(freePort));
+  await Promise.all([8080, 8443, 5443, 5544, 15432, 15100, 15000].map(freePort));
   mkdirSync(join(root, '.artifacts'), { recursive: true });
   directory = mkdtempSync(join(root, '.artifacts/ios-setup-'));
   createFixturePki(directory);
@@ -231,6 +232,10 @@ try {
       ASPNETCORE_URLS: 'http://127.0.0.1:15000', ReverseProxy__Clusters__platform__Destinations__local__Address: 'http://127.0.0.1:15100' } });
   await health('http://127.0.0.1:15000/health/live', gatewayHost);
   assert.equal((await request(api + '/api/account/profile', { ca })).status, 401);
+  nativeControl = await createSetupControl({ realm: realmName,
+    tls: { key: readFileSync(join(directory, 'server.key')), cert: readFileSync(join(directory, 'server.pem')), minVersion: 'TLSv1.2' },
+    providerLogoutCompleted: () => fixture.stats.logoutCallbacks === 1,
+    onPhase: value => { phase = 'setup-' + value; console.log('iOS native setup phase: ' + value); } });
   phase = 'owned-login-form-warmup';
   await fixture.warmAuthorizationPage();
   phase = 'owned-simulator';
@@ -244,9 +249,13 @@ try {
   await run('xcodebuild', ['test-without-building', ...args,
     '-only-testing:NativeBrowserUITests/NativeBrowserTests/testAssistNativeSetupBrowser'], {
     cwd: join(mobile, 'ios'), timeout: 1800000,
-    env: { ...process.env, TEST_RUNNER_MERCHORA_IOS_NATIVE_GATE: '1', TEST_RUNNER_MERCHORA_IOS_PASSWORD: password },
+    env: { ...process.env, TEST_RUNNER_MERCHORA_IOS_NATIVE_GATE: '1', TEST_RUNNER_MERCHORA_IOS_PASSWORD: password,
+      TEST_RUNNER_MERCHORA_IOS_SETUP_REALM: realmName },
   });
   assert.ok(uiPassed);
+  assert.deepEqual(nativeControl.state.phases, setupPhases);
+  assert.deepEqual(nativeControl.state.result, { passed: true, count: 1 });
+  assert.equal(nativeControl.state.invalidEvents, 0);
   phase = 'database-postconditions';
   verifyCounts(before, JSON.parse(sql(countsSql())));
   assert.equal(sql(postconditionsSql({ issuer, subject: fixture.subject, foreignSubject: fixture.foreignSubject,
@@ -261,10 +270,12 @@ try {
 } catch {
   console.error('iOS native check failed at: ' + phase + '. Private command/provider/UI diagnostics suppressed.');
   if (fixture) console.log('iOS fixture counters: ' + JSON.stringify(fixture.stats));
+  if (nativeControl) console.log('iOS native setup progress: ' + JSON.stringify(nativeControl.state));
   if (keycloak) console.log('iOS owned identity state: ' + (keycloak.exitCode === null && keycloak.signalCode === null ? 'running' : 'exited'));
   process.exitCode = 1;
 } finally {
   let cleanupFailed = false;
+  try { await nativeControl?.close(); } catch { cleanupFailed = true; }
   for (const child of children) if (child.pid && child.exitCode === null && child.signalCode === null) {
     try { process.kill(-child.pid, 'SIGTERM'); } catch {}
   }

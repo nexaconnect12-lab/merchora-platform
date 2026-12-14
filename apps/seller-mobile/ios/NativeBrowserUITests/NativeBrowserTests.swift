@@ -140,7 +140,6 @@ final class NativeBrowserTests: XCTestCase {
         var nudges = 0
         var nextNudge = Date().addingTimeInterval(15)
         let ready = wait(timeout) {
-            if self.text("Native seller setup validation failed").exists { return true }
             self.consentIfPresent()
             let username = self.browserField(secure: false)
             let usernameReady = username != nil
@@ -162,7 +161,6 @@ final class NativeBrowserTests: XCTestCase {
         }
         if !ready { diagnoseBrowser() }
         XCTAssertTrue(ready)
-        XCTAssertFalse(text("Native seller setup validation failed").exists, "Native Flutter setup failed")
         print("IOS_BROWSER_PHASE: provider-fields-ready")
         let browser = hosts[1]
         let username = try XCTUnwrap(browserField(secure: false))
@@ -195,12 +193,38 @@ final class NativeBrowserTests: XCTestCase {
         print("IOS_BROWSER_PHASE: provider-submitted")
     }
 
-    // XCTest launches the prebuilt native integration app. Flutter drives its widgets;
-    // XCTest supplies system browser prompts and observes the framework's final result.
+    private final class SetupResponse: @unchecked Sendable {
+        private let lock = NSLock()
+        private var data: Data?
+        func store(_ value: Data?) { lock.lock(); defer { lock.unlock() }; data = value }
+        func read() -> Data? { lock.lock(); defer { lock.unlock() }; return data }
+    }
+
+    private func setupStatus(_ realm: String) -> [String: Any]? {
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: URL(string: "https://localhost:5544/native-setup/" + realm)!)
+        request.timeoutInterval = 2
+        let completed = DispatchSemaphore(value: 0)
+        let result = SetupResponse()
+        session.dataTask(with: request) { data, response, _ in
+            if (response as? HTTPURLResponse)?.statusCode == 200 { result.store(data) }
+            completed.signal()
+        }.resume()
+        guard completed.wait(timeout: .now() + 3) == .success, let data = result.read() else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
+
+    // XCTest owns launch/browser prompts. Flutter drives all setup widgets and reports
+    // its actual framework result over a separate bounded loopback test-control channel.
     func testAssistNativeSetupBrowser() throws {
         executionTimeAllowance = 1800
         guard let password = ProcessInfo.processInfo.environment["MERCHORA_IOS_PASSWORD"], password.count >= 32 else {
             XCTFail("Missing scoped fixture credential"); return
+        }
+        guard let realm = ProcessInfo.processInfo.environment["MERCHORA_IOS_SETUP_REALM"],
+              realm.range(of: "^merchora-ios-integration-[a-f0-9]{32}$", options: .regularExpression) != nil else {
+            XCTFail("Missing disposable setup realm"); return
         }
         print("IOS_BROWSER_PHASE: setup-assist-ready")
         app.launch()
@@ -208,10 +232,10 @@ final class NativeBrowserTests: XCTestCase {
         XCTAssertTrue(wait(900) {
             self.callbackPromptIfPresent()
             self.consentIfPresent()
-            if self.text("Native seller setup validation failed").exists { return true }
+            if self.setupStatus(realm)?["finished"] as? Bool == true { return true }
             return self.browserButton(["Logout", "Log out", "Log Out"]) != nil
         })
-        XCTAssertFalse(text("Native seller setup validation failed").exists, "Native Flutter setup failed")
+        XCTAssertFalse(setupStatus(realm)?["finished"] as? Bool == true, "Native setup failed before provider logout")
         let logout = try XCTUnwrap(browserButton(["Logout", "Log out", "Log Out"]))
         XCTAssertTrue(logout.isEnabled && logout.isHittable)
         let point = CGPoint(x: logout.frame.midX, y: logout.frame.midY)
@@ -220,10 +244,12 @@ final class NativeBrowserTests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x - frame.minX, dy: point.y - frame.minY)).tap()
         XCTAssertTrue(wait(300) {
             self.callbackPromptIfPresent()
-            return self.text("Native seller setup validation passed").exists ||
-                self.text("Native seller setup validation failed").exists
+            guard let status = self.setupStatus(realm) else { return false }
+            if status["providerLogoutCompleted"] as? Bool == true &&
+                [.runningBackground, .runningBackgroundSuspended].contains(self.app.state) { self.app.activate() }
+            return status["finished"] as? Bool == true
         })
-        XCTAssertTrue(text("Native seller setup validation passed").exists, "Native Flutter framework result must pass")
+        XCTAssertTrue(setupStatus(realm)?["passed"] as? Bool == true, "Native Flutter framework result must pass")
         print("IOS_BROWSER_PHASE: setup-assist-complete")
         app.terminate()
     }

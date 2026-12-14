@@ -1,0 +1,51 @@
+// Test-control only: never serves /api or fabricates business responses.
+import https from 'node:https';
+
+export const setupPhases = Object.freeze(['start', 'sign-in', 'account', 'business', 'slug-conflict', 'store',
+  'isolation', 'settings', 'settings-conflict', 'secure-restore', 'provider-logout', 'signed-out-relaunch', 'complete']);
+
+export function setupControlHandler({ realm, providerLogoutCompleted, onPhase = () => {} }) {
+  if (!/^merchora-ios-integration-[a-f0-9]{32}$/.test(realm)) throw Error('Disposable setup realm required');
+  const state = { phases: [], result: null, invalidEvents: 0 };
+  const handler = (incoming, response) => {
+    response.setHeader('cache-control', 'no-store');
+    const deny = status => { ++state.invalidEvents; response.writeHead(status); response.end(); };
+    if (incoming.headers.host !== 'localhost:5544' || incoming.url !== '/native-setup/' + realm || incoming.headers.authorization) {
+      deny(404); return;
+    }
+    if (incoming.method === 'GET') {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ providerLogoutCompleted: providerLogoutCompleted(), finished: state.result !== null,
+        passed: state.result?.passed === true && state.result.count === 1 && state.invalidEvents === 0,
+        phase: state.phases.at(-1) ?? 'none' }));
+      return;
+    }
+    if (incoming.method !== 'POST' || incoming.headers['content-type'] !== 'application/json') { deny(405); return; }
+    const chunks = []; let size = 0;
+    incoming.on('data', chunk => { size += chunk.length; if (size <= 512) chunks.push(chunk); });
+    incoming.on('end', () => {
+      if (size > 512) { deny(413); return; }
+      let event;
+      try { event = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { deny(400); return; }
+      if (!event || Array.isArray(event) || typeof event !== 'object' || state.result !== null) { deny(409); return; }
+      const keys = Object.keys(event).sort().join(',');
+      if (event.kind === 'phase' && keys === 'kind,phase' && event.phase === setupPhases[state.phases.length]) {
+        state.phases.push(event.phase); onPhase(event.phase);
+      } else if (event.kind === 'result' && keys === 'count,kind,passed' && typeof event.passed === 'boolean' &&
+          Number.isInteger(event.count) && event.count >= 0 && event.count <= 1 &&
+          (!event.passed || (event.count === 1 && state.phases.length === setupPhases.length))) {
+        state.result = { passed: event.passed, count: event.count };
+      } else { deny(400); return; }
+      response.writeHead(204); response.end();
+    });
+  };
+  return { handler, state };
+}
+
+export async function createSetupControl(options) {
+  const { handler, state } = setupControlHandler(options);
+  const server = https.createServer(options.tls, handler);
+  server.requestTimeout = 5000; server.headersTimeout = 5000; server.timeout = 5000;
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(5544, '127.0.0.1', resolve); });
+  return { state, close: async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); } };
+}
