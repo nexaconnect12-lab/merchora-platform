@@ -1,4 +1,5 @@
 import XCTest
+import Security
 
 final class NativeBrowserTests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "dev.merchora.seller")
@@ -200,8 +201,36 @@ final class NativeBrowserTests: XCTestCase {
         func read() -> Data? { lock.lock(); defer { lock.unlock() }; return data }
     }
 
+    // Trust only this job's public CA, exact localhost control host and port.
+    // Chain, validity and hostname checks remain enabled; host-wide trust is untouched.
+    private final class SetupTrust: NSObject, URLSessionDelegate, @unchecked Sendable {
+        private let anchor: SecCertificate
+        init?(_ encoded: String) {
+            guard encoded.count < 8192, let data = Data(base64Encoded: encoded),
+                  let certificate = SecCertificateCreateWithData(nil, data as CFData) else { return nil }
+            anchor = certificate
+        }
+        func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
+                        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+            guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+                  challenge.protectionSpace.host == "localhost", challenge.protectionSpace.port == 5544,
+                  let trust = challenge.protectionSpace.serverTrust else {
+                completionHandler(.cancelAuthenticationChallenge, nil); return
+            }
+            SecTrustSetAnchorCertificates(trust, [anchor] as CFArray)
+            SecTrustSetAnchorCertificatesOnly(trust, true)
+            SecTrustSetPolicies(trust, SecPolicyCreateSSL(true, "localhost" as CFString))
+            guard SecTrustEvaluateWithError(trust, nil) else {
+                completionHandler(.cancelAuthenticationChallenge, nil); return
+            }
+            completionHandler(.useCredential, URLCredential(trust: trust))
+        }
+    }
+
     private func setupStatus(_ realm: String) -> [String: Any]? {
-        let session = URLSession(configuration: .ephemeral)
+        guard let encoded = ProcessInfo.processInfo.environment["MERCHORA_IOS_SETUP_CA"],
+              let trust = SetupTrust(encoded) else { return nil }
+        let session = URLSession(configuration: .ephemeral, delegate: trust, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: URL(string: "https://localhost:5544/native-setup/" + realm)!)
         request.timeoutInterval = 2
@@ -230,9 +259,9 @@ final class NativeBrowserTests: XCTestCase {
         app.launch()
         try authenticateFixture(password)
         XCTAssertTrue(wait(900) {
+            if self.setupStatus(realm)?["finished"] as? Bool == true { return true }
             self.callbackPromptIfPresent()
             self.consentIfPresent()
-            if self.setupStatus(realm)?["finished"] as? Bool == true { return true }
             return self.browserButton(["Logout", "Log out", "Log Out"]) != nil
         })
         XCTAssertFalse(setupStatus(realm)?["finished"] as? Bool == true, "Native setup failed before provider logout")
@@ -243,8 +272,9 @@ final class NativeBrowserTests: XCTestCase {
         XCTAssertTrue(frame.contains(point))
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x - frame.minX, dy: point.y - frame.minY)).tap()
         XCTAssertTrue(wait(300) {
-            self.callbackPromptIfPresent()
             guard let status = self.setupStatus(realm) else { return false }
+            if status["finished"] as? Bool == true { return true }
+            self.callbackPromptIfPresent()
             if status["providerLogoutCompleted"] as? Bool == true &&
                 [.runningBackground, .runningBackgroundSuspended].contains(self.app.state) { self.app.activate() }
             return status["finished"] as? Bool == true

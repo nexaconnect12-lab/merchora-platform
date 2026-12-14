@@ -113,6 +113,8 @@ The shared Flutter integration test drives deliberate profile/business/store/set
 
 This test reconstructs the production controller using the native vault; the original read-only gate separately tests OS process relaunch. A committed test or passing unit checks does not close the native iOS gate. Hosted execution evidence belongs in implementation status. Main development identities/business data and host trust remain untouched; physical-device/signing/release, verification approval and publication remain separate.
 
+The XCTest helper receives only the generated realm, fixture password and public DER CA in its scoped runner environment. Its control-channel trust delegate accepts only localhost:5544 and validates that exact owned CA chain, certificate validity and SSL hostname; it does not install host trust or disable TLS validation. Control rejection diagnostics contain fixed categories/counts only, never headers or payload values. Production API/system-browser trust remains the owned simulator's CA store.
+
 Observed 2026-12-14: the complete setup native case passed locally on the owned Windows/WHPX API 35 emulator with zero skips, including the independent database assertions. The separate read-only native case also passed with unchanged business counts. Earlier failed attempts and exact limitations remain in implementation status; new-source hosted results are separate from these local runtime passes.
 
 ## Platform storage runtime gate

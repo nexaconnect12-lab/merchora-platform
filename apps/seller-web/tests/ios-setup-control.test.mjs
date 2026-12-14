@@ -20,7 +20,8 @@ async function fixture(run) {
 test('native control requires every ordered phase and exactly one successful framework result', async () => {
   await fixture(async ({ send, status, state }) => {
     assert.equal((await status()).finished, false);
-    for (const phase of setupPhases) assert.equal((await send({ kind: 'phase', phase })).status, 204);
+    for (const phase of setupPhases) assert.equal((await send({ kind: 'phase', phase }, {
+      headers: { host: 'localhost:5544', 'content-type': 'application/json; charset=utf-8' } })).status, 204);
     assert.equal((await status()).passed, false);
     assert.equal((await send({ kind: 'result', passed: true, count: 1 })).status, 204);
     assert.deepEqual(state.phases, setupPhases);
@@ -49,6 +50,7 @@ test('native control rejects private payload fields, oversized data and arbitrar
     assert.equal(rejected.status, 400); assert.equal(rejected.text.includes('must-not-appear'), false);
     assert.equal((await send(null, { body: 'x'.repeat(513) })).status, 413);
     assert.equal((await send(null, { method: 'PUT' })).status, 405);
+    assert.equal((await send(null, { headers: { host: 'localhost:5544', 'content-type': 'text/plain' } })).status, 415);
     assert.equal((await request(base + '/api/account/profile', { headers: { host: 'localhost:5544' } })).status, 404);
     assert.equal((await send(null, { headers: { host: 'localhost:5544', authorization: 'Bearer must-not-appear' } })).status, 404);
     assert.deepEqual(state.phases, []); assert.equal(state.result, null);

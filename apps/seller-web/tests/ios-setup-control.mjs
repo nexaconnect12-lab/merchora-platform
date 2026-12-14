@@ -6,13 +6,14 @@ export const setupPhases = Object.freeze(['start', 'sign-in', 'account', 'busine
 
 export function setupControlHandler({ realm, providerLogoutCompleted, onPhase = () => {} }) {
   if (!/^merchora-ios-integration-[a-f0-9]{32}$/.test(realm)) throw Error('Disposable setup realm required');
-  const state = { phases: [], result: null, invalidEvents: 0 };
+  const state = { phases: [], result: null, invalidEvents: 0, invalidReasons: {} };
   const handler = (incoming, response) => {
     response.setHeader('cache-control', 'no-store');
-    const deny = status => { ++state.invalidEvents; response.writeHead(status); response.end(); };
-    if (incoming.headers.host !== 'localhost:5544' || incoming.url !== '/native-setup/' + realm || incoming.headers.authorization) {
-      deny(404); return;
-    }
+    const deny = (status, reason) => { ++state.invalidEvents; state.invalidReasons[reason] = (state.invalidReasons[reason] ?? 0) + 1;
+      response.writeHead(status); response.end(); };
+    if (incoming.headers.host !== 'localhost:5544') { deny(404, 'host'); return; }
+    if (incoming.url !== '/native-setup/' + realm) { deny(404, 'path'); return; }
+    if (incoming.headers.authorization) { deny(404, 'authorization'); return; }
     if (incoming.method === 'GET') {
       response.writeHead(200, { 'content-type': 'application/json' });
       response.end(JSON.stringify({ providerLogoutCompleted: providerLogoutCompleted(), finished: state.result !== null,
@@ -20,14 +21,17 @@ export function setupControlHandler({ realm, providerLogoutCompleted, onPhase = 
         phase: state.phases.at(-1) ?? 'none' }));
       return;
     }
-    if (incoming.method !== 'POST' || incoming.headers['content-type'] !== 'application/json') { deny(405); return; }
+    if (incoming.method !== 'POST') { deny(405, 'method'); return; }
+    if (!/^application\/json(?:\s*;\s*charset=(?:utf-8|"utf-8"))?$/i.test(incoming.headers['content-type'] ?? '')) {
+      deny(415, 'content-type'); return;
+    }
     const chunks = []; let size = 0;
     incoming.on('data', chunk => { size += chunk.length; if (size <= 512) chunks.push(chunk); });
     incoming.on('end', () => {
-      if (size > 512) { deny(413); return; }
+      if (size > 512) { deny(413, 'size'); return; }
       let event;
-      try { event = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { deny(400); return; }
-      if (!event || Array.isArray(event) || typeof event !== 'object' || state.result !== null) { deny(409); return; }
+      try { event = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { deny(400, 'json'); return; }
+      if (!event || Array.isArray(event) || typeof event !== 'object' || state.result !== null) { deny(409, 'terminal'); return; }
       const keys = Object.keys(event).sort().join(',');
       if (event.kind === 'phase' && keys === 'kind,phase' && event.phase === setupPhases[state.phases.length]) {
         state.phases.push(event.phase); onPhase(event.phase);
@@ -35,7 +39,7 @@ export function setupControlHandler({ realm, providerLogoutCompleted, onPhase = 
           Number.isInteger(event.count) && event.count >= 0 && event.count <= 1 &&
           (!event.passed || (event.count === 1 && state.phases.length === setupPhases.length))) {
         state.result = { passed: event.passed, count: event.count };
-      } else { deny(400); return; }
+      } else { deny(400, 'event'); return; }
       response.writeHead(204); response.end();
     });
   };

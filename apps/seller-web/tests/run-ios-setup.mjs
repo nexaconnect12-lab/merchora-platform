@@ -2,7 +2,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, appendFileSync, writeFileSync } from 'node:fs';
 import { resolve, join, sep } from 'node:path';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID, X509Certificate } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:net';
 import assert from 'node:assert/strict';
@@ -250,7 +250,8 @@ try {
     '-only-testing:NativeBrowserUITests/NativeBrowserTests/testAssistNativeSetupBrowser'], {
     cwd: join(mobile, 'ios'), timeout: 1800000,
     env: { ...process.env, TEST_RUNNER_MERCHORA_IOS_NATIVE_GATE: '1', TEST_RUNNER_MERCHORA_IOS_PASSWORD: password,
-      TEST_RUNNER_MERCHORA_IOS_SETUP_REALM: realmName },
+      TEST_RUNNER_MERCHORA_IOS_SETUP_REALM: realmName,
+      TEST_RUNNER_MERCHORA_IOS_SETUP_CA: new X509Certificate(ca).raw.toString('base64') },
   });
   assert.ok(uiPassed);
   assert.deepEqual(nativeControl.state.phases, setupPhases);
