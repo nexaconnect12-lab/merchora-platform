@@ -14,7 +14,7 @@ const root = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const mobile = join(root, 'apps/seller-mobile');
 const phaseNames = new Set(['launch', 'provider-login', 'provider-form-scroll', 'provider-fields-ready', 'provider-username-focused', 'provider-username-entered', 'provider-password-focused', 'provider-credentials-entered', 'provider-submitted', 'private-stores', 'private-detail', 'pagination', 'process-restoration', 'provider-logout', 'logout-confirmation', 'logout-submitted', 'local-signout', 'signed-out-relaunch', 'passed', 'setup-assist-ready', 'setup-assist-complete']);
 let phase = 'preflight', directory, device, keycloak, fixture;
-let uiPassed = false, helperReady = false, setupPassed = false, apiHost, gatewayHost, postgresStarted = false, pgEnv, pgBin;
+let uiPassed = false, apiHost, gatewayHost, postgresStarted = false, pgEnv, pgBin;
 const foreignTenant = randomUUID(), foreignStore = randomUUID();
 const children = new Set();
 function host(command, args, options = {}) {
@@ -66,12 +66,12 @@ async function run(command, args, { cwd = root, env = process.env, collect = fal
       for (const line of lines) {
         const match = line.match(/IOS_BROWSER_PHASE: ([a-z-]+)/);
         if (match && phaseNames.has(match[1])) {
-          phase = match[1]; helperReady ||= phase === 'setup-assist-ready'; uiPassed ||= phase === 'setup-assist-complete';
+          phase = match[1]; uiPassed ||= phase === 'setup-assist-complete';
           console.log('iOS native phase: ' + phase);
         }
         const setup = line.match(/MOBILE_SETUP_PHASE: ([a-z-]+)/);
         if (setup && new Set(['start','sign-in','account','business','slug-conflict','store','isolation','settings','settings-conflict','secure-restore','provider-logout','signed-out-relaunch','complete']).has(setup[1])) {
-          phase = 'setup-' + setup[1]; setupPassed ||= setup[1] === 'complete'; console.log('iOS native setup phase: ' + setup[1]);
+          phase = 'setup-' + setup[1]; console.log('iOS native setup phase: ' + setup[1]);
         }
         const location = line.match(/native_setup_test.dart:(\d+):\d+/);
         if (location) console.log('iOS setup assertion source line: ' + location[1]);
@@ -153,7 +153,8 @@ try {
   const flutter = join(root, '.artifacts/toolchains/flutter/bin/flutter');
   await run(flutter, ['pub', 'get', '--enforce-lockfile'], { cwd: mobile, timeout: 900000 });
   phase = 'public-build-configuration';
-  await run(flutter, ['build', 'ios', '--config-only', '--simulator', '--debug', '-t', 'integration_test/native_setup_test.dart',
+  await run(flutter, ['build', 'ios', '--config-only', '--simulator', '--debug', '-t', 'integration_test/ios_native_setup.dart',
+    '--dart-define=MERCHORA_NATIVE_IOS_XCTEST=true',
     '--dart-define=MERCHORA_ISSUER=' + issuer, '--dart-define=MERCHORA_API=' + api, '--dart-define=MERCHORA_SETUP_FOREIGN_TENANT=' + foreignTenant, '--dart-define=MERCHORA_SETUP_FOREIGN_STORE=' + foreignStore], { cwd: mobile, timeout: 900000 });
   const args = ['-workspace', 'Runner.xcworkspace', '-scheme', 'NativeBrowser', '-configuration', 'Debug',
     '-sdk', 'iphonesimulator', '-destination', 'id=' + device, '-derivedDataPath', join(directory, 'xcode'),
@@ -240,22 +241,12 @@ try {
   assert.equal(keycloak.exitCode, null);
   assert.equal((await request(issuer + '/.well-known/openid-configuration', { ca })).status, 200);
   phase = 'native-ui-test';
-  let helperFailure;
-  const helper = run('xcodebuild', ['test-without-building', ...args,
+  await run('xcodebuild', ['test-without-building', ...args,
     '-only-testing:NativeBrowserUITests/NativeBrowserTests/testAssistNativeSetupBrowser'], {
     cwd: join(mobile, 'ios'), timeout: 1800000,
     env: { ...process.env, TEST_RUNNER_MERCHORA_IOS_NATIVE_GATE: '1', TEST_RUNNER_MERCHORA_IOS_PASSWORD: password },
-  }).catch(error => { helperFailure = error; });
-  const assistantDeadline = Date.now() + 240000;
-  while (!helperReady && !helperFailure && Date.now() < assistantDeadline) await new Promise(r => setTimeout(r, 250));
-  assert.ok(helperReady && !helperFailure);
-  // Flutter drives the actual native application; XCTest only supplies the provider's secure fields/prompts.
-  await run(flutter, ['test', 'integration_test/native_setup_test.dart', '-d', device,
-    '--dart-define=MERCHORA_ISSUER=' + issuer, '--dart-define=MERCHORA_API=' + api,
-    '--dart-define=MERCHORA_SETUP_FOREIGN_TENANT=' + foreignTenant, '--dart-define=MERCHORA_SETUP_FOREIGN_STORE=' + foreignStore],
-    { cwd: mobile, timeout: 1800000 });
-  await helper;
-  assert.ok(!helperFailure && uiPassed && setupPassed);
+  });
+  assert.ok(uiPassed);
   phase = 'database-postconditions';
   verifyCounts(before, JSON.parse(sql(countsSql())));
   assert.equal(sql(postconditionsSql({ issuer, subject: fixture.subject, foreignSubject: fixture.foreignSubject,
