@@ -257,6 +257,7 @@ try {
   assert.deepEqual(nativeControl.state.phases, setupPhases);
   assert.deepEqual(nativeControl.state.result, { passed: true, count: 1 });
   assert.equal(nativeControl.state.invalidEvents, 0);
+  assert.equal(nativeControl.state.failureCode, null);
   phase = 'database-postconditions';
   verifyCounts(before, JSON.parse(sql(countsSql())));
   assert.equal(sql(postconditionsSql({ issuer, subject: fixture.subject, foreignSubject: fixture.foreignSubject,

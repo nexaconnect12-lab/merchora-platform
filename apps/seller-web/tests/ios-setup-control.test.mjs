@@ -56,3 +56,13 @@ test('native control rejects private payload fields, oversized data and arbitrar
     assert.deepEqual(state.phases, []); assert.equal(state.result, null);
   });
 });
+
+test('native failure diagnostics accept fixed codes only and cannot turn into a successful result', async () => {
+  await fixture(async ({ send, state, status }) => {
+    assert.equal((await send({ kind: 'diagnostic', code: 'private failure details' })).status, 400);
+    assert.equal((await send({ kind: 'diagnostic', code: 'semantics' })).status, 204);
+    assert.equal(state.failureCode, 'semantics');
+    assert.equal((await send({ kind: 'result', passed: false, count: 1 })).status, 204);
+    assert.equal((await status()).passed, false);
+  });
+});

@@ -257,6 +257,9 @@ final class NativeBrowserTests: XCTestCase {
         }
         print("IOS_BROWSER_PHASE: setup-assist-ready")
         app.launch()
+        // Trigger native accessibility while Flutter's setup fixture is still
+        // establishing its baseline, before the shared widget test begins.
+        _ = app.descendants(matching: .any).count
         try authenticateFixture(password)
         XCTAssertTrue(wait(900) {
             if self.setupStatus(realm)?["finished"] as? Bool == true { return true }

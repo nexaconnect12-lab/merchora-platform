@@ -6,7 +6,7 @@ export const setupPhases = Object.freeze(['start', 'sign-in', 'account', 'busine
 
 export function setupControlHandler({ realm, providerLogoutCompleted, onPhase = () => {} }) {
   if (!/^merchora-ios-integration-[a-f0-9]{32}$/.test(realm)) throw Error('Disposable setup realm required');
-  const state = { phases: [], result: null, invalidEvents: 0, invalidReasons: {} };
+  const state = { phases: [], result: null, invalidEvents: 0, invalidReasons: {}, failureCode: null };
   const handler = (incoming, response) => {
     response.setHeader('cache-control', 'no-store');
     const deny = (status, reason) => { ++state.invalidEvents; state.invalidReasons[reason] = (state.invalidReasons[reason] ?? 0) + 1;
@@ -35,9 +35,12 @@ export function setupControlHandler({ realm, providerLogoutCompleted, onPhase = 
       const keys = Object.keys(event).sort().join(',');
       if (event.kind === 'phase' && keys === 'kind,phase' && event.phase === setupPhases[state.phases.length]) {
         state.phases.push(event.phase); onPhase(event.phase);
+      } else if (event.kind === 'diagnostic' && keys === 'code,kind' && state.failureCode === null &&
+          ['bootstrap', 'missing-test', 'semantics', 'ticker', 'invariant', 'assertion', 'other'].includes(event.code)) {
+        state.failureCode = event.code;
       } else if (event.kind === 'result' && keys === 'count,kind,passed' && typeof event.passed === 'boolean' &&
           Number.isInteger(event.count) && event.count >= 0 && event.count <= 1 &&
-          (!event.passed || (event.count === 1 && state.phases.length === setupPhases.length))) {
+          (!event.passed || (event.count === 1 && state.phases.length === setupPhases.length && state.failureCode === null))) {
         state.result = { passed: event.passed, count: event.count };
       } else {
         const reason = event.kind === 'phase' && keys === 'kind,phase'
