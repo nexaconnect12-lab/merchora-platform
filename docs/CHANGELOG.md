@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 — Isolated verification administration design
+
+- Documented ADR 0017, separate privileged identity/MFA/current-grant requirements, explicit self-conflict declarations and five named verification transitions preserving current enum storage.
+- Specified revision/operation-bound decisions, atomic append-only audit, minimal private review surfaces and a 19-case disposable acceptance matrix with separate domain/database/provider/browser gates.
+- Updated scope, architecture, roadmap, module/status and risk documentation. Design only: no runtime routes, migrations, provider/client activation, real approvals or publication. Provider assurance, hidden-identity conflicts and operational/evidence policy remain unverified limitations.
+
 ## 2026-12-14 — Native iOS real-backend setup gate
 
 - Added a separate macOS setup gate with fresh PostgreSQL 17, generated Keycloak identities, actual API/YARP and simulator-scoped HTTPS trust. Shared production widgets exercise explicit setup, foreign isolation, settings revision recovery, secure restoration and provider logout; SQL independently checks exact effects.

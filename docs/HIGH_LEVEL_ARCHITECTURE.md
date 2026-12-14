@@ -9,3 +9,5 @@ The separate Next.js seller web app acts as a backend-for-frontend: browser opaq
 Later contexts: identity profiles, tenancy, seller, store, catalog, inventory, orders, marketplace, notifications and billing. Do not create empty deployments for them. Redis, RabbitMQ, S3 and OpenTelemetry collectors are deferred until there is a working consumer. Originals remain private and immutable when media storage is introduced.
 
 See [ADR 0001](architecture/decisions/0001-modular-foundation.md), [database](DATABASE_DESIGN.md), [API](API_DESIGN.md) and [security](SECURITY_ARCHITECTURE.md).
+
+Planned privileged review boundary: a separate Admin BFF/issuer/audience with an explicit admin authentication scheme, current reviewer/conflict grants and atomic verification audit within the modular platform. This is a design boundary, not a deployed host or accepted issuer. Public Seller routes remain on their existing scheme and ownership policies. See [ADR 0017](architecture/decisions/0017-isolated-seller-verification-administration.md).

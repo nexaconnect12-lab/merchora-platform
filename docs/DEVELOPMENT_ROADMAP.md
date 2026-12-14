@@ -46,6 +46,8 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 - Native Android complete setup validated 2026-12-14 on the owned API 35 emulator against real isolated Keycloak/PostgreSQL: explicit account/business/store/settings UI, foreign isolation, revision conflict recovery, native vault restoration and provider/local logout; exact server effects verified. The read-only native gate passes independently. See ADR 0016. Native iOS complete setup also passed on 2026-12-14 against real isolated Keycloak/PostgreSQL/API/YARP, with framework completion, strict protocol counters and SQL effects verified on `081005e`. Its synthetic read-only browser gate remains separate. Next recommended slice: review isolated verification administration and privileged MFA requirements for owner authorization. Physical-device and release work remain open.
 - Basic seller dashboard.
 
+- Verification administration design documented 2026-12-14: separate admin identity/MFA, current grants, explicit self-conflict declarations, named state transitions and atomic revision/audit/idempotence requirements. See [ADR 0017](architecture/decisions/0017-isolated-seller-verification-administration.md), [design contract](security/seller-verification-administration.md) and [planned acceptance matrix](testing/seller-verification-administration.md). This is design delivery, not runtime MFA or verification readiness; admin remains disabled. Next implementation slice: pure decision/state/revision/reason contracts and deterministic policy tests, with no routes, migrations or activation.
+
 ### Phase 2 — Smart Product Studio
 
 - Camera capture.
