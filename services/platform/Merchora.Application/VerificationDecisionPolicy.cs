@@ -124,16 +124,8 @@ public sealed class VerificationDecisionPolicy
         DateTimeOffset now)
     {
         static VerificationDecisionEvaluation Deny(VerificationDecisionError error) => new(error, null);
-        if (authentication is null || !ValidIdentity(authentication.Actor) || authentication.Actor.Issuer != issuer ||
-            authentication.Audience != audience || authentication.AuthorizedParty != client ||
-            !authentication.HumanBrowserAuthentication || !authentication.UnambiguousClaims)
-            return Deny(VerificationDecisionError.InvalidAuthentication);
-        if (authentication.Assurance != RequiredAssurance || authentication.AuthenticatedAt is not { } authenticated ||
-            authentication.IssuedAt is not { } issued || authentication.ExpiresAt is not { } expires ||
-            issued - now > ClockTolerance || expires <= issued || expires - issued > TokenLifetime ||
-            now - expires > ClockTolerance || authenticated - now > ClockTolerance ||
-            authenticated - issued > ClockTolerance || now - authenticated > AuthenticationLifetime + ClockTolerance)
-            return Deny(VerificationDecisionError.InvalidAssurance);
+        var access = AuthorizeRead(authentication, grant, conflicts, target, now);
+        if (access is not null) return Deny(access.Value);
         if (request is null || request.OperationId == Guid.Empty || request.SellerId == Guid.Empty || request.CaseId == Guid.Empty ||
             request.ExpectedRevision < 0 || request.ExpectedRevision == long.MaxValue || !Enum.IsDefined(request.Command))
             return Deny(VerificationDecisionError.InvalidInput);
@@ -145,22 +137,13 @@ public sealed class VerificationDecisionPolicy
             VerificationCommand.Reopen => VerificationPermission.Reopen,
             _ => VerificationPermission.None
         });
-        if (grant is null || !grant.Active || grant.Revision < 0 || grant.Actor != authentication.Actor ||
-            !KnownPermissions(grant.Permissions) || !KnownPermissions(authentication.ClientPermissions) ||
+        if (grant is null || !grant.Active || grant.Revision < 0 || grant.Actor != authentication!.Actor ||
+            !KnownPermissions(grant.Permissions) || !KnownPermissions(authentication!.ClientPermissions) ||
             (grant.Permissions & required) != required || (authentication.ClientPermissions & required) != required)
             return Deny(VerificationDecisionError.AccessDenied);
-        if (conflicts is null || !conflicts.Active || !conflicts.CoverageReviewed || conflicts.Revision < 0 ||
-            conflicts.Actor != authentication.Actor || !ValidIdentity(conflicts.ReviewedBy) ||
-            conflicts.ReviewedBy.Issuer != issuer || conflicts.ReviewedBy == authentication.Actor ||
-            conflicts.PublicProfileIds.Contains(Guid.Empty) || conflicts.RelatedSellerIds.Contains(Guid.Empty))
-            return Deny(VerificationDecisionError.ConflictDeclarationRequired);
-        if (target is null || target.SellerId != request.SellerId || target.CaseId != request.CaseId ||
-            target.TenantId == Guid.Empty || target.OwnerProfileId == Guid.Empty || target.SubmitterProfileId == Guid.Empty ||
-            !target.Eligible || !Enum.IsDefined(target.Status) || target.Revision < 0 || target.Revision == long.MaxValue)
+        // AuthorizeRead has validated these trusted snapshots and target relationships.
+        if (target!.SellerId != request.SellerId || target.CaseId != request.CaseId || target.Revision == long.MaxValue)
             return Deny(VerificationDecisionError.CaseUnavailable);
-        if (conflicts.PublicProfileIds.Contains(target.OwnerProfileId) || conflicts.PublicProfileIds.Contains(target.SubmitterProfileId) ||
-            conflicts.RelatedSellerIds.Contains(target.SellerId))
-            return Deny(VerificationDecisionError.SelfDecisionDenied);
         if (target.Revision != request.ExpectedRevision) return Deny(VerificationDecisionError.RevisionConflict);
         if (!reasons.Supports(request.ReasonCode, request.Command)) return Deny(VerificationDecisionError.UnsupportedReason);
         var next = SellerVerificationTransitions.Target(target.Status, request.Command);
@@ -168,9 +151,42 @@ public sealed class VerificationDecisionPolicy
         if (request.Command == VerificationCommand.Approve && !target.ReviewCompleted)
             return Deny(VerificationDecisionError.ReviewIncomplete);
 
-        return new(null, new(request.OperationId, authentication.Actor, target.SellerId, target.CaseId, target.TenantId,
+        return new(null, new(request.OperationId, authentication!.Actor, target.SellerId, target.CaseId, target.TenantId,
             target.Status, next.Value, target.Revision, target.Revision + 1, request.Command, request.ReasonCode,
-            now.ToUniversalTime(), authenticated.ToUniversalTime(), grant.Revision, conflicts.Revision));
+            now.ToUniversalTime(), authentication.AuthenticatedAt!.Value.ToUniversalTime(), grant!.Revision, conflicts!.Revision));
+    }
+
+    // Receipt readback needs current read permission and conflict-free target, not a new decision grant.
+    public VerificationDecisionError? AuthorizeRead(VerificationAuthentication? authentication, VerificationGrant? grant,
+        VerificationConflictDeclaration? conflicts, VerificationCase? target, DateTimeOffset now)
+    {
+        if (authentication is null || !ValidIdentity(authentication.Actor) || authentication.Actor.Issuer != issuer ||
+            authentication.Audience != audience || authentication.AuthorizedParty != client ||
+            !authentication.HumanBrowserAuthentication || !authentication.UnambiguousClaims)
+            return VerificationDecisionError.InvalidAuthentication;
+        if (authentication.Assurance != RequiredAssurance || authentication.AuthenticatedAt is not { } authenticated ||
+            authentication.IssuedAt is not { } issued || authentication.ExpiresAt is not { } expires ||
+            issued - now > ClockTolerance || expires <= issued || expires - issued > TokenLifetime ||
+            now - expires > ClockTolerance || authenticated - now > ClockTolerance ||
+            authenticated - issued > ClockTolerance || now - authenticated > AuthenticationLifetime + ClockTolerance)
+            return VerificationDecisionError.InvalidAssurance;
+        if (grant is null || !grant.Active || grant.Revision < 0 || grant.Actor != authentication.Actor ||
+            !KnownPermissions(grant.Permissions) || !KnownPermissions(authentication.ClientPermissions) ||
+            (grant.Permissions & VerificationPermission.Read) == 0 || (authentication.ClientPermissions & VerificationPermission.Read) == 0)
+            return VerificationDecisionError.AccessDenied;
+        if (conflicts is null || !conflicts.Active || !conflicts.CoverageReviewed || conflicts.Revision < 0 ||
+            conflicts.Actor != authentication.Actor || !ValidIdentity(conflicts.ReviewedBy) ||
+            conflicts.ReviewedBy.Issuer != issuer || conflicts.ReviewedBy == authentication.Actor ||
+            conflicts.PublicProfileIds.Contains(Guid.Empty) || conflicts.RelatedSellerIds.Contains(Guid.Empty))
+            return VerificationDecisionError.ConflictDeclarationRequired;
+        if (target is null || target.SellerId == Guid.Empty || target.CaseId == Guid.Empty || target.TenantId == Guid.Empty ||
+            target.OwnerProfileId == Guid.Empty || target.SubmitterProfileId == Guid.Empty || !target.Eligible ||
+            !Enum.IsDefined(target.Status) || target.Revision < 0)
+            return VerificationDecisionError.CaseUnavailable;
+        if (conflicts.PublicProfileIds.Contains(target.OwnerProfileId) || conflicts.PublicProfileIds.Contains(target.SubmitterProfileId) ||
+            conflicts.RelatedSellerIds.Contains(target.SellerId))
+            return VerificationDecisionError.SelfDecisionDenied;
+        return null;
     }
 
     private static bool KnownPermissions(VerificationPermission value) => (value & ~AllPermissions) == 0;

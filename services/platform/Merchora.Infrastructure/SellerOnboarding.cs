@@ -21,8 +21,8 @@ public sealed class SellerOnboarding(PlatformDbContext db, IUserProfiles profile
         var now = clock.GetUtcNow();
         var candidate = new SellerProfile(profile.Id, now);
         var inserted = await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO "SellerProfiles" ("Id", "UserProfileId", "VerificationStatus", "CreatedAt")
-            VALUES ({candidate.Id}, {candidate.UserProfileId}, {(int)candidate.VerificationStatus}, {candidate.CreatedAt})
+            INSERT INTO "SellerProfiles" ("Id", "UserProfileId", "VerificationStatus", "VerificationRevision", "CreatedAt")
+            VALUES ({candidate.Id}, {candidate.UserProfileId}, {(int)candidate.VerificationStatus}, {0L}, {candidate.CreatedAt})
             ON CONFLICT ("UserProfileId") DO NOTHING
             """, ct);
         if (inserted == 1)

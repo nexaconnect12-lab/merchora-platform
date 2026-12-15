@@ -50,6 +50,8 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 
 - Offline verification policy implemented 2026-12-15 under [ADR 0018](architecture/decisions/0018-pure-verification-decision-policy.md): five named edges, exact trusted administrator facts, current permissions/conflict denial, revision bounds and explicit default-deny reason catalog. All 104 deterministic backend tests pass, including 35 new policy cases. No actual status changes, persistence or admin activation. Next implementation: separately authorized disposable PostgreSQL verification revision/operation/audit persistence and current-grant locking; real MFA and API/BFF remain later gates.
 
+- Disposable verification persistence implemented 2026-12-15 under [ADR 0019](architecture/decisions/0019-disposable-verification-persistence.md): additive revisions/cases/grants/conflicts/ledger, unregistered locked transaction adapter, bound replay and separate runtime privileges. All 104 deterministic and 7 isolated PostgreSQL tests pass; no shared migration or admin activation. Next: disposable real-provider browser MFA/assurance/freshness and downgrade validation. API/BFF, managed enrollment and real activation remain later gates.
+
 ### Phase 2 — Smart Product Studio
 
 - Camera capture.

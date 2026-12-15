@@ -4,7 +4,9 @@ Design baseline, 2026-12-14. This slice documents the next Phase 1 boundary; it 
 
 Progression, 2026-12-15: the separately authorized [pure policy slice](../architecture/decisions/0018-pure-verification-decision-policy.md) implements offline contracts/evaluation and deterministic tests only. It adds no setter to `SellerProfile`, verification revision column, route, grant store or activated administrator client. The production reason catalog remains empty; proposed audit/database/provider behavior below is still a later gate.
 
-## Current implementation
+Progression, 2026-12-15: [ADR 0019](../architecture/decisions/0019-disposable-verification-persistence.md) adds additive revision/case/grant/conflict/ledger persistence and an unregistered PostgreSQL transaction adapter. Seven real disposable PostgreSQL tests pass, with separate runtime privilege checks. No shared database is migrated and no real reviewer/client/route is activated. Historical design statements below describe the original baseline and future runtime workflow; the [database runbook](../deployment/seller-verification-database.md) specifies implemented persistence and remaining gates.
+
+## Current implementation at the original design baseline
 
 `SellerProfile` starts in `PendingVerification`. The persisted enum is `PendingVerification=0`, `Verified=1`, `Rejected=2`, `Suspended=3`; the database permits these values, but there is no public status setter, decision service, verification revision or audit ledger. Existing onboarding retries preserve state. Seller sign-in and GET requests do not provision or approve businesses. Stores are constrained to `Unpublished`.
 
@@ -96,7 +98,7 @@ Rejected authentication/authorization and malformed requests emit bounded securi
 
 1. **This slice:** design, traceable acceptance matrix and documented limitations only. Existing templates, issuers, client secrets, data, API behavior and unpublished stores remain unchanged.
 2. **Implemented offline 2026-12-15:** pure verification command/state/revision/reason contracts and deterministic policy tests, including complete transition coverage and conflict/self-decision denial. No routes, provider changes or real approvals. Typed snapshots require future trusted adapters; successful proposals are not persisted decisions.
-3. Later, explicitly authorized persistence slice: additive migrations and real PostgreSQL transaction/revision/idempotence/audit-privilege tests in a disposable database.
+3. **Implemented and disposable-validated 2026-12-15:** additive migrations and PostgreSQL transaction/revision/idempotence/audit-privilege tests. No shared migration, runtime route or real reviewer activation; see ADR 0019.
 4. Later, explicitly authorized identity slice: generated admin realm/client and real browser MFA/assurance/expiry/downgrade tests. Main admin realm remains disabled; enrollment-only evidence cannot close this gate.
 5. Later, explicitly authorized admin API/BFF: enforce both identity and current database grants/conflicts, deliberate CSRF-protected commands and private read projections. Complete the acceptance matrix before requesting local client activation.
 6. Real admin activation, managed reviewer enrollment/conflict declarations, MFA recovery, audit operations and production access require a separate reviewed operational change. Verification never authorizes publication.

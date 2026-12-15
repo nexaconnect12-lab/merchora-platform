@@ -34,6 +34,10 @@ namespace Merchora.Infrastructure.Migrations
                     b.Property<Guid>("UserProfileId")
                         .HasColumnType("uuid");
 
+                    b.Property<long>("VerificationRevision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
                     b.Property<int>("VerificationStatus")
                         .HasColumnType("integer");
 
@@ -44,6 +48,8 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.ToTable("SellerProfiles", t =>
                         {
+                            t.HasCheckConstraint("CK_SellerProfiles_VerificationRevision", "\"VerificationRevision\" >= 0");
+
                             t.HasCheckConstraint("CK_SellerProfiles_VerificationStatus", "\"VerificationStatus\" IN (0, 1, 2, 3)");
                         });
                 });
@@ -258,6 +264,132 @@ namespace Merchora.Infrastructure.Migrations
                     b.ToTable("UserProfiles");
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.SellerVerificationCase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Eligible")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("LockMarker")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ReviewCompleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("ReviewedRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("SellerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SubmitterProfileId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SellerId")
+                        .IsUnique();
+
+                    b.HasIndex("SubmitterProfileId");
+
+                    b.ToTable("SellerVerificationCases", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VerificationCase_ReviewedRevision", "\"ReviewedRevision\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SellerVerificationEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorIssuer")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .UseCollation("C");
+
+                    b.Property<string>("ActorSubject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .UseCollation("C");
+
+                    b.Property<string>("Assurance")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("AuthenticatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Command")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("ConflictDeclarationRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("ExpectedRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("GrantRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("NextRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("NextStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PreviousStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("SellerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("SellerId", "CaseId");
+
+                    b.HasIndex("SellerId", "NextRevision")
+                        .IsUnique();
+
+                    b.ToTable("SellerVerificationEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VerificationEvent_Reason", "\"ReasonCode\" ~ '^[a-z][a-z0-9_]{0,63}$'");
+
+                            t.HasCheckConstraint("CK_VerificationEvent_Revision", "\"ExpectedRevision\" >= 0 AND \"ExpectedRevision\" < 9223372036854775807 AND \"NextRevision\" = \"ExpectedRevision\" + 1 AND \"GrantRevision\" >= 0 AND \"ConflictDeclarationRevision\" >= 0");
+
+                            t.HasCheckConstraint("CK_VerificationEvent_Transition", "(\"PreviousStatus\" = 0 AND \"Command\" = 0 AND \"NextStatus\" = 1) OR (\"PreviousStatus\" = 0 AND \"Command\" = 1 AND \"NextStatus\" = 2) OR (\"PreviousStatus\" = 1 AND \"Command\" = 2 AND \"NextStatus\" = 3) OR (\"PreviousStatus\" IN (2,3) AND \"Command\" = 3 AND \"NextStatus\" = 0)");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.StoreMembership", b =>
                 {
                     b.Property<Guid>("Id")
@@ -292,6 +424,93 @@ namespace Merchora.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("StoreMemberships");
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.VerificationReviewerConflict", b =>
+                {
+                    b.Property<string>("Issuer")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .UseCollation("C");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .UseCollation("C");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CoverageReviewed")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("LockMarker")
+                        .HasColumnType("boolean");
+
+                    b.PrimitiveCollection<Guid[]>("PublicProfileIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.PrimitiveCollection<Guid[]>("RelatedSellerIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<DateTimeOffset>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedByIssuer")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ReviewedBySubject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Issuer", "Subject");
+
+                    b.ToTable("VerificationReviewerConflicts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VerificationConflict_Revision", "\"Revision\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.VerificationReviewerGrant", b =>
+                {
+                    b.Property<string>("Issuer")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .UseCollation("C");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .UseCollation("C");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("LockMarker")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Permissions")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Issuer", "Subject");
+
+                    b.ToTable("VerificationReviewerGrants", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VerificationGrant_Permissions", "\"Permissions\" BETWEEN 0 AND 15");
+
+                            t.HasCheckConstraint("CK_VerificationGrant_Revision", "\"Revision\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Merchora.Domain.SellerProfile", b =>
@@ -358,6 +577,37 @@ namespace Merchora.Infrastructure.Migrations
                     b.HasOne("Merchora.Domain.UserProfile", null)
                         .WithMany()
                         .HasForeignKey("UserProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SellerVerificationCase", b =>
+                {
+                    b.HasOne("Merchora.Domain.SellerProfile", null)
+                        .WithMany()
+                        .HasForeignKey("SellerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Domain.UserProfile", null)
+                        .WithMany()
+                        .HasForeignKey("SubmitterProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SellerVerificationEvent", b =>
+                {
+                    b.HasOne("Merchora.Domain.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SellerVerificationCase", null)
+                        .WithMany()
+                        .HasForeignKey("SellerId", "CaseId")
+                        .HasPrincipalKey("SellerId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

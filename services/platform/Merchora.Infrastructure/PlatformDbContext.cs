@@ -27,6 +27,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
     public DbSet<StoreConfiguration> StoreConfigurations => Set<StoreConfiguration>();
     protected override void OnModelCreating(ModelBuilder model)
     {
+        VerificationPersistenceModel.Configure(model, Database.IsNpgsql());
         var membership = model.Entity<StoreMembership>();
         membership.HasKey(x => x.Id);
         membership.Property(x => x.Issuer).HasMaxLength(500);
@@ -41,6 +42,8 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         profile.HasIndex(x => new { x.Issuer, x.Subject }).IsUnique();
         var seller = model.Entity<SellerProfile>();
         seller.HasKey(x => x.Id);
+        seller.Property(x => x.VerificationRevision).IsConcurrencyToken();
+        seller.ToTable(table => table.HasCheckConstraint("CK_SellerProfiles_VerificationRevision", "\"VerificationRevision\" >= 0"));
         seller.HasIndex(x => x.UserProfileId).IsUnique();
         seller.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
         seller.ToTable(table => table.HasCheckConstraint("CK_SellerProfiles_VerificationStatus", "\"VerificationStatus\" IN (0, 1, 2, 3)"));

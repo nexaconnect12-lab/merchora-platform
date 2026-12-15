@@ -8,6 +8,7 @@ public sealed class SellerProfile
     public Guid Id { get; private set; }
     public Guid UserProfileId { get; private set; }
     public SellerVerificationStatus VerificationStatus { get; private set; }
+    public long VerificationRevision { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     private SellerProfile() { }
     public SellerProfile(Guid userProfileId, DateTimeOffset createdAt)

@@ -226,6 +226,8 @@ jobs:
           node-version: '24.19.0'
           cache: npm
           cache-dependency-path: apps/seller-web/package-lock.json
+      - name: Exercise disposable verification persistence and runtime privileges
+        run: node scripts/test-verification-database.mjs --no-build
       - run: npm ci --ignore-scripts --no-fund --audit=false
         working-directory: apps/seller-web
       - run: npm run check && npm test && npm run build && npm audit --omit=dev --audit-level=high

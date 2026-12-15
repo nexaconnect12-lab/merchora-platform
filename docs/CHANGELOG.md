@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Disposable verification persistence
+
+- Added verification revisions, current cases, exact-identity reviewer grants/conflicts and a constrained decision ledger under ADR 0019. Migrations preserve existing statuses; onboarding initializes revision zero.
+- Added an unregistered PostgreSQL adapter with current row locks, in-transaction policy evaluation, expected revisions, bound replay/readback, atomic status/audit and microsecond-stable receipts. Reopened cases require review of the current revision.
+- Separate explicit role grants restrict meaningful authorization edits and audit UPDATE/DELETE/TRUNCATE. Seven real PostgreSQL tests pass in a fresh container; 104 deterministic tests and Release/model checks pass. CI includes the disposable gate. No shared migration, real approval, provider/admin activation or API route.
+
 ## 2026-12-15 — Pure seller verification decision policy
 
 - Added the five-edge Domain transition table and offline Application contracts/evaluator for exact administrator facts, assurance/freshness, read plus operation permissions, current independent conflict coverage, self-decision denial, target/revision validation and explicit reason configuration.
