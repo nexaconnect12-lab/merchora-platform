@@ -1,6 +1,12 @@
 # Seller verification administration acceptance matrix
 
-Planned tests, not executed evidence. This design slice adds no executable test, endpoint, migration or activated identity client. Trace requirements to the [contract](../security/seller-verification-administration.md) and [ADR 0017](../architecture/decisions/0017-isolated-seller-verification-administration.md). Each later implementation must record exact commands, source commit, executed counts/skips and environment blockers in implementation status.
+The matrix defines acceptance requirements. Pure policy portions now have executed deterministic coverage under [ADR 0018](../architecture/decisions/0018-pure-verification-decision-policy.md); provider/database/browser rows remain planned, not passed evidence. No verification endpoint, migration or activated identity client exists. Trace requirements to the [contract](../security/seller-verification-administration.md) and [ADR 0017](../architecture/decisions/0017-isolated-seller-verification-administration.md). Record exact commands, source commit, executed counts/skips and blockers in implementation status.
+
+## Executed policy coverage, 2026-12-15
+
+`VerificationDecisionPolicyTests` adds 35 xUnit cases to the 69 existing deterministic cases: the full suite passes 104 with zero skips. VA-01's 16 state/command pairs, enum/reason rejection and non-mutation are covered. VA-02 covers exact token lifetime, authentication-age, expiry and future-tolerance boundaries with fixed time; it does not test actual provider claims. VA-03 covers the pure grant/client-permission/current coverage prerequisites. VA-04 covers exact identity binding and known founder/submitter/related-business conflict denial, without email matching. Declaration collections are copied immutably. Malformed targets, revision mismatches/overflow, approval review completion, default-deny reason configuration and private string representations are also checked.
+
+This closes the deterministic policy portion only. VA-04 database relationships and VA-05 through VA-19's live/persistence/browser/operational assertions are not executed by those tests. Revocation uses changed trusted snapshots; replay repeatability returns proposals without proving persisted idempotence. Production review criteria remain unconfigured.
 
 ## Required cases
 

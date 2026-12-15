@@ -1,6 +1,16 @@
 # Implementation status
 
-Updated: 2026-12-14, Asia/Singapore. Backend account/store APIs and Seller web/mobile setup are implemented. Complete native Android and iOS setup flows pass against real isolated Keycloak/PostgreSQL/API/YARP, alongside separate read-only native evidence. Only reviewed local Seller web/mobile clients are enabled; verification administration, physical-device and release gates remain open.
+Updated: 2026-12-15, Asia/Singapore. Backend account/store APIs and Seller web/mobile setup are implemented. Complete native Android and iOS setup flows pass against real isolated Keycloak/PostgreSQL/API/YARP, alongside separate read-only native evidence. The offline verification decision policy is implemented; runtime verification administration, physical-device and release gates remain open. Only reviewed local Seller web/mobile clients are enabled.
+
+## Pure verification decision policy — 2026-12-15
+
+Delivered [ADR 0018](architecture/decisions/0018-pure-verification-decision-policy.md), the five-edge Domain transition table, Application command/case/authentication/grant/conflict/proposal contracts and a synchronous offline evaluator. It enforces exact administrator identity/audience/client facts, bounded assurance/freshness, current read and command-specific permissions on both grant/claim sides, independent conflict review, self-decision denial, eligible target/case/revision, supported command-bound reasons and approval review completion. Empty reason configuration denies every proposal; test reason codes are synthetic only. Conflict collections are frozen copies, and string representations suppress private data.
+
+Success produces a proposal only. `SellerProfile`, persisted enum values, database model, endpoints, DI, provider templates, main business data, clients and unpublished stores are unchanged. Snapshots are trusted-input contracts, not proof of real signature/MFA validation or a persisted grant. Database locks, atomic audit, operation replay and real authorization adapters remain unimplemented; callers must not use an old proposal as write authorization.
+
+Executed checks: final Release solution build passed with zero warnings/errors; all **104 deterministic .NET tests passed, zero skips**, including 35 new parameterized/fact policy cases; EF `has-pending-model-changes` reported no changes. The stricter issuer test initially exposed .NET percent-path normalization; the validator now rejects encoded realm paths and the complete suite passed after correction. No live MFA/PostgreSQL/admin/browser test was run or claimed for this offline slice. Public API regression tests in the deterministic suite passed. Documentation references, schema/config diff, privacy and staged changes are reviewed before delivery.
+
+Phase 1 remains open. Next recommended slice: disposable PostgreSQL verification persistence with expected revisions, operation-bound replay/readback, current grant/conflict locks and atomic append-only audit under separate migration/runtime privileges. Production reason criteria, real provider MFA proof, API/BFF and admin activation remain separate authorizations.
 
 ## Verification administration design slice — 2026-12-14
 
@@ -58,7 +68,7 @@ The initial implementation session left the foundation uncommitted and performed
 | Database | Business parents/members plus optional configuration with supported-code checks and revision concurrency; five additive migrations applied/repeated | Additional-business/lifecycle workflows, policy history and reviewed legacy-table retirement |
 | Infrastructure | Loopback PostgreSQL/Keycloak/API/YARP and seller web configuration; isolated Next/Chromium/Keycloak/business fixtures with cleanup | Production TLS, shared session architecture and administrator MFA validation |
 | Web/mobile | Protected web/mobile setup/settings; complete native Android/iOS account/business/store/settings conflict flow, secure restoration and logout verified with real backend | Physical-device/release validation and production session architecture |
-| Quality | 69 deterministic .NET, 49 Flutter and 24 Node tests; Android/iOS real-backend setup plus separate read-only gates; strict protocol/SQL effects | Physical-device/signing/release checks and intermittent hosted prerequisite/browser readiness |
+| Quality | 104 deterministic .NET, 49 Flutter and 24 Node tests; offline verification policy; Android/iOS real-backend setup plus separate read-only evidence | Live admin MFA/persistence gates, physical-device/signing/release checks and intermittent hosted prerequisite/browser readiness |
 | Documentation | Agreement, single roadmap, 13 roles, architecture/requirements, 14 modules, five platform guides, three channel integration plans | Update continuously as each later feature is delivered |
 
 Backend account/store APIs, seller web foundation and explicit web onboarding/store setup/configuration editing are complete. Web setup is validated locally and on hosted Linux CI. Phase 1 remains incomplete: verification administration and separately reviewed physical-device/operational release gates remain. This is development evidence, not business verification, commercial activation or production release readiness.

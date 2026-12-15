@@ -48,6 +48,8 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 
 - Verification administration design documented 2026-12-14: separate admin identity/MFA, current grants, explicit self-conflict declarations, named state transitions and atomic revision/audit/idempotence requirements. See [ADR 0017](architecture/decisions/0017-isolated-seller-verification-administration.md), [design contract](security/seller-verification-administration.md) and [planned acceptance matrix](testing/seller-verification-administration.md). This is design delivery, not runtime MFA or verification readiness; admin remains disabled. Next implementation slice: pure decision/state/revision/reason contracts and deterministic policy tests, with no routes, migrations or activation.
 
+- Offline verification policy implemented 2026-12-15 under [ADR 0018](architecture/decisions/0018-pure-verification-decision-policy.md): five named edges, exact trusted administrator facts, current permissions/conflict denial, revision bounds and explicit default-deny reason catalog. All 104 deterministic backend tests pass, including 35 new policy cases. No actual status changes, persistence or admin activation. Next implementation: separately authorized disposable PostgreSQL verification revision/operation/audit persistence and current-grant locking; real MFA and API/BFF remain later gates.
+
 ### Phase 2 — Smart Product Studio
 
 - Camera capture.

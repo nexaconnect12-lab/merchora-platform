@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Pure seller verification decision policy
+
+- Added the five-edge Domain transition table and offline Application contracts/evaluator for exact administrator facts, assurance/freshness, read plus operation permissions, current independent conflict coverage, self-decision denial, target/revision validation and explicit reason configuration.
+- Return proposals without modifying SellerProfile or business permissions; the default reason catalog denies all commands. No endpoints, DI registration, migrations, provider changes, real approvals or publication.
+- Added 35 deterministic policy cases; the full suite passes 104 with zero skips. Release build has zero warnings/errors and EF reports no model changes. Real MFA, persistence/audit/idempotence and admin activation remain separate gates.
+
 ## 2026-12-14 — Isolated verification administration design
 
 - Documented ADR 0017, separate privileged identity/MFA/current-grant requirements, explicit self-conflict declarations and five named verification transitions preserving current enum storage.

@@ -2,6 +2,8 @@
 
 Design baseline, 2026-12-14. This slice documents the next Phase 1 boundary; it implements no runtime authorization, decision endpoint, schema migration, admin client or approval operation. See [ADR 0017](../architecture/decisions/0017-isolated-seller-verification-administration.md) and the [acceptance matrix](../testing/seller-verification-administration.md).
 
+Progression, 2026-12-15: the separately authorized [pure policy slice](../architecture/decisions/0018-pure-verification-decision-policy.md) implements offline contracts/evaluation and deterministic tests only. It adds no setter to `SellerProfile`, verification revision column, route, grant store or activated administrator client. The production reason catalog remains empty; proposed audit/database/provider behavior below is still a later gate.
+
 ## Current implementation
 
 `SellerProfile` starts in `PendingVerification`. The persisted enum is `PendingVerification=0`, `Verified=1`, `Rejected=2`, `Suspended=3`; the database permits these values, but there is no public status setter, decision service, verification revision or audit ledger. Existing onboarding retries preserve state. Seller sign-in and GET requests do not provision or approve businesses. Stores are constrained to `Unpublished`.
@@ -93,7 +95,7 @@ Rejected authentication/authorization and malformed requests emit bounded securi
 ## Delivery gates
 
 1. **This slice:** design, traceable acceptance matrix and documented limitations only. Existing templates, issuers, client secrets, data, API behavior and unpublished stores remain unchanged.
-2. **Recommended next implementation:** pure verification command/state/revision/reason contracts and deterministic domain-policy tests, including complete transition coverage and conflict/self-decision denial. No routes, provider changes or real approvals.
+2. **Implemented offline 2026-12-15:** pure verification command/state/revision/reason contracts and deterministic policy tests, including complete transition coverage and conflict/self-decision denial. No routes, provider changes or real approvals. Typed snapshots require future trusted adapters; successful proposals are not persisted decisions.
 3. Later, explicitly authorized persistence slice: additive migrations and real PostgreSQL transaction/revision/idempotence/audit-privilege tests in a disposable database.
 4. Later, explicitly authorized identity slice: generated admin realm/client and real browser MFA/assurance/expiry/downgrade tests. Main admin realm remains disabled; enrollment-only evidence cannot close this gate.
 5. Later, explicitly authorized admin API/BFF: enforce both identity and current database grants/conflicts, deliberate CSRF-protected commands and private read projections. Complete the acceptance matrix before requesting local client activation.
