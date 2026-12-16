@@ -1,5 +1,7 @@
 # seller-management
 
+[ADR 0024](../architecture/decisions/0024-admin-decision-workflow-design.md) now documents the proposed isolated command/context/receipt API and deliberate BFF intent workflow, including stale/uncertain recovery and operator gates. No command/form or real decision is implemented. The default reason catalog stays empty; review-ready facts cannot be supplied by a browser checkbox. See the [contract](../security/admin-decision-workflow.md) and [planned AD matrix](../testing/admin-decision-workflow.md).
+
 [ADR 0023](../architecture/decisions/0023-postgres-admin-full-stack-operations.md) now connects the disposable Admin browser/BFF/YARP/Kestrel read path to PostgreSQL with a SELECT-only role and complete unchanged-business snapshots. Database/privilege/identity/session-key failures, real signing rollover, rate-limit/privacy and owned-cleanup cases are specified in the [runbook](../deployment/admin-postgres-operations.md). No decision route, real reviewer or activation is added. Next review the isolated decision-command/BFF workflow and operator acceptance criteria as a separately requested design slice.
 
 Planned delivery: Phase 1. See the authoritative [roadmap](../DEVELOPMENT_ROADMAP.md).

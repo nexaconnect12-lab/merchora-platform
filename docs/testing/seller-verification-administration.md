@@ -1,5 +1,7 @@
 # Seller verification administration acceptance matrix
 
+The later [decision workflow matrix](admin-decision-workflow.md) adds 18 planned AD cases under [ADR 0024](../architecture/decisions/0024-admin-decision-workflow-design.md). None are executed by this design slice; historical policy/database/read/MFA evidence below must not be described as command/BFF readiness.
+
 The matrix defines acceptance requirements. Pure policy portions now have executed deterministic coverage under [ADR 0018](../architecture/decisions/0018-pure-verification-decision-policy.md); provider/browser portions now also have nine executed disposable scenarios under ADR 0020. The persistence slice adds a migration and seven executed PostgreSQL tests. ADR 0021 now adds isolated .NET read endpoints and real-token API assertions; ADR 0022 adds nine executed BFF/session/UI browser phases through real Kestrel/YARP. ADR 0023 now adds the PostgreSQL-backed full read path and named operational cases; commands/remaining production operations stay planned and no real identity client is activated. Trace requirements to the [contract](../security/seller-verification-administration.md) and [ADR 0017](../architecture/decisions/0017-isolated-seller-verification-administration.md). Record exact commands, source commit, executed counts/skips and blockers in implementation status.
 
 ## Executed policy coverage, 2026-12-15

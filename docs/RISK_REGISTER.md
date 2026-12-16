@@ -2,6 +2,7 @@
 
 | Risk / limitation | Impact | Required action |
 | --- | --- | --- |
+| Admin decision/context/receipt and BFF intent contracts are documented only (ADR 0024) | Existing coarse adapter results, no standalone receipt lookup and no durable intent CAS cannot satisfy the planned command boundary; no real review criteria/completion workflow exists | Keep writes/default reasons/real activation closed; implement separately requested API/three-role fixture gates, then BFF/browser gates and operator sign-off |
 | Android and iOS native complete setup/settings conflict flows pass against real isolated backends | Simulator evidence does not establish physical-device, signing or production interoperability | Preserve executed framework/protocol/SQL evidence and failed attempts; complete separately reviewed physical-device, claimed-link, signing and production TLS/release gates |
 | Mobile settings drafts/comparisons live only in editor memory | Exit, expiry or process loss discards unsaved edits; full replacement can clear optional text | State clearing semantics, retain drafts through conflicts/uncertainty, require explicit keep/discard and separate Save, never auto-retry |
 | A store command may commit before its response or subsequent list refresh fails | Blind retries or treating a read failure as failed creation can confuse sellers | Preserve confirmed receipts, keep uncertain drafts, require ownership/discovery review and rely on exact server idempotence; never auto-resubmit or repair revoked grants |

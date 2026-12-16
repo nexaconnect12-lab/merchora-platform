@@ -60,6 +60,8 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 
 - Disposable PostgreSQL Admin full-stack/operations implemented 2026-12-16 under [ADR 0023](architecture/decisions/0023-postgres-admin-full-stack-operations.md): generated SELECT-only request role, exact business-row snapshots, controlled database/privilege/identity/session-key failures, real provider signing rollover and owner-checked lifecycle cleanup. The BFF clears unreadable-session cookies before server-component redirects. See implementation status for executed counts and explicit Windows/production limits. Next: separately requested design of isolated decision commands/BFF and operator acceptance criteria; real reviewers, commands, activation and publication remain closed.
 
+- Admin decision-command/BFF design delivered 2026-12-16 under [ADR 0024](architecture/decisions/0024-admin-decision-workflow-design.md): closed context/command/receipt DTOs, exact revisions, locked authorization/replay, separate reader/receipt/writer roles, encrypted intent CAS and deliberate uncertainty recovery. All 18 AD cases are planned, not executed. Next recommended request: isolated command API/context/receipt lookup with generated PostgreSQL/synthetic reasons and typed outcomes; BFF intent/forms and browser commands follow separately. No real criteria, reviewers, commands or publication are activated.
+
 ### Phase 2 — Smart Product Studio
 
 - Camera capture.

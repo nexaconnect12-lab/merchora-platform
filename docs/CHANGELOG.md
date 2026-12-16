@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Admin decision workflow design
+
+- Specified closed command/context/receipt contracts, lossless revisions, current authorization/replay mapping and separate database roles.
+- Designed deliberate encrypted BFF intents, persistent send claims, conflict handling and explicit uncertain-result readback/retry.
+- Added 18 planned acceptance cases and open operator activation criteria; no runtime command, fixture/real decision, production reason or client activation.
+
 ## 2026-12-16 — Disposable PostgreSQL Admin full stack and operations
 
 - Added generated PostgreSQL/SELECT-only Kestrel fixtures through the existing real Admin BFF/YARP/browser gate, with exact business-row snapshots.
