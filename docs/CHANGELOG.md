@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Disposable review and reviewer-lifecycle persistence
+
+- Added policy/input/completion/enrollment/current-authority/global-operation/audit storage and an unregistered four-role PostgreSQL adapter with locked current evaluation and atomic effects.
+- Added original-actor read/replay, input revision invalidation, lifecycle denial audit/provenance and cross-kind reservation for historical/future legacy decisions; preserved unmigrated legacy EF queries with an SQL-only lock column.
+- Added 12 disposable migration/concurrency/rollback/privilege scenarios and a CI runner. Shared migrations, runtime APIs/BFF, actual policy/reviewers/provider actions and activation remain separate.
+
 ## 2026-12-16 — Offline review eligibility and reviewer lifecycle
 
 - Added immutable bounded policy/input/evidence/finding/completion and authority snapshots with deterministic versioned digests.

@@ -1,6 +1,8 @@
 # Seller verification administration acceptance matrix
 
-[ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) adds 79 deterministic offline eligibility/lifecycle cases, 233 .NET total. The [RC matrix](review-policy-completion-reviewer-lifecycle.md) distinguishes partial pure-contract evidence from unexecuted persistence/runtime/real-policy gates. No operator activation follows.
+[ADR 0030](../architecture/decisions/0030-disposable-review-lifecycle-persistence.md) adds 12 actual PostgreSQL policy/input/completion/lifecycle persistence cases, independent of 233 deterministic and 16 preserved legacy database/API cases. The [RC matrix](review-policy-completion-reviewer-lifecycle.md) maps exact executed portions and remaining authority/runtime/operator gates. No shared migration or activation follows.
+
+[ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) adds 79 deterministic offline eligibility/lifecycle cases, 233 .NET total. Those earlier pure-contract results alone do not establish persistence/runtime/real-policy proof. No operator activation follows.
 
 [ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) designs review-policy/completion and reviewer lifecycle with 20 RC acceptance requirements and an open operator register. Actual criteria/evidence/human separation/lifetimes and all real activation remain unapproved.
 

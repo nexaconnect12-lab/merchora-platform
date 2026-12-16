@@ -261,6 +261,8 @@ jobs:
       - run: dotnet build Merchora.slnx -c Release -m:1
       - name: Exercise isolated command API and three PostgreSQL roles
         run: node scripts/test-admin-commands.mjs --no-build
+      - name: Exercise disposable review policy completion and lifecycle persistence
+        run: node scripts/test-review-persistence.mjs --no-build
       - name: Exercise production Admin decision UI with controlled API fixtures
         run: node apps/seller-web/tests/run-admin-command-bff.mjs
       - name: Exercise disposable administrator browser MFA and assurance

@@ -1,5 +1,7 @@
 # Isolated Admin decision-command and BFF workflow contract
 
+[ADR 0030](../architecture/decisions/0030-disposable-review-lifecycle-persistence.md) adds unregistered review/lifecycle persistence and global reservation of historical/future legacy decision operation IDs. Its fixed trigger cannot mutate authority or business state; collisions roll back the legacy transaction. This API/BFF still uses its prior fixture grants/readiness and five-field command, without a new completion/policy/lifecycle authority bridge. Versioned runtime integration remains a separate reviewed design/implementation gate.
+
 [ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) now implements pure policy/input/completion and lifecycle proposals separately from this shipped fixture API. No context/request/intent/audit/DI change connects them yet. Existing exact replay/read semantics and five-field command remain unchanged; new review bindings require a later separately requested versioned runtime integration.
 
 [ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) now designs the missing [policy/completion and reviewer lifecycle](review-policy-completion-reviewer-lifecycle.md). Its proposed input/policy/completion pins and current multi-actor authority require later versioned API/intent/audit/locking changes; the existing five-field command contract below is unchanged. All RC cases and actual policy/operator decisions remain open; fixture readiness does not satisfy the proposed real path.

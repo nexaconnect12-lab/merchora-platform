@@ -1,5 +1,7 @@
 # seller-management
 
+[ADR 0030](../architecture/decisions/0030-disposable-review-lifecycle-persistence.md) persists the new review/lifecycle contracts only through an unregistered generated-disposable adapter. Completion/input/lifecycle state, audit/reservation and narrow privileges are tested without a seller decision, private settings change or publication. Legacy decision IDs are globally reserved; new authority and completion remain separate from the shipped fixture API pending reviewed versioned runtime integration.
+
 [ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) implements offline policy/input/completion eligibility and reviewer-lifecycle proposals using immutable trusted snapshots and synthetic tests. It leaves SellerProfile/status/revision, shipped permissions, persistence and runtime DI untouched. Actual criteria/evidence, managed reviewers and activation remain separate; next request is unregistered disposable persistence/concurrency/privilege proof.
 
 [ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) documents the next review-policy/completion and reviewer-lifecycle boundary: immutable policy/input/provenance binding, current independent authority/conflicts, revocation/recovery and planned gates. It adds no actual criteria, completion setter/workflow, enrollment, schema or runtime behavior. Next request: offline eligibility/lifecycle contracts with synthetic deterministic tests only; real activation remains separate.

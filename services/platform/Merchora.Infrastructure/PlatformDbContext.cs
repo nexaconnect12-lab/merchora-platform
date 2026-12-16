@@ -28,6 +28,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
     protected override void OnModelCreating(ModelBuilder model)
     {
         VerificationPersistenceModel.Configure(model, Database.IsNpgsql());
+        ReviewPersistenceModel.Configure(model, Database.IsNpgsql());
         var membership = model.Entity<StoreMembership>();
         membership.HasKey(x => x.Id);
         membership.Property(x => x.Issuer).HasMaxLength(500);
