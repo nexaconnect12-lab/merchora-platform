@@ -1,6 +1,6 @@
 # Planned Admin decision-command and BFF acceptance
 
-Design-only matrix under [ADR 0024](../architecture/decisions/0024-admin-decision-workflow-design.md) and the [workflow contract](../security/admin-decision-workflow.md), 2026-12-16. **Every AD case below is planned/unexecuted.** Earlier policy/database/read/MFA results in the [VA matrix](seller-verification-administration.md) provide foundations; none prove a command endpoint, receipt lookup, intent CAS or browser submission. Do not combine planned coverage with the recorded 122 .NET/44 Node/8 PostgreSQL/15 read-browser/5 lifecycle results.
+Acceptance matrix begun as design under [ADR 0024](../architecture/decisions/0024-admin-decision-workflow-design.md) and the [workflow contract](../security/admin-decision-workflow.md), 2026-12-16. **ADR 0025 now executes the API portions described below; BFF and real activation portions remain planned.** Earlier policy/database/read/MFA results in the [VA matrix](seller-verification-administration.md) provide foundations; none prove a command endpoint, receipt lookup, intent CAS or browser submission. Do not combine planned coverage with executed results. ADR 0025 adds 32 deterministic cases (154 .NET total) and eight command API/PostgreSQL scenarios, distinct from the eight existing database and 15 read-browser cases.
 
 | ID | Layer / VA relationship | Required acceptance and evidence |
 | --- | --- | --- |
@@ -23,6 +23,23 @@ Design-only matrix under [ADR 0024](../architecture/decisions/0024-admin-decisio
 | AD-17 | Operations / VA-18,19 | Verify proposed API/BFF byte/time/lock/statement bounds, 20-per-session/100-total intent caps with no live uncertain eviction, exact role isolation, bounded limiter outcomes and outage recovery. Test owned success/failure/timeout/real interruption/tamper cleanup, with failed cleanup failing the gate. Record Windows cooperative vs real host termination separately. |
 | AD-18 | Operator activation / VA-10,18,19 | Named owner sign-off and evidence for every gate below; negative test that design/fixture results alone cannot activate real reviewers, production criteria, decision DI or publication. Retain prior receipt/audit and committed statuses on rollback. |
 
+## Executed API portions under ADR 0025 — 2026-12-16
+
+[ADR 0025](../architecture/decisions/0025-isolated-admin-command-api.md) and the [runner](../deployment/admin-command-api-isolated.md) deliver 32 deterministic cases and eight PostgreSQL/API scenarios. The latter run the actual ASP.NET JWT/authorization/routing/SQL pipeline in WebApplicationFactory/TestServer using synthetic RSA-signed tokens and actual migrated PostgreSQL/three non-owner roles. This does not execute Kestrel/YARP, real Keycloak command roles or browser commands. All unrelated business/settings/publication rows remain unchanged; intended fixture status/revision/event effects are counted.
+
+| Cases | Executed portion and remaining boundary |
+| --- | --- |
+| AD-01,03 | Default/read-only route and DI absence, malformed/unsafe profiles, exact closed input/output schemas, canonical lossless Int64 revisions, duplicate/escaped aliases, invalid UTF-8, media/length and genuinely unknown-length streamed upload bounds. Startup checks actual role authority and explicit table/column permissions. Real deployment/activation remains closed. |
+| AD-02,04 | Synthetic signed-profile/issuer/audience/assurance/type and read-vs-command-role rejection, current DB permission intersection, minimal context, hidden founder/submitter/related/ineligible/unknown targets and stale approval readiness. Real provider command-role and gateway proof remains open; the preserved real MFA/read gate is separate. |
+| AD-05,07 | All five named edges through API/PostgreSQL, exact state/revision/event effects, concurrent revision winners and exact duplicate original receipts; changed operation bindings conflict. No business criterion or real decision is validated. |
+| AD-06 | Actual grant revocation committed during a database lock wait denies a new HTTP decision. Earlier standalone database cases retain authentication-expiry/conflict-wait evidence. No new API-specific clock tampering or complete live-provider lock-wait proof is claimed. |
+| AD-08 | Original-actor/current-read receipt and replay, other-actor/target denial, revoked read/new conflicts, no new command without permission. Reason retirement is exercised through the underlying adapter with an empty catalog, not a dynamic HTTP catalog-management feature. |
+| AD-09 | Actual audit/state-trigger failures roll back; a real two-second lock wait times out generically and a later deliberate same-operation retry commits once. Original receipt readback works; forced network/commit-ack loss and uncertain browser recovery remain open. |
+| AD-10 | Three-role current privilege validation, denied private/ledger/business/authority/schema writes, broader SELECT/CREATEROLE rejection and actual startup failure. This does not constrain a privileged operator or revoke default PostgreSQL temporary/system privileges. |
+| AD-11–18 | BFF intents/forms/CAS, real-browser command transport/uncertainty, complete operational sinks/forced interruption and operator activation remain planned. Applicable API request byte/deadline/lock/rate/response-privacy portions of AD-16/17 are executed only. |
+
+See implementation status for final build/test counts and preserved provider/read-stack regressions. CI is configured, with no hosted result claimed. All fixtures are generated; no shared role/client/database, production reason or real reviewer is changed.
+
 ## Operator evidence register — all open
 
 | Gate | Required owner-reviewed artifact before real activation |
@@ -42,4 +59,4 @@ Record each future run's source commit, exact commands, platform/image/build ver
 2. Separately requested BFF intent/forms/CAS and full real-browser command gate: AD-11 through AD-17 plus retained API/ordinary Seller/read regressions.
 3. Separately reviewed operator closure and real activation: AD-18 and every open operational/business criterion. Publication/release remains independent.
 
-For this design slice, execute only document/source consistency, link, unique-ID, scope and secret checks. Builds and runtime suites are not needed for unchanged code and must not be reported as newly executed command validation.
+The original ADR 0024 design slice ran document/source checks only. ADR 0025 now records the API execution above; remaining rows are acceptance requirements, not implied passes.

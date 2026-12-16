@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Merchora.Infrastructure;
 
-// Not registered in any host. Trusted authentication must come from a future signature/MFA adapter.
+// Registered only behind the generated-fixture command gate. Authentication is server-validated.
 // The connection must use the separately provisioned least-privileged verification role.
 public sealed class PostgresVerificationDecisions(DbContextOptions<PlatformDbContext> options,
     VerificationDecisionPolicy policy, TimeProvider clock)
@@ -19,6 +19,7 @@ public sealed class PostgresVerificationDecisions(DbContextOptions<PlatformDbCon
         await using var db = new PlatformDbContext(options);
         if (!db.Database.IsNpgsql()) throw new InvalidOperationException("Verification persistence requires PostgreSQL.");
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = '2s'; SET LOCAL statement_timeout = '5s'", ct);
         // All decisions take locks in this order: operation, grant, declaration, seller, case.
         // Hash collisions only serialize unrelated operations; UUID equality still binds the receipt.
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({request.OperationId.ToString("D")}, 0))", ct);
@@ -46,8 +47,10 @@ public sealed class PostgresVerificationDecisions(DbContextOptions<PlatformDbCon
             declaration.Revision, declaration.PublicProfileIds, declaration.RelatedSellerIds);
         // Time is sampled AFTER lock waits. No previously allowed proposal can authorize a write.
         var now = clock.GetUtcNow();
-        if (policy.AuthorizeRead(authentication, currentGrant, conflicts, current, now) is not null)
+        if (policy.AuthorizeReviewer(authentication, currentGrant, conflicts, now) is not null)
             return Fail(VerificationPersistenceError.Denied);
+        if (policy.AuthorizeRead(authentication, currentGrant, conflicts, current, now) is not null)
+            return Fail(VerificationPersistenceError.Unavailable);
         var existing = await db.Set<SellerVerificationEvent>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == request.OperationId, ct);
         if (existing is not null)
         {
@@ -60,8 +63,14 @@ public sealed class PostgresVerificationDecisions(DbContextOptions<PlatformDbCon
         }
         var evaluation = policy.Evaluate(request, current, authentication, currentGrant, conflicts, now);
         if (!evaluation.Allowed)
-            return Fail(evaluation.Error == VerificationDecisionError.RevisionConflict ? VerificationPersistenceError.RevisionConflict :
-                evaluation.Error == VerificationDecisionError.AccessDenied ? VerificationPersistenceError.Denied : VerificationPersistenceError.InvalidDecision);
+            return Fail(evaluation.Error switch
+            {
+                VerificationDecisionError.RevisionConflict => VerificationPersistenceError.RevisionConflict,
+                VerificationDecisionError.AccessDenied => VerificationPersistenceError.Denied,
+                VerificationDecisionError.CaseUnavailable => VerificationPersistenceError.Unavailable,
+                VerificationDecisionError.InvalidTransition or VerificationDecisionError.ReviewIncomplete => VerificationPersistenceError.DecisionConflict,
+                _ => VerificationPersistenceError.InvalidDecision
+            });
         var proposal = evaluation.Proposal!;
         var updated = await db.SellerProfiles.Where(x => x.Id == proposal.SellerId && x.VerificationRevision == proposal.ExpectedRevision &&
                 x.VerificationStatus == proposal.PreviousStatus)

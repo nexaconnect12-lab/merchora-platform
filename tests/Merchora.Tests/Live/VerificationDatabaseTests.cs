@@ -142,7 +142,7 @@ public sealed class VerificationDatabaseTests : IAsyncLifetime
         Assert.NotNull(first.Receipt); await AssertEffects(1, 1, SellerVerificationStatus.Verified);
         Assert.Null((await adapter.DecideAsync(Request(VerificationCommand.Suspend, 1), Authentication())).Error);
         Assert.Null((await adapter.DecideAsync(Request(VerificationCommand.Reopen, 2), Authentication())).Error);
-        Assert.Equal(VerificationPersistenceError.InvalidDecision, (await adapter.DecideAsync(Request(VerificationCommand.Approve, 3), Authentication())).Error);
+        Assert.Equal(VerificationPersistenceError.DecisionConflict, (await adapter.DecideAsync(Request(VerificationCommand.Approve, 3), Authentication())).Error);
         Assert.Null((await adapter.DecideAsync(Request(VerificationCommand.Reject, 3), Authentication())).Error);
         Assert.Null((await adapter.DecideAsync(Request(VerificationCommand.Reopen, 4), Authentication())).Error);
         await AssertEffects(5, 5, SellerVerificationStatus.PendingVerification);
@@ -209,22 +209,22 @@ public sealed class VerificationDatabaseTests : IAsyncLifetime
     public async Task WrongIssuerConflictsAndIneligibleCaseWriteNothing()
     {
         Assert.Equal(VerificationPersistenceError.Denied, (await adapter.DecideAsync(Request(), Authentication(new(Public, actor.Subject)))).Error);
-        Assert.Equal(VerificationPersistenceError.Denied, (await adapter.DecideAsync(Request() with { CaseId = Guid.NewGuid() }, Authentication())).Error);
+        Assert.Equal(VerificationPersistenceError.Unavailable, (await adapter.DecideAsync(Request() with { CaseId = Guid.NewGuid() }, Authentication())).Error);
         await using var db = Owner();
         await db.Set<VerificationReviewerConflict>().ExecuteUpdateAsync(x => x.SetProperty(c => c.PublicProfileIds, new[] { seller.UserProfileId }));
-        Assert.Equal(VerificationPersistenceError.Denied, (await adapter.DecideAsync(Request(), Authentication())).Error);
+        Assert.Equal(VerificationPersistenceError.Unavailable, (await adapter.DecideAsync(Request(), Authentication())).Error);
         await db.Set<VerificationReviewerConflict>().ExecuteUpdateAsync(x => x.SetProperty(c => c.PublicProfileIds, Array.Empty<Guid>()).SetProperty(c => c.RelatedSellerIds, new[] { seller.Id }));
-        Assert.Equal(VerificationPersistenceError.Denied, (await adapter.DecideAsync(Request(), Authentication())).Error);
+        Assert.Equal(VerificationPersistenceError.Unavailable, (await adapter.DecideAsync(Request(), Authentication())).Error);
         await db.Set<VerificationReviewerConflict>().ExecuteUpdateAsync(x => x.SetProperty(c => c.RelatedSellerIds, Array.Empty<Guid>()));
         var submitter = new UserProfile(Public, "submitter", Now); db.Add(submitter); await db.SaveChangesAsync();
         await db.Set<SellerVerificationCase>().ExecuteUpdateAsync(x => x.SetProperty(c => c.SubmitterProfileId, submitter.Id));
         await db.Set<VerificationReviewerConflict>().ExecuteUpdateAsync(x => x.SetProperty(c => c.PublicProfileIds, new[] { submitter.Id }));
-        Assert.Equal(VerificationPersistenceError.Denied, (await adapter.DecideAsync(Request(), Authentication())).Error);
+        Assert.Equal(VerificationPersistenceError.Unavailable, (await adapter.DecideAsync(Request(), Authentication())).Error);
         await db.Set<VerificationReviewerConflict>().ExecuteUpdateAsync(x => x.SetProperty(c => c.PublicProfileIds, Array.Empty<Guid>()));
         await db.Set<SellerVerificationCase>().ExecuteUpdateAsync(x => x.SetProperty(c => c.SubmitterProfileId, seller.UserProfileId));
         await db.UserProfiles.Where(x => x.Id == submitter.Id).ExecuteDeleteAsync();
         await db.Set<SellerVerificationCase>().ExecuteUpdateAsync(x => x.SetProperty(c => c.Eligible, false));
-        Assert.Equal(VerificationPersistenceError.Denied, (await adapter.DecideAsync(Request(), Authentication())).Error);
+        Assert.Equal(VerificationPersistenceError.Unavailable, (await adapter.DecideAsync(Request(), Authentication())).Error);
         await AssertEffects(0, 0, SellerVerificationStatus.PendingVerification);
     }
 

@@ -36,6 +36,7 @@ public sealed class AdminReadFactory : WebApplicationFactory<Program>
     // Supplied only by the disposable full-stack runner. Runtime and fixture owner are distinct.
     public string? RuntimeDatabase { get; init; }
     public string? OwnerDatabase { get; init; }
+    public IReadOnlyDictionary<string, string> ExtraSettings { get; init; } = new Dictionary<string, string>();
     public List<Guid> Visible { get; } = [];
     public List<Guid> Hidden { get; } = [];
     private readonly SqliteConnection connection = new("Data Source=:memory:");
@@ -58,9 +59,10 @@ public sealed class AdminReadFactory : WebApplicationFactory<Program>
     {
         if (RuntimeDatabase is null) connection.Open(); builder.UseEnvironment("VerificationTesting");
         builder.UseContentRoot(System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, "../../../../../services/platform/Merchora.Api")));
-        builder.UseSetting("Identity:Authority", PublicIssuer); builder.UseSetting("ConnectionStrings:Platform", "unused-in-tests");
+        builder.UseSetting("Identity:Authority", PublicIssuer); builder.UseSetting("ConnectionStrings:Platform", RuntimeDatabase ?? "unused-in-tests");
         builder.UseSetting("VerificationAdministration:Enabled", Enabled.ToString());
         builder.UseSetting("VerificationAdministration:Authority", AdminIssuer); builder.UseSetting("VerificationAdministration:Client", ClientId);
+        foreach (var pair in ExtraSettings) builder.UseSetting(pair.Key, pair.Value);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureServices(services =>
         {

@@ -93,6 +93,9 @@ public sealed class VerificationReasonCatalog
     public bool Supports(string? code, VerificationCommand command)
         => ValidCode(code) && rules.TryGetValue(code!, out var expected) && expected == command;
 
+    public IReadOnlyList<string> CodesFor(VerificationCommand command)
+        => rules.Where(x => x.Value == command).Select(x => x.Key).Order(StringComparer.Ordinal).ToArray();
+
     private static bool ValidCode(string? code) => code is { Length: > 0 and <= 64 } && char.IsAsciiLetterLower(code[0]) &&
         code.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '_');
 }

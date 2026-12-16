@@ -1,5 +1,7 @@
 # Development guide
 
+Use [the isolated command API runbook](deployment/admin-command-api-isolated.md) and `node scripts/test-admin-commands.mjs --no-build` after building .NET. It provisions new owned PostgreSQL fixtures/three roles and runs actual API pipeline tests with synthetic signed JWTs. It never targets shared databases or enables BFF commands. The read/MFA/network gates remain separate evidence; command-browser integration and real activation still require later work.
+
 The next Admin write workflow is specified, not implemented, in [ADR 0024](architecture/decisions/0024-admin-decision-workflow-design.md), its [contract](security/admin-decision-workflow.md) and [planned acceptance](testing/admin-decision-workflow.md). Do not add command routes/DI, broaden the read-only allowlist/role, invent production reasons or treat read-gate evidence as approval to activate writes. The recommended following request is isolated command/context/receipt API implementation with generated PostgreSQL fixtures and synthetic reasons only; BFF intent/forms follow separately.
 
 For disposable PostgreSQL-backed Admin validation, use [the full-stack operations runbook](deployment/admin-postgres-operations.md): `node apps/seller-web/tests/run-admin-mfa.mjs --bff --postgres` and `node apps/seller-web/tests/run-admin-fixture-operations.mjs`. This provisions only new labeled containers/generated schemas/readers; it accepts no shared database profile. Build before starting tests, run BFF modes sequentially and never upload private fixture artifacts.

@@ -62,6 +62,8 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 
 - Admin decision-command/BFF design delivered 2026-12-16 under [ADR 0024](architecture/decisions/0024-admin-decision-workflow-design.md): closed context/command/receipt DTOs, exact revisions, locked authorization/replay, separate reader/receipt/writer roles, encrypted intent CAS and deliberate uncertainty recovery. All 18 AD cases are planned, not executed. Next recommended request: isolated command API/context/receipt lookup with generated PostgreSQL/synthetic reasons and typed outcomes; BFF intent/forms and browser commands follow separately. No real criteria, reviewers, commands or publication are activated.
 
+- Isolated Admin command/context/receipt APIs implemented 2026-12-16 under [ADR 0025](architecture/decisions/0025-isolated-admin-command-api.md): default-off generated profiles, three validated runtime roles, strict lossless contracts, current authorization, atomic typed results and original-actor receipt lookup. Tests use synthetic signatures/TestServer plus real disposable PostgreSQL; see status for final counts. BFF remains read-only. Next: isolated BFF intent/prepare/confirm and explicit uncertain-result recovery, then real command browser/network/provider validation. Real criteria/reviewers/activation and publication remain separate.
+
 ### Phase 2 — Smart Product Studio
 
 - Camera capture.

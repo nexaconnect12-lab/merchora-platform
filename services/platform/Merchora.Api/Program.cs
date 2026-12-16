@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Http.Features;
 
 var builder = WebApplication.CreateBuilder(args);
 var verificationAdmin = VerificationAdminSettings.Read(builder.Configuration, builder.Environment);
+var verificationCommands = VerificationCommandSettings.Read(builder.Configuration, builder.Environment, verificationAdmin);
+if (verificationCommands is not null) builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.None);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<InvalidRequestHandler>();
 builder.Services.AddOpenApi();
@@ -22,7 +24,7 @@ builder.Services.AddHealthChecks()
     .AddCheck<DatabaseReadinessCheck>("database", tags: ["ready"], timeout: TimeSpan.FromSeconds(5))
     .AddCheck<IdentityReadinessCheck>("identity", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
 builder.Services.AddDbContext<PlatformDbContext>(options => options.UseNpgsql(
-    builder.Configuration.GetConnectionString("Platform") ?? throw new InvalidOperationException("Configure ConnectionStrings:Platform.")));
+    verificationCommands?.Reader ?? builder.Configuration.GetConnectionString("Platform") ?? throw new InvalidOperationException("Configure ConnectionStrings:Platform.")));
 builder.Services.AddScoped<IStoreAuthorization, StoreAuthorization>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IUserProfiles, UserProfiles>();
@@ -66,15 +68,29 @@ if (verificationAdmin is not null)
     builder.Services.AddScoped<IVerificationReads, VerificationReads>();
     builder.Services.AddSingleton<VerificationReadCursor>();
 }
+if (verificationCommands is not null)
+{
+    builder.Services.AddSingleton(verificationCommands);
+    builder.Services.AddHostedService<VerificationCommandBoundary>();
+    builder.Services.AddSingleton<IVerificationCommands>(services => new VerificationCommands(verificationCommands.Connections(),
+        new VerificationDecisionPolicy(verificationAdmin!.Issuer, verificationAdmin.PublicIssuer, VerificationAdminSettings.Audience,
+            verificationAdmin.Client, VerificationCommandSettings.FixtureReasons()), VerificationCommandSettings.FixtureReasons(), services.GetRequiredService<TimeProvider>()));
+}
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, ct) =>
+    {
+        if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<VerificationCommandEndpoint>() is not null)
+            await VerificationCommandEndpoints.Error(429, "rate_limited").ExecuteAsync(context.HttpContext);
+    };
     options.AddPolicy("api", context => RateLimitPartition.GetFixedWindowLimiter(
         (Issuer: context.User.FindFirst("iss")?.Value ?? "anonymous", Subject: context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "anonymous"),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 var app = builder.Build();
 app.UseExceptionHandler();
+app.Use(VerificationCommandEndpoints.Boundary);
 app.UseAuthentication();
 app.Use(async (context, next) =>
 {
@@ -98,6 +114,7 @@ app.MapStoreEndpoints();
 app.MapStoreConfigurationEndpoints();
 app.MapStoreDiscoveryEndpoints();
 if (verificationAdmin is not null) app.MapVerificationReads();
+if (verificationCommands is not null) app.MapVerificationCommands();
 var account = app.MapGroup("/api/account").RequireAuthorization().RequireRateLimiting("api");
 account.MapGet("/profile", async (HttpContext context, IUserProfiles profiles, CancellationToken ct) =>
 {

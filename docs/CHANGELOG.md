@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Isolated Admin command/context/receipt APIs
+
+- Added default-off generated-fixture-only endpoints, strict string-revision/closed JSON contracts and generic bounded failures.
+- Preserved atomic decision/replay semantics with typed authorization/target/conflict results; added independent original-actor receipt reads and separate validated PostgreSQL roles.
+- Added 32 deterministic cases and eight disposable API/PostgreSQL scenarios. BFF remains read-only; real reviewers/criteria/activation and publication stay closed.
+
 ## 2026-12-16 — Admin decision workflow design
 
 - Specified closed command/context/receipt contracts, lossless revisions, current authorization/replay mapping and separate database roles.

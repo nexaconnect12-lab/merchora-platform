@@ -16,7 +16,10 @@ public static partial class VerificationRuntimePrivileges
     public static Task GrantReadOnlyAsync(NpgsqlConnection migrationOwner, string schema, string runtimeRole, CancellationToken ct = default)
         => GrantCoreAsync(migrationOwner, schema, runtimeRole, true, ct);
 
-    private static async Task GrantCoreAsync(NpgsqlConnection migrationOwner, string schema, string runtimeRole, bool readOnly, CancellationToken ct)
+    public static Task GrantReceiptReadOnlyAsync(NpgsqlConnection migrationOwner, string schema, string runtimeRole, CancellationToken ct = default)
+        => GrantCoreAsync(migrationOwner, schema, runtimeRole, true, ct, true);
+
+    private static async Task GrantCoreAsync(NpgsqlConnection migrationOwner, string schema, string runtimeRole, bool readOnly, CancellationToken ct, bool receipt = false)
     {
         if (!Identifier().IsMatch(schema) || !Identifier().IsMatch(runtimeRole)) throw new ArgumentException("Explicit bounded identifiers required.");
         await using var check = new NpgsqlCommand("""
@@ -44,6 +47,7 @@ public static partial class VerificationRuntimePrivileges
             GRANT UPDATE ("VerificationStatus", "VerificationRevision") ON "{schema}"."SellerProfiles" TO "{runtimeRole}";
             GRANT SELECT, INSERT ON "{schema}"."SellerVerificationEvents" TO "{runtimeRole}";
             """;
+        if (receipt) sql += $"GRANT SELECT ON \"{schema}\".\"SellerVerificationEvents\" TO \"{runtimeRole}\";";
         await using var grant = new NpgsqlCommand(sql, migrationOwner);
         await grant.ExecuteNonQueryAsync(ct);
     }
