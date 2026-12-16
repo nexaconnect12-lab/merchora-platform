@@ -1,5 +1,7 @@
 # Isolated Admin BFF and review UI
 
+The later [PostgreSQL operations gate](admin-postgres-operations.md) adds `--bff --postgres` with a real SELECT-only PostgreSQL request connection and six additional failure/privacy phases (15 total), plus five separate real-container lifecycle scenarios. The original mode below remains SQLite and nine phases. Neither enables shared Admin or decisions.
+
 Scope: [ADR 0022](../architecture/decisions/0022-isolated-admin-bff-review-ui.md). The separate app in `apps/admin-web` reads authorized verification cases and manages its own MFA sessions. It has no decision, onboarding, membership, policy-editing or publication actions. Shared Admin activation remains disabled.
 
 ## Build and test
@@ -55,4 +57,4 @@ Session lifetime ends at the earliest token expiry, five-minute assurance age, t
 
 Localhost cookie names are separate but cookies are host-scoped across ports; the owned fixture services are trusted. Real hosting needs separately reviewed domain/session/key isolation. No real reviewer enrollment, shared activation, decision commands or publication is authorized by this runbook.
 
-Cleanup stops the owned Next/gateway/API processes, checks the generated container label and resolves the protected directory/marker before removing private files. Failed cleanup fails the gate. Normal success/assertion failure cleanup is observed; forced host interruption, ownership-tamper/cleanup-failure injection and production recovery remain unexecuted. Browser business fixtures use SQLite; actual PostgreSQL query/SELECT-only privilege evidence is separate. Next validate the full read stack with disposable PostgreSQL and the remaining operational gates.
+Cleanup stops the owned Next/gateway/API processes, checks the generated container label and resolves the protected directory/marker before removing private files. Failed cleanup fails the gate. Normal success/assertion failure cleanup is observed; forced host interruption, ownership-tamper/cleanup-failure injection and production recovery remain unexecuted. Browser business fixtures use SQLite; actual PostgreSQL query/SELECT-only privilege evidence is separate. The later ADR 0023 gate covers the named PostgreSQL/failure cases; forced full-browser termination, production recovery and distributed operational controls remain open.

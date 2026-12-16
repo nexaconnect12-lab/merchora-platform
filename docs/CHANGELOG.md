@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Disposable PostgreSQL Admin full stack and operations
+
+- Added generated PostgreSQL/SELECT-only Kestrel fixtures through the existing real Admin BFF/YARP/browser gate, with exact business-row snapshots.
+- Added database/privilege/identity/session-key failures, provider signing rollover, invalid-request/rate-limit privacy checks and explicit recovery.
+- Added owner-checked container/artifact cleanup helpers and real success/assertion/deadline/cooperative-interruption tests. Shared Admin, decisions and publication remain closed.
+
 ## 2026-12-16 — Isolated Admin BFF and review UI
 
 - Added a separate Next.js Admin app with explicit system-browser MFA, server-held access tokens, independent encrypted sessions/Secure HttpOnly cookies, Origin/action-bound CSRF and local-before-provider logout. Refresh/ID tokens are not persisted.

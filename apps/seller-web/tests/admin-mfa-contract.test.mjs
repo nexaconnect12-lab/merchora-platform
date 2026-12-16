@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CompactSign, SignJWT, exportJWK, generateKeyPair } from 'jose';
-import { assurance, adminClient, adminAudience, fixtureRealm, ownedRealm, allowsFixtureAdmin, totp, verifyFixtureToken, uniqueTokenJson } from './admin-mfa-contract.mjs';
+import { assurance, adminClient, adminAudience, fixtureRealm, fixtureSigningKey, ownedRealm, allowsFixtureAdmin, totp, verifyFixtureToken, uniqueTokenJson } from './admin-mfa-contract.mjs';
 
 const issuer = 'https://localhost:12345/realms/merchora-mfa-admin-' + '0'.repeat(32);
 const now = Date.UTC(2026, 11, 16), seconds = now / 1000;
@@ -41,6 +41,16 @@ test('MFA fixture: scoped realms and PKCE-only confidential browser clients', ()
 
 test('MFA fixture: TOTP agrees with the RFC 6238 SHA1 test vector', () => {
   assert.equal(totp('12345678901234567890', 59000), '287082');
+});
+
+test('MFA fixture: signing rollover permits only the exact generated Admin key component', () => {
+  const realms = ['merchora-mfa-admin-', 'merchora-mfa-public-'].map(prefix => prefix + '0'.repeat(32));
+  const key = fixtureSigningKey(realms[0]), path = `/realms/${realms[0]}/components`;
+  assert.equal(allowsFixtureAdmin('POST', path, key, realms), true);
+  for (const changed of [{ ...key, parentId: realms[1] }, { ...key, providerId: 'java-keystore' }, { ...key, id: 'existing' },
+    { ...key, config: { ...key.config, priority: ['999'] } }]) assert.equal(allowsFixtureAdmin('POST', path, changed, realms), false);
+  assert.equal(allowsFixtureAdmin('POST', '/realms/merchora-admin/components', key, realms), false);
+  assert.throws(() => fixtureSigningKey(realms[1]));
 });
 
 test('MFA verifier: valid synthetic unit signature and separate ID nonce contract', async () => {

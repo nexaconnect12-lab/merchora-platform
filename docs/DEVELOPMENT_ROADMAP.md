@@ -58,6 +58,8 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 
 - Isolated Admin BFF/read-only UI implemented 2026-12-16 under [ADR 0022](architecture/decisions/0022-isolated-admin-bff-review-ui.md): separate Next.js app, server-only tokens/encrypted sessions, deliberate MFA/session CSRF and bounded queue/detail reads. Both web builds, 40 Node, 122 .NET, 8 PostgreSQL, the preserved 9-case MFA/API gate and 9 new browser phases through actual Kestrel/YARP pass. Shared Admin remains disabled. Next: disposable PostgreSQL-backed full read-stack and operational failure/privacy validation; commands/real activation remain separate.
 
+- Disposable PostgreSQL Admin full-stack/operations implemented 2026-12-16 under [ADR 0023](architecture/decisions/0023-postgres-admin-full-stack-operations.md): generated SELECT-only request role, exact business-row snapshots, controlled database/privilege/identity/session-key failures, real provider signing rollover and owner-checked lifecycle cleanup. The BFF clears unreadable-session cookies before server-component redirects. See implementation status for executed counts and explicit Windows/production limits. Next: separately requested design of isolated decision commands/BFF and operator acceptance criteria; real reviewers, commands, activation and publication remain closed.
+
 ### Phase 2 — Smart Product Studio
 
 - Camera capture.

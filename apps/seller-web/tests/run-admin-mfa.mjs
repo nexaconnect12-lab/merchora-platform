@@ -3,16 +3,17 @@ import http from 'node:http';
 import https from 'node:https';
 import { spawn } from 'node:child_process';
 import { randomBytes, randomUUID, createHash, X509Certificate } from 'node:crypto';
-import { readFileSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 import { createLocalJWKSet, jwtVerify } from 'jose';
 import { createFixturePki } from './ios-native-pki.mjs';
 import { protectArtifactDirectory, root } from '../../../scripts/lib/development-tls.mjs';
 import { request } from './ios-native-fixture.mjs';
-import { assurance, adminClient, adminAudience, fixtureRealm, ownedRealm, allowsFixtureAdmin, totp, verifyFixtureToken } from './admin-mfa-contract.mjs';
+import { assurance, adminClient, adminAudience, fixtureRealm, fixtureSigningKey, ownedRealm, allowsFixtureAdmin, totp, verifyFixtureToken } from './admin-mfa-contract.mjs';
 import { prepareAdminBff } from './admin-bff-browser.mjs';
+import { removeAdminArtifacts } from './admin-fixture-cleanup.mjs';
 
 const suffix = randomUUID().replaceAll('-', '');
 const name = `merchora-mfa-${suffix}`, label = 'merchora.admin-mfa-fixture';
@@ -24,6 +25,8 @@ const bootstrapPassword = randomBytes(32).toString('hex'), secret = randomBytes(
 let phase = 'preflight', browser, proxy, backend, origin, adminToken, adminExpiresAt = 0, creationAttempted = false, passed = 0, interrupted = false;
 let active;
 let bff;
+let identityOutage = false;
+const postgres = process.argv.includes('--postgres');
 const completed = title => { passed++; console.log(`ADMIN_MFA_PASS: ${title}`); };
 async function command(args, env = process.env, cleanup = false) {
   if (interrupted && !cleanup) throw Error('Interrupted.');
@@ -77,6 +80,7 @@ async function readApiGate(input) {
   console.log('ADMIN_READ_API_PASS');
 }
 try {
+  if (postgres && !process.argv.includes('--bff')) throw Error('PostgreSQL requires the BFF gate.');
   protectArtifactDirectory(directory); writeFileSync(join(directory, 'owner'), suffix, { mode: 0o600 });
   createFixturePki(directory, process.platform === 'win32' ? join(process.env.ProgramFiles || 'C:/Program Files', 'Git/usr/bin/openssl.exe') : 'openssl');
   const ca = readFileSync(join(directory, 'ca.pem'));
@@ -88,6 +92,7 @@ try {
         'content-security-policy': "default-src 'none'; frame-ancestors 'none'" }).end('Disposable authentication callback.'); return;
     }
     const path = incoming.url;
+    if (identityOutage) { response.writeHead(503, { 'cache-control': 'no-store' }).end(); return; }
     if (!backend || typeof path !== 'string' || path.length > 8192 || ![`/realms/${realm}/`, `/realms/${publicRealm}/`, '/resources/'].some(p => path.startsWith(p)) ||
         /%2e|%2f|%5c|\\|\/\.\.?\//i.test(path.split('?')[0])) { response.writeHead(404).end(); return; }
     const headers = { ...incoming.headers, host: `localhost:${port}`, 'x-forwarded-host': `localhost:${port}`,
@@ -104,7 +109,7 @@ try {
   await new Promise((res, rej) => { proxy.once('error', rej); proxy.listen(0, '127.0.0.1', res); });
   origin = `https://localhost:${proxy.address().port}`;
   const callback = origin + '/callback';
-  if (process.argv.includes('--bff')) bff = await prepareAdminBff(directory);
+  if (process.argv.includes('--bff')) bff = await prepareAdminBff(directory, { postgres });
   phase = 'owned-provider-start';
   creationAttempted = true;
   const start = await command(['run', '--detach', '--name', name, '--label', `${label}=${suffix}`, '--publish', '127.0.0.1::8080',
@@ -148,8 +153,14 @@ try {
   if (bff) {
     phase = 'admin-bff';
     await bff.run({ browser, issuer, publicIssuer, client: adminClient, subject: reviewerSubject, secret, password, seed, ca,
+      setIdentityAvailable: available => { identityOutage = !available; },
+      rotateIdentityKeys: async () => {
+        await admin('POST', `/realms/${realm}/components`, fixtureSigningKey(realm));
+        const changed = await json(discovery.jwks_uri, { ca });
+        assert.ok(changed.keys.some(key => !jwks.keys.some(old => old.kid === key.kid))); return changed;
+      },
       report: name => { passed++; console.log('ADMIN_BFF_PASS: ' + name); } });
-    assert.equal(passed, 9); console.log('Disposable Admin BFF gateway/browser gate: 9 passed.');
+    assert.equal(passed, postgres ? 15 : 9); console.log(`Disposable Admin BFF gateway/browser gate: ${passed} passed.`);
   } else {
   const context = await browser.newContext(); const page = await context.newPage(); page.setDefaultTimeout(15000);
   // No tracing, HAR, screenshots, console forwarding or request/body diagnostics.
@@ -284,8 +295,8 @@ try {
   console.error(`Disposable administrator MFA gate failed at fixed phase: ${phase}`); process.exitCode = 1;
   console.error('ADMIN_MFA_FAILURE_CATEGORY: ' + (error?.code === 'ERR_ASSERTION' ? 'assertion' : error?.name === 'TimeoutError' ? 'browser-timeout' :
     error?.message === 'Fixture response limit' ? 'response-bound' : 'fixture-operation'));
-  if (/^ADMIN_BFF_PHASE: (start-owned-network-stack|anonymous-and-session-csrf|invalid-callback|real-bff-mfa-and-private-queue|pagination-detail-conflict-and-escaping|responsive-ui-and-outage|server-restart-and-revocation|expired-session-and-explicit-renewal|protected-local-provider-logout)$/.test(error?.message ?? '')) console.error(error.message);
-  if (['setup', 'private-html', 'browser-storage', 'http-only', 'anonymous-redirect', 'method-denial', 'csrf-form', 'csrf-denial', 'login-start', 'login-password', 'login-otp', 'login-return'].includes(error?.bffCheck)) console.error('ADMIN_BFF_CHECK: ' + error.bffCheck);
+  if (/^ADMIN_BFF_PHASE: (start-owned-network-stack|anonymous-and-session-csrf|invalid-callback|real-bff-mfa-and-private-queue|pagination-detail-conflict-and-escaping|responsive-ui-and-outage|server-restart-and-revocation|expired-session-and-explicit-renewal|protected-local-provider-logout|postgres-outage-and-recovery|postgres-privilege-loss-and-recovery|session-key-loss-and-renewal|identity-outage-and-local-logout|provider-signing-key-rollover|bounded-invalid-request-flood)$/.test(error?.message ?? '')) console.error(error.message);
+  if (['setup', 'private-html', 'browser-storage', 'http-only', 'anonymous-redirect', 'method-denial', 'csrf-form', 'csrf-denial', 'login-start', 'login-password', 'login-otp', 'login-return', 'key-restart', 'key-cookie', 'key-replay'].includes(error?.bffCheck)) console.error('ADMIN_BFF_CHECK: ' + error.bffCheck);
   if (['assertion', 'browser-timeout', 'owned-operation'].includes(error?.bffFailure)) console.error('ADMIN_BFF_FAILURE: ' + error.bffFailure);
 } finally {
   try { await bff?.close(); } catch { console.error('Owned BFF stack cleanup failed.'); process.exitCode = 1; }
@@ -294,7 +305,7 @@ try {
   if (creationAttempted) {
     try {
       const owner = await command(['inspect', '--format', `{{index .Config.Labels "${label}"}}`, name], process.env, true);
-      if (owner.code !== 0 && /No such object|No such container/.test(owner.text)) {
+      if (owner.code !== 0 && /no such object|no such container/i.test(owner.text)) {
         console.log('No owned MFA container remained after failed creation.');
       } else {
         if (owner.code !== 0 || owner.text.trim() !== suffix) throw Error('Ownership mismatch.');
@@ -304,9 +315,6 @@ try {
     } catch { console.error('Owned provider cleanup failed or refused.'); process.exitCode = 1; }
   }
   try {
-    const target = realpathSync(directory);
-    if (resolve(directory) !== join(root, '.artifacts/admin-mfa', suffix) || !target.startsWith(realpathSync(root) + sep) ||
-        readFileSync(join(target, 'owner'), 'utf8') !== suffix) throw Error('Directory ownership mismatch.');
-    rmSync(target, { recursive: true, force: true });
+    removeAdminArtifacts(root, directory, suffix);
   } catch { console.error('Owned MFA private artifact cleanup failed or refused.'); process.exitCode = 1; }
 }

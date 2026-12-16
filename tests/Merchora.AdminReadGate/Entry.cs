@@ -4,12 +4,14 @@ using Merchora.Domain;
 using Merchora.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using Npgsql;
+using System.Security.Cryptography;
 
 namespace Merchora.AdminReadGate;
 
 internal static class Entry
 {
-    private sealed record Input(string Issuer, string PublicIssuer, string Client, string Subject, string Ca, string AccessToken, string IdToken, string PublicToken);
+    private sealed record Input(string Issuer, string PublicIssuer, string Client, string Subject, string Ca, string AccessToken, string IdToken, string PublicToken, string? Database);
     public static async Task<int> Main(string[] args)
     {
         try
@@ -26,8 +28,25 @@ internal static class Entry
             var input = JsonSerializer.Deserialize<Input>(line, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
             if (!input.Issuer.StartsWith("https://localhost:", StringComparison.Ordinal) || !input.Issuer.Contains("/realms/merchora-mfa-admin-", StringComparison.Ordinal) ||
                 !input.PublicIssuer.Contains("/realms/merchora-mfa-public-", StringComparison.Ordinal)) return 1;
+            string? ownerDatabase = null, runtimeDatabase = null;
+            var schema = "admin_stack_" + Guid.NewGuid().ToString("N");
+            var role = "admin_reader_" + Guid.NewGuid().ToString("N");
+            if (input.Database is not null)
+            {
+                if (args is not ["--serve"]) return 1;
+                var owner = new NpgsqlConnectionStringBuilder(input.Database);
+                if (owner.Host != "127.0.0.1" || owner.Port <= 1024 || owner.Database != "admin_disposable" || owner.Username != "postgres" ||
+                    owner.IncludeErrorDetail || owner.LogParameters || owner.SearchPath is not null) return 1;
+                var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+                await using var connection = new NpgsqlConnection(input.Database); await connection.OpenAsync();
+                await using var setup = new NpgsqlCommand($"CREATE SCHEMA \"{schema}\"; CREATE ROLE \"{role}\" LOGIN NOINHERIT PASSWORD '{password}'", connection);
+                await setup.ExecuteNonQueryAsync();
+                owner.SearchPath = schema; owner.Pooling = false; ownerDatabase = owner.ConnectionString;
+                owner.Username = role; owner.Password = password; owner.Timeout = 2; owner.CommandTimeout = 2; runtimeDatabase = owner.ConnectionString;
+            }
             await using var factory = new AdminReadFactory { AdminIssuer = input.Issuer, PublicIssuer = input.PublicIssuer,
                 ClientId = input.Client, Subject = input.Subject, FixtureCa = Convert.FromBase64String(input.Ca),
+                OwnerDatabase = ownerDatabase, RuntimeDatabase = runtimeDatabase,
                 Trace = args is ["--serve"] ? null : code => Console.WriteLine("ADMIN_READ_API_DIAGNOSTIC: " + code) };
             if (args is ["--serve"])
             {
@@ -36,7 +55,23 @@ internal static class Entry
                 if (client.BaseAddress is null || !client.BaseAddress.IsLoopback || client.BaseAddress.Scheme != "http") return 1;
                 await factory.Change(db => db.Tenants.Where(t => t.SellerProfileId == factory.Visible[0])
                     .ExecuteUpdateAsync(set => set.SetProperty(t => t.BusinessName, "<img src=x onerror=alert(1)>")));
-                Console.WriteLine(JsonSerializer.Serialize(new { kind = "ready", origin = client.BaseAddress.GetLeftPart(UriPartial.Authority), visible = factory.Visible, hidden = factory.Hidden }));
+                string? snapshot = null;
+                if (ownerDatabase is not null)
+                {
+                    await using var connection = new NpgsqlConnection(ownerDatabase); await connection.OpenAsync();
+                    await VerificationRuntimePrivileges.GrantReadOnlyAsync(connection, schema, role);
+                    await using var reader = new NpgsqlConnection(runtimeDatabase); await reader.OpenAsync();
+                    await using (var identity = new NpgsqlCommand("SELECT current_user", reader)) Assert.Equal(role, await identity.ExecuteScalarAsync());
+                    foreach (var sql in new[] { "UPDATE \"SellerProfiles\" SET \"VerificationStatus\"=1", "DELETE FROM \"VerificationReviewerGrants\"",
+                        "SELECT * FROM \"UserProfiles\"", "SELECT * FROM \"StoreConfigurations\"", "SELECT * FROM \"SellerVerificationEvents\"", "CREATE TABLE forbidden(id int)" })
+                    {
+                        await using var denied = new NpgsqlCommand(sql, reader);
+                        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, (await Assert.ThrowsAsync<PostgresException>(() => denied.ExecuteNonQueryAsync())).SqlState);
+                    }
+                    snapshot = await BusinessSnapshot(ownerDatabase);
+                }
+                Console.WriteLine(JsonSerializer.Serialize(new { kind = "ready", origin = client.BaseAddress.GetLeftPart(UriPartial.Authority), visible = factory.Visible, hidden = factory.Hidden,
+                    database = ownerDatabase is null ? "sqlite" : "postgres-select-only" }));
                 while (await Console.In.ReadLineAsync() is { Length: <= 4096 } command)
                 {
                     var value = JsonSerializer.Deserialize<Dictionary<string, string>>(command);
@@ -45,7 +80,18 @@ internal static class Entry
                     {
                         case "revoke": await factory.Change(db => db.Set<VerificationReviewerGrant>().ExecuteUpdateAsync(set => set.SetProperty(g => g.Active, false))); break;
                         case "restore": await factory.Change(db => db.Set<VerificationReviewerGrant>().ExecuteUpdateAsync(set => set.SetProperty(g => g.Active, true).SetProperty(g => g.Revision, g => g.Revision + 1))); break;
+                        case "deny-database-read":
+                        case "restore-database-read":
+                            if (ownerDatabase is null) return 1;
+                            await using (var connection = new NpgsqlConnection(ownerDatabase))
+                            {
+                                await connection.OpenAsync(); var deny = value["command"] == "deny-database-read";
+                                await using var permission = new NpgsqlCommand($"{(deny ? "REVOKE" : "GRANT")} SELECT ON \"{schema}\".\"Tenants\" {(deny ? "FROM" : "TO")} \"{role}\"", connection);
+                                await permission.ExecuteNonQueryAsync();
+                            }
+                            break;
                         case "verify":
+                            if (snapshot is not null) Assert.Equal(snapshot, await BusinessSnapshot(ownerDatabase!));
                             await factory.Change(async db =>
                             {
                                 Assert.Equal(8, await db.UserProfiles.CountAsync()); Assert.Equal(7, await db.SellerProfiles.CountAsync());
@@ -72,5 +118,19 @@ internal static class Entry
                 error is Xunit.Sdk.XunitException ? "assertion" : "fixture-operation"));
             Console.Error.WriteLine("ADMIN_READ_API_FAILED"); return 1;
         }
+    }
+
+    private static async Task<string> BusinessSnapshot(string database)
+    {
+        // Complete business rows, not just counts. Grant revisions are intentional fixture controls.
+        var values = new List<string>();
+        await using var connection = new NpgsqlConnection(database); await connection.OpenAsync();
+        foreach (var table in new[] { "UserProfiles", "SellerProfiles", "Tenants", "TenantMembers", "Stores", "StoreMembers", "StoreMemberships",
+            "StoreConfigurations", "SellerVerificationCases", "SellerVerificationEvents" })
+        {
+            await using var query = new NpgsqlCommand($"SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),'[]'::jsonb)::text FROM \"{table}\" t", connection);
+            values.Add((string)(await query.ExecuteScalarAsync())!);
+        }
+        return Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', values))));
     }
 }

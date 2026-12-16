@@ -13,7 +13,15 @@ export function allowsFixtureAdmin(method, path, body, realms) {
       path.split('?')[0].split('/').some(segment => segment === '.' || segment === '..')) return false;
   if (path === '/serverinfo') return method === 'GET';
   if (path === '/realms') return method === 'POST' && realms.includes(body?.realm);
+  if (method === 'POST') return realms.some(name => name.startsWith('merchora-mfa-admin-') && path === `/realms/${name}/components` &&
+    JSON.stringify(body) === JSON.stringify(fixtureSigningKey(name)));
   return ['GET', 'PUT'].includes(method) && realms.some(name => path === `/realms/${name}` || path.startsWith(`/realms/${name}/`));
+}
+
+export function fixtureSigningKey(realm) {
+  if (!ownedRealm(realm) || !realm.startsWith('merchora-mfa-admin-')) throw Error('Signing fixture scope denied.');
+  return { name: 'fixture-signing-rollover', providerId: 'rsa-generated', providerType: 'org.keycloak.keys.KeyProvider', parentId: 'a-' + realm.slice(-32),
+    config: { priority: ['200'], enabled: ['true'], active: ['true'], keySize: ['2048'], algorithm: ['RS256'] } };
 }
 
 export function totp(seed, milliseconds = Date.now()) {
@@ -41,7 +49,7 @@ export function fixtureRealm({ name, callback, password, seed, secret, privilege
       { name: 'fixture-api-roles', protocol: 'openid-connect', protocolMapper: 'oidc-usermodel-client-role-mapper', config: {
         'usermodel.clientRoleMapping.clientId': apiAudience, 'claim.name': `resource_access.${apiAudience}.roles`, 'multivalued': 'true',
         'jsonType.label': 'String', 'access.token.claim': 'true', 'id.token.claim': 'false' } }] });
-  return { realm: name, enabled: true, sslRequired: 'all', registrationAllowed: false, resetPasswordAllowed: false,
+  return { id: (name.startsWith('merchora-mfa-admin-') ? 'a-' : 'p-') + name.slice(-32), realm: name, enabled: true, sslRequired: 'all', registrationAllowed: false, resetPasswordAllowed: false,
     rememberMe: false, loginWithEmailAllowed: false, accessTokenLifespan: 300, ssoSessionIdleTimeout: 600, ssoSessionMaxLifespan: 1800,
     otpPolicyType: 'totp', otpPolicyAlgorithm: 'HmacSHA1', otpPolicyDigits: 6, otpPolicyPeriod: 30, otpPolicyLookAheadWindow: 1,
     otpPolicyCodeReusable: false, eventsEnabled: false, adminEventsEnabled: false,

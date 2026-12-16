@@ -1,5 +1,7 @@
 # Disposable administrator MFA gate
 
+The [PostgreSQL operations gate](admin-postgres-operations.md) additionally runs `--bff --postgres`, including generated-provider RSA signing rollover and cold identity outage. It changes only owned realms and uses exact fixed component-body scope; credentials/private output remain suppressed. Provider-only `--api`, SQLite `--bff` and the PostgreSQL mode remain distinct evidence.
+
 Scope: [ADR 0020](../architecture/decisions/0020-disposable-administrator-browser-mfa.md). This is a test harness, not an Admin application or activation script. It never connects to shared Keycloak or business databases. The real `merchora-admin` template stays disabled with zero application clients.
 
 ## Run

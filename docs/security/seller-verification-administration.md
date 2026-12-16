@@ -1,5 +1,7 @@
 # Seller verification administration design
 
+[ADR 0023](../architecture/decisions/0023-postgres-admin-full-stack-operations.md) adds disposable PostgreSQL-backed full read-stack validation and named operational failures. Runtime requests hold only generated SELECT privileges; owner migration/fixture controls remain stdin-only. Business rows stay identical across reads/outages/recovery. Session-key loss discards unreadable sessions; provider rollover retains old verification keys and may require explicit fresh MFA after cache refresh. Cleanup refusal/deletion errors fail the gate. Real lifecycle/recovery, production sinks, emergency key removal, forced full-stack interruption, commands and shared activation remain separate.
+
 Design baseline, 2026-12-14. This slice documents the next Phase 1 boundary; it implements no runtime authorization, decision endpoint, schema migration, admin client or approval operation. See [ADR 0017](../architecture/decisions/0017-isolated-seller-verification-administration.md) and the [acceptance matrix](../testing/seller-verification-administration.md).
 
 Progression, 2026-12-15: the separately authorized [pure policy slice](../architecture/decisions/0018-pure-verification-decision-policy.md) implements offline contracts/evaluation and deterministic tests only. It adds no setter to `SellerProfile`, verification revision column, route, grant store or activated administrator client. The production reason catalog remains empty; proposed audit/database/provider behavior below is still a later gate.

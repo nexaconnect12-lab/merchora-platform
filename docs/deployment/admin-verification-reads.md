@@ -1,5 +1,7 @@
 # Isolated Admin verification reads
 
+[ADR 0023](../architecture/decisions/0023-postgres-admin-full-stack-operations.md) adds the separate `--bff --postgres` mode with actual PostgreSQL/SELECT-only request DI through TLS, Next, YARP and Kestrel; see the [operations runbook](admin-postgres-operations.md). This newer gate complements the SQLite `--api` bridge and standalone database assertions. It injects database/privilege/identity/session-key failures, provider signing rollover and invalid requests with unchanged business-row verification. Shared activation, decisions, production recovery and publication remain closed.
+
 Scope: [ADR 0021](../architecture/decisions/0021-isolated-admin-verification-reads.md). The platform now contains a named administrator authentication scheme and read-only queue/detail API. The feature is disabled by default and refuses activation outside **VerificationTesting**. This runbook does not authorize enabling shared clients, provisioning real reviewers or applying shared database changes.
 
 ## Validate

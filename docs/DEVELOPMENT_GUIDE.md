@@ -1,5 +1,7 @@
 # Development guide
 
+For disposable PostgreSQL-backed Admin validation, use [the full-stack operations runbook](deployment/admin-postgres-operations.md): `node apps/seller-web/tests/run-admin-mfa.mjs --bff --postgres` and `node apps/seller-web/tests/run-admin-fixture-operations.mjs`. This provisions only new labeled containers/generated schemas/readers; it accepts no shared database profile. Build before starting tests, run BFF modes sequentially and never upload private fixture artifacts.
+
 Admin web is a separate isolated Next.js app in `apps/admin-web`; it is unavailable by default and accepts only the generated localhost test profile. Follow [the Admin BFF runbook](deployment/admin-bff-isolated.md) for its build, independent encrypted sessions and real Kestrel/YARP/browser gate. `packages/web-session` contains only the shared low-level encrypted store; do not share app keys/databases/cookies or point this fixture at main realms. Decisions and real activation remain separate.
 
 Seller mobile is a separate Flutter Android/iOS application in `apps/seller-mobile`. Follow the pinned toolchain, public-only deployment defines and native validation gates in [its local runbook](deployment/seller-mobile-local.md). Project-local SDKs/caches/builds stay ignored; platform credentials are never committed. See [ADR 0010](architecture/decisions/0010-seller-mobile-native-sessions.md) for PKCE, secure sessions and read-only discovery boundaries.

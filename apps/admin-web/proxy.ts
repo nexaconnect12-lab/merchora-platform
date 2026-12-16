@@ -12,11 +12,15 @@ export function proxy(request: NextRequest) {
   let challenge = request.cookies.get(names.challenge)?.value;
   const newChallenge = request.method === 'GET' && request.nextUrl.pathname === '/' && !isHandle(challenge);
   if (newChallenge) { challenge = randomBytes(32).toString('base64url'); headers.set('cookie', (headers.get('cookie') ? headers.get('cookie') + '; ' : '') + names.challenge + '=' + challenge); }
-  const response = NextResponse.next({ request: { headers } });
+  const handle = request.cookies.get(names.session)?.value;
+  const invalid = Boolean(handle && !activeSession(handle));
+  // A server-component redirect can discard headers from NextResponse.next. End this
+  // request here so unreadable/expired handles always receive the clearing cookie.
+  const response = invalid && request.method === 'GET' && request.nextUrl.pathname.startsWith('/reviews')
+    ? NextResponse.redirect(new URL('/?notice=expired', settings.origin)) : NextResponse.next({ request: { headers } });
   response.headers.set('Content-Security-Policy', policy); response.headers.set('Cache-Control', 'no-store');
   if (newChallenge) response.cookies.set(names.challenge, challenge!, cookieOptions(300));
-  const handle = request.cookies.get(names.session)?.value;
-  if (handle && !activeSession(handle)) { response.cookies.set(names.session, '', cookieOptions(0)); response.headers.set('Clear-Site-Data', '"cache", "storage"'); }
+  if (invalid) { response.cookies.set(names.session, '', cookieOptions(0)); response.headers.set('Clear-Site-Data', '"cache", "storage"'); }
   return response;
 }
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };

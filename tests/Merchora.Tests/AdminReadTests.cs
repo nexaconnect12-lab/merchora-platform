@@ -33,6 +33,9 @@ public sealed class AdminReadFactory : WebApplicationFactory<Program>
     public byte[]? FixtureCa { get; init; }
     public bool Enabled { get; init; } = true;
     public Action<string>? Trace { get; init; }
+    // Supplied only by the disposable full-stack runner. Runtime and fixture owner are distinct.
+    public string? RuntimeDatabase { get; init; }
+    public string? OwnerDatabase { get; init; }
     public List<Guid> Visible { get; } = [];
     public List<Guid> Hidden { get; } = [];
     private readonly SqliteConnection connection = new("Data Source=:memory:");
@@ -53,7 +56,7 @@ public sealed class AdminReadFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        connection.Open(); builder.UseEnvironment("VerificationTesting");
+        if (RuntimeDatabase is null) connection.Open(); builder.UseEnvironment("VerificationTesting");
         builder.UseContentRoot(System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, "../../../../../services/platform/Merchora.Api")));
         builder.UseSetting("Identity:Authority", PublicIssuer); builder.UseSetting("ConnectionStrings:Platform", "unused-in-tests");
         builder.UseSetting("VerificationAdministration:Enabled", Enabled.ToString());
@@ -63,7 +66,11 @@ public sealed class AdminReadFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<DbContextOptions<PlatformDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<PlatformDbContext>>();
-            services.AddDbContext<PlatformDbContext>(options => options.UseSqlite(connection));
+            services.AddDbContext<PlatformDbContext>(options =>
+            {
+                if (RuntimeDatabase is null) options.UseSqlite(connection);
+                else options.UseNpgsql(RuntimeDatabase);
+            });
             foreach (var scheme in new[] { JwtBearerDefaults.AuthenticationScheme, VerificationAdminSettings.Scheme })
                 services.Configure<JwtBearerOptions>(scheme, options =>
                 {
@@ -98,7 +105,10 @@ public sealed class AdminReadFactory : WebApplicationFactory<Program>
     protected override IHost CreateHost(IHostBuilder builder)
     {
         var host = base.CreateHost(builder);
-        using var scope = host.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>(); db.Database.EnsureCreated();
+        using var scope = host.Services.CreateScope();
+        using var db = OwnerDatabase is null ? scope.ServiceProvider.GetRequiredService<PlatformDbContext>() :
+            new PlatformDbContext(new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(OwnerDatabase).Options);
+        if (OwnerDatabase is null) db.Database.EnsureCreated(); else db.Database.Migrate();
         var linked = new List<Guid>(); Guid related = default;
         for (var i = 0; i < 7; i++)
         {
@@ -123,7 +133,12 @@ public sealed class AdminReadFactory : WebApplicationFactory<Program>
         db.SaveChanges(); return host;
     }
     public async Task Change(Func<PlatformDbContext, Task> change)
-    { using var scope = Services.CreateScope(); await change(scope.ServiceProvider.GetRequiredService<PlatformDbContext>()); }
+    {
+        using var scope = Services.CreateScope();
+        await using var db = OwnerDatabase is null ? scope.ServiceProvider.GetRequiredService<PlatformDbContext>() :
+            new PlatformDbContext(new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(OwnerDatabase).Options);
+        await change(db);
+    }
     public override async ValueTask DisposeAsync() { await base.DisposeAsync(); await connection.DisposeAsync(); rsa.Dispose(); }
 }
 

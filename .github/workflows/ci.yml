@@ -239,7 +239,7 @@ jobs:
   verification-admin-mfa:
     needs: build-test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -263,6 +263,10 @@ jobs:
         run: node apps/seller-web/tests/run-admin-mfa.mjs --api
       - name: Exercise isolated Admin BFF through real Kestrel and YARP
         run: node apps/seller-web/tests/run-admin-mfa.mjs --bff
+      - name: Exercise PostgreSQL Admin full stack and operational failures
+        run: node apps/seller-web/tests/run-admin-mfa.mjs --bff --postgres
+      - name: Exercise owned Admin database lifecycle failures and cleanup
+        run: node apps/seller-web/tests/run-admin-fixture-operations.mjs
   live-security:
     needs: build-test
     runs-on: ubuntu-latest
