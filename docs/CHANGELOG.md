@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Pure v2 wire and authority contracts
+
+- Added closed buffered v2 command/context/receipt/error validators, lossless revisions and canonical references with immutable parsed commands.
+- Added versioned semantic command/current-authority/prospective-grant digests, exact eight-role purpose mapping and separate in-memory case Suspend/Reopen permissions.
+- Added typed unimplemented authority/identity/MFA/supplier ports and 88 deterministic synthetic cases; all 321 deterministic cases and Release build pass. No runtime, schema/provider/client or real authority activation.
+
 ## 2026-12-16 — Versioned review/lifecycle API and authority design
 
 - Specified closed v2 review/completion/decision/lifecycle contexts, commands and original-actor receipts with lossless bindings and private explicit intents.

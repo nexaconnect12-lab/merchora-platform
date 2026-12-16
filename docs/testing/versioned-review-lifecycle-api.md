@@ -1,6 +1,6 @@
 # Planned versioned review/lifecycle API and authority acceptance
 
-Design matrix under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), the [wire contract](../security/versioned-review-lifecycle-api.md) and [authority integration](../security/review-authority-integration.md), 2026-12-16. **Every VRI case is planned and unexecuted.** The RC/AD/VA foundation results do not establish these v2 routes, signatures, attestations, cutover or external reconciliation. Passing one layer never closes a whole row.
+Design matrix under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), the [wire contract](../security/versioned-review-lifecycle-api.md) and [authority integration](../security/review-authority-integration.md), 2026-12-16. **Every full VRI case remains open.** ADR 0032 supplies partial pure synthetic evidence recorded below. The RC/AD/VA foundation results do not establish these v2 routes, signatures, attestations, cutover or external reconciliation. Passing one layer never closes a whole row.
 
 | ID | Required acceptance and evidence |
 | --- | --- |
@@ -24,6 +24,21 @@ Design matrix under [ADR 0031](../architecture/decisions/0031-versioned-review-l
 | VRI-18 | Real generated provider disable/logout and multi-instance local session invalidation, with independent minimum worker credentials. API current DB denial persists through provider/cache outage. Minimal context distinguishes Pending/Blocked from a DB receipt; no claim of remote success on local logout/queue acknowledgment. No master credentials in BFF. |
 | VRI-19 | Separate review/security encrypted sessions/intents/keys/cookies and exact allowlists/Origin/action/target/session/version CSRF; explicit reason/unchecked confirm, CAS/TTL/caps, stale comparison, real response/process loss and original-operation receipt/exact retry. Fresh attestation replacement is deliberate, cannot rebase/create another operation or restore cross-session work. |
 | VRI-20 | New role/model/migration checks, private bounded sinks/HTML/storage/artifacts, safe reference/confirmation projections, rate limits, owner-controlled definitions/grants and no privileged fallback. Retention/restore, outbox generation reconciliation, emergency containment, actual hard-kill cleanup and accountable activation/rollback artifacts. Generated fixture passes cannot authorize actual policy, reviewer/client activation or publication. |
+
+## Executed pure portions — ADR 0032
+
+The [wire tests](../../tests/Merchora.Tests/ReviewV2WireTests.cs) and [authority tests](../../tests/Merchora.Tests/ReviewV2AuthorityTests.cs) contribute **88 deterministic synthetic cases**, all passing within **321 total deterministic cases**, zero skips; Release build zero warnings/errors. See [ADR 0032](../architecture/decisions/0032-pure-v2-wire-authority-contracts.md) and its [runbook](../deployment/pure-v2-wire-authority-contracts.md). This is not API/provider/database evidence.
+
+| VRI portions | Evidence and remaining scope |
+| --- | --- |
+| 03 | Eight exact role mappings, unknown/duplicate/cross-purpose/numeric denial and distinct permission types pass. Signed resource extraction and current database intersection remain unimplemented. |
+| 05 | Eight raw path forms, buffered limits/UTF-8/depth/closed schemas, aliases, exact decimal revisions/references and response/error/receipt shapes pass. Actual HTTP stream/unknown-length/media/header enforcement remains open. |
+| 10 | Semantic version/family/actor/target/operation/payload digests and original receipt revision/generation validation pass. No global storage reservation, concurrent replay or actual authorization is provided. |
+| 11, 12, 13, 14 | Prospective/current authority pins, distinct identity/candidate-MFA types, supplied proof bindings, profile/freshness/recovery denials and replaceable reference hashing pass. Independent genuine source/signature/current-human authority, candidate ceremony, locked resolution/consumption and real transitions remain open. |
+| 15 | Explicit supplier identity/source/generation/revision metadata and copied bounded references pass. Internal service authentication, source ownership/provenance, persistence and atomic invalidation remain open. |
+| 19, 20 | Immutable command binding and redacted diagnostic values pass. No BFF session/CSRF/intent, migration/role, logging sink, worker or operational gate is executed. |
+
+No whole VRI row closes. No new PostgreSQL/EF/provider/browser/Node/native or hosted check was run for ADR 0032. Actual policy/evidence/operator/client activation remains unapproved.
 
 ## Required proof layers and recording
 

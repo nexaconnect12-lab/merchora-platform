@@ -1,5 +1,7 @@
 # Versioned review/lifecycle API delivery and authority gates
 
+Progression under [ADR 0032](../architecture/decisions/0032-pure-v2-wire-authority-contracts.md): pure closed wire/revision/reference/receipt validators, exact role mapping, versioned semantic digests and typed unimplemented ports pass synthetic tests. See the [pure validation runbook](pure-v2-wire-authority-contracts.md). No setting below is registered or enabled. Next recommended request is minimal unregistered disposable v2 public-reference/kind-specific-receipt and canonical-binding persistence with replay/privilege/concurrency/rollback tests. Larger decision/fence/attestation/outbox and runtime requirements remain separate gates.
+
 Design checklist under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), not an activation or migration runbook. No commands here change providers, shared data, secrets, clients or real authority. The [wire](../security/versioned-review-lifecycle-api.md), [authority](../security/review-authority-integration.md) and [planned VRI](../testing/versioned-review-lifecycle-api.md) documents are requirements for later slices.
 
 ## Proposed independent gates — all disabled/unimplemented

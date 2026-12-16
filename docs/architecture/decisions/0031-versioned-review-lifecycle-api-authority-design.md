@@ -2,6 +2,8 @@
 
 Date: 2026-12-16. Status: accepted as design only; no runtime or operator activation approval.
 
+Progression: [ADR 0032](0032-pure-v2-wire-authority-contracts.md) delivers the first pure validator/mapping/typed-port layer with 88 synthetic cases. It adds no runtime/schema/provider registration and closes no whole VRI row. Statements below retain this design's delivery-time evidence; current partial coverage is in the [VRI matrix](../../testing/versioned-review-lifecycle-api.md).
+
 ## Context
 
 The owner requested the next design slice after [ADR 0030](0030-disposable-review-lifecycle-persistence.md). The [unregistered store](../../../services/platform/Merchora.Infrastructure/PostgresReviewStore.cs) accepts trusted authentication/proof objects, supports completion/input/lifecycle persistence and has no completion-bound decision writer or public context loader. The [current verifier](../../../services/platform/Merchora.Api/VerificationAdminAuthentication.cs) maps only four legacy verification roles. Current operator/input roots are disposable owner fixtures. Reconciliation is an audit obligation, not an outbox/dispatcher. None can safely become an API merely through DI registration.

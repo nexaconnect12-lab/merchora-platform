@@ -1,5 +1,7 @@
 # Proposed review/lifecycle authority integration
 
+Implementation progression: [ADR 0032](../architecture/decisions/0032-pure-v2-wire-authority-contracts.md) delivers exact purpose-specific role mapping, separate in-memory case decision permissions, semantic authority pins and typed unimplemented authority/identity/MFA/supplier ports with pure metadata checks. Role strings are already selected trusted inputs, not signed claims. No signature verification, source enrollment/ownership, current scope/grant intersection, atomic consumption, supplier/broker/provider/worker implementation or activation is inferred. The requirements below remain integration gates.
+
 Design only under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), 2026-12-16. Read with the [v2 wire contract](versioned-review-lifecycle-api.md), [planned VRI cases](../testing/versioned-review-lifecycle-api.md) and [delivery gates](../deployment/versioned-review-lifecycle-api.md). No actual clients/roles, trust broker, worker, supplier or route is configured here. Real policy/human/enrollment approval remains in the [open operator register](../deployment/review-policy-reviewer-lifecycle.md).
 
 ## Signed identity and typed capabilities
