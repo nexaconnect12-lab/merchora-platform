@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Versioned review/lifecycle API and authority design
+
+- Specified closed v2 review/completion/decision/lifecycle contexts, commands and original-actor receipts with lossless bindings and private explicit intents.
+- Designed distinct business/security/candidate signed purposes, trusted attestations/input supply, completion-bound decision/legacy fences and transactional denial reconciliation.
+- Added 20 planned VRI cases and independent delivery gates. No code, schema/provider change, runtime registration or actual authority/activation.
+
 ## 2026-12-16 — Disposable review and reviewer-lifecycle persistence
 
 - Added policy/input/completion/enrollment/current-authority/global-operation/audit storage and an unregistered four-role PostgreSQL adapter with locked current evaluation and atomic effects.

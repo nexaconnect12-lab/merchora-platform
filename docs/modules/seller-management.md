@@ -1,5 +1,7 @@
 # seller-management
 
+[ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md) specifies proposed versioned review/completion/decision and scoped lifecycle APIs with separate signed purposes, trusted proof/supplier authority, legacy cutover and reconciliation gates. It changes no current behavior, data or client. Next request is pure v2 wire/role-map/authority-port contracts with synthetic tests; runtime and actual policy/evidence/enrollment remain separate.
+
 [ADR 0030](../architecture/decisions/0030-disposable-review-lifecycle-persistence.md) persists the new review/lifecycle contracts only through an unregistered generated-disposable adapter. Completion/input/lifecycle state, audit/reservation and narrow privileges are tested without a seller decision, private settings change or publication. Legacy decision IDs are globally reserved; new authority and completion remain separate from the shipped fixture API pending reviewed versioned runtime integration.
 
 [ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) implements offline policy/input/completion eligibility and reviewer-lifecycle proposals using immutable trusted snapshots and synthetic tests. It leaves SellerProfile/status/revision, shipped permissions, persistence and runtime DI untouched. Actual criteria/evidence, managed reviewers and activation remain separate; next request is unregistered disposable persistence/concurrency/privilege proof.

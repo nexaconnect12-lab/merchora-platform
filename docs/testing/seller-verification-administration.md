@@ -1,5 +1,7 @@
 # Seller verification administration acceptance matrix
 
+[ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md) now designs closed v2 review/lifecycle APIs and authority integration with [20 planned, unexecuted VRI cases](versioned-review-lifecycle-api.md). This changes no runtime client/role/schema or operator approval; prior foundation evidence stays separate.
+
 [ADR 0030](../architecture/decisions/0030-disposable-review-lifecycle-persistence.md) adds 12 actual PostgreSQL policy/input/completion/lifecycle persistence cases, independent of 233 deterministic and 16 preserved legacy database/API cases. The [RC matrix](review-policy-completion-reviewer-lifecycle.md) maps exact executed portions and remaining authority/runtime/operator gates. No shared migration or activation follows.
 
 [ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) adds 79 deterministic offline eligibility/lifecycle cases, 233 .NET total. Those earlier pure-contract results alone do not establish persistence/runtime/real-policy proof. No operator activation follows.

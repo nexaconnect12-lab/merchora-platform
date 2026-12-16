@@ -1,5 +1,7 @@
 # Planned review/completion/reviewer lifecycle acceptance
 
+[ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md) now adds the proposed [versioned API/authority contract](../security/versioned-review-lifecycle-api.md) and a separate [VRI matrix](versioned-review-lifecycle-api.md). Every VRI case is planned/unexecuted; this design does not close RC/operator gates or extend earlier persistence proof to HTTP, provider attestations or reconciliation.
+
 Design matrix under [ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) and its [contract](../security/review-policy-completion-reviewer-lifecycle.md), 2026-12-16. Every RC case was planned/unexecuted at that design baseline. **ADRs 0029–0030 execute partial offline/disposable persistence portions below; no RC row is fully closed.** ADR 0027's generated command browser and earlier AD/VA results remain distinct foundation evidence, not policy suitability, completion provenance or managed lifecycle proof.
 
 ## Disposable persistence progression under ADR 0030 — 2026-12-16

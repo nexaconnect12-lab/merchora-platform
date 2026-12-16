@@ -73,6 +73,8 @@ The next gate at the ADR 0026 baseline was the complete generated Keycloak/MFA/c
 
 ## Operator evidence register — all open
 
+[ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md) designs v2 review/lifecycle/authority and legacy cutover contracts with a separate [planned VRI matrix](versioned-review-lifecycle-api.md). Existing AD evidence remains distinct; no current route/client/intent migration or new real activation proof follows.
+
 [ADR 0030](../architecture/decisions/0030-disposable-review-lifecycle-persistence.md) adds partial disposable review/lifecycle persistence proof in the separate RC matrix. Global reservation covers legacy command IDs but does not connect this API/BFF to new completion or authority. Actual criteria/MFA/human/root management, versioned runtime integration and operational activation stay open.
 
 [ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) now executes offline eligibility/lifecycle portions of the separate RC matrix only. It does not modify the command API/BFF or close any operator gate; actual provenance/authority, persistence/concurrency and runtime integration remain separate.

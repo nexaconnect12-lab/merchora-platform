@@ -1,5 +1,7 @@
 # Review-policy and reviewer-lifecycle operator design
 
+[ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md) now documents the proposed [v2 API/authority delivery gates](versioned-review-lifecycle-api.md). This design closes no real policy/source/human/operator item and configures no client, role, provider action or runtime endpoint.
+
 [ADR 0030](../architecture/decisions/0030-disposable-review-lifecycle-persistence.md) now provides disposable unregistered persistence/locking/audit/four-role proof after the offline contracts. Its [runbook](review-lifecycle-persistence.md) does not provision a real reviewer, apply shared migrations or close any operator item. New authority/session reconciliation remains separate from legacy grants/provider actions.
 
 [ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) now implements the offline eligibility/lifecycle contracts with synthetic deterministic tests. The [offline runbook](offline-review-eligibility-lifecycle.md) fixes that narrow boundary. No operator decision below is closed, and no real enrollment or activation follows.
@@ -20,6 +22,7 @@ Design checklist only under [ADR 0028](../architecture/decisions/0028-review-pol
 | Database/audit | Proposed schema/role/lock protocol, operation binding, append-only history, privacy-minimal event fields, backup/restore/retention, reconciliation and authorized incident audit access. Existing three-role fixture result is insufficient for new authorities. |
 | Hosting/security operations | Domain/session/key isolation, scoped secrets, rate/abuse bounds, authorized sinks, emergency signing-key removal, provider outage, actual hard-kill/orphan cleanup and multi-instance session invalidation. |
 | Change/activation | Exact environment/issuer/client/schema/source revisions, closed RC/AD evidence by layer, named approver, enable/disable scope, independent rollback/containment rehearsal and preserved committed audit/status. Publication/release is separate. |
+| V2 authority integration | Exact business/security/candidate profiles and signed mapping; reviewed identity/attestation/input supplier service identities, versioned decision/receipt/grant compatibility, managed-scope legacy drain/fences and outbox/worker generation/quiescence proof. All VRI cases require separately recorded execution. |
 
 No numeric lifetime, retention, evidence type, policy threshold or real person's identity is inferred from earlier generated fixtures. Unset required policy/security configuration denies activation/use. A later implementation can use conspicuously synthetic definitions only in owned disposable resources; that is still a separate request.
 
@@ -37,4 +40,4 @@ Disable new completions/decisions/policy/grant expansion independently while ret
 
 Authority DB/audit outage can block a revocation transaction. Do not report revocation success; invoke only the separately approved external provider/network containment procedure and record the unresolved DB action for reconciliation. No business app receives provider master credentials. Recovery may restore infrastructure but cannot silently restore an expired/revoked enrollment, old completion, retired policy or lost private intent. Backup restoration must reconcile grant generations, revoked authority and audit before reopening writes. These are requirements awaiting implementation and executed rehearsal.
 
-Offline contracts and disposable persistence are delivered under ADRs 0029–0030. Next recommended request: review the versioned isolated completion/decision/lifecycle API and signed capability/input-supplier/reconciliation contracts before registering runtime services. Shared migrations, endpoints/BFF implementation, real criteria/evidence/enrollment and shared activation remain later slices. Phase 1 remains open.
+Offline contracts/persistence and the next API/authority design are delivered under ADRs 0029–0031. Next recommended request: pure closed v2 wire/revision/reference/canonical-binding/role-map validators and typed verified authority/attestation/supplier ports with synthetic tests, no registration or migration. Shared migrations, endpoints/BFF/provider/worker implementation, real criteria/evidence/enrollment and shared activation remain later slices. Phase 1 remains open.
