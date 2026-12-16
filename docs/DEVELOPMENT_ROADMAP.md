@@ -52,6 +52,8 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 
 - Disposable verification persistence implemented 2026-12-15 under [ADR 0019](architecture/decisions/0019-disposable-verification-persistence.md): additive revisions/cases/grants/conflicts/ledger, unregistered locked transaction adapter, bound replay and separate runtime privileges. All 104 deterministic and 7 isolated PostgreSQL tests pass; no shared migration or admin activation. Next: disposable real-provider browser MFA/assurance/freshness and downgrade validation. API/BFF, managed enrollment and real activation remain later gates.
 
+- Disposable administrator browser MFA validated 2026-12-16 under [ADR 0020](architecture/decisions/0020-disposable-administrator-browser-mfa.md): digest-pinned Keycloak/HTTPS/Chromium, generated realms/users, required full password/OTP, minimum ACR, signed access/ID claims and downgrade/replay/expiry denial. Nine live scenarios and all 31 Node tests pass. Shared admin and business data remain unchanged. Next: isolated .NET administrator authentication and read-only verification API with current grants/conflicts; commands/BFF/real activation remain later gates.
+
 ### Phase 2 — Smart Product Studio
 
 - Camera capture.

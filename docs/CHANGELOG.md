@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Disposable administrator browser MFA
+
+- Added a digest-pinned Keycloak 26.4.7/HTTPS/Chromium gate with generated administrator/public realms, confidential S256 clients and synthetic password/TOTP users. No shared provider/service/database configuration changes.
+- Enforced minimum ACR and non-reusable LoA for full password plus OTP on each privileged authorization. Nine browser/provider scenarios cover enrollment blocking, incorrect/replayed OTP, SSO/ACR downgrade resistance, full renewal, signed token/nonce boundaries, public/client isolation, disabled grants and actual short-token expiry.
+- Added seven deterministic JOSE/claim/TOTP/fixture tests: all 31 Node tests pass, along with web type checks, production build and zero-vulnerability production dependency audit. CI includes a separate disposable MFA job. Runtime .NET authentication and Admin API/BFF remain separate gates; real admin stays disabled.
+
 ## 2026-12-15 — Disposable verification persistence
 
 - Added verification revisions, current cases, exact-identity reviewer grants/conflicts and a constrained decision ledger under ADR 0019. Migrations preserve existing statuses; onboarding initializes revision zero.

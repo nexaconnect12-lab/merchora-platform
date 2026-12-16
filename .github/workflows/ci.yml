@@ -232,6 +232,23 @@ jobs:
         working-directory: apps/seller-web
       - run: npm run check && npm test && npm run build && npm audit --omit=dev --audit-level=high
         working-directory: apps/seller-web
+  verification-admin-mfa:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+          cache: npm
+          cache-dependency-path: apps/seller-web/package-lock.json
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/seller-web
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/seller-web
+      - name: Exercise disposable administrator browser MFA and assurance
+        run: node apps/seller-web/tests/run-admin-mfa.mjs
   live-security:
     needs: build-test
     runs-on: ubuntu-latest
