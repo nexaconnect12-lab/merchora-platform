@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Isolated Admin BFF decision intents
+
+- Added default-off deliberate prepare/confirm, encrypted session-bound persistent send claims, exact-binding retry and explicit authorized receipt readback.
+- Added stale/uncertain comparison, local discard, known-reference lookup, session/target cleanup and responsive private forms without altering the existing read-only upstream allowlist.
+- Added 20 intent/protocol/workflow cases and eight controlled production-Next browser phases; real provider/PostgreSQL command-browser validation and real activation remain separate.
+
 ## 2026-12-16 — Isolated Admin command/context/receipt APIs
 
 - Added default-off generated-fixture-only endpoints, strict string-revision/closed JSON contracts and generic bounded failures.

@@ -16,7 +16,7 @@ export function proxy(request: NextRequest) {
   const invalid = Boolean(handle && !activeSession(handle));
   // A server-component redirect can discard headers from NextResponse.next. End this
   // request here so unreadable/expired handles always receive the clearing cookie.
-  const response = invalid && request.method === 'GET' && request.nextUrl.pathname.startsWith('/reviews')
+  const response = invalid && request.method === 'GET' && (request.nextUrl.pathname.startsWith('/reviews') || request.nextUrl.pathname === '/')
     ? NextResponse.redirect(new URL('/?notice=expired', settings.origin)) : NextResponse.next({ request: { headers } });
   response.headers.set('Content-Security-Policy', policy); response.headers.set('Cache-Control', 'no-store');
   if (newChallenge) response.cookies.set(names.challenge, challenge!, cookieOptions(300));

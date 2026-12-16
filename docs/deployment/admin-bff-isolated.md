@@ -1,5 +1,7 @@
 # Isolated Admin BFF and review UI
 
+The later [decision workflow runbook](admin-command-bff-isolated.md) adds a separate default-off command flag, encrypted persistent intents and controlled API/browser validation under ADR 0026. The real read-only gates below remain unchanged in scope; they do not exercise real command-browser transactions.
+
 The later [PostgreSQL operations gate](admin-postgres-operations.md) adds `--bff --postgres` with a real SELECT-only PostgreSQL request connection and six additional failure/privacy phases (15 total), plus five separate real-container lifecycle scenarios. The original mode below remains SQLite and nine phases. Neither enables shared Admin or decisions.
 
 Scope: [ADR 0022](../architecture/decisions/0022-isolated-admin-bff-review-ui.md). The separate app in `apps/admin-web` reads authorized verification cases and manages its own MFA sessions. It has no decision, onboarding, membership, policy-editing or publication actions. Shared Admin activation remains disabled.

@@ -1,6 +1,6 @@
 # Planned Admin decision-command and BFF acceptance
 
-Acceptance matrix begun as design under [ADR 0024](../architecture/decisions/0024-admin-decision-workflow-design.md) and the [workflow contract](../security/admin-decision-workflow.md), 2026-12-16. **ADR 0025 now executes the API portions described below; BFF and real activation portions remain planned.** Earlier policy/database/read/MFA results in the [VA matrix](seller-verification-administration.md) provide foundations; none prove a command endpoint, receipt lookup, intent CAS or browser submission. Do not combine planned coverage with executed results. ADR 0025 adds 32 deterministic cases (154 .NET total) and eight command API/PostgreSQL scenarios, distinct from the eight existing database and 15 read-browser cases.
+Acceptance matrix begun as design under [ADR 0024](../architecture/decisions/0024-admin-decision-workflow-design.md) and the [workflow contract](../security/admin-decision-workflow.md), 2026-12-16. **ADR 0025 now executes the API portions described below; ADR 0026 adds the controlled BFF portions below; real combined command-browser and activation gates remain open.** Earlier policy/database/read/MFA results in the [VA matrix](seller-verification-administration.md) provide foundations; none prove a command endpoint, receipt lookup, intent CAS or browser submission. Do not combine planned coverage with executed results. ADR 0025 adds 32 deterministic cases (154 .NET total) and eight command API/PostgreSQL scenarios, distinct from the eight existing database and 15 read-browser cases.
 
 | ID | Layer / VA relationship | Required acceptance and evidence |
 | --- | --- | --- |
@@ -36,9 +36,25 @@ Acceptance matrix begun as design under [ADR 0024](../architecture/decisions/002
 | AD-08 | Original-actor/current-read receipt and replay, other-actor/target denial, revoked read/new conflicts, no new command without permission. Reason retirement is exercised through the underlying adapter with an empty catalog, not a dynamic HTTP catalog-management feature. |
 | AD-09 | Actual audit/state-trigger failures roll back; a real two-second lock wait times out generically and a later deliberate same-operation retry commits once. Original receipt readback works; forced network/commit-ack loss and uncertain browser recovery remain open. |
 | AD-10 | Three-role current privilege validation, denied private/ledger/business/authority/schema writes, broader SELECT/CREATEROLE rejection and actual startup failure. This does not constrain a privileged operator or revoke default PostgreSQL temporary/system privileges. |
-| AD-11–18 | BFF intents/forms/CAS, real-browser command transport/uncertainty, complete operational sinks/forced interruption and operator activation remain planned. Applicable API request byte/deadline/lock/rate/response-privacy portions of AD-16/17 are executed only. |
+| AD-11–18 | At the ADR 0025 baseline, these remained planned. ADR 0026 now executes controlled BFF portions below; combined real command transport and production/operator gates remain open. |
 
 See implementation status for final build/test counts and preserved provider/read-stack regressions. CI is configured, with no hosted result claimed. All fixtures are generated; no shared role/client/database, production reason or real reviewer is changed.
+
+## Executed BFF portions under ADR 0026 — 2026-12-16
+
+[ADR 0026](../architecture/decisions/0026-isolated-admin-bff-decisions.md) and the [BFF runbook](../deployment/admin-command-bff-isolated.md) add **20 deterministic cases** (29 Admin, 64 Node including 35 Seller/fixture) and **eight production Next/Chromium phases with a controlled HTTPS API and preseeded sessions**. These are BFF implementation evidence, not actual Keycloak command roles/MFA or PostgreSQL decision effects through the browser. Separate real API/SQL and read-browser regressions remain distinct.
+
+| Cases | Executed BFF portion and remaining boundary |
+| --- | --- |
+| AD-01,11 | Off-by-default 404, exact generated fixture flag, deliberate action/reason preparation and unchecked confirmation; cross-Origin, forged/unknown/duplicate/target/action/session CSRF denial without deleting a valid session. Existing read-only allowlist is unchanged; no browser bearer/API calls. |
+| AD-12 | Actual SQLite transactions/version CAS across connections and independent Node processes, no duplicate confirmed send, expiry/capacity/encrypted binding and same-key restoration. Actual Next process loss after a controlled commit leaves an unconfirmed intent; receipt lookup recovers without another POST. A 15-second live send lease blocks premature retry by another worker; after expiry the state becomes Uncertain, never auto-dispatched. Network-filesystem/production HA is not validated. |
+| AD-13 | Stale current revision/action blocks POST, preserves original binding and shows current comparison; explicit discard clears private state only. No auto-rebase or generated replacement operation for unresolved work. |
+| AD-14 | Controlled pre-/post-commit transport failure, missing receipt, explicit original receipt check and same-binding retry. Prior uncertainty survives a later definitive denial; stale uncertain bindings cannot rebase. This is not forced PostgreSQL commit-ack loss through the real gateway. |
+| AD-15 | Session deletion trigger, late-completion rejection, cross-session draft/CSRF isolation, expiry/key/tamper denial, target-only clearing, local logout, current authorization loss and known-reference receipt-only lookup. Real MFA-renewal plus command-intent clearing is still a combined provider-browser gate. |
+| AD-16,17 | Closed bounded 16 KiB response transport/4096-byte forms, private encryption/AAD, no credentials in HTML/storage/browser requests/forwarded diagnostics, escaped fixed labels, responsive UI and 20-session/100-global capacity without uncertain eviction. Controlled owned-process/private-file cleanup passes; production sinks/load/emergency key removal/full-stack orphan recovery remain open. |
+| AD-18 | Every operator evidence item below remains open. Synthetic reasons and separate fixture layers never authorize real criteria/review completion, enrollment, shared activation or publication. |
+
+Next execute the complete generated Keycloak/MFA/command-role → BFF → TLS/YARP/Kestrel → PostgreSQL/three-role chain, checking exact business/ledger effects, concurrency, response loss, receipt recovery, revocation and owned cleanup. Do not mark AD-01–17 fully closed from these separate layers alone.
 
 ## Operator evidence register — all open
 

@@ -64,6 +64,8 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 
 - Isolated Admin command/context/receipt APIs implemented 2026-12-16 under [ADR 0025](architecture/decisions/0025-isolated-admin-command-api.md): default-off generated profiles, three validated runtime roles, strict lossless contracts, current authorization, atomic typed results and original-actor receipt lookup. Tests use synthetic signatures/TestServer plus real disposable PostgreSQL; see status for final counts. BFF remains read-only. Next: isolated BFF intent/prepare/confirm and explicit uncertain-result recovery, then real command browser/network/provider validation. Real criteria/reviewers/activation and publication remain separate.
 
+- Isolated Admin BFF decisions implemented 2026-12-16 under [ADR 0026](architecture/decisions/0026-isolated-admin-bff-decisions.md): deliberate preparation/confirmation, encrypted persistent intents/CAS, target/session cleanup and explicit receipt/uncertain-result recovery. Default read-only behavior remains. Controlled Next/Chromium and independent API/SQL evidence are separate; next execute real Keycloak command roles/MFA through BFF/YARP/Kestrel/PostgreSQL with exact effects and recovery. Real criteria/review completion/reviewers, production activation and publication remain closed.
+
 ### Phase 2 — Smart Product Studio
 
 - Camera capture.

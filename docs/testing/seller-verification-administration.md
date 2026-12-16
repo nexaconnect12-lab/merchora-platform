@@ -1,5 +1,7 @@
 # Seller verification administration acceptance matrix
 
+[ADR 0026](../architecture/decisions/0026-isolated-admin-bff-decisions.md) adds 20 deterministic BFF intent/transport/workflow cases and eight production-Next/Chromium phases using a controlled HTTPS API and preseeded sessions. These execute BFF portions of the [AD matrix](admin-decision-workflow.md) independently of real API/SQL/read-browser results. They do not prove actual Keycloak command-role/MFA or PostgreSQL decision effects through the browser.
+
 [ADR 0025](../architecture/decisions/0025-isolated-admin-command-api.md) adds 32 deterministic tests (154 total) and eight isolated API/PostgreSQL scenarios, separate from the existing eight database cases. The [AD matrix](admin-decision-workflow.md) maps executed API portions and still-open provider/network, BFF/intent/browser and operational portions. TestServer/synthetic signed-token evidence is not a real-provider command-browser gate.
 
 The later [decision workflow matrix](admin-decision-workflow.md) adds 18 planned AD cases under [ADR 0024](../architecture/decisions/0024-admin-decision-workflow-design.md). None are executed by this design slice; historical policy/database/read/MFA evidence below must not be described as command/BFF readiness.
