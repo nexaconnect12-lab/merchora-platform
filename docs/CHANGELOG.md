@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Isolated v2 business-review authentication and reads
+
+- Added a separate default-off generated read host with exact signed business JWT/MFA/role validation and actual SELECT-only privilege/scope startup checks.
+- Added minimal scoped current review/known-completion contexts and original-actor receipts, bounded no-store errors/responses, raw-path/body rules and a shared rate partition; no write/business/legacy/security service registration.
+- Added 28 deterministic API cases and eight disposable API/PostgreSQL cases. Build/349 deterministic cases/all 38 prior database regressions pass; no schema/shared provider/client or real activation change. Genuine provider/network proof remains separate.
+
 ## 2026-12-16 — Disposable v2 reference, receipt and canonical-binding persistence
 
 - Added immutable public-reference and minimal completion-receipt schema, format pins, parent binding trigger and populated-history downgrade protection.

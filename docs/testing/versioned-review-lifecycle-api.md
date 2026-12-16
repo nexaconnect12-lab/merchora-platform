@@ -1,6 +1,6 @@
 # Planned versioned review/lifecycle API and authority acceptance
 
-Design matrix under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), the [wire contract](../security/versioned-review-lifecycle-api.md) and [authority integration](../security/review-authority-integration.md), 2026-12-16. **Every full VRI case remains open.** ADRs 0032/0033 supply partial pure synthetic and disposable completion-persistence evidence recorded below. The RC/AD/VA foundation results do not establish these v2 routes, signatures, attestations, cutover or external reconciliation. Passing one layer never closes a whole row.
+Design matrix under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), the [wire contract](../security/versioned-review-lifecycle-api.md) and [authority integration](../security/review-authority-integration.md), updated 2026-12-17. **Every full VRI case remains open.** ADRs 0032–0034 supply partial pure, disposable persistence and isolated API evidence recorded below. Generated RSA/TestServer authentication is separate from genuine Keycloak/browser/network proof. Passing one layer never closes a whole row.
 
 | ID | Required acceptance and evidence |
 | --- | --- |
@@ -52,6 +52,20 @@ The [ten v2 PostgreSQL cases](../../tests/Merchora.Tests/Live/ReviewV2Persistenc
 | 20 | Actual four-profile projection grants/overgrant denial, immutable parent-bound receipts, empty Down/up/reapply and populated downgrade refusal pass. No real retention/restore, authority/root enrollment, provider/BFF privacy, worker or operational activation is established. |
 
 No complete VRI row closes; 08, 11–19 integrations remain open beyond the separately recorded pure portions. Legacy write/read paths are not fenced or revoked. Actual criteria/evidence/source/human/operator approval remains separate. CI has a separate v2 persistence step; hosted success is unobserved. Owned cleanup is verified, with no shared migration/provider/client changes.
+
+## Executed isolated business-read API portions — ADR 0034
+
+[28 new deterministic API cases](../../tests/Merchora.Tests/ReviewV2ApiTests.cs) pass within **349 total deterministic cases**. [Eight new API/PostgreSQL cases](../../tests/Merchora.Tests/Live/ReviewV2ApiDatabaseTests.cs) pass, zero skips. Build/model checks and all **38 prior database regressions** pass independently. [ADR 0034](../architecture/decisions/0034-isolated-v2-business-review-reads.md) and its [runbook](../deployment/isolated-v2-review-reads.md) record TestServer, generated RSA signing metadata and fresh owned PostgreSQL, not real provider/browser/TLS/Kestrel/YARP execution.
+
+| VRI portions | New read-only evidence and remaining scope |
+| --- | --- |
+| 01 | Default-off separate VerificationTesting host, unsafe/mixed/legacy/write/security/fallback profile startup denial, Reader privilege/scope validation and absence of business/writer/legacy/security routes/services pass. Remaining write/broker/supplier/worker gates are unimplemented. |
+| 02, 03 | Production JwtBearer signature/issuer/single-audience/lifetime checks, exact business client/MFA/session/role parsing, ambiguity/downgrade/profile/forgery denial and signed/current Read intersection pass with generated RSA identities. Actual provider configuration/discovery/key rotation/browser MFA and independent candidate identity proof remain open. |
+| 04, 05, 06 | Server-scoped current authority/enrollment/coverage/conflict checks, another scope's real case/input root, no query/body/raw-target aliases, bounded minimal contexts/errors, >2^53/terminal revisions and complete 22-table no-write snapshots pass. Actual network parsing/privacy and real informed criterion/evidence presentation are unproved. |
+| 10, 11 | Known v2 completion state respects current completer/policy/input and self/same-human separation; original-actor current-Read known receipts preserve committed values after policy/input change. Lifecycle management/attestation and operational cutover remain separate. |
+| 20 | Actual SELECT-only startup/runtime privilege loss/overgrant and missing-scope denial, real read-lock timeout with fixed 503 and no fallback, malformed oversized projection suppression, shared read rate limit and owned cleanup pass. Real provider/BFF/logging sinks, retention/recovery/activation remain open. |
+
+All v2 writes, lifecycle/security/candidate/broker/supplier/worker and BFF integration rows remain open. No whole VRI row closes. No new schema/shared migrations/provider/client change, actual policy/evidence/human enrollment or activation is inferred; Phase 1 remains open. CI includes the new gate; hosted success is unobserved.
 
 ## Required proof layers and recording
 

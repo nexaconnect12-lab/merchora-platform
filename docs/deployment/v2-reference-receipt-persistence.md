@@ -1,5 +1,7 @@
 # Disposable v2 reference, receipt and binding validation
 
+Progression: [ADR 0034](../architecture/decisions/0034-isolated-v2-business-review-reads.md) now registers only a separate generated business JWT/SELECT-only read host with scoped review/completion contexts and original-actor known receipts. No writer registration follows. The [read runbook](isolated-v2-review-reads.md) records TestServer/generated RSA + PostgreSQL evidence and the separate genuine provider/network gate. Earlier evidence below retains its delivery-time boundary.
+
 Scope: [ADR 0033](../architecture/decisions/0033-disposable-v2-reference-receipt-persistence.md), atop `f57fa7c`, 2026-12-16 on Windows/.NET 10.0.11 and owned `postgres:17.7`. This is unregistered completion persistence, not a migration/activation runbook for shared data.
 
 ## Execute only the disposable gate

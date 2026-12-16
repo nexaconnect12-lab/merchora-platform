@@ -50,7 +50,9 @@ public sealed class OfflineReviewEligibility
 {
     private readonly OfflineReviewTrust trust;
     public OfflineReviewEligibility(OfflineReviewTrust trust) { ArgumentNullException.ThrowIfNull(trust); this.trust = trust; }
-    private static ReviewEligibilityError? Inputs(OfflineReviewPolicy? policy, ReviewPolicySelection? selection, ReviewInputBundle? bundle, DateTimeOffset now)
+    public ReviewEligibilityError? InspectInputs(OfflineReviewPolicy? policy, ReviewPolicySelection? selection, ReviewInputBundle? bundle, DateTimeOffset now)
+        => Inputs(policy, selection, bundle, now, forCompletion: false);
+    private static ReviewEligibilityError? Inputs(OfflineReviewPolicy? policy, ReviewPolicySelection? selection, ReviewInputBundle? bundle, DateTimeOffset now, bool forCompletion = true)
     {
         if (policy is null || selection is null || selection.State != ReviewPolicyState.Active || selection.PolicyId != policy.Id ||
             selection.PolicyDigest != policy.Digest || selection.ScopeId != policy.ScopeId || selection.Revision < 0 ||
@@ -58,8 +60,8 @@ public sealed class OfflineReviewEligibility
         if (bundle is null || bundle.ScopeId != policy.ScopeId || bundle.InputRevision < 0) return ReviewEligibilityError.InvalidInput;
         var target = bundle.Target;
         if (target.SellerId == Guid.Empty || target.CaseId == Guid.Empty || target.TenantId == Guid.Empty || target.OwnerProfileId == Guid.Empty ||
-            target.SubmitterProfileId == Guid.Empty || target.Revision < 0 || target.Revision == long.MaxValue || !target.Eligible ||
-            target.Status != SellerVerificationStatus.PendingVerification) return ReviewEligibilityError.BindingConflict;
+            target.SubmitterProfileId == Guid.Empty || target.Revision < 0 || !target.Eligible || !Enum.IsDefined(target.Status) ||
+            forCompletion && (target.Revision == long.MaxValue || target.Status != SellerVerificationStatus.PendingVerification)) return ReviewEligibilityError.BindingConflict;
         if (bundle.Evidence.Length != policy.Criteria.Length || bundle.Evidence.Select(x => x.Id).Distinct().Count() != bundle.Evidence.Length ||
             bundle.Evidence.Select(x => x.CriterionCode).Distinct(StringComparer.Ordinal).Count() != bundle.Evidence.Length)
             return ReviewEligibilityError.EvidenceUnavailable;

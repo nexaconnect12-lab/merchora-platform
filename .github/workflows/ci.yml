@@ -265,6 +265,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --no-build
       - name: Exercise disposable v2 reference receipt and canonical binding persistence
         run: node scripts/test-review-persistence.mjs --v2 --no-build
+      - name: Exercise isolated v2 business review read API and SELECT-only projections
+        run: node scripts/test-review-v2-reads.mjs --no-build
       - name: Exercise production Admin decision UI with controlled API fixtures
         run: node apps/seller-web/tests/run-admin-command-bff.mjs
       - name: Exercise disposable administrator browser MFA and assurance
