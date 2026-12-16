@@ -17,7 +17,7 @@ test('MFA fixture: scoped realms and PKCE-only confidential browser clients', ()
     password: 'synthetic-test-input', seed: 'synthetic-test-input', secret: 'synthetic-test-input' });
   assert.equal(realm.registrationAllowed, false); assert.equal(realm.otpPolicyCodeReusable, false);
   assert.equal(realm.clients[0].attributes['minimum.acr.value'], assurance);
-  for (const client of realm.clients) {
+  for (const client of realm.clients.filter(client => !client.bearerOnly)) {
     assert.equal(client.publicClient, false); assert.equal(client.directAccessGrantsEnabled, false);
     assert.equal(client.serviceAccountsEnabled, false); assert.equal(client.implicitFlowEnabled, false);
     assert.equal(client.attributes['pkce.code.challenge.method'], 'S256'); assert.equal(client.attributes['use.refresh.tokens'], 'false');

@@ -45,9 +45,9 @@ try {
   if (process.argv.includes('--no-build')) args.push('--no-build');
   const result = await run('dotnet', args, { ...process.env, MERCHORA_VERIFICATION_OWNED: '1',
     MERCHORA_VERIFICATION_DATABASE: `Host=127.0.0.1;Port=${match[1]};Database=verification_disposable;Username=postgres;Password=${password};Include Error Detail=false;Log Parameters=false` }, true);
-  if (result.code !== 0 || !/Passed:\s+7\b/.test(result.output) || /Skipped:\s+[1-9]/.test(result.output))
-    throw new Error('Disposable verification persistence gate failed or did not execute all seven tests.');
-  console.log('Disposable PostgreSQL verification persistence: 7 passed, no skips.');
+  if (result.code !== 0 || !/Passed:\s+8\b/.test(result.output) || /Skipped:\s+[1-9]/.test(result.output))
+    throw new Error('Disposable verification persistence/read gate failed or did not execute all eight tests.');
+  console.log('Disposable PostgreSQL verification persistence/reads: 8 passed, no skips.');
 } catch (error) {
   console.error(redact(error.message)); process.exitCode = 1;
 } finally {

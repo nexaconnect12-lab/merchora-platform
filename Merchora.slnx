@@ -10,6 +10,7 @@
     <Project Path="services/platform/Merchora.Infrastructure/Merchora.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Merchora.AdminReadGate/Merchora.AdminReadGate.csproj" />
     <Project Path="tests/Merchora.Tests/Merchora.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/" />

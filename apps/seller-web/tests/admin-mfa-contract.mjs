@@ -26,15 +26,19 @@ export function totp(seed, milliseconds = Date.now()) {
 export function fixtureRealm({ name, callback, password, seed, secret, privileged = true }) {
   if (!ownedRealm(name) || !/^https:\/\/localhost:\d+\/callback$/.test(callback)) throw Error('Invalid owned fixture.');
   const flow = 'fixture-full-mfa';
+  const apiAudience = privileged ? adminAudience : 'merchora-api';
   const execution = (authenticator, priority, authenticatorConfig) => ({ authenticator, priority, authenticatorConfig,
     requirement: 'REQUIRED', authenticatorFlow: false, userSetupAllowed: false });
   const client = (clientId, minimum) => ({ clientId, enabled: true, protocol: 'openid-connect', publicClient: false,
     secret, standardFlowEnabled: true, directAccessGrantsEnabled: false, implicitFlowEnabled: false, serviceAccountsEnabled: false,
     fullScopeAllowed: false, redirectUris: [callback], webOrigins: [], defaultClientScopes: ['acr', 'basic'], optionalClientScopes: [],
-    attributes: { 'pkce.code.challenge.method': 'S256', 'access.token.lifespan': '10', 'use.refresh.tokens': 'false',
+    attributes: { 'pkce.code.challenge.method': 'S256', 'access.token.lifespan': privileged ? '10' : '300', 'use.refresh.tokens': 'false',
       ...(minimum ? { 'minimum.acr.value': assurance, 'default.acr.values': assurance } : {}) },
     protocolMappers: [{ name: 'fixture-audience', protocol: 'openid-connect', protocolMapper: 'oidc-audience-mapper',
-      config: { 'included.custom.audience': adminAudience, 'access.token.claim': 'true', 'id.token.claim': 'false' } }] });
+      config: { 'included.custom.audience': apiAudience, 'access.token.claim': 'true', 'id.token.claim': 'false' } },
+      { name: 'fixture-api-roles', protocol: 'openid-connect', protocolMapper: 'oidc-usermodel-client-role-mapper', config: {
+        'usermodel.clientRoleMapping.clientId': apiAudience, 'claim.name': `resource_access.${apiAudience}.roles`, 'multivalued': 'true',
+        'jsonType.label': 'String', 'access.token.claim': 'true', 'id.token.claim': 'false' } }] });
   return { realm: name, enabled: true, sslRequired: 'all', registrationAllowed: false, resetPasswordAllowed: false,
     rememberMe: false, loginWithEmailAllowed: false, accessTokenLifespan: 300, ssoSessionIdleTimeout: 600, ssoSessionMaxLifespan: 1800,
     otpPolicyType: 'totp', otpPolicyAlgorithm: 'HmacSHA1', otpPolicyDigits: 6, otpPolicyPeriod: 30, otpPolicyLookAheadWindow: 1,
@@ -50,9 +54,12 @@ export function fixtureRealm({ name, callback, password, seed, secret, privilege
           execution(level === 1 ? 'auth-username-password-form' : 'auth-otp-form', 20)] })),
       { alias: 'fixture-password-only', providerId: 'basic-flow', topLevel: true, builtIn: false,
         authenticationExecutions: [execution('auth-username-password-form', 10)] }] } : {}),
-    clients: [client(adminClient, privileged), client('fixture-alternate', false)],
+    roles: { client: { [apiAudience]: [{ name: 'verification.read' }] } },
+    clientScopeMappings: { [apiAudience]: [adminClient, 'fixture-alternate'].map(client => ({ client, roles: ['verification.read'] })) },
+    clients: [client(adminClient, privileged), client('fixture-alternate', false), { clientId: apiAudience, enabled: true, protocol: 'openid-connect', bearerOnly: true,
+      standardFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false }],
     users: ['reviewer', 'unenrolled'].map(username => ({ username, enabled: true, emailVerified: true,
-      firstName: 'Generated', lastName: 'Fixture', email: `${username}@example.invalid`, requiredActions: [],
+      firstName: 'Generated', lastName: 'Fixture', email: `${username}@example.invalid`, requiredActions: [], clientRoles: { [apiAudience]: ['verification.read'] },
       credentials: [{ type: 'password', value: password, temporary: false }, ...(username === 'reviewer' ? [{ type: 'otp',
         secretData: JSON.stringify({ value: seed }), credentialData: JSON.stringify({ subType: 'totp', digits: 6, counter: 0, period: 30, algorithm: 'HmacSHA1' }) }] : [])] })) };
 }

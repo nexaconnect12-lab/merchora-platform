@@ -302,6 +302,39 @@ public sealed class VerificationDatabaseTests : IAsyncLifetime
     }
 
     [VerificationDatabaseFact]
+    public async Task ReadOnlyRoleCanDiscoverCasesButCannotWriteOrReadPrivateTables()
+    {
+        var readerRole = "verification_read_" + suffix;
+        var readerPassword = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        await Sql($"CREATE ROLE \"{readerRole}\" LOGIN NOINHERIT PASSWORD '{readerPassword}'");
+        try
+        {
+            await using (var connection = new NpgsqlConnection(ownerConnection))
+            {
+                await connection.OpenAsync();
+                await VerificationRuntimePrivileges.GrantReadOnlyAsync(connection, schema, readerRole);
+            }
+            var settings = new NpgsqlConnectionStringBuilder(ownerConnection) { SearchPath = schema, Username = readerRole, Password = readerPassword, Pooling = false };
+            await using var readerDb = new PlatformDbContext(new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(settings.ConnectionString).Options);
+            var reads = new VerificationReads(readerDb, Policy, TimeProvider.System);
+            var first = await reads.ListAsync(Authentication(), 1, null, null, null, default);
+            Assert.False(first.Denied); Assert.Equal(seller.Id, Assert.Single(first.Value!.Items).SellerId);
+            var next = await reads.ListAsync(Authentication(), 1, seller.Id, first.GrantRevision, first.DeclarationRevision, default);
+            Assert.Empty(next.Value!.Items);
+            Assert.Equal(seller.Id, (await reads.FindAsync(Authentication(), seller.Id, default)).Value!.SellerId);
+            foreach (var sql in new[] { "UPDATE \"SellerProfiles\" SET \"VerificationStatus\" = 1", "DELETE FROM \"VerificationReviewerGrants\"",
+                "UPDATE \"VerificationReviewerConflicts\" SET \"LockMarker\" = true", "SELECT * FROM \"UserProfiles\"", "SELECT * FROM \"StoreConfigurations\"",
+                "SELECT * FROM \"SellerVerificationEvents\"", "CREATE TABLE \"forbidden\" (id int)" })
+                Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, (await Assert.ThrowsAsync<PostgresException>(() => readerDb.Database.ExecuteSqlRawAsync(sql))).SqlState);
+            await using var owner = Owner();
+            await owner.Set<VerificationReviewerGrant>().ExecuteUpdateAsync(x => x.SetProperty(g => g.Active, false));
+            Assert.True((await reads.ListAsync(Authentication(), 1, null, null, null, default)).Denied);
+            await AssertEffects(0, 0, SellerVerificationStatus.PendingVerification);
+        }
+        finally { await Sql($"DROP OWNED BY \"{readerRole}\"; DROP ROLE \"{readerRole}\""); }
+    }
+
+    [VerificationDatabaseFact]
     public async Task MigrationDownUpAndUnsafeRoleAssignmentAreExplicit()
     {
         await using (var connection = new NpgsqlConnection(ownerConnection))

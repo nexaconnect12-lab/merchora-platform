@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Isolated .NET Admin verification reads
+
+- Added a separate HTTPS/RS256 Admin scheme with exact issuer/client/API audience, strict duplicate/type/time/MFA/client-role validation, constrained identity-document fetches and no-store read endpoints. Feature remains disabled outside explicit isolated testing.
+- Added conflict-filtered queue/detail projections, bounded keyset pages and encrypted ephemeral reviewer/grant/declaration-bound cursors. Current coverage is checked per request; PostgreSQL reads use a consistent read-only transaction and a separate SELECT-only principal.
+- Added 18 deterministic cases: 122 backend tests pass. All eight disposable PostgreSQL tests pass; real Keycloak MFA tokens pass through actual .NET HTTPS discovery/JWKS validation and API authorization with isolated SQLite business fixtures. No migration, shared configuration, actual approval or publication change. CI includes the real-provider API gate.
+
 ## 2026-12-16 — Disposable administrator browser MFA
 
 - Added a digest-pinned Keycloak 26.4.7/HTTPS/Chromium gate with generated administrator/public realms, confidential S256 clients and synthetic password/TOTP users. No shared provider/service/database configuration changes.

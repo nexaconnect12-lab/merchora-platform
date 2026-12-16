@@ -54,6 +54,8 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 
 - Disposable administrator browser MFA validated 2026-12-16 under [ADR 0020](architecture/decisions/0020-disposable-administrator-browser-mfa.md): digest-pinned Keycloak/HTTPS/Chromium, generated realms/users, required full password/OTP, minimum ACR, signed access/ID claims and downgrade/replay/expiry denial. Nine live scenarios and all 31 Node tests pass. Shared admin and business data remain unchanged. Next: isolated .NET administrator authentication and read-only verification API with current grants/conflicts; commands/BFF/real activation remain later gates.
 
+- Isolated .NET Admin authentication/read API implemented 2026-12-16 under [ADR 0021](architecture/decisions/0021-isolated-admin-verification-reads.md): exact separate signed-MFA/client-role scheme, current database read/conflict coverage, bounded minimal queue/detail GETs, opaque cursors and SELECT-only PostgreSQL role. Final checks pass 122 deterministic .NET, 8 PostgreSQL, 31 Node and 9 real MFA scenarios plus real-token .NET API assertions. Disabled outside VerificationTesting; no shared activation or decision routes. Next: isolated read-only Admin BFF/session/UI and gateway integration.
+
 ### Phase 2 — Smart Product Studio
 
 - Camera capture.

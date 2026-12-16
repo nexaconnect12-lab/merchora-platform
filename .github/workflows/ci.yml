@@ -238,6 +238,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
       - uses: actions/setup-node@v4
         with:
           node-version: '24.19.0'
@@ -247,8 +250,9 @@ jobs:
         working-directory: apps/seller-web
       - run: npx playwright install --with-deps chromium
         working-directory: apps/seller-web
+      - run: dotnet build Merchora.slnx -c Release -m:1
       - name: Exercise disposable administrator browser MFA and assurance
-        run: node apps/seller-web/tests/run-admin-mfa.mjs
+        run: node apps/seller-web/tests/run-admin-mfa.mjs --api
   live-security:
     needs: build-test
     runs-on: ubuntu-latest

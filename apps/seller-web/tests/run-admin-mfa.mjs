@@ -56,6 +56,24 @@ async function bootstrapLogin() {
   assert.equal(typeof bootstrap.access_token, 'string'); assert.ok(Number.isInteger(bootstrap.expires_in) && bootstrap.expires_in > 0);
   adminToken = bootstrap.access_token; adminExpiresAt = Date.now() + bootstrap.expires_in * 1000;
 }
+async function readApiGate(input) {
+  const result = await new Promise((resolvePromise, reject) => {
+    const child = spawn('dotnet', [join(root, 'tests/Merchora.AdminReadGate/bin/Release/net10.0/Merchora.AdminReadGate.dll')],
+      { cwd: root, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    active = child; let output = ''; const timeout = setTimeout(() => child.kill(), 60000);
+    for (const pipe of [child.stdout, child.stderr]) pipe.on('data', chunk => { if (output.length < 65536) output += chunk; });
+    child.on('error', () => { clearTimeout(timeout); reject(Error('Owned API gate failed.')); });
+    child.on('close', code => { clearTimeout(timeout); active = undefined; resolvePromise({ code, output }); });
+    child.stdin.end(JSON.stringify(input) + '\n');
+  });
+  // Framework failures may contain private HTTP/token data; only a fixed pass marker is forwarded.
+  const allowedCodes = new Set(['queue', 'details-and-validation', 'public-scheme', 'revocation', 'no-writes', 'certificate-denied', 'claims-accepted',
+    'claims-denied', 'token-expired', 'token-validation', 'missing-host-artifact', 'host-io', 'argument', 'host-configuration', 'assertion', 'fixture-operation', 'status-401', 'status-403', 'status-500']);
+  for (const match of result.output.matchAll(/^ADMIN_READ_API_(?:STAGE|DIAGNOSTIC): ([a-z0-9-]+)\r?$/gm))
+    if (allowedCodes.has(match[1])) console.log('ADMIN_READ_API_CHECK: ' + match[1]);
+  assert.equal(result.code, 0); assert.match(result.output, /^ADMIN_READ_API_PASS\r?$/m);
+  console.log('ADMIN_READ_API_PASS');
+}
 try {
   protectArtifactDirectory(directory); writeFileSync(join(directory, 'owner'), suffix, { mode: 0o600 });
   createFixturePki(directory, process.platform === 'win32' ? join(process.env.ProgramFiles || 'C:/Program Files', 'Git/usr/bin/openssl.exe') : 'openssl');
@@ -156,7 +174,7 @@ try {
     assert.equal(typeof tokens.access_token, 'string'); assert.equal(typeof tokens.id_token, 'string');
     // Negative controls must themselves have valid signatures, issuer/audience and nonce.
     const basicAccess = await jwtVerify(tokens.access_token, createLocalJWKSet(keySet), {
-      algorithms: ['RS256'], issuer: transaction.targetIssuer, audience: adminAudience });
+      algorithms: ['RS256'], issuer: transaction.targetIssuer, audience: transaction.targetIssuer === publicIssuer ? 'merchora-api' : adminAudience });
     const basicId = await jwtVerify(tokens.id_token, createLocalJWKSet(keySet), {
       algorithms: ['RS256'], issuer: transaction.targetIssuer, audience: transaction.client });
     assert.equal(basicAccess.payload.sub, basicId.payload.sub); assert.equal(basicId.payload.nonce, transaction.nonce);
@@ -233,6 +251,15 @@ try {
     assert.equal(error.access_token, undefined);
   }
   completed('public-realm-and-disabled-grants');
+
+  if (process.argv.includes('--api')) {
+    phase = 'isolated-dotnet-admin-read-api';
+    await context.clearCookies(); transaction = await begin({ prompt: 'login', maxAge: 0 });
+    await passwordForm(); await page.locator('#otp').waitFor(); await otpForm(await nextOtp());
+    const fresh = await exchange(transaction);
+    await readApiGate({ issuer, publicIssuer, client: adminClient, subject: reviewerSubject, ca: ca.toString('base64'),
+      accessToken: fresh.access_token, idToken: fresh.id_token, publicToken: publicTokens.access_token });
+  }
 
   phase = 'actual-token-expiry';
   const verified = await verifyFixtureToken(renewed.access_token, jwks, { issuer, now: payload.iat * 1000 });

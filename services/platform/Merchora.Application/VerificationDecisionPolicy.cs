@@ -160,6 +160,21 @@ public sealed class VerificationDecisionPolicy
     public VerificationDecisionError? AuthorizeRead(VerificationAuthentication? authentication, VerificationGrant? grant,
         VerificationConflictDeclaration? conflicts, VerificationCase? target, DateTimeOffset now)
     {
+        var reviewer = AuthorizeReviewer(authentication, grant, conflicts, now);
+        if (reviewer is not null) return reviewer;
+        if (target is null || target.SellerId == Guid.Empty || target.CaseId == Guid.Empty || target.TenantId == Guid.Empty ||
+            target.OwnerProfileId == Guid.Empty || target.SubmitterProfileId == Guid.Empty || !target.Eligible ||
+            !Enum.IsDefined(target.Status) || target.Revision < 0)
+            return VerificationDecisionError.CaseUnavailable;
+        if (conflicts!.PublicProfileIds.Contains(target.OwnerProfileId) || conflicts.PublicProfileIds.Contains(target.SubmitterProfileId) ||
+            conflicts.RelatedSellerIds.Contains(target.SellerId))
+            return VerificationDecisionError.SelfDecisionDenied;
+        return null;
+    }
+
+    public VerificationDecisionError? AuthorizeReviewer(VerificationAuthentication? authentication, VerificationGrant? grant,
+        VerificationConflictDeclaration? conflicts, DateTimeOffset now)
+    {
         if (authentication is null || !ValidIdentity(authentication.Actor) || authentication.Actor.Issuer != issuer ||
             authentication.Audience != audience || authentication.AuthorizedParty != client ||
             !authentication.HumanBrowserAuthentication || !authentication.UnambiguousClaims)
@@ -179,13 +194,6 @@ public sealed class VerificationDecisionPolicy
             conflicts.ReviewedBy.Issuer != issuer || conflicts.ReviewedBy == authentication.Actor ||
             conflicts.PublicProfileIds.Contains(Guid.Empty) || conflicts.RelatedSellerIds.Contains(Guid.Empty))
             return VerificationDecisionError.ConflictDeclarationRequired;
-        if (target is null || target.SellerId == Guid.Empty || target.CaseId == Guid.Empty || target.TenantId == Guid.Empty ||
-            target.OwnerProfileId == Guid.Empty || target.SubmitterProfileId == Guid.Empty || !target.Eligible ||
-            !Enum.IsDefined(target.Status) || target.Revision < 0)
-            return VerificationDecisionError.CaseUnavailable;
-        if (conflicts.PublicProfileIds.Contains(target.OwnerProfileId) || conflicts.PublicProfileIds.Contains(target.SubmitterProfileId) ||
-            conflicts.RelatedSellerIds.Contains(target.SellerId))
-            return VerificationDecisionError.SelfDecisionDenied;
         return null;
     }
 

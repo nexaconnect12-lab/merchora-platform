@@ -10,7 +10,13 @@ public static partial class VerificationRuntimePrivileges
     [GeneratedRegex("^[a-z][a-z0-9_]{0,62}$", RegexOptions.CultureInvariant)]
     private static partial Regex Identifier();
 
-    public static async Task GrantAsync(NpgsqlConnection migrationOwner, string schema, string runtimeRole, CancellationToken ct = default)
+    public static Task GrantAsync(NpgsqlConnection migrationOwner, string schema, string runtimeRole, CancellationToken ct = default)
+        => GrantCoreAsync(migrationOwner, schema, runtimeRole, false, ct);
+
+    public static Task GrantReadOnlyAsync(NpgsqlConnection migrationOwner, string schema, string runtimeRole, CancellationToken ct = default)
+        => GrantCoreAsync(migrationOwner, schema, runtimeRole, true, ct);
+
+    private static async Task GrantCoreAsync(NpgsqlConnection migrationOwner, string schema, string runtimeRole, bool readOnly, CancellationToken ct)
     {
         if (!Identifier().IsMatch(schema) || !Identifier().IsMatch(runtimeRole)) throw new ArgumentException("Explicit bounded identifiers required.");
         await using var check = new NpgsqlCommand("""
@@ -27,15 +33,18 @@ public static partial class VerificationRuntimePrivileges
         check.Parameters.AddWithValue("role", runtimeRole); check.Parameters.AddWithValue("schema", schema);
         if (await check.ExecuteScalarAsync(ct) is not true) throw new InvalidOperationException("A separate unprivileged non-owner role is required.");
         // Identifiers validated above; every grant is explicit, no ALL TABLES/future default privileges.
-        await using var grant = new NpgsqlCommand($"""
+        var sql = $"""
             GRANT USAGE ON SCHEMA "{schema}" TO "{runtimeRole}";
             GRANT SELECT ON "{schema}"."VerificationReviewerGrants", "{schema}"."VerificationReviewerConflicts",
                 "{schema}"."SellerProfiles", "{schema}"."SellerVerificationCases", "{schema}"."Tenants" TO "{runtimeRole}";
+            """;
+        if (!readOnly) sql += $"""
             GRANT UPDATE ("LockMarker") ON "{schema}"."VerificationReviewerGrants", "{schema}"."VerificationReviewerConflicts",
                 "{schema}"."SellerVerificationCases" TO "{runtimeRole}";
             GRANT UPDATE ("VerificationStatus", "VerificationRevision") ON "{schema}"."SellerProfiles" TO "{runtimeRole}";
             GRANT SELECT, INSERT ON "{schema}"."SellerVerificationEvents" TO "{runtimeRole}";
-            """, migrationOwner);
+            """;
+        await using var grant = new NpgsqlCommand(sql, migrationOwner);
         await grant.ExecuteNonQueryAsync(ct);
     }
 }
