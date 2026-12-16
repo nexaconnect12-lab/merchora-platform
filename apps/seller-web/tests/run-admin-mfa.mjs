@@ -27,6 +27,7 @@ let active;
 let bff;
 let identityOutage = false;
 const postgres = process.argv.includes('--postgres');
+const commands = process.argv.includes('--commands');
 const completed = title => { passed++; console.log(`ADMIN_MFA_PASS: ${title}`); };
 async function command(args, env = process.env, cleanup = false) {
   if (interrupted && !cleanup) throw Error('Interrupted.');
@@ -81,6 +82,7 @@ async function readApiGate(input) {
 }
 try {
   if (postgres && !process.argv.includes('--bff')) throw Error('PostgreSQL requires the BFF gate.');
+  if (commands && (!postgres || !process.argv.includes('--bff'))) throw Error('Commands require the full owned PostgreSQL BFF gate.');
   protectArtifactDirectory(directory); writeFileSync(join(directory, 'owner'), suffix, { mode: 0o600 });
   createFixturePki(directory, process.platform === 'win32' ? join(process.env.ProgramFiles || 'C:/Program Files', 'Git/usr/bin/openssl.exe') : 'openssl');
   const ca = readFileSync(join(directory, 'ca.pem'));
@@ -109,7 +111,7 @@ try {
   await new Promise((res, rej) => { proxy.once('error', rej); proxy.listen(0, '127.0.0.1', res); });
   origin = `https://localhost:${proxy.address().port}`;
   const callback = origin + '/callback';
-  if (process.argv.includes('--bff')) bff = await prepareAdminBff(directory, { postgres });
+  if (process.argv.includes('--bff')) bff = await prepareAdminBff(directory, { postgres, commands });
   phase = 'owned-provider-start';
   creationAttempted = true;
   const start = await command(['run', '--detach', '--name', name, '--label', `${label}=${suffix}`, '--publish', '127.0.0.1::8080',
@@ -134,7 +136,7 @@ try {
   assert.equal(version.systemInfo.version, '26.4.7');
   phase = 'owned-realms';
   for (const [name, privileged] of [[realm, true], [publicRealm, false]]) {
-    assert.ok(ownedRealm(name)); await admin('POST', '/realms', fixtureRealm({ name, callback, password, seed, secret, privileged, bffOrigin: bff?.origin }));
+    assert.ok(ownedRealm(name)); await admin('POST', '/realms', fixtureRealm({ name, callback, password, seed, secret, privileged, bffOrigin: bff?.origin, commands: commands && privileged }));
   }
   const issuer = `${origin}/realms/${realm}`, publicIssuer = `${origin}/realms/${publicRealm}`;
   const discovery = await json(issuer + '/.well-known/openid-configuration', { ca }); assert.equal(discovery.issuer, issuer);
@@ -145,6 +147,8 @@ try {
   const publicJwks = await json(publicIssuer + '/protocol/openid-connect/certs', { ca });
   const reviewers = await admin('GET', `/realms/${realm}/users?username=reviewer&exact=true`);
   assert.equal(reviewers.length, 1); const reviewerSubject = reviewers[0].id;
+  const readers = commands ? await admin('GET', `/realms/${realm}/users?username=fixture-reader&exact=true`) : [];
+  if (commands) assert.equal(readers.length, 1);
   const spki = createHash('sha256').update(new X509Certificate(readFileSync(join(directory, 'server.pem'))).publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
   phase = 'owned-browser';
   browser = await chromium.launch({ headless: true, args: [`--ignore-certificate-errors-spki-list=${spki}`, '--host-resolver-rules=MAP localhost 127.0.0.1'] });
@@ -152,15 +156,15 @@ try {
   if (/^\d+(\.\d+){1,3}$/.test(browserVersion)) console.log(`ADMIN_MFA_BROWSER_VERSION: ${browserVersion}`);
   if (bff) {
     phase = 'admin-bff';
-    await bff.run({ browser, issuer, publicIssuer, client: adminClient, subject: reviewerSubject, secret, password, seed, ca,
+    await bff.run({ browser, issuer, publicIssuer, client: adminClient, subject: reviewerSubject, readerSubject: readers[0]?.id, secret, password, seed, ca, jwks, publicJwks,
       setIdentityAvailable: available => { identityOutage = !available; },
       rotateIdentityKeys: async () => {
         await admin('POST', `/realms/${realm}/components`, fixtureSigningKey(realm));
         const changed = await json(discovery.jwks_uri, { ca });
         assert.ok(changed.keys.some(key => !jwks.keys.some(old => old.kid === key.kid))); return changed;
       },
-      report: name => { passed++; console.log('ADMIN_BFF_PASS: ' + name); } });
-    assert.equal(passed, postgres ? 15 : 9); console.log(`Disposable Admin BFF gateway/browser gate: ${passed} passed.`);
+      report: name => { passed++; console.log((commands ? 'ADMIN_COMMAND_BROWSER_PASS: ' : 'ADMIN_BFF_PASS: ') + name); } });
+    assert.equal(passed, commands ? 10 : postgres ? 15 : 9); console.log(`Disposable Admin ${commands ? 'command' : 'read'} BFF gateway/browser gate: ${passed} passed.`);
   } else {
   const context = await browser.newContext(); const page = await context.newPage(); page.setDefaultTimeout(15000);
   // No tracing, HAR, screenshots, console forwarding or request/body diagnostics.
@@ -295,6 +299,9 @@ try {
   console.error(`Disposable administrator MFA gate failed at fixed phase: ${phase}`); process.exitCode = 1;
   console.error('ADMIN_MFA_FAILURE_CATEGORY: ' + (error?.code === 'ERR_ASSERTION' ? 'assertion' : error?.name === 'TimeoutError' ? 'browser-timeout' :
     error?.message === 'Fixture response limit' ? 'response-bound' : 'fixture-operation'));
+  if (['real-mfa-and-three-role-stack', 'private-preparation-csrf-and-hidden-targets', 'five-edges-and-review-readiness', 'committed-response-loss-and-receipt', 'precommit-failure-and-exact-retry',
+    'revision-concurrency-and-stale-draft', 'process-loss-after-postgres-commit', 'current-read-replay-and-revocation', 'real-reader-and-seller-scheme-denial', 'fresh-mfa-known-reference-and-logout'].includes(error?.commandPhase)) console.error('ADMIN_COMMAND_BROWSER_PHASE: ' + error.commandPhase);
+  if (['assertion', 'browser-timeout', 'owned-operation'].includes(error?.commandFailure)) console.error('ADMIN_COMMAND_BROWSER_FAILURE: ' + error.commandFailure);
   if (/^ADMIN_BFF_PHASE: (start-owned-network-stack|anonymous-and-session-csrf|invalid-callback|real-bff-mfa-and-private-queue|pagination-detail-conflict-and-escaping|responsive-ui-and-outage|server-restart-and-revocation|expired-session-and-explicit-renewal|protected-local-provider-logout|postgres-outage-and-recovery|postgres-privilege-loss-and-recovery|session-key-loss-and-renewal|identity-outage-and-local-logout|provider-signing-key-rollover|bounded-invalid-request-flood)$/.test(error?.message ?? '')) console.error(error.message);
   if (['setup', 'private-html', 'browser-storage', 'http-only', 'anonymous-redirect', 'method-denial', 'csrf-form', 'csrf-denial', 'login-start', 'login-password', 'login-otp', 'login-return', 'key-restart', 'key-cookie', 'key-replay'].includes(error?.bffCheck)) console.error('ADMIN_BFF_CHECK: ' + error.bffCheck);
   if (['assertion', 'browser-timeout', 'owned-operation'].includes(error?.bffFailure)) console.error('ADMIN_BFF_FAILURE: ' + error.bffFailure);

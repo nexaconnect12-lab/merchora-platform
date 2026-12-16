@@ -239,7 +239,7 @@ jobs:
   verification-admin-mfa:
     needs: build-test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -269,6 +269,8 @@ jobs:
         run: node apps/seller-web/tests/run-admin-mfa.mjs --bff
       - name: Exercise PostgreSQL Admin full stack and operational failures
         run: node apps/seller-web/tests/run-admin-mfa.mjs --bff --postgres
+      - name: Exercise real MFA command browser and exact PostgreSQL effects
+        run: node apps/seller-web/tests/run-admin-mfa.mjs --bff --postgres --commands
       - name: Exercise owned Admin database lifecycle failures and cleanup
         run: node apps/seller-web/tests/run-admin-fixture-operations.mjs
   live-security:

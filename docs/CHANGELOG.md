@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Complete real Admin command-browser fixture
+
+- Added genuine generated Keycloak MFA/command roles through production Next/TLS/YARP/Kestrel to three-role disposable PostgreSQL, preserving ordinary read modes.
+- Added exact ledger/state/business-effect verification, all transitions, concurrent claims/revisions, committed-response and Next process loss, explicit receipt/retry, current-read replay, revocation and real read-only/Seller scheme denial.
+- Added four fixture contract/edge tests and a separate CI gate. Real policy/review completion, reviewer lifecycle, shared activation, operations and publication remain separate.
+
 ## 2026-12-16 — Isolated Admin BFF decision intents
 
 - Added default-off deliberate prepare/confirm, encrypted session-bound persistent send claims, exact-binding retry and explicit authorized receipt readback.

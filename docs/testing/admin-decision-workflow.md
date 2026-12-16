@@ -1,6 +1,21 @@
 # Planned Admin decision-command and BFF acceptance
 
-Acceptance matrix begun as design under [ADR 0024](../architecture/decisions/0024-admin-decision-workflow-design.md) and the [workflow contract](../security/admin-decision-workflow.md), 2026-12-16. **ADR 0025 now executes the API portions described below; ADR 0026 adds the controlled BFF portions below; real combined command-browser and activation gates remain open.** Earlier policy/database/read/MFA results in the [VA matrix](seller-verification-administration.md) provide foundations; none prove a command endpoint, receipt lookup, intent CAS or browser submission. Do not combine planned coverage with executed results. ADR 0025 adds 32 deterministic cases (154 .NET total) and eight command API/PostgreSQL scenarios, distinct from the eight existing database and 15 read-browser cases.
+## Combined command-browser progression under ADR 0027
+
+The [real command-browser runbook](../deployment/admin-command-browser.md) adds ten phases on generated real Keycloak/MFA, production Next/TLS/YARP/Kestrel and three-role disposable PostgreSQL. Earlier sections retain their historical layer boundaries. Combined fixture proof does not close every AD row or the operator register.
+
+| Cases | Combined fixture coverage and remaining boundary |
+| --- | --- |
+| AD-02,04,10 | Independently verified genuine command/read-only signed roles and MFA, current DB grant intersection, hidden contexts, direct/gateway public/Seller/forged-token denials and actual three-role privilege checks. Full malformed-token/privilege matrices remain in independent API tests. |
+| AD-05,07,11–13 | Real browser preparation/CSRF, concurrent same-intent confirmation, all five edges, stale review readiness, concurrent different HTTP operations with one expected revision/winner and preserved stale browser draft. Exact nine-event set/audit chain and unrelated business/private settings/case snapshot checked after workflow steps; no automatic writes/rebase. |
+| AD-08,14 | Genuine committed API response dropped at owned edge; pre-forward failure/absent receipt/explicit exact retry; actual Next process termination after successful PostgreSQL commit, same-key restart and explicit original receipt recovery. Current read-only grant permits original exact replay but no new decision; another genuine reviewer cannot read its receipt. This is not PostgreSQL power-loss or SQL commit-ack failure. |
+| AD-06,15 | Actual committed grant revocation invalidates browser session/prepared draft; genuine provider logout followed by fresh reviewer MFA supports explicit known-reference receipt-only lookup, showing original revision separately from current status. Lock-wait revocation remains independent API/database evidence. |
+| AD-16,17 | Bounded diagnostic inspection, no browser bearer/API calls/private storage, narrow layout, actual freshness/rate limits unchanged, owned process/container/directory cleanup. Capacity/tamper/key/outage/load cases remain in their independent suites. Whole-driver hard-kill/orphan recovery and production operations remain open. |
+| AD-01,03,09,18 | Preserved default-off/read modes and independent unit/API rollback/wire/startup evidence. No production reason/completion workflow, human enrollment, shared activation, infrastructure commit-loss or operator sign-off is established. |
+
+Execution counts, failed attempts and platform versions are recorded in [implementation status](../IMPLEMENTATION_STATUS.md). The new command fixture gives four roles only to its exact reviewer/client, with a separate genuine read-only actor; ordinary fixtures retain their original read role. No shared configuration or real reviewer/decision changes.
+
+Acceptance matrix begun as design under [ADR 0024](../architecture/decisions/0024-admin-decision-workflow-design.md) and the [workflow contract](../security/admin-decision-workflow.md), 2026-12-16. **ADR 0025 executes API portions; ADR 0026 adds controlled BFF portions; ADR 0027 adds the combined real generated command-browser portions above. Operator activation remains open.** Earlier policy/database/read/MFA results in the [VA matrix](seller-verification-administration.md) remain distinct foundation evidence. Do not combine planned coverage with executed results. ADR 0025 adds 32 deterministic cases (154 .NET total) and eight command API/PostgreSQL scenarios, distinct from the eight existing database and 15 read-browser cases.
 
 | ID | Layer / VA relationship | Required acceptance and evidence |
 | --- | --- | --- |
@@ -54,7 +69,7 @@ See implementation status for final build/test counts and preserved provider/rea
 | AD-16,17 | Closed bounded 16 KiB response transport/4096-byte forms, private encryption/AAD, no credentials in HTML/storage/browser requests/forwarded diagnostics, escaped fixed labels, responsive UI and 20-session/100-global capacity without uncertain eviction. Controlled owned-process/private-file cleanup passes; production sinks/load/emergency key removal/full-stack orphan recovery remain open. |
 | AD-18 | Every operator evidence item below remains open. Synthetic reasons and separate fixture layers never authorize real criteria/review completion, enrollment, shared activation or publication. |
 
-Next execute the complete generated Keycloak/MFA/command-role → BFF → TLS/YARP/Kestrel → PostgreSQL/three-role chain, checking exact business/ledger effects, concurrency, response loss, receipt recovery, revocation and owned cleanup. Do not mark AD-01–17 fully closed from these separate layers alone.
+The next gate at the ADR 0026 baseline was the complete generated Keycloak/MFA/command-role → BFF → TLS/YARP/Kestrel → PostgreSQL/three-role chain. ADR 0027 now executes its portions above. Do not mark AD-01–17 fully closed from fixture evidence alone; retain every stated operational/business boundary.
 
 ## Operator evidence register — all open
 

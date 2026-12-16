@@ -27,6 +27,8 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 
 ### Phase 1 — Shared accounts and seller stores
 
+Latest validation slice: [ADR 0027](architecture/decisions/0027-real-admin-command-browser.md) adds the complete generated Keycloak/MFA/command-role → production Next/TLS/YARP/Kestrel → three-role PostgreSQL browser gate, with exact audit/business effects, concurrent revisions, explicit uncertainty recovery and revocation. Prior bullets describe their delivery-time boundaries; combined fixture validation no longer remains the next task. Next recommended slice: design real review criteria/evidence/current-revision completion and independent reviewer lifecycle/operator controls for owner review. No real activation follows from fixture results.
+
 Status: backend account/store APIs, seller web foundation and explicit onboarding/store setup forms are completed. Evidence is in [implementation status](IMPLEMENTATION_STATUS.md). The read-only Flutter foundation has passing hosted native gates and reviewed local HTTPS activation. Only the reviewed Seller web/mobile development clients are enabled. Phase 1 remains in progress: verification administration and separately reviewed physical-device/operational release gates remain. Sign-in/GETs create no business records; explicit commands require protected user submissions. Stores stay unpublished.
 
 - Shared authentication.

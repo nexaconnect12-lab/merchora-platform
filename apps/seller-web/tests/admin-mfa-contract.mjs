@@ -31,11 +31,13 @@ export function totp(seed, milliseconds = Date.now()) {
   return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
 
-export function fixtureRealm({ name, callback, password, seed, secret, privileged = true, bffOrigin }) {
+export function fixtureRealm({ name, callback, password, seed, secret, privileged = true, bffOrigin, commands = false }) {
   if (!ownedRealm(name) || !/^https:\/\/localhost:\d+\/callback$/.test(callback)) throw Error('Invalid owned fixture.');
   if (bffOrigin !== undefined && !/^https:\/\/localhost:\d+$/.test(bffOrigin)) throw Error('Invalid owned BFF origin.');
+  if (commands && (!privileged || !bffOrigin || !name.startsWith('merchora-mfa-admin-'))) throw Error('Command fixture scope denied.');
   const flow = 'fixture-full-mfa';
   const apiAudience = privileged ? adminAudience : 'merchora-api';
+  const reviewerRoles = commands ? ['verification.read', 'verification.decide', 'verification.suspend', 'verification.reopen'] : ['verification.read'];
   const execution = (authenticator, priority, authenticatorConfig) => ({ authenticator, priority, authenticatorConfig,
     requirement: 'REQUIRED', authenticatorFlow: false, userSetupAllowed: false });
   const client = (clientId, minimum) => ({ clientId, enabled: true, protocol: 'openid-connect', publicClient: false,
@@ -64,13 +66,13 @@ export function fixtureRealm({ name, callback, password, seed, secret, privilege
           execution(level === 1 ? 'auth-username-password-form' : 'auth-otp-form', 20)] })),
       { alias: 'fixture-password-only', providerId: 'basic-flow', topLevel: true, builtIn: false,
         authenticationExecutions: [execution('auth-username-password-form', 10)] }] } : {}),
-    roles: { client: { [apiAudience]: [{ name: 'verification.read' }] } },
-    clientScopeMappings: { [apiAudience]: [adminClient, 'fixture-alternate'].map(client => ({ client, roles: ['verification.read'] })) },
+    roles: { client: { [apiAudience]: reviewerRoles.map(name => ({ name })) } },
+    clientScopeMappings: { [apiAudience]: [adminClient, 'fixture-alternate'].map(client => ({ client, roles: client === adminClient ? reviewerRoles : ['verification.read'] })) },
     clients: [client(adminClient, privileged), client('fixture-alternate', false), { clientId: apiAudience, enabled: true, protocol: 'openid-connect', bearerOnly: true,
       standardFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false }],
-    users: ['reviewer', 'unenrolled'].map(username => ({ username, enabled: true, emailVerified: true,
-      firstName: 'Generated', lastName: 'Fixture', email: `${username}@example.invalid`, requiredActions: [], clientRoles: { [apiAudience]: ['verification.read'] },
-      credentials: [{ type: 'password', value: password, temporary: false }, ...(username === 'reviewer' ? [{ type: 'otp',
+    users: ['reviewer', 'unenrolled', ...(commands ? ['fixture-reader'] : [])].map(username => ({ username, enabled: true, emailVerified: true,
+      firstName: 'Generated', lastName: 'Fixture', email: `${username}@example.invalid`, requiredActions: [], clientRoles: { [apiAudience]: username === 'reviewer' ? reviewerRoles : ['verification.read'] },
+      credentials: [{ type: 'password', value: password, temporary: false }, ...(['reviewer', 'fixture-reader'].includes(username) ? [{ type: 'otp',
         secretData: JSON.stringify({ value: seed }), credentialData: JSON.stringify({ subType: 'totp', digits: 6, counter: 0, period: 30, algorithm: 'HmacSHA1' }) }] : [])] })) };
 }
 

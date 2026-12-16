@@ -1,5 +1,7 @@
 # Isolated Admin BFF decision workflow gate
 
+Progression: [ADR 0027](../architecture/decisions/0027-real-admin-command-browser.md) and its [runbook](admin-command-browser.md) add a separate complete generated real-provider/PostgreSQL command gate. This document retains the controlled BFF gate and its narrower evidence; it remains a regression requirement.
+
 Scope: [ADR 0026](../architecture/decisions/0026-isolated-admin-bff-decisions.md), implementing the BFF portion of the [decision workflow](../security/admin-decision-workflow.md). Shared Admin, real reviewers/criteria/decisions and publication remain closed.
 
 From the repository root with the existing pinned Node/Next/Seller Playwright/Chromium prerequisites and owned OpenSSL:
@@ -49,4 +51,4 @@ Uncertain outcomes offer explicit receipt check. A missing receipt retains uncer
 
 No trace, screenshot, callback, credential, private exception or payload is printed. Only fixed stage/status/count diagnostics are retained. Private TLS/session files use the existing protected owned-directory marker; cleanup stops only spawned PIDs/trees, closes TLS edges/browser/session handles and removes that exact verified path. Normal success/failure cleanup is exercised; host kill/power loss, complete real-stack orphan recovery and production session/key/backup/retention are not established.
 
-Next validate the complete command workflow against real generated Keycloak/MFA, Kestrel/YARP and PostgreSQL with its separate roles. Keep real reason/evidence/completion policy, reviewer enrollment, operational activation, physical devices/release and publication separate.
+The complete command workflow against real generated Keycloak/MFA, Kestrel/YARP and PostgreSQL now has a [separate gate](admin-command-browser.md). Keep real reason/evidence/completion policy, reviewer enrollment, operational activation, physical devices/release and publication separate.

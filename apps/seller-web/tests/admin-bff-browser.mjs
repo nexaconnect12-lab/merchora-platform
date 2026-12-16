@@ -14,6 +14,7 @@ import { request } from './ios-native-fixture.mjs';
 import { totp } from './admin-mfa-contract.mjs';
 import { startAdminPostgres } from './admin-postgres-fixture.mjs';
 import { createLocalJWKSet, jwtVerify, decodeProtectedHeader } from 'jose';
+import { runCommandBrowser, commandEdgeAllows } from './admin-command-browser.mjs';
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const cookieName = '__Host-merchora-admin';
@@ -43,18 +44,23 @@ function child(command, args, env, audit = () => {}) {
   owned.spawnEnv = env; owned.on('error', () => {}); return owned;
 }
 
-export async function prepareAdminBff(directory, { postgres = false } = {}) {
+export async function prepareAdminBff(directory, { postgres = false, commands = false } = {}) {
+  if (commands && !postgres) throw Error('Command browser requires disposable PostgreSQL.');
   const tls = { key: readFileSync(join(directory, 'server.key')), cert: readFileSync(join(directory, 'server.pem')), minVersion: 'TLSv1.2' };
   let nextOrigin, gatewayOrigin, outage = false, apiRequests = 0, forbidden = 0, lastAuthorization;
+  let fault = 'none', faultObserved, windowStart = 0, windowRequests = 0;
   function proxy(kind) {
     return https.createServer(tls, (incoming, response) => {
       const host = `localhost:${response.socket.localPort}`;
       if (incoming.headers.host !== host) { response.writeHead(404).end(); return; }
       if (kind === 'api') {
         apiRequests++;
-        if (incoming.method !== 'GET' || !/^\/api\/admin\/seller-verifications(\?|\/[a-f0-9-]+$|$)/.test(incoming.url) ||
+        const allowed = commands ? commandEdgeAllows(incoming.method, incoming.url) : incoming.method === 'GET' && /^\/api\/admin\/seller-verifications(\?|\/[a-f0-9-]+$|$)/.test(incoming.url);
+        if (!allowed ||
             !incoming.headers.authorization?.startsWith('Bearer ')) { forbidden++; response.writeHead(403).end(); return; }
         lastAuthorization = incoming.headers.authorization;
+        if (!windowStart || Date.now() - windowStart >= 61000) { windowStart = Date.now(); windowRequests = 0; } windowRequests++;
+        if (commands && incoming.method === 'POST' && fault === 'before') { fault = 'none'; response.writeHead(503, { 'content-type': 'application/json' }).end('{"error":"decision_unavailable"}'); return; }
         if (outage) { response.writeHead(503).end(); return; }
       }
       const destination = kind === 'web' ? nextOrigin : gatewayOrigin;
@@ -63,6 +69,12 @@ export async function prepareAdminBff(directory, { postgres = false } = {}) {
         'x-forwarded-host': host, 'x-forwarded-proto': 'https' };
       delete headers.forwarded;
       const upstream = http.request(destination + incoming.url, { method: incoming.method, headers, timeout: 15000 }, result => {
+        if (kind === 'api' && commands && incoming.method === 'POST' && ['after', 'hold'].includes(fault)) {
+          const injection = fault; fault = 'none'; let size = 0; result.on('data', chunk => { size += chunk.length; if (size > 16384) upstream.destroy(); });
+          result.on('end', () => { if (result.statusCode !== 200) { response.writeHead(result.statusCode).end(); return; }
+            faultObserved?.(); if (injection === 'after') response.destroy(); });
+          return;
+        }
         response.writeHead(result.statusCode, { ...result.headers, 'cache-control': 'no-store' }); result.pipe(response);
       });
       incoming.on('aborted', () => upstream.destroy()); upstream.on('timeout', () => upstream.destroy());
@@ -80,7 +92,7 @@ export async function prepareAdminBff(directory, { postgres = false } = {}) {
       waiters.push(value => { clearTimeout(timer); res(value); });
     });
   }
-  const control = async command => { apiHost.stdin.write(JSON.stringify({ command }) + '\n'); const response = await receive(); assert.equal(response.kind, 'ok'); };
+  const control = async (command, values = {}) => { apiHost.stdin.write(JSON.stringify({ command, ...values }) + '\n'); const response = await receive(); assert.equal(response.kind, 'ok'); };
   async function ready(url, ca) {
     for (let i = 0; i < 120; i++) {
       try { if ((await request(url, { ca, timeout: 1000 })).status === 200) return; } catch { /* Startup only. */ }
@@ -91,18 +103,18 @@ export async function prepareAdminBff(directory, { postgres = false } = {}) {
   const sessionDatabase = join(directory, 'admin-session.sqlite');
   return {
     origin,
-    async run({ browser, issuer, publicIssuer, client, subject, secret, password, seed, ca, report, setIdentityAvailable, rotateIdentityKeys }) {
+    async run({ browser, issuer, publicIssuer, client, subject, readerSubject, secret, password, seed, ca, report, setIdentityAvailable, rotateIdentityKeys, jwks, publicJwks }) {
       let phase = 'start-owned-network-stack', check = 'setup'; const pass = name => { report(name); };
       try {
         if (postgres) database = await startAdminPostgres();
         let diagnostics = '', diagnosticLeak = false;
-        const privateValues = [secret, password, seed, subject, 'private-admin-policy', 'private-admin-marker', database?.connection,
+        const privateValues = [secret, password, seed, subject, readerSubject, 'private-admin-policy', 'private-admin-marker', database?.connection,
           database?.connection.match(/Password=([^;]+)/)?.[1]].filter(Boolean);
         const audit = data => {
           diagnostics = (diagnostics + String(data)).slice(-65536);
           if (/eyJ[A-Za-z0-9_-]+\.eyJ/.test(diagnostics) || privateValues.some(value => diagnostics.includes(value))) diagnosticLeak = true;
         };
-        apiHost = spawn('dotnet', [join(root, 'tests/Merchora.AdminReadGate/bin/Release/net10.0/Merchora.AdminReadGate.dll'), '--serve'],
+        apiHost = spawn('dotnet', [join(root, 'tests/Merchora.AdminReadGate/bin/Release/net10.0/Merchora.AdminReadGate.dll'), commands ? '--serve-commands' : '--serve'],
           { cwd: root, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
         apiHost.stdout.on('data', audit); apiHost.stderr.on('data', audit);
         apiHost.once('error', () => { hostEnded = true; }); apiHost.once('exit', () => { hostEnded = true; });
@@ -112,9 +124,9 @@ export async function prepareAdminBff(directory, { postgres = false } = {}) {
           if (/^ADMIN_READ_API_DIAGNOSTIC: (missing-host-artifact|host-io|argument|host-configuration|assertion|fixture-operation)$/.test(line)) console.log(line);
           try { const value = JSON.parse(line); const waiter = waiters.shift(); if (waiter) waiter(value); else pending.push(value); } catch { /* Suppress private diagnostics. */ }
         });
-        apiHost.stdin.write(JSON.stringify({ issuer, publicIssuer, client, subject, ca: ca.toString('base64'), database: database?.connection }) + '\n');
+        apiHost.stdin.write(JSON.stringify({ issuer, publicIssuer, client, subject, readerSubject, ca: ca.toString('base64'), database: database?.connection }) + '\n');
         const host = await receive(); assert.equal(host.kind, 'ready'); const address = new URL(host.origin);
-        assert.equal(host.database, postgres ? 'postgres-select-only' : 'sqlite');
+        assert.equal(host.database, commands ? 'postgres-three-role-commands' : postgres ? 'postgres-select-only' : 'sqlite');
         assert.equal(address.protocol, 'http:'); assert.ok(['127.0.0.1', 'localhost'].includes(address.hostname)); assert.ok(Number(address.port) > 1024);
         const gatewayPort = await freePort(); gatewayOrigin = `http://127.0.0.1:${gatewayPort}`;
         gateway = child('dotnet', [join(root, 'services/api-gateway/Merchora.Gateway/bin/Release/net10.0/Merchora.Gateway.dll')], { ...process.env,
@@ -127,8 +139,9 @@ export async function prepareAdminBff(directory, { postgres = false } = {}) {
           '--hostname', '127.0.0.1', '--port', String(webPort)], { ...process.env, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1',
           NODE_EXTRA_CA_CERTS: join(directory, 'ca.pem'), ADMIN_WEB_ISOLATED_TESTING: '1', ADMIN_WEB_ORIGIN: origin, ADMIN_API_ORIGIN: apiOrigin,
           ADMIN_OIDC_ISSUER: issuer, ADMIN_OIDC_CLIENT_ID: client, ADMIN_OIDC_CLIENT_SECRET: secret, ADMIN_SESSION_KEY: randomBytes(32).toString('hex'),
-          ADMIN_SESSION_DATABASE: sessionDatabase, ADMIN_TEST_PAGE_SIZE: '2' }, audit);
-        await ready(origin + '/health', ca); pass(phase);
+          ADMIN_SESSION_DATABASE: sessionDatabase, ADMIN_TEST_PAGE_SIZE: '2', ADMIN_WEB_COMMANDS: commands ? '1' : '0',
+          ...(commands ? { ADMIN_COMMAND_FIXTURE_ID: new URL(issuer).pathname.slice(-32) } : {}) }, audit);
+        await ready(origin + '/health', ca); if (!commands) pass(phase);
         async function restartWeb(overrides = {}) {
           await stop(next);
           webPort = await freePort(); nextOrigin = `http://127.0.0.1:${webPort}`;
@@ -153,6 +166,14 @@ export async function prepareAdminBff(directory, { postgres = false } = {}) {
           return { status: () => response.status };
         }
         const requests = { get: (url, options) => browserRequest(url, options), post: (url, options) => browserRequest(url, { ...options, method: 'POST' }) };
+        if (commands) {
+          await runCommandBrowser({ browser, context, page, origin, apiOrigin, gatewayOrigin, host, issuer, publicIssuer, client, subject, readerSubject,
+            secret, password, seed, ca, jwks, publicJwks, requests, control, restartWeb, report, getAuthorization: () => lastAuthorization,
+            inject: mode => { fault = mode; return new Promise(resolve => { faultObserved = resolve; }); },
+            budget: async () => { if (windowRequests >= 40) { console.log('ADMIN_COMMAND_BROWSER_WAIT: rate-window'); while (Date.now() - windowStart < 61500) await delay(500); windowStart = Date.now(); windowRequests = 0; } }
+          });
+          assert.equal(forbidden, 0); assert.equal(diagnosticLeak, false); await context.close(); return;
+        }
         let leakedRequest = 0, lastCallback;
         context.on('request', req => {
           const url = new URL(req.url()); if (url.origin === apiOrigin || req.headers().authorization) leakedRequest++;
@@ -342,7 +363,7 @@ export async function prepareAdminBff(directory, { postgres = false } = {}) {
           await control('verify'); assert.equal(leakedRequest, 0); assert.equal(forbidden, 0); pass(phase);
         }
         await context.close();
-      } catch (error) { throw Object.assign(Error('ADMIN_BFF_PHASE: ' + phase), { bffCheck: check,
+      } catch (error) { if (commands && error?.commandPhase) throw error; throw Object.assign(Error('ADMIN_BFF_PHASE: ' + phase), { bffCheck: check,
         bffFailure: error?.code === 'ERR_ASSERTION' ? 'assertion' : error?.name === 'TimeoutError' ? 'browser-timeout' : 'owned-operation' }); }
     },
     async close() {

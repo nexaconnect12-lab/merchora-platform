@@ -1,6 +1,8 @@
 # Seller verification administration acceptance matrix
 
-[ADR 0026](../architecture/decisions/0026-isolated-admin-bff-decisions.md) adds 20 deterministic BFF intent/transport/workflow cases and eight production-Next/Chromium phases using a controlled HTTPS API and preseeded sessions. These execute BFF portions of the [AD matrix](admin-decision-workflow.md) independently of real API/SQL/read-browser results. They do not prove actual Keycloak command-role/MFA or PostgreSQL decision effects through the browser.
+[ADR 0027](../architecture/decisions/0027-real-admin-command-browser.md) adds ten combined real generated command-browser phases with actual Keycloak/MFA/signed roles, production Next/TLS/YARP/Kestrel and three-role PostgreSQL. Exact generated decision effects, uncertainty recovery and revocation are mapped in the [AD matrix](admin-decision-workflow.md); real policy/completion/reviewer lifecycle and activation remain open.
+
+[ADR 0026](../architecture/decisions/0026-isolated-admin-bff-decisions.md) adds 20 deterministic BFF intent/transport/workflow cases and eight production-Next/Chromium phases using a controlled HTTPS API and preseeded sessions. These execute BFF portions of the [AD matrix](admin-decision-workflow.md) independently of real API/SQL/read-browser results. Those earlier controlled results alone do not prove actual Keycloak command-role/MFA or PostgreSQL decision effects through the browser.
 
 [ADR 0025](../architecture/decisions/0025-isolated-admin-command-api.md) adds 32 deterministic tests (154 total) and eight isolated API/PostgreSQL scenarios, separate from the existing eight database cases. The [AD matrix](admin-decision-workflow.md) maps executed API portions and still-open provider/network, BFF/intent/browser and operational portions. TestServer/synthetic signed-token evidence is not a real-provider command-browser gate.
 
