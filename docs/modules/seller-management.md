@@ -1,5 +1,7 @@
 # seller-management
 
+[ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) documents the next review-policy/completion and reviewer-lifecycle boundary: immutable policy/input/provenance binding, current independent authority/conflicts, revocation/recovery and planned gates. It adds no actual criteria, completion setter/workflow, enrollment, schema or runtime behavior. Next request: offline eligibility/lifecycle contracts with synthetic deterministic tests only; real activation remains separate.
+
 [ADR 0027](../architecture/decisions/0027-real-admin-command-browser.md) adds combined real generated MFA/command-role browser validation through production Next/TLS/YARP/Kestrel and three-role PostgreSQL, with exact fixture effects and explicit recovery. All review readiness/reasons remain artificial setup; real policy/completion/reviewer lifecycle and activation remain closed. Earlier entries retain their delivery-time boundaries.
 
 [ADR 0026](../architecture/decisions/0026-isolated-admin-bff-decisions.md) now adds isolated BFF prepare/confirm and encrypted persistent intents with exact receipt/uncertain-result recovery. Default mode remains read-only; artificial reasons are fixed and no review-ready setter, real criterion/reviewer/client activation or publication is added. Controlled browser workflow evidence and independent real API/read-stack results are separated in the [runbook](../deployment/admin-command-bff-isolated.md). Next validate the full real command-browser chain in disposable resources.

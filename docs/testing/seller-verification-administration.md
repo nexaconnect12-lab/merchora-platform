@@ -1,5 +1,7 @@
 # Seller verification administration acceptance matrix
 
+[ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) now designs review-policy/completion and reviewer lifecycle with [20 planned, unexecuted RC cases](review-policy-completion-reviewer-lifecycle.md) and an open operator register. Actual criteria/evidence/human separation/lifetimes and all real activation remain unapproved.
+
 [ADR 0027](../architecture/decisions/0027-real-admin-command-browser.md) adds ten combined real generated command-browser phases with actual Keycloak/MFA/signed roles, production Next/TLS/YARP/Kestrel and three-role PostgreSQL. Exact generated decision effects, uncertainty recovery and revocation are mapped in the [AD matrix](admin-decision-workflow.md); real policy/completion/reviewer lifecycle and activation remain open.
 
 [ADR 0026](../architecture/decisions/0026-isolated-admin-bff-decisions.md) adds 20 deterministic BFF intent/transport/workflow cases and eight production-Next/Chromium phases using a controlled HTTPS API and preseeded sessions. These execute BFF portions of the [AD matrix](admin-decision-workflow.md) independently of real API/SQL/read-browser results. Those earlier controlled results alone do not prove actual Keycloak command-role/MFA or PostgreSQL decision effects through the browser.

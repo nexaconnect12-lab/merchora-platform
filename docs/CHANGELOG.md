@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Review policy, completion and reviewer lifecycle design
+
+- Specified immutable policy versions, independent input revisions, provenance-bound completion, invalidation and future versioned decision/intent bindings.
+- Specified independent scoped enrollment/grant/conflict authority, finite validity, emergency denial, recovery and provider/session reconciliation without runtime changes.
+- Added 20 planned acceptance cases and an open owner/operator register. Real criteria, human separation, lifetimes/evidence, enrollment and activation remain unapproved.
+
 ## 2026-12-16 — Complete real Admin command-browser fixture
 
 - Added genuine generated Keycloak MFA/command roles through production Next/TLS/YARP/Kestrel to three-role disposable PostgreSQL, preserving ordinary read modes.
