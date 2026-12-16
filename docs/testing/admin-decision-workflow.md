@@ -73,6 +73,8 @@ The next gate at the ADR 0026 baseline was the complete generated Keycloak/MFA/c
 
 ## Operator evidence register — all open
 
+[ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) now executes offline eligibility/lifecycle portions of the separate RC matrix only. It does not modify the command API/BFF or close any operator gate; actual provenance/authority, persistence/concurrency and runtime integration remain separate.
+
 [ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) now supplies the design for review policy/completion and reviewer lifecycle, with a separate [RC matrix](review-policy-completion-reviewer-lifecycle.md) and [owner/operator decision register](../deployment/review-policy-reviewer-lifecycle.md). This documents these gates; it does not close them or authorize real criteria/enrollment/activation. All RC cases remain unexecuted.
 
 | Gate | Required owner-reviewed artifact before real activation |

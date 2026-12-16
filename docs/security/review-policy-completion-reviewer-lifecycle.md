@@ -1,5 +1,7 @@
 # Review-policy, completion and reviewer-lifecycle contract
 
+Progression: [ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) implements the pure trusted-input policy/input/completion eligibility and lifecycle portions only. See [offline execution/limits](../deployment/offline-review-eligibility-lifecycle.md) and [partial RC evidence](../testing/review-policy-completion-reviewer-lifecycle.md). New snapshots are not HTTP DTOs, JWT proof, persisted review or runtime authority. The detailed design below retains the broader ADR 0028 requirements; actual criteria/evidence/enrollment, persistence and activation remain open.
+
 Design only, 2026-12-16, under [ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md). No proposed record, authority, route or workflow below is shipped. Existing [decision contracts](admin-decision-workflow.md), five transitions, exact issuer+subject identities, separate Admin MFA and current read/original-actor receipts remain authoritative. The [operator register](../deployment/review-policy-reviewer-lifecycle.md) is open.
 
 ## Policy and review inputs

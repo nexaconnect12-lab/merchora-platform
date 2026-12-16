@@ -1,5 +1,7 @@
 # Review-policy and reviewer-lifecycle operator design
 
+[ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) now implements the offline eligibility/lifecycle contracts with synthetic deterministic tests. The [offline runbook](offline-review-eligibility-lifecycle.md) fixes that narrow boundary. No operator decision below is closed, and no real enrollment or activation follows.
+
 Design checklist only under [ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md). This is not an enrollment, activation or migration runbook. There are no commands here to run against shared resources. The [contract](../security/review-policy-completion-reviewer-lifecycle.md) and [planned RC matrix](../testing/review-policy-completion-reviewer-lifecycle.md) describe future implementation; all operator decisions below remain open.
 
 ## Owner decision register — all open
@@ -33,4 +35,4 @@ Disable new completions/decisions/policy/grant expansion independently while ret
 
 Authority DB/audit outage can block a revocation transaction. Do not report revocation success; invoke only the separately approved external provider/network containment procedure and record the unresolved DB action for reconciliation. No business app receives provider master credentials. Recovery may restore infrastructure but cannot silently restore an expired/revoked enrollment, old completion, retired policy or lost private intent. Backup restoration must reconcile grant generations, revoked authority and audit before reopening writes. These are requirements awaiting implementation and executed rehearsal.
 
-Next recommended implementation request: pure offline policy/input/completion eligibility and reviewer-lifecycle transition contracts with deterministic synthetic tests. Runtime services, migrations, endpoints/BFF, real criteria/evidence/enrollment and shared activation remain later slices. Phase 1 remains open.
+The offline implementation is delivered under ADR 0029. Next recommended request: unregistered disposable PostgreSQL policy/input/completion/lifecycle/audit persistence, reserved operation binding, coordinated invalidation/locks and role/concurrency tests. Runtime services/shared migrations, endpoints/BFF, real criteria/evidence/enrollment and shared activation remain later slices. Phase 1 remains open.

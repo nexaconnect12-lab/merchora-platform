@@ -1,6 +1,20 @@
 # Planned review/completion/reviewer lifecycle acceptance
 
-Design matrix under [ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) and its [contract](../security/review-policy-completion-reviewer-lifecycle.md), 2026-12-16. **Every RC case is planned and unexecuted.** ADR 0027's generated command browser and earlier AD/VA results are historical foundation evidence, not policy suitability, completion provenance or managed lifecycle proof. No new runtime suite is introduced by this documentation slice.
+Design matrix under [ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) and its [contract](../security/review-policy-completion-reviewer-lifecycle.md), 2026-12-16. Every RC case was planned/unexecuted at that design baseline. **ADR 0029 now executes partial offline portions below; no RC row is fully closed.** ADR 0027's generated command browser and earlier AD/VA results remain distinct foundation evidence, not policy suitability, completion provenance or managed lifecycle proof.
+
+## Offline progression under ADR 0029 — 2026-12-16
+
+[ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) and the [runbook](../deployment/offline-review-eligibility-lifecycle.md) add **79 deterministic offline cases** within **233 .NET cases**. These call pure evaluators with explicit synthetic policy, trusted facts and fixed clocks. No new policy/completion/lifecycle persistence, API/BFF or genuine provider/human/enrollment effect is exercised.
+
+| RC portions | Executed offline evidence and remaining boundary |
+| --- | --- |
+| RC-02–04 | Explicit immutable bounded policy criteria/reasons, active selection/digest/scope/revision/validity, copied evidence/input/findings, canonical digests, UTC equivalence and exact binding denials. No policy approval/activation workflow, actual criterion suitability, evidence authentication/collection or atomic input invalidation. |
+| RC-05–09,14 | Pure positive completion/approval eligibility, supplied fresh authentication/new signed capability intersection with current finite scope/enrollment/conflicts, human independence, evidence/finding constraints and status/revision/generation invalidation. No legacy readiness flag bypass or mutation. Nonapproval rationale remains outside this slice; actual criteria and human mappings remain unapproved/trusted inputs. |
+| RC-12–17 | All 42 lifecycle state/action combinations, exact expected revisions, proposer/reviewer/target separation, identity/MFA proof matching, current operator generations/revisions, denial-only proposals, terminal revocation and post-suspension MFA/new-review requirements. No actual identity verification, grant write, provider/session reset/disablement, expiry job, bootstrap or reconciliation work is performed. |
+| RC-10,11 | Supplied time is re-evaluated and repeated identical inputs produce deterministic proposals; >2^53/Int64 and overflow bounds hold. This is no lock, race, audit rollback, durable global operation reservation/replay or database migration proof. Existing 16 legacy PostgreSQL regression cases are separate and exercise none of the new records. |
+| RC-01,18–20 | Source boundary remains unregistered application-only, no existing permission/provider/DI/schema changes; bounded immutable snapshots and redacted ToString tests. No runtime role/startup/API/form/intents, actual sinks/browser privacy, retention/restore, hard-kill cleanup or operator activation acceptance is established. |
+
+All broader requirements in the table below remain acceptance gates. Earlier documentation-only claims at ADR 0028 remain historical; actual business/operator decisions are still open. No partial offline result authorizes a real reviewer, decision, evidence collection or shared activation.
 
 | ID | Required acceptance before the corresponding feature can be enabled |
 | --- | --- |

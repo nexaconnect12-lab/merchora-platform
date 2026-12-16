@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Offline review eligibility and reviewer lifecycle
+
+- Added immutable bounded policy/input/evidence/finding/completion and authority snapshots with deterministic versioned digests.
+- Added pure completion/approval eligibility and enrollment transition proposals, current scoped independent authority, finite validity, generation binding and post-suspension MFA/review requirements.
+- Added 79 deterministic synthetic cases. No runtime registration, persistence, provider changes, actual policy/reviewers or activation.
+
 ## 2026-12-16 — Review policy, completion and reviewer lifecycle design
 
 - Specified immutable policy versions, independent input revisions, provenance-bound completion, invalidation and future versioned decision/intent bindings.

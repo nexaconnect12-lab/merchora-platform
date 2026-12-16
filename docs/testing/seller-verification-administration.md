@@ -1,6 +1,8 @@
 # Seller verification administration acceptance matrix
 
-[ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) now designs review-policy/completion and reviewer lifecycle with [20 planned, unexecuted RC cases](review-policy-completion-reviewer-lifecycle.md) and an open operator register. Actual criteria/evidence/human separation/lifetimes and all real activation remain unapproved.
+[ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) adds 79 deterministic offline eligibility/lifecycle cases, 233 .NET total. The [RC matrix](review-policy-completion-reviewer-lifecycle.md) distinguishes partial pure-contract evidence from unexecuted persistence/runtime/real-policy gates. No operator activation follows.
+
+[ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) designs review-policy/completion and reviewer lifecycle with 20 RC acceptance requirements and an open operator register. Actual criteria/evidence/human separation/lifetimes and all real activation remain unapproved.
 
 [ADR 0027](../architecture/decisions/0027-real-admin-command-browser.md) adds ten combined real generated command-browser phases with actual Keycloak/MFA/signed roles, production Next/TLS/YARP/Kestrel and three-role PostgreSQL. Exact generated decision effects, uncertainty recovery and revocation are mapped in the [AD matrix](admin-decision-workflow.md); real policy/completion/reviewer lifecycle and activation remain open.
 

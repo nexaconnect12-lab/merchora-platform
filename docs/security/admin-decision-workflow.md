@@ -1,5 +1,7 @@
 # Isolated Admin decision-command and BFF workflow contract
 
+[ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) now implements pure policy/input/completion and lifecycle proposals separately from this shipped fixture API. No context/request/intent/audit/DI change connects them yet. Existing exact replay/read semantics and five-field command remain unchanged; new review bindings require a later separately requested versioned runtime integration.
+
 [ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) now designs the missing [policy/completion and reviewer lifecycle](review-policy-completion-reviewer-lifecycle.md). Its proposed input/policy/completion pins and current multi-actor authority require later versioned API/intent/audit/locking changes; the existing five-field command contract below is unchanged. All RC cases and actual policy/operator decisions remain open; fixture readiness does not satisfy the proposed real path.
 
 [ADR 0027](../architecture/decisions/0027-real-admin-command-browser.md) adds the combined generated real command-browser gate. The earlier progression paragraph records the ADR 0026 baseline. Actual MFA/roles, browser transport, PostgreSQL effects and explicit recovery now have one fixture path; production criteria/completion, reviewer lifecycle and operational activation remain separate. See the [runbook](../deployment/admin-command-browser.md) and updated [AD evidence](../testing/admin-decision-workflow.md).
