@@ -595,6 +595,130 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2CompletionReceiptRow", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorityContextDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("AuthorityFormat")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CommandDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("CommandFormat")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("CompletionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ContractVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("InputRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ProspectiveGrantDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("ScopeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SellerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OperationId");
+
+                    b.HasIndex("CompletionId")
+                        .IsUnique();
+
+                    b.HasIndex("EventId");
+
+                    b.HasIndex("ScopeId");
+
+                    b.HasIndex("OperationId", "EventId");
+
+                    b.HasIndex("SellerId", "CaseId");
+
+                    b.ToTable("ReviewV2CompletionReceipts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2Receipt_AuthorityContextDigest", "\"AuthorityContextDigest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2Receipt_CommandDigest", "\"CommandDigest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2Receipt_Format", "\"ContractVersion\" = 2 AND \"CommandFormat\" = 1 AND \"AuthorityFormat\" = 1 AND \"InputRevision\" >= 0");
+
+                            t.HasCheckConstraint("CK_ReviewV2Receipt_ProspectiveGrantDigest", "\"ProspectiveGrantDigest\" ~ '^[a-f0-9]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ReferenceRow", b =>
+                {
+                    b.Property<Guid>("ReferenceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CriterionCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .UseCollation("C");
+
+                    b.Property<string>("EvidenceDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("EvidenceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("InputRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ObjectVersion")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ScopeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SellerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ReferenceId");
+
+                    b.HasIndex("SellerId", "CaseId");
+
+                    b.HasIndex("ScopeId", "CaseId", "InputRevision", "CriterionCode")
+                        .IsUnique();
+
+                    b.HasIndex("ScopeId", "CaseId", "InputRevision", "EvidenceId")
+                        .IsUnique();
+
+                    b.ToTable("ReviewV2References", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2Reference_Syntax", "\"CriterionCode\" ~ '^[a-z][a-z0-9_]{0,63}$' AND \"EvidenceDigest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2Reference_Values", "\"InputRevision\" >= 0 AND \"ReferenceId\" <> '00000000-0000-0000-0000-000000000000' AND \"EvidenceId\" <> '00000000-0000-0000-0000-000000000000' AND \"ObjectVersion\" <> '00000000-0000-0000-0000-000000000000'");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.SellerVerificationCase", b =>
                 {
                     b.Property<Guid>("Id")
@@ -984,6 +1108,57 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("PolicyId", "ScopeId")
                         .HasPrincipalKey("Id", "ScopeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2CompletionReceiptRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewCompletionRow", null)
+                        .WithMany()
+                        .HasForeignKey("CompletionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.ReviewAuditRow", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.ReviewScopeRow", null)
+                        .WithMany()
+                        .HasForeignKey("ScopeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.ReviewOperationRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId", "EventId")
+                        .HasPrincipalKey("OperationId", "EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SellerVerificationCase", null)
+                        .WithMany()
+                        .HasForeignKey("SellerId", "CaseId")
+                        .HasPrincipalKey("SellerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ReferenceRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewScopeRow", null)
+                        .WithMany()
+                        .HasForeignKey("ScopeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SellerVerificationCase", null)
+                        .WithMany()
+                        .HasForeignKey("SellerId", "CaseId")
+                        .HasPrincipalKey("SellerId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

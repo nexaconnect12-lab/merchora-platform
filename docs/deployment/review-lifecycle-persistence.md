@@ -1,5 +1,7 @@
 # Disposable policy/input/completion and reviewer-lifecycle persistence
 
+Latest progression: [ADR 0033](../architecture/decisions/0033-disposable-v2-reference-receipt-persistence.md) adds two immutable projection tables and an unregistered completion extension with canonical v2 binding and public-reference resolution. The existing runner remains a separate 12-case regression; `--v2` selects ten new cases. Reader/Completion additionally select the two projections and Completion inserts receipts; Input/Lifecycle do not expand. See the [v2 runbook](v2-reference-receipt-persistence.md) for current counts and history-preserving downgrade limits. Historical evidence below retains its delivery-time boundary.
+
 Progression: [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md) now designs the missing [v2 API/authority gates](versioned-review-lifecycle-api.md); these are unimplemented and do not change this persistence runner or authorize its registration. Its schema/proof/receipt/decision/outbox gaps must close separately before corresponding APIs are enabled.
 
 Scope: [ADR 0030](../architecture/decisions/0030-disposable-review-lifecycle-persistence.md), implementing persistence portions of the [review/lifecycle contract](../security/review-policy-completion-reviewer-lifecycle.md). No runtime service, HTTP route, provider client, shared migration or real reviewer/decision is enabled.

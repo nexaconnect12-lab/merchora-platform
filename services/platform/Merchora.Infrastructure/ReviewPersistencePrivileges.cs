@@ -17,12 +17,12 @@ public static class ReviewPersistencePrivileges
         ReviewStorageRole.Input => ["ReviewScopes", "ReviewInputs", "ReviewOperations", "SellerProfiles", "SellerVerificationCases", "Tenants"],
         ReviewStorageRole.Lifecycle => ["ReviewPolicies", "ReviewScopes", "ReviewAuthorities", "ReviewEnrollments", "ReviewOperations"],
         ReviewStorageRole.Reader or ReviewStorageRole.Completion => ["ReviewPolicies", "ReviewScopes", "ReviewInputs", "ReviewAuthorities", "ReviewEnrollments",
-            "ReviewCompletions", "ReviewOperations", "SellerProfiles", "SellerVerificationCases", "Tenants"],
+            "ReviewCompletions", "ReviewOperations", "ReviewV2References", "ReviewV2CompletionReceipts", "SellerProfiles", "SellerVerificationCases", "Tenants"],
         _ => throw new ArgumentException("Unknown storage role.")
     };
     private static string[] Inserts(ReviewStorageRole kind) => kind switch
     {
-        ReviewStorageRole.Reader => [], ReviewStorageRole.Completion => ["ReviewOperations", "ReviewAudit", "ReviewCompletions"],
+        ReviewStorageRole.Reader => [], ReviewStorageRole.Completion => ["ReviewOperations", "ReviewAudit", "ReviewCompletions", "ReviewV2CompletionReceipts"],
         ReviewStorageRole.Input or ReviewStorageRole.Lifecycle => ["ReviewOperations", "ReviewAudit"], _ => throw new ArgumentException("Unknown storage role.")
     };
     private static Dictionary<string, string[]> Updates(ReviewStorageRole kind) => kind switch

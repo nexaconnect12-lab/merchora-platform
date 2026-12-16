@@ -1,6 +1,6 @@
 # Planned versioned review/lifecycle API and authority acceptance
 
-Design matrix under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), the [wire contract](../security/versioned-review-lifecycle-api.md) and [authority integration](../security/review-authority-integration.md), 2026-12-16. **Every full VRI case remains open.** ADR 0032 supplies partial pure synthetic evidence recorded below. The RC/AD/VA foundation results do not establish these v2 routes, signatures, attestations, cutover or external reconciliation. Passing one layer never closes a whole row.
+Design matrix under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), the [wire contract](../security/versioned-review-lifecycle-api.md) and [authority integration](../security/review-authority-integration.md), 2026-12-16. **Every full VRI case remains open.** ADRs 0032/0033 supply partial pure synthetic and disposable completion-persistence evidence recorded below. The RC/AD/VA foundation results do not establish these v2 routes, signatures, attestations, cutover or external reconciliation. Passing one layer never closes a whole row.
 
 | ID | Required acceptance and evidence |
 | --- | --- |
@@ -39,6 +39,19 @@ The [wire tests](../../tests/Merchora.Tests/ReviewV2WireTests.cs) and [authority
 | 19, 20 | Immutable command binding and redacted diagnostic values pass. No BFF session/CSRF/intent, migration/role, logging sink, worker or operational gate is executed. |
 
 No whole VRI row closes. No new PostgreSQL/EF/provider/browser/Node/native or hosted check was run for ADR 0032. Actual policy/evidence/operator/client activation remains unapproved.
+
+## Executed disposable completion-persistence portions — ADR 0033
+
+The [ten v2 PostgreSQL cases](../../tests/Merchora.Tests/Live/ReviewV2PersistenceDatabaseTests.cs) pass, zero skips, using generated owner roots and narrow logins in fresh owned containers. Build/321 deterministic cases/model consistency and all 12 prior review plus 16 legacy database regressions pass independently. [ADR 0033](../architecture/decisions/0033-disposable-v2-reference-receipt-persistence.md) and the [runbook](../deployment/v2-reference-receipt-persistence.md) define executed boundaries. No actual v2 route/signature/browser/provider result is claimed.
+
+| VRI portions | New persistence evidence and remaining scope |
+| --- | --- |
+| 04, 06 | Current scoped issuer+subject authority and exact case/input/evidence ID/version/digest public mappings, minimal references and known-operation reads pass. Trusted callers/owner mapping roots are not signatures, actual source ownership or a complete authorized context API. |
+| 07, 09 | Locked v2 completion resolves public handles, compares all policy/input/seller pins and atomically writes completion/reservation/audit/receipt without business mutation. Actual revocation/expiry/input lock waits, audit/receipt faults and timeout/cancellation rollback pass. No attestation consumption or API signature boundary exists. |
+| 10 | Canonical format-1 reservation and authority pins, one concurrent exact result, immutable original receipt, changed/foreign/cross-format collisions, lost-Complete/current-Read replay and >2^53 storage/readback pass. Decision/lifecycle v2 receipts and runtime/global cutover remain open. |
+| 20 | Actual four-profile projection grants/overgrant denial, immutable parent-bound receipts, empty Down/up/reapply and populated downgrade refusal pass. No real retention/restore, authority/root enrollment, provider/BFF privacy, worker or operational activation is established. |
+
+No complete VRI row closes; 08, 11–19 integrations remain open beyond the separately recorded pure portions. Legacy write/read paths are not fenced or revoked. Actual criteria/evidence/source/human/operator approval remains separate. CI has a separate v2 persistence step; hosted success is unobserved. Owned cleanup is verified, with no shared migration/provider/client changes.
 
 ## Required proof layers and recording
 

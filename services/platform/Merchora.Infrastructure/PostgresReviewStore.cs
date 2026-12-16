@@ -24,7 +24,7 @@ public sealed record ReviewPersistenceResult(ReviewPersistenceError? Error, Revi
 }
 
 // Unregistered generated-disposable adapter. No migration, role grants, provider I/O or owner fallback.
-public sealed class PostgresReviewStore
+public sealed partial class PostgresReviewStore
 {
     private readonly string source, schema;
     private readonly Guid scopeId;

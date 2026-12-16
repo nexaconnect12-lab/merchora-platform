@@ -1,5 +1,7 @@
 # Proposed versioned review and lifecycle API
 
+Persistence progression: [ADR 0033](../architecture/decisions/0033-disposable-v2-reference-receipt-persistence.md) adds only unregistered disposable completion reference resolution, canonical reservation/authority pins and minimal known-operation receipts. No full context API, JWT boundary, stream enforcement, HTTP/DI/BFF, decision/lifecycle receipt/proof integration, legacy fence or real activation follows. Runtime requirements below remain open.
+
 Design under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), 2026-12-16. [ADR 0032](../architecture/decisions/0032-pure-v2-wire-authority-contracts.md) now implements pure buffered wire/revision/reference/receipt and canonical-binding validation plus exact role mapping and typed ports with synthetic tests. No routes, transport stream enforcement, configuration, client, stored permission or runtime authority changes are implemented. The [authority contract](review-authority-integration.md) defines trust sources; [delivery gates](../deployment/versioned-review-lifecycle-api.md) prevent premature registration. Existing [legacy command contracts](admin-decision-workflow.md) remain unchanged.
 
 ## Isolation, syntax and bounds

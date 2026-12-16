@@ -263,6 +263,8 @@ jobs:
         run: node scripts/test-admin-commands.mjs --no-build
       - name: Exercise disposable review policy completion and lifecycle persistence
         run: node scripts/test-review-persistence.mjs --no-build
+      - name: Exercise disposable v2 reference receipt and canonical binding persistence
+        run: node scripts/test-review-persistence.mjs --v2 --no-build
       - name: Exercise production Admin decision UI with controlled API fixtures
         run: node apps/seller-web/tests/run-admin-command-bff.mjs
       - name: Exercise disposable administrator browser MFA and assurance

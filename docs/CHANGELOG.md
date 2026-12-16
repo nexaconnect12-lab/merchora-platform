@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Disposable v2 reference, receipt and canonical-binding persistence
+
+- Added immutable public-reference and minimal completion-receipt schema, format pins, parent binding trigger and populated-history downgrade protection.
+- Added unregistered locked v2 completion/public-reference/known-operation receipt methods with atomic canonical reservation/audit/receipt and current original-actor replay.
+- Added ten passing disposable PostgreSQL cases and CI gate; 12 existing review, 16 legacy PostgreSQL and 321 deterministic cases pass. No runtime/shared migration/provider/client or real activation.
+
 ## 2026-12-16 — Pure v2 wire and authority contracts
 
 - Added closed buffered v2 command/context/receipt/error validators, lossless revisions and canonical references with immutable parsed commands.

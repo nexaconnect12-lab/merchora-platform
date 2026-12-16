@@ -21,7 +21,7 @@ public sealed class ReviewPersistenceDatabaseFactAttribute : FactAttribute
 }
 
 [Trait("Category", "Live")]
-public sealed class ReviewPersistenceDatabaseTests : IAsyncLifetime
+public sealed partial class ReviewPersistenceDatabaseTests : IAsyncLifetime
 {
     private readonly string id = Guid.NewGuid().ToString("N");
     private string schema = "", owner = "", baseline = "";

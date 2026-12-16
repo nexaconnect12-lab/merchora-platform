@@ -1,5 +1,7 @@
 # Pure v2 wire and authority contract validation
 
+Progression: [ADR 0033](../architecture/decisions/0033-disposable-v2-reference-receipt-persistence.md) now supplies separately tested unregistered completion reference/receipt/canonical-binding persistence. Its [runbook](v2-reference-receipt-persistence.md) records ten PostgreSQL cases and remaining runtime gates. The pure delivery evidence and limitations below describe ADR 0032 at delivery time.
+
 Delivered under [ADR 0032](../architecture/decisions/0032-pure-v2-wire-authority-contracts.md), atop `c8b96ec`, 2026-12-16 on Windows/.NET 10. This runbook validates pure contracts only. It provisions no clients, roles, services or databases.
 
 ## Sources and checks
