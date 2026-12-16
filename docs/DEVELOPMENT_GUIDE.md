@@ -1,5 +1,7 @@
 # Development guide
 
+Admin web is a separate isolated Next.js app in `apps/admin-web`; it is unavailable by default and accepts only the generated localhost test profile. Follow [the Admin BFF runbook](deployment/admin-bff-isolated.md) for its build, independent encrypted sessions and real Kestrel/YARP/browser gate. `packages/web-session` contains only the shared low-level encrypted store; do not share app keys/databases/cookies or point this fixture at main realms. Decisions and real activation remain separate.
+
 Seller mobile is a separate Flutter Android/iOS application in `apps/seller-mobile`. Follow the pinned toolchain, public-only deployment defines and native validation gates in [its local runbook](deployment/seller-mobile-local.md). Project-local SDKs/caches/builds stay ignored; platform credentials are never committed. See [ADR 0010](architecture/decisions/0010-seller-mobile-native-sessions.md) for PKCE, secure sessions and read-only discovery boundaries.
 
 Prerequisites: .NET SDK 10.0.400, Node 24.19.0/npm for seller web, Git and Docker Desktop Linux engine. Flutter is not yet required. Use the existing `feature/product-studio-foundation` branch. Preserve local work. The owner has authorized a commit and normal GitHub push after each completed implementation slice; merging requires separate authorization. See [seller web local setup](deployment/seller-web-local.md) for exact callbacks, private settings and startup.

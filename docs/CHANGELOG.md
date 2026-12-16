@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Isolated Admin BFF and review UI
+
+- Added a separate Next.js Admin app with explicit system-browser MFA, server-held access tokens, independent encrypted sessions/Secure HttpOnly cookies, Origin/action-bound CSRF and local-before-provider logout. Refresh/ID tokens are not persisted.
+- Added server-rendered read-only queue/detail, opaque paging, plain-text labels, empty/unavailable/expired states and responsive layout. Every data request uses the existing protected API; no decisions, policies, publication or provisioning surface exists.
+- Extracted the unchanged Seller encryption/store core into a shared server primitive with guarded session updates. Seller regressions/build pass; Admin adds nine security cases. The disposable browser gate passes nine UI/session phases through actual Kestrel/YARP/Keycloak, including restart, revocation, expiry, outage and logout. Shared admin remains disabled; no real reviewers or schema changes.
+
 ## 2026-12-16 — Isolated .NET Admin verification reads
 
 - Added a separate HTTPS/RS256 Admin scheme with exact issuer/client/API audience, strict duplicate/type/time/MFA/client-role validation, constrained identity-document fetches and no-store read endpoints. Feature remains disabled outside explicit isolated testing.

@@ -12,6 +12,7 @@ import { createFixturePki } from './ios-native-pki.mjs';
 import { protectArtifactDirectory, root } from '../../../scripts/lib/development-tls.mjs';
 import { request } from './ios-native-fixture.mjs';
 import { assurance, adminClient, adminAudience, fixtureRealm, ownedRealm, allowsFixtureAdmin, totp, verifyFixtureToken } from './admin-mfa-contract.mjs';
+import { prepareAdminBff } from './admin-bff-browser.mjs';
 
 const suffix = randomUUID().replaceAll('-', '');
 const name = `merchora-mfa-${suffix}`, label = 'merchora.admin-mfa-fixture';
@@ -22,6 +23,7 @@ const password = randomBytes(32).toString('hex'), seed = randomBytes(20).toStrin
 const bootstrapPassword = randomBytes(32).toString('hex'), secret = randomBytes(32).toString('hex');
 let phase = 'preflight', browser, proxy, backend, origin, adminToken, adminExpiresAt = 0, creationAttempted = false, passed = 0, interrupted = false;
 let active;
+let bff;
 const completed = title => { passed++; console.log(`ADMIN_MFA_PASS: ${title}`); };
 async function command(args, env = process.env, cleanup = false) {
   if (interrupted && !cleanup) throw Error('Interrupted.');
@@ -102,6 +104,7 @@ try {
   await new Promise((res, rej) => { proxy.once('error', rej); proxy.listen(0, '127.0.0.1', res); });
   origin = `https://localhost:${proxy.address().port}`;
   const callback = origin + '/callback';
+  if (process.argv.includes('--bff')) bff = await prepareAdminBff(directory);
   phase = 'owned-provider-start';
   creationAttempted = true;
   const start = await command(['run', '--detach', '--name', name, '--label', `${label}=${suffix}`, '--publish', '127.0.0.1::8080',
@@ -126,7 +129,7 @@ try {
   assert.equal(version.systemInfo.version, '26.4.7');
   phase = 'owned-realms';
   for (const [name, privileged] of [[realm, true], [publicRealm, false]]) {
-    assert.ok(ownedRealm(name)); await admin('POST', '/realms', fixtureRealm({ name, callback, password, seed, secret, privileged }));
+    assert.ok(ownedRealm(name)); await admin('POST', '/realms', fixtureRealm({ name, callback, password, seed, secret, privileged, bffOrigin: bff?.origin }));
   }
   const issuer = `${origin}/realms/${realm}`, publicIssuer = `${origin}/realms/${publicRealm}`;
   const discovery = await json(issuer + '/.well-known/openid-configuration', { ca }); assert.equal(discovery.issuer, issuer);
@@ -142,6 +145,12 @@ try {
   browser = await chromium.launch({ headless: true, args: [`--ignore-certificate-errors-spki-list=${spki}`, '--host-resolver-rules=MAP localhost 127.0.0.1'] });
   const browserVersion = browser.version();
   if (/^\d+(\.\d+){1,3}$/.test(browserVersion)) console.log(`ADMIN_MFA_BROWSER_VERSION: ${browserVersion}`);
+  if (bff) {
+    phase = 'admin-bff';
+    await bff.run({ browser, issuer, publicIssuer, client: adminClient, subject: reviewerSubject, secret, password, seed, ca,
+      report: name => { passed++; console.log('ADMIN_BFF_PASS: ' + name); } });
+    assert.equal(passed, 9); console.log('Disposable Admin BFF gateway/browser gate: 9 passed.');
+  } else {
   const context = await browser.newContext(); const page = await context.newPage(); page.setDefaultTimeout(15000);
   // No tracing, HAR, screenshots, console forwarding or request/body diagnostics.
   let unexpected = 0;
@@ -269,12 +278,17 @@ try {
   await assert.rejects(verifyFixtureToken(renewed.access_token, jwks, { issuer }));
   assert.equal(unexpected, 0); completed(phase);
   assert.equal(passed, 9); console.log('Disposable administrator MFA gate: 9 passed.');
+  }
 } catch (error) {
   // Provider/browser errors may contain URLs, credential fields or tokens. Never forward them.
   console.error(`Disposable administrator MFA gate failed at fixed phase: ${phase}`); process.exitCode = 1;
   console.error('ADMIN_MFA_FAILURE_CATEGORY: ' + (error?.code === 'ERR_ASSERTION' ? 'assertion' : error?.name === 'TimeoutError' ? 'browser-timeout' :
     error?.message === 'Fixture response limit' ? 'response-bound' : 'fixture-operation'));
+  if (/^ADMIN_BFF_PHASE: (start-owned-network-stack|anonymous-and-session-csrf|invalid-callback|real-bff-mfa-and-private-queue|pagination-detail-conflict-and-escaping|responsive-ui-and-outage|server-restart-and-revocation|expired-session-and-explicit-renewal|protected-local-provider-logout)$/.test(error?.message ?? '')) console.error(error.message);
+  if (['setup', 'private-html', 'browser-storage', 'http-only', 'anonymous-redirect', 'method-denial', 'csrf-form', 'csrf-denial', 'login-start', 'login-password', 'login-otp', 'login-return'].includes(error?.bffCheck)) console.error('ADMIN_BFF_CHECK: ' + error.bffCheck);
+  if (['assertion', 'browser-timeout', 'owned-operation'].includes(error?.bffFailure)) console.error('ADMIN_BFF_FAILURE: ' + error.bffFailure);
 } finally {
+  try { await bff?.close(); } catch { console.error('Owned BFF stack cleanup failed.'); process.exitCode = 1; }
   try { await browser?.close(); } catch { console.error('Owned browser cleanup failed.'); process.exitCode = 1; }
   if (proxy) { proxy.closeAllConnections(); await new Promise(res => proxy.close(res)); }
   if (creationAttempted) {

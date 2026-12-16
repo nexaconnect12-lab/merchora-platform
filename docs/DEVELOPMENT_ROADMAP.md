@@ -56,6 +56,8 @@ Status: backend account/store APIs, seller web foundation and explicit onboardin
 
 - Isolated .NET Admin authentication/read API implemented 2026-12-16 under [ADR 0021](architecture/decisions/0021-isolated-admin-verification-reads.md): exact separate signed-MFA/client-role scheme, current database read/conflict coverage, bounded minimal queue/detail GETs, opaque cursors and SELECT-only PostgreSQL role. Final checks pass 122 deterministic .NET, 8 PostgreSQL, 31 Node and 9 real MFA scenarios plus real-token .NET API assertions. Disabled outside VerificationTesting; no shared activation or decision routes. Next: isolated read-only Admin BFF/session/UI and gateway integration.
 
+- Isolated Admin BFF/read-only UI implemented 2026-12-16 under [ADR 0022](architecture/decisions/0022-isolated-admin-bff-review-ui.md): separate Next.js app, server-only tokens/encrypted sessions, deliberate MFA/session CSRF and bounded queue/detail reads. Both web builds, 40 Node, 122 .NET, 8 PostgreSQL, the preserved 9-case MFA/API gate and 9 new browser phases through actual Kestrel/YARP pass. Shared Admin remains disabled. Next: disposable PostgreSQL-backed full read-stack and operational failure/privacy validation; commands/real activation remain separate.
+
 ### Phase 2 — Smart Product Studio
 
 - Camera capture.

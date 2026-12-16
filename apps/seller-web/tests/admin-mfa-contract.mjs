@@ -23,16 +23,18 @@ export function totp(seed, milliseconds = Date.now()) {
   return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
 
-export function fixtureRealm({ name, callback, password, seed, secret, privileged = true }) {
+export function fixtureRealm({ name, callback, password, seed, secret, privileged = true, bffOrigin }) {
   if (!ownedRealm(name) || !/^https:\/\/localhost:\d+\/callback$/.test(callback)) throw Error('Invalid owned fixture.');
+  if (bffOrigin !== undefined && !/^https:\/\/localhost:\d+$/.test(bffOrigin)) throw Error('Invalid owned BFF origin.');
   const flow = 'fixture-full-mfa';
   const apiAudience = privileged ? adminAudience : 'merchora-api';
   const execution = (authenticator, priority, authenticatorConfig) => ({ authenticator, priority, authenticatorConfig,
     requirement: 'REQUIRED', authenticatorFlow: false, userSetupAllowed: false });
   const client = (clientId, minimum) => ({ clientId, enabled: true, protocol: 'openid-connect', publicClient: false,
     secret, standardFlowEnabled: true, directAccessGrantsEnabled: false, implicitFlowEnabled: false, serviceAccountsEnabled: false,
-    fullScopeAllowed: false, redirectUris: [callback], webOrigins: [], defaultClientScopes: ['acr', 'basic'], optionalClientScopes: [],
-    attributes: { 'pkce.code.challenge.method': 'S256', 'access.token.lifespan': privileged ? '10' : '300', 'use.refresh.tokens': 'false',
+    fullScopeAllowed: false, redirectUris: [callback, ...(bffOrigin ? [bffOrigin + '/auth/callback'] : [])], webOrigins: [], defaultClientScopes: ['acr', 'basic'], optionalClientScopes: [],
+    attributes: { 'pkce.code.challenge.method': 'S256', 'access.token.lifespan': privileged && !bffOrigin ? '10' : '300', 'use.refresh.tokens': 'false',
+      ...(bffOrigin ? { 'post.logout.redirect.uris': bffOrigin + '/?signedout=1' } : {}),
       ...(minimum ? { 'minimum.acr.value': assurance, 'default.acr.values': assurance } : {}) },
     protocolMappers: [{ name: 'fixture-audience', protocol: 'openid-connect', protocolMapper: 'oidc-audience-mapper',
       config: { 'included.custom.audience': apiAudience, 'access.token.claim': 'true', 'id.token.claim': 'false' } },
