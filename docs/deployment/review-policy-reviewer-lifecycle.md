@@ -1,5 +1,7 @@
 # Review-policy and reviewer-lifecycle operator design
 
+[ADR 0040](../architecture/decisions/0040-isolated-v2-lifecycle-broker-reconciliation-design.md) adds the reviewed [lifecycle/broker/reconciliation delivery plan](isolated-v2-lifecycle-broker-reconciliation.md) and [24 planned acceptance contracts](../testing/isolated-v2-lifecycle-broker-reconciliation.md). No existing owner/operator item is closed and no service/role/client/provider action is configured.
+
 [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md) now documents the proposed [v2 API/authority delivery gates](versioned-review-lifecycle-api.md). This design closes no real policy/source/human/operator item and configures no client, role, provider action or runtime endpoint.
 
 [ADR 0030](../architecture/decisions/0030-disposable-review-lifecycle-persistence.md) now provides disposable unregistered persistence/locking/audit/four-role proof after the offline contracts. Its [runbook](review-lifecycle-persistence.md) does not provision a real reviewer, apply shared migrations or close any operator item. New authority/session reconciliation remains separate from legacy grants/provider actions.

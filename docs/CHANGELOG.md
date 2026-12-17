@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Reviewed lifecycle/broker/reconciliation design
+
+- Added ADR 0040, purpose/session/proof-consumption and atomic denial/recovery-fence contracts, 24 planned acceptance cases and staged delivery/operator gates.
+- Recorded current evaluator/transaction/outbox gaps, source withdrawal, shared-subject scope and unknown external-delivery constraints without activating any runtime surface.
+- Documentation validation only; prior business runtime passes remain historical. All LBI/full VRI/operator gates and Phase 1 remain open.
+
 ## 2026-12-17 — Isolated v2 decision BFF intents
 
 - Added independent default-off decision UI/transport, explicit known-completion selection and encrypted immutable preview/confirmation intents.
