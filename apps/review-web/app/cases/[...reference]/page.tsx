@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { apiRead, current, readFailure, settings } from '../../../lib/server.ts';
 import { csrf, apiPath, type Target } from '../../../lib/security.ts';
 import type { Context, Completion, Receipt } from '../../../lib/protocol.ts';
+import { contextDigest } from '../../../lib/completion-workflow.ts';
 export const dynamic = 'force-dynamic';
 export default async function Inspection({ params, searchParams }: { params: Promise<{ reference: string[] }>; searchParams: Promise<Record<string, unknown>> }) {
   const { handle, session } = await current(), { reference: segments } = await params, query = await searchParams;
@@ -17,6 +18,10 @@ export default async function Inspection({ params, searchParams }: { params: Pro
       <section className="card"><h1>{'state' in value ? 'Completion '+value.state.toLowerCase() : 'Business review'}</h1><p className="status">{'state' in value ? value.state : value.status}</p>
         <dl><dt>Current seller revision</dt><dd>{value.binding.sellerRevision}</dd><dt>Current input revision</dt><dd data-testid="current-revision">{value.binding.inputRevision}</dd><dt>Policy version</dt><dd>{value.binding.policyVersion}</dd></dl></section>
       {'criteria' in value && <section className="card"><h2>Review input references</h2><p>These are code-only fixture references. They do not replace the evidence and approved criteria needed for an informed review.</p><table><thead><tr><th>Criterion</th><th>Evidence reference</th><th>Supported finding</th></tr></thead><tbody>{value.criteria.map(item => <tr key={item.criterionCode}><td>{item.criterionCode}</td><td className="reference">{item.evidenceRef}</td><td>{item.allowedOutcomes.join(', ')}</td></tr>)}</tbody></table></section>}
+      {'criteria' in value && settings().completions && session.canComplete && value.status==='PendingVerification' && value.criteria.every(x=>x.criterionCode.startsWith('fixture_')) && <section className="card"><h2>Prepare synthetic completion</h2><p>Select each synthetic finding, then review the exact saved bindings before a separate confirmation.</p><form action="/completions/action" method="post">
+        <input type="hidden" name="action" value="prepare"/><input type="hidden" name="sellerId" value={value.sellerId}/><input type="hidden" name="caseId" value={value.caseId}/><input type="hidden" name="digest" value={contextDigest(value)}/><input type="hidden" name="_csrf" value={csrf(settings().key,handle,'completion:prepare:'+contextDigest(value))}/>
+        {value.criteria.map(x=><label key={x.criterionCode}><input type="checkbox" name={'finding_'+x.criterionCode} value={x.evidenceRef} required/>{x.criterionCode}: Satisfied ({x.evidenceRef})</label>)}<button>Prepare completion</button>
+      </form></section>}
       {'state' in value && <section className="card"><h2>Current eligibility</h2><p>{value.state === 'Effective' ? 'This completion matches the current review inputs and authority checks.' : 'This completion is not currently effective. Keep the recorded result separate from current eligibility.'}</p></section>}
     </>}
     <details className="card"><summary>Reference identifiers</summary><dl><dt>Seller</dt><dd>{target.seller}</dd><dt>Case</dt><dd>{target.caseId}</dd>{target.reference && <><dt>{target.kind === 'receipt' ? 'Operation' : 'Completion'}</dt><dd>{target.reference}</dd></>}</dl></details>

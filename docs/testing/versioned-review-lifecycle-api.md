@@ -1,5 +1,7 @@
 # Planned versioned review/lifecycle API and authority acceptance
 
+ADR 0037 progression: isolated generated completion POST and encrypted explicit BFF intents are implemented; exact bindings, atomic receipt/replay/current authority, confirmation and conflict/uncertainty recovery have deterministic, disposable PostgreSQL and genuine owned-stack evidence. See the [completion runbook](../deployment/isolated-v2-completion-intents.md). Completion mode passes 13 BFF/seven network phases; 350 deterministic .NET, 47 PostgreSQL and 91 Node cases pass. This adds partial VRI-01/03/05–07/09–10/16–18 evidence only. Every full VRI case remains open, including real criteria/evidence/humans, decisions/lifecycle, attestations/suppliers/outbox, legacy fences and actual activation.
+
 Design matrix under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), the [wire contract](../security/versioned-review-lifecycle-api.md) and [authority integration](../security/review-authority-integration.md), updated 2026-12-17. **Every full VRI case remains open.** ADRs 0032–0036 supply partial pure, persistence, API, genuine network and read-BFF evidence recorded below. RSA/TestServer and genuine Keycloak/browser/network proof remain separately recorded. Passing one layer never closes a whole row.
 
 | ID | Required acceptance and evidence |

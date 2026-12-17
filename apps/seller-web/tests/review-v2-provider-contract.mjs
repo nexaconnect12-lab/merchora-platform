@@ -10,12 +10,14 @@ export const reviewProfiles = Object.freeze({
   public: { client: 'fixture-review-public-v2', audience: 'merchora-api', roles: [], username: 'unenrolled' }
 });
 export const ownedReviewRealm = name => typeof name === 'string' && /^merchora-review-(admin|public)-[a-f0-9]{32}$/.test(name);
-export function reviewRealm({ id, privileged, callback, password, seeds, secret, bffOrigin }) {
+export function reviewRealm({ id, privileged, callback, password, seeds, secret, bffOrigin, completions = false }) {
   if (!/^[a-f0-9]{32}$/.test(id)) throw Error('Invalid owned fixture.');
   if (bffOrigin !== undefined && !/^https:\/\/localhost:[0-9]{4,5}$/.test(bffOrigin)) throw Error('Invalid owned review origin.');
   const base = fixtureRealm({ name: `merchora-mfa-${privileged ? 'admin' : 'public'}-${id}`, callback, password, seed: seeds.business, secret, privileged });
   base.realm = `merchora-review-${privileged ? 'admin' : 'public'}-${id}`;
-  const entries = Object.entries(reviewProfiles).filter(([key]) => privileged ? key !== 'public' && key !== 'completer' : key === 'public');
+  const profiles = structuredClone(reviewProfiles);
+  if (completions) profiles.business.roles.push('review.complete');
+  const entries = Object.entries(profiles).filter(([key]) => privileged ? key !== 'public' && key !== 'completer' : key === 'public');
   const template = base.clients.find(c => c.clientId === 'fixture-admin-web');
   const audience = value => ({ clientId: value, enabled: true, protocol: 'openid-connect', bearerOnly: true, standardFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false });
   base.clients = entries.map(([, profile]) => ({ ...structuredClone(template), clientId: profile.client,
@@ -28,7 +30,7 @@ export function reviewRealm({ id, privileged, callback, password, seeds, secret,
   base.clients.push(...entries.map(([, p]) => audience(p.audience)));
   base.roles = { client: Object.fromEntries(entries.map(([, p]) => [p.audience, p.roles.map(name => ({ name }))])) };
   base.clientScopeMappings = Object.fromEntries(entries.filter(([, p]) => p.roles.length).map(([, p]) => [p.audience, [{ client: p.client, roles: p.roles }]]));
-  const users = privileged ? Object.entries(reviewProfiles).filter(([key]) => key !== 'public') : [['public', reviewProfiles.public]];
+  const users = privileged ? Object.entries(profiles).filter(([key]) => key !== 'public') : [['public', profiles.public]];
   base.users = users.map(([key, profile]) => ({ username: profile.username, enabled: true, emailVerified: true, firstName: 'Generated', lastName: 'Fixture',
     email: `${profile.username}@example.invalid`, requiredActions: [], clientRoles: profile.roles.length ? { [profile.audience]: profile.roles } : {},
     credentials: [{ type: 'password', value: password, temporary: false }, ...(privileged ? [{ type: 'otp', secretData: JSON.stringify({ value: seeds[key] }),

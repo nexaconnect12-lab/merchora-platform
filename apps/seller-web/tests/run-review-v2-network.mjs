@@ -28,7 +28,7 @@ const seeds = Object.fromEntries(Object.keys(reviewProfiles).map(key => [key, ra
 const privateValues = [password, secret, bootstrapPassword, ...Object.values(seeds), 'private-v2-marker'];
 let phase = 'preflight', passed = 0, interrupted = false, providerAttempted = false, database, browser, identityEdge, apiEdge, host, gateway, backend, identityOrigin, apiOrigin;
 let diagnostic = '', diagnosticLeak = false, unexpectedBrowser = 0, pending = [], waiters = [], hostEnded = false;
-let bff; const bffMode = process.argv.includes('--bff'), observations = [];
+let bff; const completionMode = process.argv.includes('--completions'), bffMode = process.argv.includes('--bff') || completionMode, observations = []; let dropCompletion = false;
 const children = new Set();
 const audit = data => { diagnostic = (diagnostic + String(data)).slice(-65536); if (/eyJ[A-Za-z0-9_-]+\.eyJ/.test(diagnostic) || privateValues.some(value => diagnostic.includes(value))) diagnosticLeak = true; };
 const delay = ms => new Promise((resolve, reject) => setTimeout(() => interrupted ? reject(Error()) : resolve(), ms));
@@ -64,7 +64,7 @@ function proxy(tls, destination, identity = false) {
     if (!identity) observations.push({method:incoming.method,path:incoming.url});
     const upstream = destination(); if (!upstream) { response.writeHead(503).end(); return; }
     const headers = { ...incoming.headers, host: ownHost, 'x-forwarded-host': ownHost, 'x-forwarded-proto': 'https', 'x-forwarded-port': String(response.socket.localPort), 'x-forwarded-for': '127.0.0.1' }; delete headers.forwarded;
-    const outgoing = http.request(upstream + incoming.url, { method: incoming.method, headers, timeout: 15000 }, result => { response.writeHead(result.statusCode, { ...result.headers, 'cache-control': 'no-store' }); result.pipe(response); });
+    const outgoing = http.request(upstream + incoming.url, { method: incoming.method, headers, timeout: 15000 }, result => { if(!identity && dropCompletion && incoming.method === 'POST' && incoming.url.endsWith('/completions') && result.statusCode === 200) {dropCompletion=false;result.resume();result.on('end',()=>response.destroy());return;} response.writeHead(result.statusCode, { ...result.headers, 'cache-control': 'no-store' }); result.pipe(response); });
     let size = 0; incoming.on('data', chunk => { size += chunk.length; if (size > 65536) outgoing.destroy(); }); incoming.on('aborted', () => outgoing.destroy());
     outgoing.on('timeout', () => outgoing.destroy()); outgoing.on('error', () => { if (!response.headersSent) response.writeHead(502); response.end(); }); incoming.pipe(outgoing);
   });
@@ -93,7 +93,7 @@ try {
   }
   phase = 'owned-keycloak-version'; assert.equal((await admin('GET', '/serverinfo')).systemInfo.version, '26.4.7');
   phase = 'owned-review-realm-import';
-  for (const privileged of [true, false]) await admin('POST', '/realms', reviewRealm({ id, privileged, callback: identityOrigin + '/callback', password, secret, seeds, bffOrigin:bff?.origin }));
+  for (const privileged of [true, false]) await admin('POST', '/realms', reviewRealm({ id, privileged, callback: identityOrigin + '/callback', password, secret, seeds, bffOrigin:bff?.origin, completions:completionMode }));
   phase = 'owned-review-subjects'; const subjects = {};
   for (const [key, profile] of Object.entries(reviewProfiles)) { const users = await admin('GET', `/realms/${key === 'public' ? publicRealm : realm}/users?username=${profile.username}&exact=true`); assert.equal(users.length, 1); subjects[key] = users[0].id; privateValues.push(users[0].id); }
   phase = 'owned-review-discovery'; const discovery = await json(issuer + '/.well-known/openid-configuration', { ca }); assert.equal(discovery.issuer, issuer);
@@ -124,7 +124,7 @@ try {
       const access = await jwtVerify(tokens.access_token, keys, { issuer: targetIssuer, audience: profile.audience, algorithms: ['RS256'] }); const identity = await jwtVerify(tokens.id_token, keys, { issuer: targetIssuer, audience: profile.client, algorithms: ['RS256'] });
       assert.equal(access.payload.sub, subjects[key]); assert.equal(identity.payload.sub, access.payload.sub); assert.equal(identity.payload.nonce, nonce); assert.equal(access.payload.azp, profile.client); assert.equal(access.payload.typ, 'Bearer'); assert.equal(identity.payload.typ, 'ID');
       assert.deepEqual([access.payload.aud].flat(), [profile.audience]); if (key !== 'public') { assert.equal(access.payload.acr, assurance); assert.ok(access.payload.auth_time >= started); }
-      assert.deepEqual((access.payload.resource_access?.[profile.audience]?.roles ?? []).sort(), [...profile.roles].sort());
+      assert.deepEqual((access.payload.resource_access?.[profile.audience]?.roles ?? []).sort(), [...profile.roles, ...(completionMode && key === "business" ? ["review.complete"] : [])].sort());
       privateValues.push(tokens.access_token, tokens.id_token); const stateValues = await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]));
       assert.ok(!/eyJ[A-Za-z0-9_-]+\.eyJ/.test(stateValues)); assert.ok(!privateValues.some(value => stateValues.includes(value))); assert.ok(!(await page.content()).includes(tokens.access_token));
       const replay = await request(targetIssuer + '/protocol/openid-connect/token', { ca, method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body }); assert.equal(replay.status, 400); assert.equal(JSON.parse(replay.text).access_token, undefined);
@@ -137,7 +137,7 @@ try {
   host = child('dotnet', [join(root, 'tests/Merchora.AdminReadGate/bin/Release/net10.0/Merchora.AdminReadGate.dll'), '--serve-review-v2']);
   const lines = createInterface({ input: host.stdout }); lines.on('line', line => { if (/^ADMIN_READ_API_DIAGNOSTIC: (missing-host-artifact|host-io|argument|host-configuration|assertion|fixture-operation)$/.test(line)) console.error('REVIEW_V2_HOST_CATEGORY: ' + line.split(': ')[1]); try { const value = JSON.parse(line); if (waiters.length) waiters.shift()(value); else pending.push(value); } catch {} });
   host.once('exit', () => { hostEnded = true; for (const waiter of waiters.splice(0)) waiter(null); });
-  host.stdin.write(JSON.stringify({ issuer, publicIssuer, subject: subjects.business, completerSubject: subjects.completer, ca: ca.toString('base64'), database: database.connection }) + '\n');
+  host.stdin.write(JSON.stringify({ issuer, publicIssuer, subject: subjects.business, completerSubject: subjects.completer, ca: ca.toString('base64'), database: database.connection, completions:completionMode }) + '\n');
   const metadata = await receive(); assert.equal(metadata.kind, 'ready'); assert.equal(metadata.database, 'postgres-select-only'); const address = new URL(metadata.origin); assert.ok(address.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(address.hostname));
   const gatewayOrigin = 'http://127.0.0.1:' + await freePort(); gateway = child('dotnet', [join(root, 'services/api-gateway/Merchora.Gateway/bin/Release/net10.0/Merchora.Gateway.dll')], { ...process.env, ASPNETCORE_URLS: gatewayOrigin,
     ReverseProxy__Routes__platform__ClusterId: 'platform', ReverseProxy__Routes__platform__Match__Path: '/api/{**catch-all}', ReverseProxy__Clusters__platform__Destinations__local__Address: metadata.origin, Logging__LogLevel__Default: 'None' });
@@ -146,7 +146,7 @@ try {
   async function get(path = base + '/review-context', token = tokens.business.access_token, status = 200, direct = false, method = 'GET') {
     const response = await request((direct ? metadata.origin : apiOrigin) + path, { ca, method, headers: { authorization: 'Bearer ' + token }, maxBytes: 16384 }); if (response.status !== status) { console.error('REVIEW_V2_API_HTTP_STATUS: ' + response.status + ' expected ' + status); throw Error(); } assert.equal(response.headers['cache-control'], 'no-store');
     assert.ok(!/eyJ[A-Za-z0-9_-]+\.eyJ/.test(response.text)); assert.ok(!privateValues.some(value => response.text.includes(value)));
-    const body = JSON.parse(response.text); if (status !== 200) { assert.deepEqual(Object.keys(body), ['error']); assert.equal(body.error, status === 401 ? 'invalid_authentication' : status === 403 ? 'access_denied' : status === 503 ? 'operation_unavailable' : status === 400 ? 'invalid_request' : 'resource_unavailable'); }
+    const body = JSON.parse(response.text); if (status !== 200) { assert.deepEqual(Object.keys(body), ['error']); assert.equal(body.error, status === 401 ? 'invalid_authentication' : status === 403 ? 'access_denied' : status === 503 ? 'operation_unavailable' : status === 400 ? 'invalid_request' : status === 415 ? 'unsupported_media' : 'resource_unavailable'); }
     else assert.equal(body.contractVersion, '2'); return body;
   }
   await assert.rejects(request(apiOrigin + base + '/review-context')); const context = await get(); assert.deepEqual(Object.keys(context).sort(), ['binding', 'caseId', 'completionRequired', 'contractVersion', 'criteria', 'decisionOptions', 'sellerId', 'status']);
@@ -156,7 +156,7 @@ try {
   phase = 'purpose-isolation';
   for (const key of ['security', 'candidate', 'legacy', 'public']) for (const direct of [false, true]) await get(undefined, tokens[key].access_token, 401, direct);
   for (const direct of [false, true]) { await get(undefined, tokens.business.id_token, 401, direct); const parts = tokens.business.access_token.split('.'); parts[1] = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(parts[1], 'base64url')), injected: true })).toString('base64url'); await get(undefined, parts.join('.'), 401, direct);
-    await get('/api/account/profile', undefined, 404, direct); await get(base + '/completions', undefined, 404, direct, 'POST'); await get('/api/admin/seller-verifications', undefined, 404, direct); }
+    await get('/api/account/profile', undefined, 404, direct); await get(base + '/completions', undefined, completionMode ? 415 : 404, direct, 'POST'); await get('/api/admin/seller-verifications', undefined, 404, direct); }
   for (const grant_type of ['password', 'client_credentials']) { const denied = await request(issuer + '/protocol/openid-connect/token', { ca, method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type, client_id: reviewProfiles.business.client, client_secret: secret, username: 'reviewer', password }).toString() }); assert.ok([400, 401].includes(denied.status)); assert.equal(JSON.parse(denied.text).access_token, undefined); }
   await control('verify'); pass('genuine-security-candidate-legacy-public-id-and-forgery-isolation');
   phase = 'known-completion-and-original-receipt';
@@ -166,7 +166,7 @@ try {
   assert.deepEqual(Object.keys(receipt.receipt).sort(), ['caseId', 'completionId', 'eventId', 'inputRevision', 'operationId', 'recordedAt', 'sellerId']);
   const foreign = `/api/admin/v2/seller-verifications/${metadata.foreignSeller}/cases/${metadata.foreignCase}/review-context`; await get(foreign, undefined, 404); await get(base + '/completions/' + randomUUID() + '/context', undefined, 404);
   await control('verify'); pass('known-reference-state-distinct-human-and-original-actor-receipt');
-  if (bff) { phase = 'review-bff'; await bff.run({id,browser,apiOrigin,issuer,secret,password,seeds,ca,metadata,control,observations}); }
+  if (bff) { phase = 'review-bff'; await bff.run({id,browser,apiOrigin,issuer,secret,password,seeds,ca,metadata,control,observations,completions:completionMode,dropNextCompletion:()=>{dropCompletion=true;}}); }
   phase = 'current-revocation-and-dependency-denial';
   await control('revoke'); await get(undefined, undefined, 403); await control('restore'); await get(); await control('deny-read'); await get(undefined, undefined, 503); await control('restore-read'); await get();
   await control('verify'); pass('current-authority-and-actual-reader-privilege-loss-recovery');

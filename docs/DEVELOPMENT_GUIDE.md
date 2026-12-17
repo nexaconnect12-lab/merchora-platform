@@ -1,5 +1,7 @@
 # Development guide
 
+For generated v2 completion validation, follow [ADR 0037](architecture/decisions/0037-isolated-v2-completion-intents.md) and the [runbook](deployment/isolated-v2-completion-intents.md). Build Review/.NET, then run `node apps/seller-web/tests/run-review-v2-network.mjs --completions`. Keep `--bff` as the independent read-only gate. Both API and BFF completion switches default off; only owned generated resources and synthetic criteria are authorized. Existing historical entries below retain their slice boundaries.
+
 For the isolated BFF workflow, build/test Admin and run `node apps/seller-web/tests/run-admin-command-bff.mjs` using the [runbook](deployment/admin-command-bff-isolated.md). This production-Next/Chromium gate uses a controlled HTTPS API and direct synthetic session setup; keep it distinct from real sign-in/SQL/gateway command evidence. `ADMIN_WEB_COMMANDS=1` also requires the exact generated `ADMIN_COMMAND_FIXTURE_ID`; leave it unset for normal read-only tests. Do not point the intent table at Seller/business data or copy fixture secrets into shared configuration.
 
 Use [the isolated command API runbook](deployment/admin-command-api-isolated.md) and `node scripts/test-admin-commands.mjs --no-build` after building .NET. It provisions new owned PostgreSQL fixtures/three roles and runs actual API pipeline tests with synthetic signed JWTs. It never targets shared databases or enables BFF commands. The read/MFA/network gates remain separate evidence; command-browser integration and real activation still require later work.

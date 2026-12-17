@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { lstatSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 export interface ReviewLogin extends LoginTransaction { purpose: 'business-review-v2'; startedAt: number }
-export interface ReviewSession extends Session { purpose: 'business-review-v2'; issuer: string; client: string; issuedAt: number; authenticatedAt: number; tokenExpires: number; startedAt: number; seenAt: number }
+export interface ReviewSession extends Session { purpose: 'business-review-v2'; issuer: string; client: string; issuedAt: number; authenticatedAt: number; tokenExpires: number; startedAt: number; seenAt: number; canComplete?: boolean }
 let instance: SessionStore | undefined;
 export const storageKey = (key: string) => createHmac('sha256', Buffer.from(key, 'hex')).update('merchora-business-review-v2-storage-v1').digest('hex');
 export function sessions() { const config = readSettings();

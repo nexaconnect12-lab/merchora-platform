@@ -17,6 +17,9 @@ public static class ReviewV2Host
         builder.Services.AddSingleton(settings); builder.Services.AddSingleton(TimeProvider.System); builder.Services.AddHostedService<ReviewV2ReadBoundary>();
         builder.Services.AddSingleton<IReviewV2Reads>(services => new PostgresReviewV2Reads(settings.Reader, settings.ScopeId,
             new(settings.Issuer, settings.PublicIssuer, ReviewV2Settings.Profile.Audience, ReviewV2Settings.Profile.Client), services.GetRequiredService<TimeProvider>()));
+        if (settings.Completion is { } writer)
+            builder.Services.AddSingleton(new ReviewV2Completions(new PostgresReviewStore(writer, ReviewStorageRole.Completion, settings.ScopeId,
+                new(settings.Issuer, settings.PublicIssuer, ReviewV2Settings.Profile.Audience, ReviewV2Settings.Profile.Client), TimeSpan.FromMinutes(20), TimeProvider.System)));
         builder.Services.AddAuthentication(ReviewV2Settings.Profile.Scheme).AddJwtBearer(ReviewV2Settings.Profile.Scheme, options => ReviewV2Authentication.Configure(options, settings));
         builder.Services.AddAuthorization();
         builder.Services.AddRateLimiter(options =>
@@ -31,10 +34,31 @@ public static class ReviewV2Host
         var group = app.MapGroup("/api/admin/v2/seller-verifications/{sellerId}/cases/{caseId}").RequireAuthorization().RequireRateLimiting("review-v2-read");
         foreach (var suffix in new[] { "/review-context", "/completions/{completionId}/context", "/operations/{operationId}" })
             group.MapGet(suffix, Read);
+        if (settings.Completion is not null) group.MapPost("/completions", Complete);
         await app.RunAsync();
     }
     public static IResult Error(int status, string code) => Results.Json(new { error = code }, statusCode: status);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static async Task<IResult> Complete(HttpContext http, ReviewV2Completions completions, CancellationToken ct)
+    {
+        var route = (ReviewV2Route)http.Items[typeof(ReviewV2Route)]!;
+        if (http.Request.ContentLength > 8192) return Error(413, "request_too_large");
+        using var body = new MemoryStream(); var buffer = new byte[1024];
+        for (;;) { var count = await http.Request.Body.ReadAsync(buffer, ct); if (count == 0) break;
+            if (body.Length + count > 8192) return Error(413, "request_too_large"); await body.WriteAsync(buffer.AsMemory(0, count), ct); }
+        var error = ReviewV2Wire.ParseRequest(route, http.Request.ContentType, body.ToArray(), out var parsed);
+        if (error is not null) return error switch { ReviewV2WireError.RequestTooLarge => Error(413, "request_too_large"),
+            ReviewV2WireError.UnsupportedMedia => Error(415, "unsupported_media"), _ => Error(400, "invalid_request") };
+        var command = (ReviewV2CompletionCommand)parsed!;
+        var result = await completions.Store.CompleteV2Async(command, (ReviewV2CallerFacts)http.Items[typeof(ReviewV2CallerFacts)]!, ct);
+        if (result.Error is { } failure) return failure switch { ReviewPersistenceError.Denied => Error(403, "access_denied"),
+            ReviewPersistenceError.Conflict => Error(409, "binding_conflict"), ReviewPersistenceError.OperationConflict => Error(409, "operation_conflict"),
+            ReviewPersistenceError.Invalid => Error(400, "invalid_request"), _ => Error(503, "operation_unavailable") };
+        if (result.Receipt is not { } r) return Error(503, "operation_unavailable");
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new { contractVersion = "2", kind = "Completion", receipt = new { r.EventId, r.OperationId, r.SellerId, r.CaseId, r.CompletionId,
+            inputRevision = Number(r.InputRevision), recordedAt = r.RecordedAt.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture) }, replayed = result.Replayed }, JsonOptions);
+        return ReviewV2Wire.ValidateSuccess(route, bytes, command) ? Results.Bytes(bytes, "application/json; charset=utf-8") : Error(503, "operation_unavailable");
+    }
     private static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
     private static object Binding(ReviewBinding b) => new { sellerRevision = Number(b.SellerRevision), inputRevision = Number(b.InputRevision), b.PolicyId,
         policyVersion = Number(b.PolicyVersion), selectionRevision = Number(b.SelectionRevision), b.PolicyDigest, b.BundleDigest };
@@ -66,10 +90,11 @@ public static class ReviewV2Host
         var raw = http.Features.Get<IHttpRequestFeature>()?.RawTarget;
         if (string.IsNullOrEmpty(raw)) raw = http.Request.Path + http.Request.QueryString;
         if (!http.Request.Path.StartsWithSegments("/api/admin/v2")) { await Error(404, "resource_unavailable").ExecuteAsync(http); return; }
-        if (http.Request.Method != "GET") { await Error(404, "resource_unavailable").ExecuteAsync(http); return; }
+        var completionEnabled = http.RequestServices.GetRequiredService<ReviewV2Settings>().Completion is not null;
+        if (http.Request.Method != "GET" && !(completionEnabled && http.Request.Method == "POST")) { await Error(404, "resource_unavailable").ExecuteAsync(http); return; }
         if (!ReviewV2Wire.TryRoute(http.Request.Method, raw, out var route)) { await Error(400, "invalid_request").ExecuteAsync(http); return; }
-        if (route!.Kind is not (ReviewV2RouteKind.ReviewContext or ReviewV2RouteKind.CompletionContext or ReviewV2RouteKind.CaseReceipt)) { await Error(404, "resource_unavailable").ExecuteAsync(http); return; }
-        if (http.Request.ContentLength is > 0 || http.Features.Get<IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true)
+        if (route!.Kind is not (ReviewV2RouteKind.ReviewContext or ReviewV2RouteKind.CompletionContext or ReviewV2RouteKind.CaseReceipt) && !(completionEnabled && route.Kind == ReviewV2RouteKind.Complete)) { await Error(404, "resource_unavailable").ExecuteAsync(http); return; }
+        if (!route.IsPost && (http.Request.ContentLength is > 0 || http.Features.Get<IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true))
         { await Error(400, "invalid_request").ExecuteAsync(http); return; }
         http.Items[typeof(ReviewV2Route)] = route;
         var original = http.RequestAborted; using var deadline = CancellationTokenSource.CreateLinkedTokenSource(original); deadline.CancelAfter(TimeSpan.FromSeconds(10)); http.RequestAborted = deadline.Token;
@@ -88,3 +113,5 @@ public static class ReviewV2Host
         finally { http.RequestAborted = original; }
     }
 }
+// Deliberately separate from all legacy, decision and lifecycle writers.
+public sealed record ReviewV2Completions(PostgresReviewStore Store);

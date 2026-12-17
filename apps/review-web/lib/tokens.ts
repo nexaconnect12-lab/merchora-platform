@@ -24,7 +24,8 @@ export function validateProfile(payload: Record<string, unknown>, config: Settin
         typeof payload.sid !== 'string' || !payload.sid.trim() || payload.sid !== payload.sid.trim() || payload.sid.length > 200 || [...payload.sid].some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ||
         typeof payload.scope !== 'string' || payload.scope.length > 2048 || !payload.scope.split(' ').includes('openid')) throw Error('Invalid privileged profile.');
   }
-  return { subject: payload.sub, issuedAt: issued * 1000, authenticatedAt: authenticated * 1000, tokenExpires: expires * 1000 };
+  const canComplete = !id && ((payload.resource_access as Record<string,{roles:string[]}>)[audience].roles.includes('review.complete'));
+  return { subject: payload.sub, issuedAt: issued * 1000, authenticatedAt: authenticated * 1000, tokenExpires: expires * 1000, canComplete };
 }
 export function tokenVerifier(config: Settings, transport: typeof fetch) {
   const keys = createRemoteJWKSet(new URL(config.issuer + '/protocol/openid-connect/certs'), { [customFetch]: transport, timeoutDuration: 5000 });

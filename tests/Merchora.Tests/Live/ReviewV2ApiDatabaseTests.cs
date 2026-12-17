@@ -21,9 +21,10 @@ public sealed class ReviewV2ApiDatabaseFactAttribute : FactAttribute
 [Trait("Category", "Live")]
 public sealed class ReviewV2ApiDatabaseTests : IAsyncLifetime
 {
-    private sealed record NetworkInput(string Issuer, string PublicIssuer, string Subject, string CompleterSubject, byte[] Ca, string Database);
+    private sealed record NetworkInput(string Issuer, string PublicIssuer, string Subject, string CompleterSubject, byte[] Ca, string Database, bool Completions);
     private readonly NetworkInput? network;
     private string? networkSnapshot;
+    private string? networkBusinessSnapshot;
     public ReviewV2ApiDatabaseTests() { }
     private ReviewV2ApiDatabaseTests(NetworkInput input)
     {
@@ -32,16 +33,25 @@ public sealed class ReviewV2ApiDatabaseTests : IAsyncLifetime
             input.PublicIssuer != new Uri(input.Issuer).GetLeftPart(UriPartial.Authority) + "/realms/merchora-review-public-" + match.Groups[1].Value) throw new ArgumentException("Owned v2 identity fixture required.");
         id = match.Groups[1].Value; network = input;
     }
-    public static async Task<ReviewV2ApiDatabaseTests> CreateNetworkAsync(string issuer, string publicIssuer, string subject, string completerSubject, byte[] ca, string database)
+    public static async Task<ReviewV2ApiDatabaseTests> CreateNetworkAsync(string issuer, string publicIssuer, string subject, string completerSubject, byte[] ca, string database, bool completions = false)
     {
-        var fixture = new ReviewV2ApiDatabaseTests(new(issuer, publicIssuer, subject, completerSubject, ca, database));
-        await fixture.InitializeAsync(); fixture.networkSnapshot = await fixture.Snapshot(); return fixture;
+        var fixture = new ReviewV2ApiDatabaseTests(new(issuer, publicIssuer, subject, completerSubject, ca, database, completions));
+        await fixture.InitializeAsync(); fixture.networkSnapshot = await fixture.Snapshot(); fixture.networkBusinessSnapshot = await fixture.Snapshot(true); return fixture;
     }
     public object NetworkReady => new { kind = "ready", origin = client.BaseAddress!.GetLeftPart(UriPartial.Authority), sellerId = seller.Id, caseId = review.Id,
         foreignSeller = foreign.Id, foreignCase, completionId, operationId, inputRevision = InputRevision.ToString(CultureInfo.InvariantCulture), database = "postgres-select-only" };
     public async Task NetworkControlAsync(string action)
     {
         if (network is null || networkSnapshot is null) throw new InvalidOperationException();
+        if (action.StartsWith("completion-", StringComparison.Ordinal) && network.Completions)
+        {
+            Assert.True(int.TryParse(action[11..], out var count) && count is >= 1 and <= 4);
+            Assert.Equal(networkBusinessSnapshot, await Snapshot(true)); await using var db = Owner();
+            Assert.Equal(count + 1, await db.Set<ReviewCompletionRow>().CountAsync()); Assert.Equal(count + 1, await db.Set<ReviewOperationRow>().CountAsync());
+            Assert.Equal(count + 1, await db.Set<ReviewAuditRow>().CountAsync()); Assert.Equal(count + 1, await db.Set<ReviewV2CompletionReceiptRow>().CountAsync());
+            Assert.All(await db.Set<ReviewOperationRow>().Where(x => x.OperationId != operationId).ToArrayAsync(), x => { Assert.Equal(1, x.Kind); Assert.Equal(scope, x.ScopeId); Assert.Equal(review.Id, x.TargetId); Assert.Equal(network.Subject, x.Subject); });
+            networkSnapshot = await Snapshot(); return;
+        }
         Assert.Equal(networkSnapshot, await Snapshot());
         switch (action)
         {
@@ -56,11 +66,15 @@ public sealed class ReviewV2ApiDatabaseTests : IAsyncLifetime
                 break;
             case "revoke": await SetAuthority(decider with { Active = false }); break;
             case "restore": await SetAuthority(decider); break;
+            case "remove-complete": await SetAuthority(decider with { Capabilities = ReviewCapability.Read }); break;
+            case "selection-change": await Sql("UPDATE \"ReviewScopes\" SET \"Revision\"=2 WHERE \"ScopeId\"='" + scope + "'"); break;
+            case "selection-restore": await Sql("UPDATE \"ReviewScopes\" SET \"Revision\"=1 WHERE \"ScopeId\"='" + scope + "'"); break;
             case "stale": await using (var db = Owner()) await db.Set<ReviewInputRow>().Where(x => x.CaseId == review.Id).ExecuteUpdateAsync(x => x.SetProperty(r => r.Revision, r => r.Revision + 1)); break;
             case "deny-read": case "restore-read": await Sql($"{(action == "deny-read" ? "REVOKE" : "GRANT")} SELECT ON \"ReviewInputs\" {(action == "deny-read" ? "FROM" : "TO")} \"review_reader_{id}\""); break;
             default: throw new ArgumentException("Unknown fixture control.");
         }
         networkSnapshot = await Snapshot();
+        networkBusinessSnapshot = await Snapshot(true);
     }
     private readonly string id = Guid.NewGuid().ToString("N");
     private readonly Guid scope = Guid.NewGuid();
@@ -150,13 +164,45 @@ public sealed class ReviewV2ApiDatabaseTests : IAsyncLifetime
             var storeAdapter = new PostgresReviewStore(writer, ReviewStorageRole.Completion, scope, new(Issuer, PublicIssuer, caller.Audience, caller.Client), TimeSpan.FromMinutes(20), TimeProvider.System);
             Assert.True((await storeAdapter.CompleteV2Async(Assert.IsType<ReviewV2CompletionCommand>(command), caller)).Succeeded);
             await using (var db = Owner()) completed = ReviewSnapshotCodec.Read<ReviewCompletion>((await db.Set<ReviewCompletionRow>().SingleAsync()).Payload);
-            factory = NewFactory();
+            factory = NewFactory(network?.Completions == true);
             if (network is not null) factory.UseKestrel(options => options.Listen(System.Net.IPAddress.Loopback, 0));
             client = factory.CreateClient(); if (network is null) Authenticate();
         }
         catch { await DisposeAsync(); throw; }
     }
-    private ReviewV2ApiFactory NewFactory() => new() { Id = id, Scope = scope, Database = reader, IssuerOverride = network?.Issuer, PublicIssuerOverride = network?.PublicIssuer, FixtureCa = network?.Ca };
+    private ReviewV2ApiFactory NewFactory(bool commands = false) => new() { Id = id, Scope = scope, Database = reader, IssuerOverride = network?.Issuer, PublicIssuerOverride = network?.PublicIssuer, FixtureCa = network?.Ca,
+        Extra = commands ? new Dictionary<string, string> { ["ReviewV2:CompletionEnabled"] = "true", ["ConnectionStrings:ReviewV2Completion"] = writer } : new Dictionary<string, string>() };
+    [ReviewV2ApiDatabaseFact]
+    public async Task CompletionHttpRequiresCurrentAuthorityAndExactBindingsWithAtomicReplayAndReceipt()
+    {
+        client.Dispose(); await factory.DisposeAsync(); factory = NewFactory(true); client = factory.CreateClient();
+        Authenticate("fixture-decider", "review.read", "review.complete"); var context = await Get(Path());
+        var operation = Guid.NewGuid(); var completion = Guid.NewGuid();
+        var body = new JsonObject { ["contractVersion"] = "2", ["operationId"] = operation.ToString(), ["completionId"] = completion.ToString(),
+            ["binding"] = JsonNode.Parse(context.GetProperty("binding").GetRawText()), ["findings"] = new JsonArray(new JsonObject {
+                ["criterionCode"] = "fixture_identity", ["outcome"] = "Satisfied", ["evidenceRef"] = reference.ToString() }) };
+        async Task<JsonElement> Post(JsonObject payload, int status = 200) {
+            using var response = await client.PostAsync(Path("/completions"), new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json"));
+            Assert.Equal(status, (int)response.StatusCode); Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
+            var bytes = await response.Content.ReadAsByteArrayAsync(); Assert.DoesNotContain("private-v2-marker", Encoding.UTF8.GetString(bytes));
+            Assert.True(ReviewV2Wire.TryRoute("POST", Path("/completions"), out var route)); Assert.Null(ReviewV2Wire.ParseRequest(route!, "application/json", Encoding.UTF8.GetBytes(payload.ToJsonString()), out var command));
+            Assert.True(status == 200 ? ReviewV2Wire.ValidateSuccess(route!, bytes, command) : ReviewV2Wire.ValidateError(status, bytes)); return JsonDocument.Parse(bytes).RootElement.Clone();
+        }
+        var before = await Snapshot(); Authenticate("fixture-decider", "review.read"); await Post(body, 403); Assert.Equal(before, await Snapshot());
+        Authenticate("fixture-decider", "review.read", "review.complete"); var wrong = (JsonObject)body.DeepClone(); wrong["binding"]!["bundleDigest"] = new string('c', 64); await Post(wrong, 409); Assert.Equal(before, await Snapshot());
+        var results = await Task.WhenAll(Post(body), Post(body)); Assert.Single(results, x => !x.GetProperty("replayed").GetBoolean());
+        var committed = await Snapshot(); await using (var db = Owner()) {
+            Assert.Equal(2, await db.Set<ReviewCompletionRow>().CountAsync()); Assert.Equal(2, await db.Set<ReviewOperationRow>().CountAsync());
+            Assert.Equal(2, await db.Set<ReviewAuditRow>().CountAsync()); Assert.Equal(2, await db.Set<ReviewV2CompletionReceiptRow>().CountAsync());
+            Assert.Equal(SellerVerificationStatus.PendingVerification, (await db.SellerProfiles.SingleAsync(x => x.Id == seller.Id)).VerificationStatus);
+        }
+        await Post(wrong, 409); Assert.Equal(committed, await Snapshot());
+        await SetAuthority(decider with { Capabilities = ReviewCapability.Read }); Authenticate("fixture-decider", "review.read");
+        await Sql("UPDATE \"ReviewInputs\" SET \"Revision\"=\"Revision\"+1; UPDATE \"ReviewScopes\" SET \"State\"=3");
+        var replay = await Post(body); Assert.True(replay.GetProperty("replayed").GetBoolean());
+        Assert.Equal(replay.GetProperty("receipt").GetRawText(), (await Get(Path("/operations/" + operation))).GetProperty("receipt").GetRawText());
+        await SetAuthority(decider with { Active = false }); var revoked = await Snapshot(); await Post(body, 403); Assert.Equal(revoked, await Snapshot());
+    }
     public async Task DisposeAsync()
     {
         client?.Dispose(); if (factory is not null) await factory.DisposeAsync();
@@ -164,12 +210,13 @@ public sealed class ReviewV2ApiDatabaseTests : IAsyncLifetime
         if (Schema != "review_it_" + id || roles.Any(x => x != "review_reader_" + id && x != "review_completion_" + id)) throw new InvalidOperationException("Ownership mismatch.");
         await Sql($"DROP SCHEMA IF EXISTS \"{Schema}\" CASCADE"); foreach (var role in roles) await Sql($"DROP ROLE \"{role}\""); roles.Clear(); owner = "";
     }
-    private async Task<string> Snapshot()
+    private async Task<string> Snapshot(bool businessOnly = false)
     {
         await using var connection = new NpgsqlConnection(owner); await connection.OpenAsync(); var parts = new List<string>();
         foreach (var table in new[] { "UserProfiles", "SellerProfiles", "Tenants", "TenantMembers", "Stores", "StoreMembers", "StoreMemberships", "StoreConfigurations", "SellerVerificationCases", "SellerVerificationEvents",
             "VerificationReviewerGrants", "VerificationReviewerConflicts", "ReviewPolicies", "ReviewScopes", "ReviewInputs", "ReviewEnrollments", "ReviewAuthorities", "ReviewOperations", "ReviewAudit", "ReviewCompletions", "ReviewV2References", "ReviewV2CompletionReceipts" })
         {
+            if (businessOnly && new[] { "ReviewOperations", "ReviewAudit", "ReviewCompletions", "ReviewV2CompletionReceipts" }.Contains(table)) continue;
             await using var query = new NpgsqlCommand($"SELECT COALESCE(jsonb_agg(v ORDER BY v::text),'[]'::jsonb)::text FROM (SELECT to_jsonb(t) v FROM \"{table}\" t) r", connection);
             parts.Add((string)(await query.ExecuteScalarAsync())!);
         }

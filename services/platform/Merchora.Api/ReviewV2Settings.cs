@@ -6,7 +6,7 @@ using Npgsql;
 
 namespace Merchora.Api;
 
-public sealed record ReviewV2Settings(string FixtureId, string Issuer, string PublicIssuer, Guid ScopeId, string Reader)
+public sealed record ReviewV2Settings(string FixtureId, string Issuer, string PublicIssuer, Guid ScopeId, string Reader, string? Completion = null)
 {
     public static readonly ReviewV2Profile Profile = ReviewV2Profile.For(ReviewV2Purpose.BusinessReview);
     public override string ToString() => nameof(ReviewV2Settings);
@@ -21,7 +21,7 @@ public sealed record ReviewV2Settings(string FixtureId, string Issuer, string Pu
                 uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0 || issuer != uri.GetLeftPart(UriPartial.Authority) + "/realms/merchora-review-admin-" + id ||
                 publicIssuer != uri.GetLeftPart(UriPartial.Authority) + "/realms/merchora-review-public-" + id || config["ReviewV2:Client"] != Profile.Client ||
                 !ReviewV2Syntax.Id(config["ReviewV2:ScopeId"], out var scope) ||
-                new[] { "ReviewV2:CompletionEnabled", "ReviewV2:DecisionEnabled", "ReviewV2:SecurityEnabled", "ReviewV2:AttestationsEnabled", "VerificationAdministration:Enabled", "VerificationCommands:Enabled" }
+                new[] { "ReviewV2:DecisionEnabled", "ReviewV2:SecurityEnabled", "ReviewV2:AttestationsEnabled", "VerificationAdministration:Enabled", "VerificationCommands:Enabled" }
                     .Any(key => config.GetValue<bool>(key)) ||
                 new[] { "Platform", "VerificationCommands", "VerificationReceipts" }.Any(key => !string.IsNullOrEmpty(config.GetConnectionString(key)))) throw new InvalidOperationException();
             var db = new NpgsqlConnectionStringBuilder(config.GetConnectionString("ReviewV2Reads") ?? "");
@@ -30,7 +30,18 @@ public sealed record ReviewV2Settings(string FixtureId, string Issuer, string Pu
             var reader = new NpgsqlConnectionStringBuilder { Host = db.Host, Port = db.Port, Database = db.Database, Username = db.Username, Password = password,
                 SearchPath = db.SearchPath, Pooling = false, Timeout = 2, CommandTimeout = 5 }.ConnectionString;
             _ = new OfflineReviewTrust(issuer, publicIssuer, Profile.Audience, Profile.Client);
-            return new(id, issuer, publicIssuer, scope, reader);
+            string? completion = null;
+            if (config.GetValue<bool>("ReviewV2:CompletionEnabled"))
+            {
+                var writer = new NpgsqlConnectionStringBuilder(config.GetConnectionString("ReviewV2Completion") ?? "");
+                if (writer.Host != db.Host || writer.Port != db.Port || writer.Database != db.Database || writer.SearchPath != db.SearchPath ||
+                    writer.Username != "review_completion_" + id || writer.IncludeErrorDetail || writer.LogParameters || !string.IsNullOrEmpty(writer.Options) ||
+                    writer.Password is not { Length: 64 } secret || !Regex.IsMatch(secret, "^[a-fA-F0-9]{64}$")) throw new InvalidOperationException();
+                completion = new NpgsqlConnectionStringBuilder { Host = writer.Host, Port = writer.Port, Database = writer.Database, Username = writer.Username,
+                    Password = secret, SearchPath = writer.SearchPath, Pooling = false, Timeout = 2, CommandTimeout = 5 }.ConnectionString;
+            }
+            else if (!string.IsNullOrEmpty(config.GetConnectionString("ReviewV2Completion"))) throw new InvalidOperationException();
+            return new(id, issuer, publicIssuer, scope, reader, completion);
         }
         catch { throw new InvalidOperationException("Only the isolated generated SELECT-only v2 read profile is supported."); }
     }
@@ -47,6 +58,11 @@ public sealed class ReviewV2ReadBoundary(ReviewV2Settings settings) : IHostedSer
             await using var scope = new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM \"ReviewScopes\" WHERE \"ScopeId\"=@scope)", db);
             scope.Parameters.AddWithValue("scope", settings.ScopeId);
             if (await scope.ExecuteScalarAsync(deadline.Token) is not true) throw new InvalidOperationException();
+            if (settings.Completion is { } writer)
+            {
+                await using var commands = new NpgsqlConnection(writer); await commands.OpenAsync(deadline.Token);
+                await ReviewPersistencePrivileges.ValidateAsync(commands, "review_it_" + settings.FixtureId, ReviewStorageRole.Completion, deadline.Token);
+            }
         }
         catch { throw new InvalidOperationException("V2 read database boundary validation failed."); }
     }

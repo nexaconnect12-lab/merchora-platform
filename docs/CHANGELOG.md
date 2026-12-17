@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Isolated v2 completion API and encrypted intents
+
+- Added a default-off generated completion-only API with exact closed bindings and original-operation receipt/replay over the existing locked narrow writer.
+- Added independent encrypted Review intents, display-bound synthetic finding selection, preview/confirmation, saved restart recovery and explicit receipt/conflict/uncertainty handling.
+- 350 deterministic .NET, 47 PostgreSQL and 91 Node cases pass; 13 genuine completion BFF/seven network phases pass. No shared configuration, real decisions or publication. See ADR 0037.
+
 ## 2026-12-17 — Isolated v2 business-review BFF and read-only UI
 
 - Added a separate default-disabled Review Next app with purpose-derived encrypted sessions, independent cookies/key/database and genuine MFA/logout.

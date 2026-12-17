@@ -87,6 +87,22 @@ public sealed class ReviewV2ApiFactory : WebApplicationFactory<Program>
 
 public sealed class ReviewV2ApiTests
 {
+    [Fact]
+    public async Task CompletionOnlyProfileKeepsClosedBufferedWireAndAllOtherWritesDisabled()
+    {
+        var id = Guid.NewGuid().ToString("N");
+        await using var factory = new ReviewV2ApiFactory { Id = id, Extra = new Dictionary<string, string> {
+            ["ReviewV2:CompletionEnabled"] = "true", ["ConnectionStrings:ReviewV2Completion"] = $"Host=127.0.0.1;Port=12346;Database=admin_disposable;Username=review_completion_{id};Password={new string('b', 64)};Search Path=review_it_{id}" } };
+        using var client = factory.CreateClient(); var path = Resource.Replace("review-context", "completions", StringComparison.Ordinal);
+        await AssertError(await client.PostAsync(path, new StringContent("{}")), 401, "invalid_authentication");
+        client.DefaultRequestHeaders.Authorization = new("Bearer", factory.Token());
+        await AssertError(await client.PostAsync(path, new StringContent("{}")), 415, "unsupported_media");
+        await AssertError(await client.PostAsync(path, new StringContent("{}", Encoding.UTF8, "application/json")), 400, "invalid_request");
+        await AssertError(await client.PostAsync(path, new StringContent(new string('x', 8193), Encoding.UTF8, "application/json")), 413, "request_too_large");
+        await AssertError(await client.PostAsync(path + "?scope=other", new StringContent("{}")), 400, "invalid_request");
+        await AssertError(await client.PostAsync(path.Replace("completions", "decisions", StringComparison.Ordinal), new StringContent("{}")), 404, "resource_unavailable");
+        Assert.NotNull(factory.Services.GetService<ReviewV2Completions>()); Assert.Null(factory.Services.GetService<PostgresReviewStore>());
+    }
     private static string Resource => $"/api/admin/v2/seller-verifications/{Guid.NewGuid():D}/cases/{Guid.NewGuid():D}/review-context";
     private static async Task AssertError(HttpResponseMessage response, int status, string code)
     {

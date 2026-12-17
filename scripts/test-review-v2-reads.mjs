@@ -19,13 +19,13 @@ try {
   });
   for (const match of result.output.matchAll(/(Passed|Failed) Merchora\.Tests\.Live\.ReviewV2ApiDatabaseTests\.([A-Za-z0-9_]+)(?=\s|\[)/g))
     console.log('REVIEW_V2_API_CASE: ' + match[1] + ' ' + match[2]);
-  if (interrupted || result.code !== 0 || !/Passed:\s+8\b/.test(result.output) || /Skipped:\s+[1-9]/.test(result.output)) {
+  if (interrupted || result.code !== 0 || !/Passed:\s+9\b/.test(result.output) || /Skipped:\s+[1-9]/.test(result.output)) {
     for (const line of new Set([...result.output.matchAll(/ReviewV2ApiDatabaseTests\.cs:line (\d+)/g)].map(m => m[1]))) console.error('REVIEW_V2_API_FAILURE_LINE: ' + line);
     for (const code of new Set([...result.output.matchAll(/Npgsql\.PostgresException[^\r\n]*?\b([0-9A-Z]{5}):/g)].map(m => m[1]))) console.error('REVIEW_V2_API_SQLSTATE: ' + code);
     for (const type of ['InvalidOperationException', 'ArgumentException', 'JsonException', 'XunitException']) if (result.output.includes(type)) console.error('REVIEW_V2_API_FAILURE_TYPE: ' + type);
     throw Error();
   }
-  console.log('Disposable v2 read API/PostgreSQL gate: 8 passed, no skips.');
+  console.log('Disposable v2 read/completion API/PostgreSQL gate: 9 passed, no skips.');
 } catch { console.error('REVIEW_V2_API_GATE_FAILED'); process.exitCode = 1; }
 finally {
   try { if (fixture) { await fixture.close(); console.log('Removed owned v2 read API PostgreSQL fixture.'); } }

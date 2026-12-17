@@ -1,5 +1,7 @@
 # Authoritative development roadmap
 
+Latest owner-authorized slice: [ADR 0037](architecture/decisions/0037-isolated-v2-completion-intents.md) adds default-off isolated completion submission and encrypted deliberate BFF intents with synthetic criteria, immutable bindings, confirmation and receipt/replay/conflict/uncertainty recovery. Generated genuine completion validation passes 13 BFF/seven network phases; 350 deterministic .NET, 47 PostgreSQL and 91 Node cases pass. Shared activation, real policy/evidence/humans and Phase 1 remain open. Next recommended request: isolated v2 completion-bound decision integration, including exact replay and reviewed legacy cutover/fence contracts and tests. Earlier entries retain delivery-time scope.
+
 Approved 2026-12-07; scope advanced 2026-12-08. Backend account/store APIs and seller web foundation are complete. The owner authorized explicit web account/seller onboarding, store creation and configuration forms with CSRF/validation/revision conflict handling. Later slices and phases require their own authorization.
 
 ## 24. Authoritative implementation roadmap

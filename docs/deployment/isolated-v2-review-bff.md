@@ -1,5 +1,7 @@
 # Isolated v2 business-review BFF and read-only UI
 
+Subsequent owner amendment: [ADR 0037](../architecture/decisions/0037-isolated-v2-completion-intents.md) adds a separately enabled completion API/intent workflow; see its [runbook](isolated-v2-completion-intents.md). The original `--bff` profile and three-GET transport below remain independent and read-only. `REVIEW_WEB_COMPLETIONS` absent/0 disables all completion workflows; `REVIEW_WEB_COMMANDS=1` continues to reject configuration. Historical evidence below describes the delivered read-only slice.
+
 Delivered under [ADR 0036](../architecture/decisions/0036-isolated-v2-review-bff.md), atop `f07289f`, 2026-12-17. [App README](../../apps/review-web/README.md), [production source](../../apps/review-web/lib/server.ts), [transport](../../apps/review-web/lib/api.ts), [wire projections](../../apps/review-web/lib/protocol.ts), [sessions](../../apps/review-web/lib/store.ts) and [browser driver](../../apps/seller-web/tests/review-v2-bff-browser.mjs).
 
 ## Execute only against owned generated resources

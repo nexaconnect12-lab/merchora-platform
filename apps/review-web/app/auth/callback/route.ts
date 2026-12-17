@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     const access = await verifyToken(tokens.access_token, false, transaction.nonce), id = await verifyToken(tokens.id_token, true, transaction.nonce);
     if (access.subject !== id.subject || access.authenticatedAt < transaction.startedAt - 30000) return failure();
     const now = Date.now(), session: ReviewSession = { purpose: 'business-review-v2', accessToken: tokens.access_token, subject: access.subject, issuer: config.issuer, client: config.clientId,
-      issuedAt: access.issuedAt, authenticatedAt: access.authenticatedAt, tokenExpires: access.tokenExpires, startedAt: now, seenAt: now };
+      issuedAt: access.issuedAt, authenticatedAt: access.authenticatedAt, tokenExpires: access.tokenExpires, startedAt: now, seenAt: now, canComplete: access.canComplete };
     // Authentication creates only this purpose's session. Current scope/grants are checked on each supplied known reference.
     stage = 'session';
     sessions().remove(request.cookies.get(names.session)?.value);
