@@ -32,6 +32,7 @@ public sealed partial class PostgresReviewStore
     private readonly OfflineReviewTrust trust;
     private readonly OfflineReviewEligibility eligibility;
     private readonly OfflineReviewerLifecycle lifecycle;
+    private readonly Merchora.Application.ReviewV2.OfflineReviewV2Lifecycle lifecycleV2;
     private readonly TimeProvider clock;
     private readonly IdentityKey? inputProducer;
     public PostgresReviewStore(string connection, ReviewStorageRole role, Guid scopeId, OfflineReviewTrust trust,
@@ -48,7 +49,7 @@ public sealed partial class PostgresReviewStore
             throw new ArgumentException("Exact generated disposable review profile required.");
         settings.Pooling = false; settings.Timeout = 2; settings.CommandTimeout = 5;
         source = settings.ConnectionString; this.role = role; this.scopeId = scopeId; this.trust = trust; this.clock = clock; this.inputProducer = inputProducer;
-        eligibility = new(trust); lifecycle = new(trust, independentReviewLifetime);
+        eligibility = new(trust); lifecycle = new(trust, independentReviewLifetime); lifecycleV2 = new(trust, independentReviewLifetime);
     }
     private PlatformDbContext Context() => new(new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(source)
         .UseLoggerFactory(NullLoggerFactory.Instance).EnableDetailedErrors(false).EnableSensitiveDataLogging(false).Options);
@@ -152,6 +153,8 @@ public sealed partial class PostgresReviewStore
         catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }) { return Fail(ReviewPersistenceError.OperationConflict); }
         catch (Exception error) when (error is NpgsqlException or DbUpdateException or OperationCanceledException) { return Fail(ReviewPersistenceError.Unavailable); }
         catch (InvalidOperationException error) when (error.InnerException is NpgsqlException) { return Fail(ReviewPersistenceError.Unavailable); }
+        catch (Exception error) when (role == ReviewStorageRole.LifecycleV2 && error is System.Security.Cryptography.CryptographicException or
+            System.Text.Json.JsonException or FormatException or InvalidOperationException or ArgumentException) { return Fail(ReviewPersistenceError.Unavailable); }
     }
 
     public Task<ReviewPersistenceResult> CompleteAsync(ReviewCompletionRequest request, ReviewCaller caller, CancellationToken ct = default)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Disposable v2 lifecycle persistence
+
+- Added versioned lifecycle receipts/review pins, encrypted private stores, single-use proof consumption, atomic denial epochs/outbox/subject fences and managed legacy lifecycle guards.
+- Added separate narrow profiles and database-only outbox CAS with 19 owned PostgreSQL cases; 80 PostgreSQL/430 deterministic tests, Release build and EF consistency pass.
+- Kept runtime/security/broker/provider activation closed; real source/callback/worker and operator evidence remain separate.
+
 ## 2026-12-17 — Pure v2 lifecycle and reconciliation contracts
 
 - Added purpose-specific offline lifecycle evaluation, versioned source/session/grant/review pins, bound root/step/consumption contracts and current-authorized replay classification.

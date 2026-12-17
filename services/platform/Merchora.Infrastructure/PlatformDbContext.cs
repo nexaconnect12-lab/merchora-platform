@@ -31,6 +31,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         ReviewPersistenceModel.Configure(model, Database.IsNpgsql());
         ReviewV2PersistenceModel.Configure(model, Database.IsNpgsql());
         ReviewV2DecisionModel.Configure(model, Database.IsNpgsql());
+        ReviewV2LifecycleModel.Configure(model, Database.IsNpgsql());
         var membership = model.Entity<StoreMembership>();
         membership.HasKey(x => x.Id);
         membership.Property(x => x.Issuer).HasMaxLength(500);

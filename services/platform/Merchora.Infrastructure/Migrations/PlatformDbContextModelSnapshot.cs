@@ -595,6 +595,64 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ChallengeRow", b =>
+                {
+                    b.Property<string>("ChallengeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BindingDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OperatorSessionHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("ValidUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Withdrawn")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("ChallengeHash");
+
+                    b.HasIndex("OperatorSessionHash");
+
+                    b.HasIndex("EnrollmentId", "Generation");
+
+                    b.ToTable("ReviewV2Challenges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2Challenges_BindingDigest", "\"BindingDigest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2Challenges_ChallengeHash", "\"ChallengeHash\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2Challenges_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+
+                            t.HasCheckConstraint("CK_ReviewV2Challenges_Generation", "\"Generation\">0");
+
+                            t.HasCheckConstraint("CK_ReviewV2Challenges_OperatorSessionHash", "\"OperatorSessionHash\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_V2Challenge_Attempts", "\"Attempts\" BETWEEN 0 AND 3");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.ReviewV2CompletionReceiptRow", b =>
                 {
                     b.Property<Guid>("OperationId")
@@ -664,6 +722,75 @@ namespace Merchora.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_ReviewV2Receipt_Format", "\"ContractVersion\" = 2 AND \"CommandFormat\" = 1 AND \"AuthorityFormat\" = 1 AND \"InputRevision\" >= 0");
 
                             t.HasCheckConstraint("CK_ReviewV2Receipt_ProspectiveGrantDigest", "\"ProspectiveGrantDigest\" ~ '^[a-f0-9]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ConsumptionRow", b =>
+                {
+                    b.Property<string>("ReferenceDigest")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("ReferenceDigest");
+
+                    b.HasIndex("OperationId");
+
+                    b.ToTable("ReviewV2Consumptions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2Consumptions_ReferenceDigest", "\"ReferenceDigest\" ~ '^[a-f0-9]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ContainmentRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("LockMarker")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PlanDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("PlanPayload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool>("RecoveryBlocked")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnrollmentId")
+                        .IsUnique();
+
+                    b.HasIndex("EnrollmentId", "Generation");
+
+                    b.ToTable("ReviewV2Containments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2Containments_Generation", "\"Generation\">0");
+
+                            t.HasCheckConstraint("CK_ReviewV2Containments_PlanDigest", "\"PlanDigest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_V2Containment_Version", "\"Version\">0");
                         });
                 });
 
@@ -773,7 +900,8 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.HasIndex("SellerId", "CaseId");
 
-                    b.HasIndex("SellerId", "Revision").IsUnique();
+                    b.HasIndex("SellerId", "Revision")
+                        .IsUnique();
 
                     b.ToTable("ReviewV2DecisionReceipts", null, t =>
                         {
@@ -782,6 +910,200 @@ namespace Merchora.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_ReviewV2Decision_AuthorityDigest", "\"AuthorityDigest\" ~ '^[a-f0-9]{64}$'");
 
                             t.HasCheckConstraint("CK_ReviewV2Decision_CommandDigest", "\"CommandDigest\" ~ '^[a-f0-9]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2DenialEffectRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("DenialRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DestinationCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Effect")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("IdempotencyDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("StatePayload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("TargetPayload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdempotencyDigest")
+                        .IsUnique();
+
+                    b.HasIndex("EnrollmentId", "Generation");
+
+                    b.HasIndex("OperationId", "Effect", "DestinationCode")
+                        .IsUnique();
+
+                    b.ToTable("ReviewV2DenialEffects", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2DenialEffects_Generation", "\"Generation\">0");
+
+                            t.HasCheckConstraint("CK_ReviewV2DenialEffects_IdempotencyDigest", "\"IdempotencyDigest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_V2Effect_Values", "\"Version\">=0 AND \"DenialRevision\">0 AND \"Effect\" BETWEEN 0 AND 2");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2LifecycleReceiptRow", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AuthorityDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("CommandDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Format")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ProspectiveDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ReviewPinPayload")
+                        .HasColumnType("jsonb");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ScopeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SessionDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("OperationId");
+
+                    b.HasIndex("EventId");
+
+                    b.HasIndex("ScopeId");
+
+                    b.HasIndex("OperationId", "EventId");
+
+                    b.HasIndex("EnrollmentId", "Generation", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("ReviewV2LifecycleReceipts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2LifecycleReceipts_AuthorityDigest", "\"AuthorityDigest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2LifecycleReceipts_CommandDigest", "\"CommandDigest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2LifecycleReceipts_Generation", "\"Generation\">0");
+
+                            t.HasCheckConstraint("CK_ReviewV2LifecycleReceipts_ProspectiveDigest", "\"ProspectiveDigest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2LifecycleReceipts_SessionDigest", "\"SessionDigest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_V2Lifecycle_Format", "\"Format\"=2 AND \"Revision\">0 AND \"Action\" BETWEEN 0 AND 5");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2LifecycleSourceRow", b =>
+                {
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("LockMarker")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PinPayload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("WithdrawalEpoch")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Withdrawn")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("EnrollmentId");
+
+                    b.HasIndex("EnrollmentId", "Generation");
+
+                    b.ToTable("ReviewV2LifecycleSources", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2LifecycleSources_Generation", "\"Generation\">0");
+
+                            t.HasCheckConstraint("CK_V2Source_Version", "\"Version\">0 AND \"WithdrawalEpoch\">=0");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2LifecycleStateRow", b =>
+                {
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ReviewPinPayload")
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("EnrollmentId");
+
+                    b.HasIndex("EnrollmentId", "Generation");
+
+                    b.ToTable("ReviewV2LifecycleStates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2LifecycleStates_Generation", "\"Generation\">0");
                         });
                 });
 
@@ -814,6 +1136,129 @@ namespace Merchora.Infrastructure.Migrations
                     b.ToTable("ReviewV2ManagedCases", null, t =>
                         {
                             t.HasCheckConstraint("CK_ReviewV2Managed_Values", "\"LegacyRevision\" >= 0 AND \"CutoverId\" <> '00000000-0000-0000-0000-000000000000'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ProofRootRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CandidateSessionHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ChallengeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SourceDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("ValidUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Withdrawn")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateSessionHash");
+
+                    b.HasIndex("ChallengeHash")
+                        .IsUnique();
+
+                    b.HasIndex("EnrollmentId", "Generation");
+
+                    b.ToTable("ReviewV2ProofRoots", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2ProofRoots_CandidateSessionHash", "\"CandidateSessionHash\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2ProofRoots_ChallengeHash", "\"ChallengeHash\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2ProofRoots_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+
+                            t.HasCheckConstraint("CK_ReviewV2ProofRoots_Generation", "\"Generation\">0");
+
+                            t.HasCheckConstraint("CK_ReviewV2ProofRoots_SourceDigest", "\"SourceDigest\" ~ '^[a-f0-9]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ProofStepRow", b =>
+                {
+                    b.Property<string>("ReferenceDigest")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("OperatorSessionHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("RootId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("ValidUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Withdrawn")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("ReferenceDigest");
+
+                    b.HasIndex("OperatorSessionHash");
+
+                    b.HasIndex("RootId");
+
+                    b.HasIndex("EnrollmentId", "Generation");
+
+                    b.ToTable("ReviewV2ProofSteps", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2ProofSteps_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+
+                            t.HasCheckConstraint("CK_ReviewV2ProofSteps_Generation", "\"Generation\">0");
+
+                            t.HasCheckConstraint("CK_ReviewV2ProofSteps_OperatorSessionHash", "\"OperatorSessionHash\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2ProofSteps_ReferenceDigest", "\"ReferenceDigest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2ProofSteps_SourceDigest", "\"SourceDigest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_V2Step_Kind", "(\"Kind\"=0 AND \"RootId\" IS NULL) OR (\"Kind\"=1 AND \"RootId\" IS NOT NULL)");
                         });
                 });
 
@@ -866,6 +1311,98 @@ namespace Merchora.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_ReviewV2Reference_Syntax", "\"CriterionCode\" ~ '^[a-z][a-z0-9_]{0,63}$' AND \"EvidenceDigest\" ~ '^[a-f0-9]{64}$'");
 
                             t.HasCheckConstraint("CK_ReviewV2Reference_Values", "\"InputRevision\" >= 0 AND \"ReferenceId\" <> '00000000-0000-0000-0000-000000000000' AND \"EvidenceId\" <> '00000000-0000-0000-0000-000000000000' AND \"ObjectVersion\" <> '00000000-0000-0000-0000-000000000000'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2SessionRow", b =>
+                {
+                    b.Property<string>("SessionHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Epoch")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("LockMarker")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PinPayload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool>("Revoked")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("ValidUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("SessionHash");
+
+                    b.HasIndex("EnrollmentId", "Generation");
+
+                    b.ToTable("ReviewV2Sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2Sessions_Generation", "\"Generation\">0");
+
+                            t.HasCheckConstraint("CK_ReviewV2Sessions_SessionHash", "\"SessionHash\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_V2Session_Epoch", "\"Epoch\">0");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2SessionSecretRow", b =>
+                {
+                    b.Property<string>("SessionHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.HasKey("SessionHash");
+
+                    b.ToTable("ReviewV2SessionSecrets", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2SessionSecrets_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+
+                            t.HasCheckConstraint("CK_ReviewV2SessionSecrets_SessionHash", "\"SessionHash\" ~ '^[a-f0-9]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2SubjectFenceRow", b =>
+                {
+                    b.Property<string>("Issuer")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .UseCollation("C");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .UseCollation("C");
+
+                    b.Property<long>("Epoch")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("LockMarker")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("RecoveryBlocked")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Issuer", "Subject");
+
+                    b.ToTable("ReviewV2SubjectFences", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_V2Fence_Epoch", "\"Epoch\">=0");
                         });
                 });
 
@@ -1262,6 +1799,22 @@ namespace Merchora.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ChallengeRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewV2SessionRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperatorSessionHash")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.ReviewEnrollmentRow", null)
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId", "Generation")
+                        .HasPrincipalKey("Id", "Generation")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.ReviewV2CompletionReceiptRow", b =>
                 {
                     b.HasOne("Merchora.Infrastructure.ReviewCompletionRow", null)
@@ -1293,6 +1846,31 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("SellerId", "CaseId")
                         .HasPrincipalKey("SellerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ConsumptionRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewV2LifecycleReceiptRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.ReviewV2ProofStepRow", null)
+                        .WithMany()
+                        .HasForeignKey("ReferenceDigest")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ContainmentRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewEnrollmentRow", null)
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId", "Generation")
+                        .HasPrincipalKey("Id", "Generation")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1340,6 +1918,71 @@ namespace Merchora.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2DenialEffectRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewV2LifecycleReceiptRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.ReviewEnrollmentRow", null)
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId", "Generation")
+                        .HasPrincipalKey("Id", "Generation")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2LifecycleReceiptRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewAuditRow", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.ReviewScopeRow", null)
+                        .WithMany()
+                        .HasForeignKey("ScopeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.ReviewEnrollmentRow", null)
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId", "Generation")
+                        .HasPrincipalKey("Id", "Generation")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.ReviewOperationRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId", "EventId")
+                        .HasPrincipalKey("OperationId", "EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2LifecycleSourceRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewEnrollmentRow", null)
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId", "Generation")
+                        .HasPrincipalKey("Id", "Generation")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2LifecycleStateRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewEnrollmentRow", null)
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId", "Generation")
+                        .HasPrincipalKey("Id", "Generation")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ManagedCase", b =>
                 {
                     b.HasOne("Merchora.Infrastructure.ReviewScopeRow", null)
@@ -1356,6 +1999,49 @@ namespace Merchora.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ProofRootRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewV2SessionRow", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateSessionHash")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.ReviewV2ChallengeRow", null)
+                        .WithMany()
+                        .HasForeignKey("ChallengeHash")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.ReviewEnrollmentRow", null)
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId", "Generation")
+                        .HasPrincipalKey("Id", "Generation")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ProofStepRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewV2SessionRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperatorSessionHash")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.ReviewV2ProofRootRow", null)
+                        .WithMany()
+                        .HasForeignKey("RootId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Merchora.Infrastructure.ReviewEnrollmentRow", null)
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId", "Generation")
+                        .HasPrincipalKey("Id", "Generation")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ReferenceRow", b =>
                 {
                     b.HasOne("Merchora.Infrastructure.ReviewScopeRow", null)
@@ -1368,6 +2054,25 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("SellerId", "CaseId")
                         .HasPrincipalKey("SellerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2SessionRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewEnrollmentRow", null)
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId", "Generation")
+                        .HasPrincipalKey("Id", "Generation")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2SessionSecretRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewV2SessionRow", null)
+                        .WithOne()
+                        .HasForeignKey("Merchora.Infrastructure.ReviewV2SessionSecretRow", "SessionHash")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

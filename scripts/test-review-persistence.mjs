@@ -4,12 +4,13 @@ import { startAdminPostgres } from '../apps/seller-web/tests/admin-postgres-fixt
 import { root } from './lib/development-tls.mjs';
 
 const v2 = process.argv.includes('--v2');
-const expected = v2 ? 10 : 12;
+const lifecycle = process.argv.includes('--lifecycle');
+const expected = lifecycle ? 19 : v2 ? 10 : 12;
 let fixture, active, interrupted = false;
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { interrupted = true; active?.kill(); process.exitCode = 1; });
 try {
   fixture = await startAdminPostgres(); if (interrupted) throw Error();
-  const filter = v2 ? 'FullyQualifiedName~ReviewPersistenceDatabaseTests.V2' : 'FullyQualifiedName~ReviewPersistenceDatabaseTests&FullyQualifiedName!~ReviewPersistenceDatabaseTests.V2';
+  const filter = lifecycle ? 'FullyQualifiedName~ReviewPersistenceDatabaseTests.Lbi' : v2 ? 'FullyQualifiedName~ReviewPersistenceDatabaseTests.V2' : 'FullyQualifiedName~ReviewPersistenceDatabaseTests&FullyQualifiedName!~ReviewPersistenceDatabaseTests.V2&FullyQualifiedName!~ReviewPersistenceDatabaseTests.Lbi';
   const args = ['test', 'tests/Merchora.Tests/Merchora.Tests.csproj', '-c', 'Release', '-m:1', '--filter', filter, '--logger', 'console;verbosity=normal'];
   if (process.argv.includes('--no-build')) args.push('--no-build');
   const result = await new Promise((resolve, reject) => {
@@ -23,13 +24,13 @@ try {
   for (const match of result.output.matchAll(/(Passed|Failed) Merchora\.Tests\.Live\.ReviewPersistenceDatabaseTests\.([A-Za-z0-9_]+)(?=\s|\[)/g))
     console.log('REVIEW_DATABASE_CASE: ' + match[1] + ' ' + match[2]);
   if (interrupted || result.code !== 0 || !new RegExp(`Passed:\\s+${expected}\\b`).test(result.output) || /Skipped:\s+[1-9]/.test(result.output)) {
-    for (const line of new Set([...result.output.matchAll(/(Review(?:V2)?PersistenceDatabaseTests\.cs):line (\d+)/g)].map(m => m[1] + ':' + m[2]))) console.error('REVIEW_DATABASE_FAILURE_LINE: ' + line);
+    for (const line of new Set([...result.output.matchAll(/(Review(?:V2)?(?:Persistence|Lifecycle)DatabaseTests\.cs):line (\d+)/g)].map(m => m[1] + ':' + m[2]))) console.error('REVIEW_DATABASE_FAILURE_LINE: ' + line);
     for (const code of new Set([...result.output.matchAll(/Npgsql\.PostgresException[^\r\n]*?\b([0-9A-Z]{5}):/g)].map(m => m[1]))) console.error('REVIEW_DATABASE_SQLSTATE: ' + code);
     for (const type of ['InvalidOperationException', 'ArgumentException', 'JsonException', 'NotSupportedException', 'XunitException'])
       if (result.output.includes(type)) console.error('REVIEW_DATABASE_FAILURE_TYPE: ' + type);
     throw Error();
   }
-  console.log(`Disposable ${v2 ? 'v2 reference/receipt/binding' : 'policy/input/completion/lifecycle'} PostgreSQL gate: ${expected} passed, no skips.`);
+  console.log(`Disposable ${lifecycle ? 'v2 lifecycle/proof/session/outbox' : v2 ? 'v2 reference/receipt/binding' : 'policy/input/completion/lifecycle'} PostgreSQL gate: ${expected} passed, no skips.`);
 } catch { console.error('REVIEW_DATABASE_GATE_FAILED'); process.exitCode = 1; }
 finally {
   try { if (fixture) { await fixture.close(); console.log('Removed owned review PostgreSQL fixture.'); } }

@@ -1,5 +1,7 @@
 # seller-management
 
+[ADR 0042](../architecture/decisions/0042-disposable-v2-lifecycle-persistence.md) adds unregistered owned PostgreSQL lifecycle/proof/session/review-pin/denial persistence with 19 new database cases. Current business reads lose access after scoped DB suspension; self-denial creates no receipt bypass. Broader provider effects remain Blocked without scope coverage. Real verification, source acquisition, external logout/worker actions and store publication remain separate.
+
 [ADR 0041](../architecture/decisions/0041-pure-v2-lifecycle-attestation-reconciliation.md) implements offline v2 lifecycle/attestation/session/consumption and denial-reconciliation proposals with 71 new deterministic cases. Current grant/typed permissions/source and independent-review pins constrain activation; caller transaction and deny-only effects remain unimplemented infrastructure contracts. No seller/store state, runtime registration or actual enrollment/denial/publication changes.
 
 [ADR 0040](../architecture/decisions/0040-isolated-v2-lifecycle-broker-reconciliation-design.md) refines the planned security reviewer lifecycle/candidate broker and denial reconciliation after the delivered business BFF. Current independent authority, purpose-specific candidate proof, transactional consumption/outbox and scoped subject-generation recovery fences require later implementation. The [planned LBI matrix](../testing/isolated-v2-lifecycle-broker-reconciliation.md) closes no real human/source/activation gate; seller/business/store behavior is unchanged.

@@ -3,7 +3,7 @@ using Npgsql;
 
 namespace Merchora.Infrastructure;
 
-public enum ReviewStorageRole { Reader, Completion, Input, Lifecycle, Decision }
+public enum ReviewStorageRole { Reader, Completion, Input, Lifecycle, Decision, LifecycleV2 }
 
 // Explicit disposable/operator provisioning only. Never called by a request or migration.
 public static class ReviewPersistencePrivileges
@@ -14,6 +14,7 @@ public static class ReviewPersistencePrivileges
     }
     private static string[] Selects(ReviewStorageRole kind) => kind switch
     {
+        ReviewStorageRole.LifecycleV2 => ReviewV2LifecyclePrivileges.LifecycleSelects,
         ReviewStorageRole.Input => ["ReviewScopes", "ReviewInputs", "ReviewOperations", "SellerProfiles", "SellerVerificationCases", "Tenants"],
         ReviewStorageRole.Lifecycle => ["ReviewPolicies", "ReviewScopes", "ReviewAuthorities", "ReviewEnrollments", "ReviewOperations"],
         ReviewStorageRole.Reader or ReviewStorageRole.Completion or ReviewStorageRole.Decision => ["ReviewPolicies", "ReviewScopes", "ReviewInputs", "ReviewAuthorities", "ReviewEnrollments",
@@ -24,11 +25,13 @@ public static class ReviewPersistencePrivileges
     {
         ReviewStorageRole.Reader => [], ReviewStorageRole.Completion => ["ReviewOperations", "ReviewAudit", "ReviewCompletions", "ReviewV2CompletionReceipts"],
         ReviewStorageRole.Decision => ["ReviewOperations", "ReviewAudit", "ReviewV2DecisionReceipts"],
+        ReviewStorageRole.LifecycleV2 => ["ReviewOperations", "ReviewAudit", "ReviewV2LifecycleReceipts", "ReviewV2Consumptions", "ReviewV2DenialEffects"],
         ReviewStorageRole.Input or ReviewStorageRole.Lifecycle => ["ReviewOperations", "ReviewAudit"], _ => throw new ArgumentException("Unknown storage role.")
     };
     private static Dictionary<string, string[]> Updates(ReviewStorageRole kind) => kind switch
     {
         ReviewStorageRole.Reader => [],
+        ReviewStorageRole.LifecycleV2 => ReviewV2LifecyclePrivileges.LifecycleUpdates,
         ReviewStorageRole.Decision => new() { ["ReviewScopes"] = ["LockMarker"], ["ReviewAuthorities"] = ["LockMarker"], ["ReviewV2DecisionGrants"] = ["LockMarker"],
             ["ReviewCompletions"] = ["LockMarker"],
             ["SellerProfiles"] = ["ReviewLockMarker", "VerificationStatus", "VerificationRevision"], ["SellerVerificationCases"] = ["LockMarker"], ["ReviewInputs"] = ["LockMarker"] },
@@ -40,9 +43,12 @@ public static class ReviewPersistencePrivileges
             ["ReviewEnrollments"] = ["LockMarker", "Revision", "State", "Payload", "TargetGrantDigest"] },
         _ => throw new ArgumentException("Unknown storage role.")
     };
-    public static async Task GrantAsync(NpgsqlConnection owner, string schema, string role, ReviewStorageRole kind, CancellationToken ct = default)
+    public static Task GrantAsync(NpgsqlConnection owner, string schema, string role, ReviewStorageRole kind, CancellationToken ct = default)
+        => GrantProfileAsync(owner, schema, role, Selects(kind), Inserts(kind), Updates(kind), ct);
+    internal static async Task GrantProfileAsync(NpgsqlConnection owner, string schema, string role, string[] select, string[] insert,
+        Dictionary<string, string[]> update, CancellationToken ct)
     {
-        Identifier(schema); Identifier(role); var select = Selects(kind); var insert = Inserts(kind); var update = Updates(kind);
+        Identifier(schema); Identifier(role);
         await using var fresh = new NpgsqlCommand("""
             SELECT NOT (r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication OR r.rolbypassrls OR r.rolinherit)
               AND NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE member=r.oid)
@@ -61,9 +67,12 @@ public static class ReviewPersistencePrivileges
         await using var grant = new NpgsqlCommand(sql, owner); await grant.ExecuteNonQueryAsync(ct);
     }
     // Check actual privileges, including extra column/table authority and executable definer functions.
-    public static async Task ValidateAsync(NpgsqlConnection connection, string schema, ReviewStorageRole kind, CancellationToken ct = default)
+    public static Task ValidateAsync(NpgsqlConnection connection, string schema, ReviewStorageRole kind, CancellationToken ct = default)
+        => ValidateProfileAsync(connection, schema, Selects(kind), Inserts(kind), Updates(kind), ct);
+    internal static async Task ValidateProfileAsync(NpgsqlConnection connection, string schema, string[] selects, string[] inserts,
+        Dictionary<string, string[]> updates, CancellationToken ct)
     {
-        Identifier(schema); var selects = Selects(kind); var inserts = Inserts(kind); var updates = Updates(kind);
+        Identifier(schema);
         await using var guard = new NpgsqlCommand("""
             SELECT NOT (r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication OR r.rolbypassrls OR r.rolinherit)
               AND NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE member=r.oid)
