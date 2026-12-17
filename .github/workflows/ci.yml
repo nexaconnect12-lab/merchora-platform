@@ -243,7 +243,7 @@ jobs:
   verification-admin-mfa:
     needs: build-test
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -283,6 +283,8 @@ jobs:
         run: node apps/seller-web/tests/run-review-v2-network.mjs --completions
       - name: Exercise genuine isolated v2 completion-bound decisions and exact operation replay
         run: node apps/seller-web/tests/run-review-v2-network.mjs --decisions
+      - name: Exercise isolated v2 decision BFF intents and confirmation recovery against the genuine stack
+        run: node apps/seller-web/tests/run-review-v2-network.mjs --decision-bff
       - name: Exercise production Admin decision UI with controlled API fixtures
         run: node apps/seller-web/tests/run-admin-command-bff.mjs
       - name: Exercise disposable administrator browser MFA and assurance

@@ -28,7 +28,7 @@ const seeds = Object.fromEntries(Object.keys(reviewProfiles).map(key => [key, ra
 const privateValues = [password, secret, bootstrapPassword, ...Object.values(seeds), 'private-v2-marker'];
 let phase = 'preflight', passed = 0, interrupted = false, providerAttempted = false, database, browser, identityEdge, apiEdge, host, gateway, backend, identityOrigin, apiOrigin;
 let diagnostic = '', diagnosticLeak = false, unexpectedBrowser = 0, pending = [], waiters = [], hostEnded = false;
-let bff; const decisionMode = process.argv.includes('--decisions'), completionMode = process.argv.includes('--completions'), bffMode = process.argv.includes('--bff') || completionMode, observations = []; let dropCompletion = false, dropDecision = false;
+let bff; const decisionBffMode = process.argv.includes('--decision-bff'), decisionMode = process.argv.includes('--decisions') || decisionBffMode, completionMode = process.argv.includes('--completions'), bffMode = process.argv.includes('--bff') || completionMode || decisionBffMode, observations = []; let dropCompletion = false, dropDecision = false, denyNextDecision = false;
 const children = new Set();
 const audit = data => { diagnostic = (diagnostic + String(data)).slice(-65536); if (/eyJ[A-Za-z0-9_-]+\.eyJ/.test(diagnostic) || privateValues.some(value => diagnostic.includes(value))) diagnosticLeak = true; };
 const delay = ms => new Promise((resolve, reject) => setTimeout(() => interrupted ? reject(Error()) : resolve(), ms));
@@ -61,10 +61,15 @@ function proxy(tls, destination, identity = false) {
     if (incoming.headers.host !== ownHost || typeof incoming.url !== 'string' || incoming.url.length > 8192) { response.writeHead(404).end(); return; }
     if (identity && incoming.url.startsWith('/callback?')) { response.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'" }).end('Disposable callback.'); return; }
     if (identity ? ![`/realms/${realm}/`, `/realms/${publicRealm}/`, '/resources/'].some(prefix => incoming.url.startsWith(prefix)) : !incoming.url.startsWith('/api/')) { response.writeHead(404).end(); return; }
-    if (!identity) observations.push({method:incoming.method,path:incoming.url});
+    const observation = {method:incoming.method,path:incoming.url};
+    if (!identity) observations.push(observation);
+    if (!identity && incoming.method==='POST' && incoming.url.endsWith('/decisions')) {
+      const hash=createHash('sha256');incoming.on('data',chunk=>hash.update(chunk));incoming.on('end',()=>{observation.bodyDigest=hash.digest('hex');});
+      if(denyNextDecision){observation.statusCode=503;denyNextDecision=false;incoming.resume();incoming.on('end',()=>response.writeHead(503,{'content-type':'application/json','cache-control':'no-store'}).end('{"error":"operation_unavailable"}'));return;}
+    }
     const upstream = destination(); if (!upstream) { response.writeHead(503).end(); return; }
     const headers = { ...incoming.headers, host: ownHost, 'x-forwarded-host': ownHost, 'x-forwarded-proto': 'https', 'x-forwarded-port': String(response.socket.localPort), 'x-forwarded-for': '127.0.0.1' }; delete headers.forwarded;
-    const outgoing = http.request(upstream + incoming.url, { method: incoming.method, headers, timeout: 15000 }, result => { if(!identity && incoming.method === 'POST' && ((dropCompletion && incoming.url.endsWith('/completions')) || (dropDecision && incoming.url.endsWith('/decisions'))) && result.statusCode === 200) {dropCompletion=false;dropDecision=false;result.resume();result.on('end',()=>response.destroy());return;} response.writeHead(result.statusCode, { ...result.headers, 'cache-control': 'no-store' }); result.pipe(response); });
+    const outgoing = http.request(upstream + incoming.url, { method: incoming.method, headers, timeout: 15000 }, result => { observation.statusCode=result.statusCode; if(!identity && incoming.method === 'POST' && ((dropCompletion && incoming.url.endsWith('/completions')) || (dropDecision && incoming.url.endsWith('/decisions'))) && result.statusCode === 200) {dropCompletion=false;dropDecision=false;result.resume();result.on('end',()=>response.destroy());return;} response.writeHead(result.statusCode, { ...result.headers, 'cache-control': 'no-store' }); result.pipe(response); });
     let size = 0; incoming.on('data', chunk => { size += chunk.length; if (size > 65536) outgoing.destroy(); }); incoming.on('aborted', () => outgoing.destroy());
     outgoing.on('timeout', () => outgoing.destroy()); outgoing.on('error', () => { if (!response.headersSent) response.writeHead(502); response.end(); }); incoming.pipe(outgoing);
   });
@@ -166,7 +171,7 @@ try {
   assert.deepEqual(Object.keys(receipt.receipt).sort(), ['caseId', 'completionId', 'eventId', 'inputRevision', 'operationId', 'recordedAt', 'sellerId']);
   const foreign = `/api/admin/v2/seller-verifications/${metadata.foreignSeller}/cases/${metadata.foreignCase}/review-context`; await get(foreign, undefined, 404); await get(base + '/completions/' + randomUUID() + '/context', undefined, 404);
   await control('verify'); pass('known-reference-state-distinct-human-and-original-actor-receipt');
-  if (decisionMode) {
+  if (decisionMode && !decisionBffMode) {
     phase='genuine-v2-decisions-and-original-replay';
     async function decision(body,token=tokens.business.access_token,status=200,direct=false) {
       const response=await request((direct?metadata.origin:apiOrigin)+base+'/decisions',{ca,method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body),maxBytes:2048});
@@ -184,7 +189,8 @@ try {
     assert.equal((await decision(original)).replayed,true);const current=await get();await decision({...original,operationId:randomUUID(),binding:current.binding},undefined,409);await control('verify');
     pass('genuine-five-v2-decision-edges-effective-independent-completion-and-exact-original-replay');
   }
-  if (bff) { phase = 'review-bff'; await bff.run({id,browser,apiOrigin,issuer,secret,password,seeds,ca,metadata,control,observations,completions:completionMode,dropNextCompletion:()=>{dropCompletion=true;}}); }
+  if (bff) { phase = 'review-bff'; await bff.run({id,browser,apiOrigin,issuer,secret,password,seeds,ca,metadata,control,observations,completions:completionMode,decisions:decisionBffMode,dropNextDecision:()=>{dropDecision=true;},denyNextDecision:()=>{denyNextDecision=true;},dropNextCompletion:()=>{dropCompletion=true;}}); }
+  if (decisionBffMode) pass('genuine-bff-five-decision-edges-confirmation-and-original-operation-recovery');
   phase = 'current-revocation-and-dependency-denial';
   await control('revoke'); await get(undefined, undefined, 403); await control('restore'); await get(); await control('deny-read'); await get(undefined, undefined, 503); await control('restore-read'); await get();
   await control('verify'); pass('current-authority-and-actual-reader-privilege-loss-recovery');

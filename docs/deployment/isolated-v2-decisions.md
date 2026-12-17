@@ -1,5 +1,7 @@
 # Isolated v2 decision integration validation
 
+Subsequent owner amendment: [ADR 0039](../architecture/decisions/0039-isolated-v2-decision-bff-intents.md) adds separately gated decision BFF intents; see its [runbook](isolated-v2-decision-bff.md). Backend/schema/cutover gates below remain unchanged. Historical counts and UI exclusions below describe ADR 0038 at delivery.
+
 Delivered under [ADR 0038](../architecture/decisions/0038-isolated-v2-decisions-and-cutover-fences.md), following `c2a2650`. Read the [authority and cutover contract](../security/v2-decision-cutover.md). Run only against generated owned fixtures; never point these tools at a shared database or real reviewer.
 
 ## Build and execute

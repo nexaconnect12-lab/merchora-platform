@@ -21,7 +21,8 @@ const context = () => ({ contractVersion:'2', sellerId:id(1), caseId:id(2), stat
 test('Review configuration requires a separate generated read-only purpose and independent storage', () => {
   assert.throws(()=>readSettings({}));
   for (const change of [{REVIEW_WEB_ISOLATED_TESTING:'0'}, {REVIEW_WEB_ORIGIN:'http://localhost:14443'}, {REVIEW_API_ORIGIN:config.origin}, {REVIEW_OIDC_ISSUER:'https://localhost:18443/realms/main'},
-    {REVIEW_OIDC_CLIENT_ID:'fixture-admin-web'}, {REVIEW_WEB_COMMANDS:'1'}, {ADMIN_SESSION_KEY:config.key}, {ADMIN_SESSION_DATABASE:config.database}, {REVIEW_SESSION_DATABASE:join(tmpdir(),'legacy.sqlite')}]) assert.throws(()=>readSettings({...env,...change}));
+    {REVIEW_OIDC_CLIENT_ID:'fixture-admin-web'}, {REVIEW_WEB_COMMANDS:'1'}, {REVIEW_WEB_DECISIONS:'true'}, {ADMIN_SESSION_KEY:config.key}, {ADMIN_SESSION_DATABASE:config.database}, {REVIEW_SESSION_DATABASE:join(tmpdir(),'legacy.sqlite')}]) assert.throws(()=>readSettings({...env,...change}));
+  assert.equal(config.decisions,false);assert.equal(readSettings({...env,REVIEW_WEB_DECISIONS:'1'}).decisions,true);assert.equal(readSettings({...env,REVIEW_WEB_DECISIONS:'1'}).completions,false);
   assert.notEqual(names.session,'__Host-merchora-admin'); assert.notEqual(storageKey(config.key),config.key);
 });
 test('Session and lookup actions require exact origin and a distinct session/action CSRF domain', async()=>{
@@ -62,6 +63,8 @@ test('Actual synthetic unit signatures bind audience client purpose nonce MFA an
   const payload={iss:config.issuer,sub:'unit-reviewer',aud:'merchora-review-api-v2',azp:config.clientId,typ:'Bearer',acr:'urn:merchora:admin:mfa',sid:'unit-session',scope:'openid',auth_time:now-1,iat:now,exp:now+120,resource_access:{'merchora-review-api-v2':{roles:['review.read']}}};
   const sign=(value:Record<string,unknown>)=>new SignJWT(value).setProtectedHeader({alg:'RS256',typ:'JWT',kid:'unit'}).sign(keys.privateKey);
   const verify=tokenVerifier(config,async()=>Response.json({keys:[jwk]})); assert.equal((await verify(await sign(payload),false,'nonce')).subject,'unit-reviewer');
+  assert.deepEqual((await verify(await sign(payload),false,'nonce')).decisionCommands,[]);
+  assert.deepEqual((await verify(await sign({...payload,resource_access:{'merchora-review-api-v2':{roles:['review.read','review.decide','review.decision.suspend','review.decision.reopen']}}}),false,'nonce')).decisionCommands,['Approve','Reject','Suspend','Reopen']);
   for(const change of [{aud:'merchora-admin-api'},{azp:'fixture-review-enrollment-v2'},{acr:'password'},{auth_time:now-400},{resource_access:{'merchora-review-api-v2':{roles:['review.read','unknown']}}},{aud:['merchora-review-api-v2','other']}]) await assert.rejects(verify(await sign({...payload,...change}),false,'nonce'));
   const id={...payload,typ:'ID',aud:config.clientId,nonce:'nonce'}; await verify(await sign(id),true,'nonce'); await assert.rejects(verify(await sign(id),true,'wrong'));
   const raw=JSON.stringify(payload).replace('"scope":','"scope":"openid","scope":'); const duplicate=await new CompactSign(Buffer.from(raw)).setProtectedHeader({alg:'RS256',typ:'JWT',kid:'unit'}).sign(keys.privateKey); assert.throws(()=>uniqueJson(duplicate));

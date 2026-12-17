@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Isolated v2 decision BFF intents
+
+- Added independent default-off decision UI/transport, explicit known-completion selection and encrypted immutable preview/confirmation intents.
+- Added distinct original Decision receipt display, receipt-first identical retry/conflict/uncertainty recovery and session/lease/CAS isolation with genuine owned-stack browser tests.
+- Review build/check/audit, 108 Node, 359 deterministic .NET and 23 v2 PostgreSQL cases pass; genuine decision/completion/read-only evidence is recorded in implementation status. No backend/schema/shared activation or publication change. See ADR 0039.
+
 ## 2026-12-17 — Isolated v2 decisions and legacy fence contracts
 
 - Added a separately default-off decision API with effective independent completion, exact replay and minimal original Decision receipts.

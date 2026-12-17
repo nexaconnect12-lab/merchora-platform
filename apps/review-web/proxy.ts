@@ -16,7 +16,7 @@ export function proxy(request: NextRequest) {
   let invalid = false; try { invalid = Boolean(handle && !activeSession(handle)); } catch { return new NextResponse('Review workspace is temporarily unavailable.', { status: 503, headers: { 'cache-control': 'no-store' } }); }
   // A server-component redirect can discard headers from NextResponse.next. End this
   // request here so unreadable/expired handles always receive the clearing cookie.
-  const response = invalid && request.method === 'GET' && (request.nextUrl.pathname.startsWith('/completions') || request.nextUrl.pathname.startsWith('/cases') || request.nextUrl.pathname.startsWith('/workspace') || request.nextUrl.pathname === '/')
+  const response = invalid && request.method === 'GET' && (request.nextUrl.pathname.startsWith('/decisions') || request.nextUrl.pathname.startsWith('/completions') || request.nextUrl.pathname.startsWith('/cases') || request.nextUrl.pathname.startsWith('/workspace') || request.nextUrl.pathname === '/')
     ? NextResponse.redirect(new URL('/?notice=expired', settings.origin)) : NextResponse.next({ request: { headers } });
   response.headers.set('Content-Security-Policy', policy); response.headers.set('Cache-Control', 'no-store');
   if (newChallenge) response.cookies.set(names.challenge, challenge!, cookieOptions(300));
