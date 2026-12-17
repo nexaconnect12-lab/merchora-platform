@@ -151,6 +151,7 @@ public sealed partial class ReviewPersistenceDatabaseTests : IAsyncLifetime
     }
     public async Task DisposeAsync()
     {
+        await CloseSecurityApiAsync();
         if (owner.Length == 0) return;
         if (schema != "review_it_" + id || roles.Any(r => !r.EndsWith("_" + id, StringComparison.Ordinal))) throw new InvalidOperationException("Fixture ownership mismatch.");
         await Sql($"DROP SCHEMA \"{schema}\" CASCADE"); foreach (var role in roles) await Sql($"DROP ROLE \"{role}\"");

@@ -18,7 +18,7 @@ namespace Merchora.Tests.Live;
 public sealed partial class ReviewPersistenceDatabaseTests
 {
     private readonly Dictionary<ReviewV2PrivateRole, string> privateSources = [];
-    private readonly ReviewV2PrivateCodec proofCipher = new(RandomNumberGenerator.GetBytes(32), "proof");
+    private ReviewV2PrivateCodec proofCipher = new(RandomNumberGenerator.GetBytes(32), "proof");
     private readonly ReviewV2PrivateCodec sessionCipher = new(RandomNumberGenerator.GetBytes(32), "session");
     private static string H(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
     private static string Local(IdentityKey actor, ReviewV2Purpose purpose = ReviewV2Purpose.SecurityManagement) => H(actor.Subject + "/" + purpose);
@@ -53,7 +53,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
             privateSources[kind] = new NpgsqlConnectionStringBuilder(owner) { Username = name, Password = password }.ConnectionString;
         }
         var source = new ReviewV2SourcePin(ReviewV2SourcePin.FormatVersion, G(90), 1, G(1), candidate.Actor, candidate.HumanReference, G(91), 1, 0,
-            Now.AddHours(-1), Now.AddHours(1), false);
+            clock.GetUtcNow().AddHours(-1), clock.GetUtcNow().AddHours(1), false);
         var plan = new ReviewV2ContainmentPlan([new(ReviewV2DenyEffect.LocalSessions, "fixture_sessions", [G(1)]),
             new(ReviewV2DenyEffect.ProviderLogout, "fixture_provider", sharedSubject ? [G(1), G(99)] : [G(1)])]);
         await using (var db = Owner())
@@ -66,7 +66,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
             db.Add(new ReviewV2LifecycleStateRow { EnrollmentId = candidate.Id, Generation = 1 }); await db.SaveChangesAsync();
         }
         await Session(proposer, ReviewV2Purpose.SecurityManagement); await Session(peer, ReviewV2Purpose.SecurityManagement);
-        await Session(Authority(candidate.Actor.Subject, 62) with { EnrollmentId = candidate.Id }, ReviewV2Purpose.CandidateAttestation);
+        await Session(Authority(candidate.Actor.Subject, 62) with { Actor = candidate.Actor, EnrollmentId = candidate.Id, Generation = candidate.Generation }, ReviewV2Purpose.CandidateAttestation);
     }
     private async Task<ReviewV2LifecycleCommand> LbiRequest(ReviewerLifecycleAction action, Guid? operation = null, ReviewAuthority? actorOverride = null, bool addProof = true)
     {

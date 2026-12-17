@@ -9,6 +9,8 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http.Features;
 
 var builder = WebApplication.CreateBuilder(args);
+var reviewSecurity = ReviewV2SecuritySettings.Read(builder.Configuration, builder.Environment);
+if (reviewSecurity is not null) { await ReviewV2SecurityHost.RunAsync(builder, reviewSecurity); return; }
 var reviewV2 = ReviewV2Settings.Read(builder.Configuration, builder.Environment);
 if (reviewV2 is not null) { await ReviewV2Host.RunAsync(builder, reviewV2); return; }
 var verificationAdmin = VerificationAdminSettings.Read(builder.Configuration, builder.Environment);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Isolated private v2 security lifecycle API
+
+- Added independent generated security read/transition gates, strict security JWT/pinned mTLS/current-session binding, SELECT-only context/receipt projections and transactional stored-proof transitions.
+- Added 20 real loopback TLS API/PostgreSQL cases and verified-caller audit bindings; 430 deterministic/100 PostgreSQL cases, Release build and EF consistency pass.
+- Kept genuine provider/candidate/source/BFF/worker and shared activation gates open.
+
 ## 2026-12-17 — Disposable v2 lifecycle persistence
 
 - Added versioned lifecycle receipts/review pins, encrypted private stores, single-use proof consumption, atomic denial epochs/outbox/subject fences and managed legacy lifecycle guards.

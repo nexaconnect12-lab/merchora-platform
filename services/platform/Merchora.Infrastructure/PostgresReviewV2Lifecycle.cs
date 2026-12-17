@@ -140,7 +140,9 @@ public sealed partial class PostgresReviewStore
             if (command.Action == ReviewerLifecycleAction.Activate && !trust.Current(target with { State = ReviewerEnrollmentState.Active, Active = true,
                 LifecycleRevision = proposal.Next.Revision }, scopeId, target.Capabilities, now)) return Fail(ReviewPersistenceError.Denied);
             var receipt = Record(db, command.OperationId, 3, row.Id, caller.Actor, digest!, proposal.Next.Revision,
-                new { format = 2, commandDigest = digest, evaluation.ReviewPin, consumption, proposal }, now);
+                new { format = 2, commandDigest = digest, evaluation.ReviewPin, consumption, proposal, assurance = caller.Assurance, authenticatedAt = caller.AuthenticatedAt,
+                    actorAuthority = new { actor.EnrollmentId, actor.Generation, actor.HumanReference, actor.GrantRevision, actor.LifecycleRevision,
+                        conflictRevision = actor.Conflicts.Revision, scopeId, signedCapabilities = caller.Roles.Capabilities } }, now);
             row.Revision = proposal.Next.Revision; row.State = (int)proposal.Next.State; row.Payload = ReviewSnapshotCodec.Write(proposal.Next);
             var authorityRow = await db.Set<ReviewAuthorityRow>().SingleAsync(x => x.ScopeId == scopeId && x.Issuer == enrolled.Actor.Issuer && x.Subject == enrolled.Actor.Subject, token);
             authorityRow.State = row.State; authorityRow.LifecycleRevision = row.Revision; authorityRow.Active = proposal.Next.State == ReviewerEnrollmentState.Active;

@@ -1,5 +1,7 @@
 # seller-management
 
+[ADR 0043](../architecture/decisions/0043-isolated-v2-security-lifecycle-api.md) adds a separately disabled private lifecycle API: pinned service TLS, exact security JWT/current session/grants, minimal read context/receipts and atomic stored-proof transitions. Twenty real TLS/PostgreSQL API cases pass without changing seller/store behavior or real verification. Security/BFF/candidate/source/worker operational activation remains separate.
+
 [ADR 0042](../architecture/decisions/0042-disposable-v2-lifecycle-persistence.md) adds unregistered owned PostgreSQL lifecycle/proof/session/review-pin/denial persistence with 19 new database cases. Current business reads lose access after scoped DB suspension; self-denial creates no receipt bypass. Broader provider effects remain Blocked without scope coverage. Real verification, source acquisition, external logout/worker actions and store publication remain separate.
 
 [ADR 0041](../architecture/decisions/0041-pure-v2-lifecycle-attestation-reconciliation.md) implements offline v2 lifecycle/attestation/session/consumption and denial-reconciliation proposals with 71 new deterministic cases. Current grant/typed permissions/source and independent-review pins constrain activation; caller transaction and deny-only effects remain unimplemented infrastructure contracts. No seller/store state, runtime registration or actual enrollment/denial/publication changes.

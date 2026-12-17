@@ -1,5 +1,7 @@
 # Development guide
 
+For the isolated private lifecycle API, follow [ADR 0043](architecture/decisions/0043-isolated-v2-security-lifecycle-api.md) and the [runbook](deployment/isolated-v2-security-lifecycle-api.md). Build Release/check EF, run Category!=Live and `node scripts/test-review-persistence.mjs --security-api --no-build` with the named regressions. The driver generates owned PostgreSQL, signing/TLS keys and marker-owned certificates; no shared configuration is needed. Actual mTLS plus static signing metadata does not prove genuine Keycloak/candidate MFA or source/worker integration.
+
 For the unregistered v2 lifecycle storage gate, follow [ADR 0042](architecture/decisions/0042-disposable-v2-lifecycle-persistence.md) and the [runbook](deployment/v2-lifecycle-persistence.md). Build Release, check EF model consistency, run Category!=Live and `node scripts/test-review-persistence.mjs --lifecycle --no-build`, plus the named persistence/API regressions. This provisions only fresh owned Docker PostgreSQL fixtures. Source facts/provider evidence remain synthetic; no API/broker/worker activation follows.
 
 The current pure lifecycle slice is [ADR 0041](architecture/decisions/0041-pure-v2-lifecycle-attestation-reconciliation.md); use the [offline validation runbook](deployment/pure-v2-lifecycle-contracts.md). Build Release and run Category!=Live. Trusted facts/transaction tokens are not signatures or atomic persistence. Next is separately requested unregistered disposable lifecycle/proof/session/review-pin/outbox persistence, with no runtime activation.
