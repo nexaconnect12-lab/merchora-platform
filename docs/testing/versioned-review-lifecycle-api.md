@@ -1,6 +1,6 @@
 # Planned versioned review/lifecycle API and authority acceptance
 
-Design matrix under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), the [wire contract](../security/versioned-review-lifecycle-api.md) and [authority integration](../security/review-authority-integration.md), updated 2026-12-17. **Every full VRI case remains open.** ADRs 0032–0034 supply partial pure, disposable persistence and isolated API evidence recorded below. Generated RSA/TestServer authentication is separate from genuine Keycloak/browser/network proof. Passing one layer never closes a whole row.
+Design matrix under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), the [wire contract](../security/versioned-review-lifecycle-api.md) and [authority integration](../security/review-authority-integration.md), updated 2026-12-17. **Every full VRI case remains open.** ADRs 0032–0035 supply partial pure, disposable persistence, isolated API and genuine generated read-network evidence recorded below. RSA/TestServer and genuine Keycloak/browser/network proof remain separately recorded. Passing one layer never closes a whole row.
 
 | ID | Required acceptance and evidence |
 | --- | --- |
@@ -66,6 +66,19 @@ No complete VRI row closes; 08, 11–19 integrations remain open beyond the sepa
 | 20 | Actual SELECT-only startup/runtime privilege loss/overgrant and missing-scope denial, real read-lock timeout with fixed 503 and no fallback, malformed oversized projection suppression, shared read rate limit and owned cleanup pass. Real provider/BFF/logging sinks, retention/recovery/activation remain open. |
 
 All v2 writes, lifecycle/security/candidate/broker/supplier/worker and BFF integration rows remain open. No whole VRI row closes. No new schema/shared migrations/provider/client change, actual policy/evidence/human enrollment or activation is inferred; Phase 1 remains open. CI includes the new gate; hosted success is unobserved.
+
+## Executed genuine generated read-network portions — ADR 0035
+
+The [network runner](../../apps/seller-web/tests/run-review-v2-network.mjs) passes all **seven complete phases** with actual generated Keycloak **26.4.7**, Chromium **159.0.8154.6**, scoped TLS/real Kestrel/YARP **2.3.0** and owned PostgreSQL **17.7** on Windows/.NET **10.0.11**. [ADR 0035](../architecture/decisions/0035-genuine-v2-review-read-network.md) and its [runbook](../deployment/genuine-v2-review-read-network.md) distinguish browser/protocol/network proof from trusted fixture completion seeding. Build/349 deterministic/46 PostgreSQL/70 Node and the preserved nine genuine legacy MFA + read API gates pass independently, zero skips.
+
+| VRI portions | Genuine generated evidence and remaining scope |
+| --- | --- |
+| 01, 02, 03 | Actual browser password/TOTP/PKCE/state/nonce/issuer/subject and real access/ID signature/discovery/JWKS checks, wrong OTP/minimum-MFA downgrade/code replay and disabled grant denial pass. Genuine business/completer/security/candidate/legacy/public tokens isolate directly and through YARP. V2 signing rotation, security/candidate proof broker and full operational purpose gates remain open. |
+| 04, 05, 06 | Real scoped TLS/Kestrel/YARP/SELECT-only reads, foreign-scope case denial, minimal current references/context, bigint values and query/escaped-path rejection pass. Gateway raw-path guard now rejects aliases before YARP normalization. Real informed evidence/criteria UI and production privacy/rate/abuse gates remain unapproved. |
+| 10 | Known fixture-seeded completion/current eligibility/distinct humans and original actor's genuine signed Read-only receipt pass; stale input never rebases the receipt. No genuine completion POST or decision/lifecycle runtime receipt/cutover evidence is supplied. |
+| 20 | Actual runtime Reader identity/privilege denial, grant/SQL SELECT loss and explicit owner recovery, full 22-table no-write snapshots, private response/browser/diagnostic checks and label/marker/process-verified cleanup pass. Hard-kill/orphan/server-power-loss/retention/restore and shared activation remain separate. |
+
+No complete row closes. The gateway v2 pre-forward alias guard is the only runtime behavior change; no schema/shared migration/provider/client, BFF/write/security/broker/supplier/worker or actual policy/human enrollment is delivered. Actual v2 read BFF/session integration is the next recommended request. CI includes the independent runner; no hosted result is claimed. Earlier sections retain delivery-time limitations.
 
 ## Required proof layers and recording
 

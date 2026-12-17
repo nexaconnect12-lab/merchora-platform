@@ -1,5 +1,7 @@
 # Isolated v2 business-review read validation
 
+Progression: [ADR 0035](../architecture/decisions/0035-genuine-v2-review-read-network.md) now adds seven passing real generated Keycloak/MFA/TLS/Kestrel/YARP/PostgreSQL phases with purpose/privacy/owned cleanup and a focused pre-forward v2 raw-path fix. See the [network runbook](genuine-v2-review-read-network.md) for actual evidence. The TestServer evidence and unexecuted claims below retain ADR 0034's delivery-time boundary; BFF/write/real activation remain separate.
+
 Scope: [ADR 0034](../architecture/decisions/0034-isolated-v2-business-review-reads.md), atop `dff9224`, 2026-12-17, Windows/.NET 10.0.11 and owned `postgres:17.7`. This is generated read-only execution; it does not activate shared Admin, real review policy or reviewers.
 
 ## Run the disposable gates

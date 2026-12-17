@@ -25,6 +25,7 @@ internal static class Entry
             // stdin only: tokens never appear in arguments, files, logs or diagnostics.
             var line = await Console.In.ReadLineAsync();
             if (line is null || line.Length > 131072) return 1;
+            if (args is ["--serve-review-v2"]) return await ReviewV2NetworkHost.Run(line);
             if (args is ["--serve-commands"]) return await CommandBrowserHost.Run(line);
             var input = JsonSerializer.Deserialize<Input>(line, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
             if (!input.Issuer.StartsWith("https://localhost:", StringComparison.Ordinal) || !input.Issuer.Contains("/realms/merchora-mfa-admin-", StringComparison.Ordinal) ||

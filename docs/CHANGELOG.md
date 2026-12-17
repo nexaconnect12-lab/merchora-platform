@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Genuine v2 review-read network validation
+
+- Added owned genuine Keycloak/MFA purpose profiles and a seven-phase TLS/Kestrel/YARP/SELECT-only PostgreSQL read gate with privacy, full snapshot and verified cleanup checks.
+- Fixed v2 raw-path rejection before YARP normalizes escaped aliases; other namespaces retain existing behavior.
+- All seven phases, 349 deterministic .NET, 46 PostgreSQL, 70 Node and preserved nine legacy genuine MFA + read API checks pass. No shared configuration/client/data, write/BFF or real activation change.
+
 ## 2026-12-17 — Isolated v2 business-review authentication and reads
 
 - Added a separate default-off generated read host with exact signed business JWT/MFA/role validation and actual SELECT-only privilege/scope startup checks.

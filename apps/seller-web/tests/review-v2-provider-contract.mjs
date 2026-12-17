@@ -1,0 +1,43 @@
+// Generated owned realm descriptions only. No shared configuration or runtime imports.
+import { fixtureRealm, assurance } from './admin-mfa-contract.mjs';
+
+export const reviewProfiles = Object.freeze({
+  business: { client: 'fixture-review-web-v2', audience: 'merchora-review-api-v2', roles: ['review.read', 'review.decide'], username: 'reviewer' },
+  completer: { client: 'fixture-review-web-v2', audience: 'merchora-review-api-v2', roles: ['review.read'], username: 'fixture-completer' },
+  security: { client: 'fixture-review-security-web-v2', audience: 'merchora-review-security-api-v2', roles: ['review.enrollment.manage'], username: 'fixture-security' },
+  candidate: { client: 'fixture-review-enrollment-v2', audience: 'merchora-review-enrollment-proof-v2', roles: [], username: 'fixture-candidate' },
+  legacy: { client: 'fixture-admin-web', audience: 'merchora-admin-api', roles: ['verification.read'], username: 'fixture-legacy' },
+  public: { client: 'fixture-review-public-v2', audience: 'merchora-api', roles: [], username: 'unenrolled' }
+});
+export const ownedReviewRealm = name => typeof name === 'string' && /^merchora-review-(admin|public)-[a-f0-9]{32}$/.test(name);
+export function reviewRealm({ id, privileged, callback, password, seeds, secret }) {
+  if (!/^[a-f0-9]{32}$/.test(id)) throw Error('Invalid owned fixture.');
+  const base = fixtureRealm({ name: `merchora-mfa-${privileged ? 'admin' : 'public'}-${id}`, callback, password, seed: seeds.business, secret, privileged });
+  base.realm = `merchora-review-${privileged ? 'admin' : 'public'}-${id}`;
+  const entries = Object.entries(reviewProfiles).filter(([key]) => privileged ? key !== 'public' && key !== 'completer' : key === 'public');
+  const template = base.clients.find(c => c.clientId === 'fixture-admin-web');
+  const audience = value => ({ clientId: value, enabled: true, protocol: 'openid-connect', bearerOnly: true, standardFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false });
+  base.clients = entries.map(([, profile]) => ({ ...structuredClone(template), clientId: profile.client,
+    attributes: { ...template.attributes, 'access.token.lifespan': '300' },
+    protocolMappers: [{ name: 'fixture-audience', protocol: 'openid-connect', protocolMapper: 'oidc-audience-mapper',
+      config: { 'included.custom.audience': profile.audience, 'access.token.claim': 'true', 'id.token.claim': 'false' } },
+    ...(profile.roles.length ? [{ name: 'fixture-api-roles', protocol: 'openid-connect', protocolMapper: 'oidc-usermodel-client-role-mapper', config: {
+      'usermodel.clientRoleMapping.clientId': profile.audience, 'claim.name': `resource_access.${profile.audience}.roles`, multivalued: 'true', 'jsonType.label': 'String', 'access.token.claim': 'true', 'id.token.claim': 'false' } }] : [])] }));
+  base.clients.push(...entries.map(([, p]) => audience(p.audience)));
+  base.roles = { client: Object.fromEntries(entries.map(([, p]) => [p.audience, p.roles.map(name => ({ name }))])) };
+  base.clientScopeMappings = Object.fromEntries(entries.filter(([, p]) => p.roles.length).map(([, p]) => [p.audience, [{ client: p.client, roles: p.roles }]]));
+  const users = privileged ? Object.entries(reviewProfiles).filter(([key]) => key !== 'public') : [['public', reviewProfiles.public]];
+  base.users = users.map(([key, profile]) => ({ username: profile.username, enabled: true, emailVerified: true, firstName: 'Generated', lastName: 'Fixture',
+    email: `${profile.username}@example.invalid`, requiredActions: [], clientRoles: profile.roles.length ? { [profile.audience]: profile.roles } : {},
+    credentials: [{ type: 'password', value: password, temporary: false }, ...(privileged ? [{ type: 'otp', secretData: JSON.stringify({ value: seeds[key] }),
+      credentialData: JSON.stringify({ subType: 'totp', digits: 6, counter: 0, period: 30, algorithm: 'HmacSHA1' }) }] : [])] }));
+  if (privileged && base.clients.some(c => !c.bearerOnly && c.attributes['minimum.acr.value'] !== assurance)) throw Error('Missing MFA boundary.');
+  return base;
+}
+export function allowsReviewAdmin(method, path, body, id) {
+  const realms = [`merchora-review-admin-${id}`, `merchora-review-public-${id}`];
+  if (!/^[a-f0-9]{32}$/.test(id) || !realms.every(ownedReviewRealm)) return false;
+  if (method === 'POST') return path === '/realms' && realms.includes(body?.realm);
+  if (method !== 'GET') return false;
+  return path === '/serverinfo' || realms.some(realm => path === `/realms/${realm}` || new RegExp(`^/realms/${realm}/users\\?username=[a-z-]+&exact=true$`).test(path));
+}

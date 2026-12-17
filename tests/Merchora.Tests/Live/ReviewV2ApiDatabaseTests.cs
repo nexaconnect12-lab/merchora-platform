@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Merchora.Application;
 using Merchora.Application.ReviewV2;
 using Merchora.Domain;
@@ -20,6 +21,47 @@ public sealed class ReviewV2ApiDatabaseFactAttribute : FactAttribute
 [Trait("Category", "Live")]
 public sealed class ReviewV2ApiDatabaseTests : IAsyncLifetime
 {
+    private sealed record NetworkInput(string Issuer, string PublicIssuer, string Subject, string CompleterSubject, byte[] Ca, string Database);
+    private readonly NetworkInput? network;
+    private string? networkSnapshot;
+    public ReviewV2ApiDatabaseTests() { }
+    private ReviewV2ApiDatabaseTests(NetworkInput input)
+    {
+        var match = Regex.Match(input.Issuer, "^https://localhost:[0-9]{4,5}/realms/merchora-review-admin-([a-f0-9]{32})$");
+        if (!match.Success || !Guid.TryParseExact(input.Subject, "D", out _) || !Guid.TryParseExact(input.CompleterSubject, "D", out _) || input.Subject == input.CompleterSubject ||
+            input.PublicIssuer != new Uri(input.Issuer).GetLeftPart(UriPartial.Authority) + "/realms/merchora-review-public-" + match.Groups[1].Value) throw new ArgumentException("Owned v2 identity fixture required.");
+        id = match.Groups[1].Value; network = input;
+    }
+    public static async Task<ReviewV2ApiDatabaseTests> CreateNetworkAsync(string issuer, string publicIssuer, string subject, string completerSubject, byte[] ca, string database)
+    {
+        var fixture = new ReviewV2ApiDatabaseTests(new(issuer, publicIssuer, subject, completerSubject, ca, database));
+        await fixture.InitializeAsync(); fixture.networkSnapshot = await fixture.Snapshot(); return fixture;
+    }
+    public object NetworkReady => new { kind = "ready", origin = client.BaseAddress!.GetLeftPart(UriPartial.Authority), sellerId = seller.Id, caseId = review.Id,
+        foreignSeller = foreign.Id, foreignCase, completionId, operationId, inputRevision = InputRevision.ToString(CultureInfo.InvariantCulture), database = "postgres-select-only" };
+    public async Task NetworkControlAsync(string action)
+    {
+        if (network is null || networkSnapshot is null) throw new InvalidOperationException();
+        Assert.Equal(networkSnapshot, await Snapshot());
+        switch (action)
+        {
+            case "verify":
+                await using (var connection = new NpgsqlConnection(reader)) {
+                    await connection.OpenAsync(); await ReviewPersistencePrivileges.ValidateAsync(connection, Schema, ReviewStorageRole.Reader);
+                    await using (var identity = new NpgsqlCommand("SELECT current_user", connection)) Assert.Equal("review_reader_" + id, await identity.ExecuteScalarAsync());
+                    foreach (var sql in new[] { "SELECT * FROM \"ReviewAudit\"", "SELECT * FROM \"StoreConfigurations\"", "UPDATE \"ReviewInputs\" SET \"Revision\"=1", "INSERT INTO \"ReviewOperations\" DEFAULT VALUES", "CREATE TABLE escape(id int)" }) {
+                        await using var query = new NpgsqlCommand(sql, connection); Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, (await Assert.ThrowsAsync<PostgresException>(async () => await query.ExecuteNonQueryAsync())).SqlState);
+                    }
+                }
+                break;
+            case "revoke": await SetAuthority(decider with { Active = false }); break;
+            case "restore": await SetAuthority(decider); break;
+            case "stale": await using (var db = Owner()) await db.Set<ReviewInputRow>().Where(x => x.CaseId == review.Id).ExecuteUpdateAsync(x => x.SetProperty(r => r.Revision, r => r.Revision + 1)); break;
+            case "deny-read": case "restore-read": await Sql($"{(action == "deny-read" ? "REVOKE" : "GRANT")} SELECT ON \"ReviewInputs\" {(action == "deny-read" ? "FROM" : "TO")} \"review_reader_{id}\""); break;
+            default: throw new ArgumentException("Unknown fixture control.");
+        }
+        networkSnapshot = await Snapshot();
+    }
     private readonly string id = Guid.NewGuid().ToString("N");
     private readonly Guid scope = Guid.NewGuid();
     private readonly DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -36,8 +78,8 @@ public sealed class ReviewV2ApiDatabaseTests : IAsyncLifetime
     private ReviewCompletion? completed;
     private readonly Guid reference = Guid.NewGuid(), completionId = Guid.NewGuid(), operationId = Guid.NewGuid();
     private const long InputRevision = 9007199254740993;
-    private string Issuer => "https://localhost:12345/realms/merchora-review-admin-" + id;
-    private string PublicIssuer => "https://localhost:12345/realms/merchora-review-public-" + id;
+    private string Issuer => network?.Issuer ?? "https://localhost:12345/realms/merchora-review-admin-" + id;
+    private string PublicIssuer => network?.PublicIssuer ?? "https://localhost:12345/realms/merchora-review-public-" + id;
     private string Schema => "review_it_" + id;
     private PlatformDbContext Owner() => new(new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(owner).Options);
     private async Task Sql(string sql) { await using var db = Owner(); await db.Database.ExecuteSqlRawAsync(sql); }
@@ -46,16 +88,17 @@ public sealed class ReviewV2ApiDatabaseTests : IAsyncLifetime
     private string Path(string suffix = "/review-context", Guid? sellerId = null, Guid? caseId = null) => $"/api/admin/v2/seller-verifications/{sellerId ?? seller.Id:D}/cases/{caseId ?? review.Id:D}{suffix}";
     private void Authenticate(string subject = "fixture-decider", params string[] signedRoles) => client.DefaultRequestHeaders.Authorization = new("Bearer", factory.Token(new() {
         ["sub"] = subject, ["resource_access"] = ReviewV2ApiFactory.Roles(signedRoles.Length == 0 ? ["review.read", "review.decide"] : signedRoles) }));
-    private ReviewAuthority Authority(string subject, int human) => new(new(Issuer, subject), new Guid(human, 0, 0, new byte[8]), scope, ReviewerEnrollmentState.Active, true,
+    private string Subject(string value) => network is null ? value : value == "fixture-decider" ? network.Subject : network.CompleterSubject;
+    private ReviewAuthority Authority(string subject, int human) => new(new(Issuer, Subject(subject)), new Guid(human, 0, 0, new byte[8]), scope, ReviewerEnrollmentState.Active, true,
         ReviewCapability.Read | ReviewCapability.Complete | ReviewCapability.Decide, 1, 1, now.AddDays(-1), now.AddHours(2), now.AddHours(2),
-        new(new(Issuer, subject), new(Issuer, "fixture-conflict-peer"), true, true, 1, [], []), Guid.NewGuid(), 1, Guid.NewGuid());
+        new(new(Issuer, Subject(subject)), new(Issuer, "fixture-conflict-peer"), true, true, 1, [], []), Guid.NewGuid(), 1, Guid.NewGuid());
     private static ReviewerEnrollment Enrollment(ReviewAuthority a) => new(a.EnrollmentId, a.Generation, a.Actor, a.HumanReference, a.ScopeId, a.State, a.LifecycleRevision,
         new(a.Actor.Issuer, "fixture-proposer"), Guid.Parse("00000000-0000-0000-0000-000000000099"), null, null, null);
     public async Task InitializeAsync()
     {
-        var raw = Environment.GetEnvironmentVariable("MERCHORA_REVIEW_V2_API_DATABASE"); if (raw is null) return;
+        var raw = network?.Database ?? Environment.GetEnvironmentVariable("MERCHORA_REVIEW_V2_API_DATABASE"); if (raw is null) return;
         var settings = new NpgsqlConnectionStringBuilder(raw);
-        if (Environment.GetEnvironmentVariable("MERCHORA_REVIEW_V2_API_OWNED") != "1" || settings.Host != "127.0.0.1" || settings.Database != "admin_disposable" || settings.Username != "postgres" ||
+        if (network is null && Environment.GetEnvironmentVariable("MERCHORA_REVIEW_V2_API_OWNED") != "1" || settings.Host != "127.0.0.1" || settings.Database != "admin_disposable" || settings.Username != "postgres" ||
             settings.SearchPath is not null || settings.IncludeErrorDetail || settings.LogParameters) throw new InvalidOperationException("Fresh owned PostgreSQL required.");
         settings.SearchPath = Schema; settings.Pooling = false; owner = settings.ConnectionString;
         try
@@ -107,11 +150,13 @@ public sealed class ReviewV2ApiDatabaseTests : IAsyncLifetime
             var storeAdapter = new PostgresReviewStore(writer, ReviewStorageRole.Completion, scope, new(Issuer, PublicIssuer, caller.Audience, caller.Client), TimeSpan.FromMinutes(20), TimeProvider.System);
             Assert.True((await storeAdapter.CompleteV2Async(Assert.IsType<ReviewV2CompletionCommand>(command), caller)).Succeeded);
             await using (var db = Owner()) completed = ReviewSnapshotCodec.Read<ReviewCompletion>((await db.Set<ReviewCompletionRow>().SingleAsync()).Payload);
-            factory = NewFactory(); client = factory.CreateClient(); Authenticate();
+            factory = NewFactory();
+            if (network is not null) factory.UseKestrel(options => options.Listen(System.Net.IPAddress.Loopback, 0));
+            client = factory.CreateClient(); if (network is null) Authenticate();
         }
         catch { await DisposeAsync(); throw; }
     }
-    private ReviewV2ApiFactory NewFactory() => new() { Id = id, Scope = scope, Database = reader };
+    private ReviewV2ApiFactory NewFactory() => new() { Id = id, Scope = scope, Database = reader, IssuerOverride = network?.Issuer, PublicIssuerOverride = network?.PublicIssuer, FixtureCa = network?.Ca };
     public async Task DisposeAsync()
     {
         client?.Dispose(); if (factory is not null) await factory.DisposeAsync();

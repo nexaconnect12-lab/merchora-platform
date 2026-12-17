@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using Merchora.Api;
@@ -27,11 +28,14 @@ public sealed class ReviewV2ApiFactory : WebApplicationFactory<Program>
     public string Id { get; init; } = Guid.NewGuid().ToString("N");
     public Guid Scope { get; init; } = Guid.NewGuid();
     public string? Database { get; init; }
+    public string? IssuerOverride { get; init; }
+    public string? PublicIssuerOverride { get; init; }
+    public byte[]? FixtureCa { get; init; }
     public IReviewV2Reads? ReadOverride { get; init; }
     public IReadOnlyDictionary<string, string> Extra { get; init; } = new Dictionary<string, string>();
     public string EnvironmentName { get; init; } = "VerificationTesting";
-    public string Issuer => "https://localhost:12345/realms/merchora-review-admin-" + Id;
-    public string PublicIssuer => "https://localhost:12345/realms/merchora-review-public-" + Id;
+    public string Issuer => IssuerOverride ?? "https://localhost:12345/realms/merchora-review-admin-" + Id;
+    public string PublicIssuer => PublicIssuerOverride ?? "https://localhost:12345/realms/merchora-review-public-" + Id;
     private readonly RSA rsa = RSA.Create(2048);
     private RsaSecurityKey Key => new(rsa) { KeyId = "generated-v2-test-key" };
     public string Token(Dictionary<string, object?>? changes = null)
@@ -56,7 +60,17 @@ public sealed class ReviewV2ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
             services.Configure<JwtBearerOptions>(ReviewV2Settings.Profile.Scheme, options =>
-            { options.Authority = null; options.Configuration = new OpenIdConnectConfiguration { Issuer = Issuer }; options.Configuration.SigningKeys.Add(Key); });
+            {
+                if (FixtureCa is null) { options.Authority = null; options.Configuration = new OpenIdConnectConfiguration { Issuer = Issuer }; options.Configuration.SigningKeys.Add(Key); }
+                else options.BackchannelHttpHandler = new VerificationAdminDocuments(Issuer, new HttpClientHandler {
+                    AllowAutoRedirect = false, ServerCertificateCustomValidationCallback = (request, certificate, _, errors) => {
+                        if (request.RequestUri?.GetLeftPart(UriPartial.Authority) != new Uri(Issuer).GetLeftPart(UriPartial.Authority) || certificate is null ||
+                            (errors & System.Net.Security.SslPolicyErrors.RemoteCertificateNameMismatch) != 0) return false;
+                        using var chain = new X509Chain(); using var ca = X509CertificateLoader.LoadCertificate(FixtureCa);
+                        chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust; chain.ChainPolicy.CustomTrustStore.Add(ca);
+                        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck; return chain.Build(certificate);
+                    } });
+            });
             if (Database is not null) return;
             foreach (var descriptor in services.Where(x => x.ServiceType == typeof(IHostedService) && x.ImplementationType == typeof(ReviewV2ReadBoundary)).ToArray()) services.Remove(descriptor);
             services.RemoveAll<IReviewV2Reads>();

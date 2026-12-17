@@ -239,7 +239,7 @@ jobs:
   verification-admin-mfa:
     needs: build-test
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -267,6 +267,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --v2 --no-build
       - name: Exercise isolated v2 business review read API and SELECT-only projections
         run: node scripts/test-review-v2-reads.mjs --no-build
+      - name: Exercise genuine v2 Keycloak MFA TLS Kestrel YARP and SELECT-only PostgreSQL reads
+        run: node apps/seller-web/tests/run-review-v2-network.mjs
       - name: Exercise production Admin decision UI with controlled API fixtures
         run: node apps/seller-web/tests/run-admin-command-bff.mjs
       - name: Exercise disposable administrator browser MFA and assurance
