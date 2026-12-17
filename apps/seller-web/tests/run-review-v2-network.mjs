@@ -28,7 +28,7 @@ const seeds = Object.fromEntries(Object.keys(reviewProfiles).map(key => [key, ra
 const privateValues = [password, secret, bootstrapPassword, ...Object.values(seeds), 'private-v2-marker'];
 let phase = 'preflight', passed = 0, interrupted = false, providerAttempted = false, database, browser, identityEdge, apiEdge, host, gateway, backend, identityOrigin, apiOrigin;
 let diagnostic = '', diagnosticLeak = false, unexpectedBrowser = 0, pending = [], waiters = [], hostEnded = false;
-let bff; const completionMode = process.argv.includes('--completions'), bffMode = process.argv.includes('--bff') || completionMode, observations = []; let dropCompletion = false;
+let bff; const decisionMode = process.argv.includes('--decisions'), completionMode = process.argv.includes('--completions'), bffMode = process.argv.includes('--bff') || completionMode, observations = []; let dropCompletion = false, dropDecision = false;
 const children = new Set();
 const audit = data => { diagnostic = (diagnostic + String(data)).slice(-65536); if (/eyJ[A-Za-z0-9_-]+\.eyJ/.test(diagnostic) || privateValues.some(value => diagnostic.includes(value))) diagnosticLeak = true; };
 const delay = ms => new Promise((resolve, reject) => setTimeout(() => interrupted ? reject(Error()) : resolve(), ms));
@@ -64,7 +64,7 @@ function proxy(tls, destination, identity = false) {
     if (!identity) observations.push({method:incoming.method,path:incoming.url});
     const upstream = destination(); if (!upstream) { response.writeHead(503).end(); return; }
     const headers = { ...incoming.headers, host: ownHost, 'x-forwarded-host': ownHost, 'x-forwarded-proto': 'https', 'x-forwarded-port': String(response.socket.localPort), 'x-forwarded-for': '127.0.0.1' }; delete headers.forwarded;
-    const outgoing = http.request(upstream + incoming.url, { method: incoming.method, headers, timeout: 15000 }, result => { if(!identity && dropCompletion && incoming.method === 'POST' && incoming.url.endsWith('/completions') && result.statusCode === 200) {dropCompletion=false;result.resume();result.on('end',()=>response.destroy());return;} response.writeHead(result.statusCode, { ...result.headers, 'cache-control': 'no-store' }); result.pipe(response); });
+    const outgoing = http.request(upstream + incoming.url, { method: incoming.method, headers, timeout: 15000 }, result => { if(!identity && incoming.method === 'POST' && ((dropCompletion && incoming.url.endsWith('/completions')) || (dropDecision && incoming.url.endsWith('/decisions'))) && result.statusCode === 200) {dropCompletion=false;dropDecision=false;result.resume();result.on('end',()=>response.destroy());return;} response.writeHead(result.statusCode, { ...result.headers, 'cache-control': 'no-store' }); result.pipe(response); });
     let size = 0; incoming.on('data', chunk => { size += chunk.length; if (size > 65536) outgoing.destroy(); }); incoming.on('aborted', () => outgoing.destroy());
     outgoing.on('timeout', () => outgoing.destroy()); outgoing.on('error', () => { if (!response.headersSent) response.writeHead(502); response.end(); }); incoming.pipe(outgoing);
   });
@@ -93,7 +93,7 @@ try {
   }
   phase = 'owned-keycloak-version'; assert.equal((await admin('GET', '/serverinfo')).systemInfo.version, '26.4.7');
   phase = 'owned-review-realm-import';
-  for (const privileged of [true, false]) await admin('POST', '/realms', reviewRealm({ id, privileged, callback: identityOrigin + '/callback', password, secret, seeds, bffOrigin:bff?.origin, completions:completionMode }));
+  for (const privileged of [true, false]) await admin('POST', '/realms', reviewRealm({ id, privileged, callback: identityOrigin + '/callback', password, secret, seeds, bffOrigin:bff?.origin, completions:completionMode, decisions:decisionMode }));
   phase = 'owned-review-subjects'; const subjects = {};
   for (const [key, profile] of Object.entries(reviewProfiles)) { const users = await admin('GET', `/realms/${key === 'public' ? publicRealm : realm}/users?username=${profile.username}&exact=true`); assert.equal(users.length, 1); subjects[key] = users[0].id; privateValues.push(users[0].id); }
   phase = 'owned-review-discovery'; const discovery = await json(issuer + '/.well-known/openid-configuration', { ca }); assert.equal(discovery.issuer, issuer);
@@ -124,7 +124,7 @@ try {
       const access = await jwtVerify(tokens.access_token, keys, { issuer: targetIssuer, audience: profile.audience, algorithms: ['RS256'] }); const identity = await jwtVerify(tokens.id_token, keys, { issuer: targetIssuer, audience: profile.client, algorithms: ['RS256'] });
       assert.equal(access.payload.sub, subjects[key]); assert.equal(identity.payload.sub, access.payload.sub); assert.equal(identity.payload.nonce, nonce); assert.equal(access.payload.azp, profile.client); assert.equal(access.payload.typ, 'Bearer'); assert.equal(identity.payload.typ, 'ID');
       assert.deepEqual([access.payload.aud].flat(), [profile.audience]); if (key !== 'public') { assert.equal(access.payload.acr, assurance); assert.ok(access.payload.auth_time >= started); }
-      assert.deepEqual((access.payload.resource_access?.[profile.audience]?.roles ?? []).sort(), [...profile.roles, ...(completionMode && key === "business" ? ["review.complete"] : [])].sort());
+      assert.deepEqual((access.payload.resource_access?.[profile.audience]?.roles ?? []).sort(), [...profile.roles, ...(completionMode && key === "business" ? ["review.complete"] : []), ...(decisionMode && key === "business" ? ["review.decision.suspend","review.decision.reopen"] : [])].sort());
       privateValues.push(tokens.access_token, tokens.id_token); const stateValues = await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]));
       assert.ok(!/eyJ[A-Za-z0-9_-]+\.eyJ/.test(stateValues)); assert.ok(!privateValues.some(value => stateValues.includes(value))); assert.ok(!(await page.content()).includes(tokens.access_token));
       const replay = await request(targetIssuer + '/protocol/openid-connect/token', { ca, method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body }); assert.equal(replay.status, 400); assert.equal(JSON.parse(replay.text).access_token, undefined);
@@ -137,7 +137,7 @@ try {
   host = child('dotnet', [join(root, 'tests/Merchora.AdminReadGate/bin/Release/net10.0/Merchora.AdminReadGate.dll'), '--serve-review-v2']);
   const lines = createInterface({ input: host.stdout }); lines.on('line', line => { if (/^ADMIN_READ_API_DIAGNOSTIC: (missing-host-artifact|host-io|argument|host-configuration|assertion|fixture-operation)$/.test(line)) console.error('REVIEW_V2_HOST_CATEGORY: ' + line.split(': ')[1]); try { const value = JSON.parse(line); if (waiters.length) waiters.shift()(value); else pending.push(value); } catch {} });
   host.once('exit', () => { hostEnded = true; for (const waiter of waiters.splice(0)) waiter(null); });
-  host.stdin.write(JSON.stringify({ issuer, publicIssuer, subject: subjects.business, completerSubject: subjects.completer, ca: ca.toString('base64'), database: database.connection, completions:completionMode }) + '\n');
+  host.stdin.write(JSON.stringify({ issuer, publicIssuer, subject: subjects.business, completerSubject: subjects.completer, ca: ca.toString('base64'), database: database.connection, completions:completionMode, decisions:decisionMode }) + '\n');
   const metadata = await receive(); assert.equal(metadata.kind, 'ready'); assert.equal(metadata.database, 'postgres-select-only'); const address = new URL(metadata.origin); assert.ok(address.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(address.hostname));
   const gatewayOrigin = 'http://127.0.0.1:' + await freePort(); gateway = child('dotnet', [join(root, 'services/api-gateway/Merchora.Gateway/bin/Release/net10.0/Merchora.Gateway.dll')], { ...process.env, ASPNETCORE_URLS: gatewayOrigin,
     ReverseProxy__Routes__platform__ClusterId: 'platform', ReverseProxy__Routes__platform__Match__Path: '/api/{**catch-all}', ReverseProxy__Clusters__platform__Destinations__local__Address: metadata.origin, Logging__LogLevel__Default: 'None' });
@@ -166,6 +166,24 @@ try {
   assert.deepEqual(Object.keys(receipt.receipt).sort(), ['caseId', 'completionId', 'eventId', 'inputRevision', 'operationId', 'recordedAt', 'sellerId']);
   const foreign = `/api/admin/v2/seller-verifications/${metadata.foreignSeller}/cases/${metadata.foreignCase}/review-context`; await get(foreign, undefined, 404); await get(base + '/completions/' + randomUUID() + '/context', undefined, 404);
   await control('verify'); pass('known-reference-state-distinct-human-and-original-actor-receipt');
+  if (decisionMode) {
+    phase='genuine-v2-decisions-and-original-replay';
+    async function decision(body,token=tokens.business.access_token,status=200,direct=false) {
+      const response=await request((direct?metadata.origin:apiOrigin)+base+'/decisions',{ca,method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body),maxBytes:2048});
+      assert.equal(response.status,status);assert.equal(response.headers['cache-control'],'no-store');assert.ok(!privateValues.some(x=>response.text.includes(x)));const value=JSON.parse(response.text);
+      if(status===200){assert.equal(value.kind,'Decision');assert.equal(value.contractVersion,'2');assert.equal(value.receipt.operationId,body.operationId);assert.equal(value.receipt.sellerId,metadata.sellerId);assert.equal(value.receipt.caseId,metadata.caseId);assert.equal(value.receipt.revision,(BigInt(body.binding.sellerRevision)+1n).toString());}
+      else assert.deepEqual(Object.keys(value),['error']);return value;
+    }
+    const original={contractVersion:'2',operationId:randomUUID(),binding:context.binding,command:'Approve',reasonCode:'fixture_approve',completionId:metadata.completionId};
+    for(const key of ['security','candidate','legacy','public'])await decision(original,tokens[key].access_token,401);
+    await decision(original,tokens.business.id_token,401);await decision(original,tokens.completer.access_token,403);
+    const pair=await Promise.all([decision(original),decision(original)]);assert.equal(pair.filter(x=>!x.replayed).length,1);await control('decision-1');
+    await decision({...original,completionId:randomUUID()},undefined,409);await control('remove-decide');assert.equal((await decision(original)).replayed,true);await control('restore');
+    assert.equal((await get(base+'/operations/'+original.operationId)).kind,'Decision');
+    let index=1;for(const command of ['Suspend','Reopen','Reject','Reopen']) {const current=await get();const body={contractVersion:'2',operationId:randomUUID(),binding:current.binding,command,reasonCode:'fixture_'+command.toLowerCase(),completionId:null};if(command==='Suspend'){dropDecision=true;await assert.rejects(decision(body));}else await decision(body);await control('decision-'+(++index));assert.equal((await decision(body,undefined,200,true)).replayed,true);}
+    assert.equal((await decision(original)).replayed,true);const current=await get();await decision({...original,operationId:randomUUID(),binding:current.binding},undefined,409);await control('verify');
+    pass('genuine-five-v2-decision-edges-effective-independent-completion-and-exact-original-replay');
+  }
   if (bff) { phase = 'review-bff'; await bff.run({id,browser,apiOrigin,issuer,secret,password,seeds,ca,metadata,control,observations,completions:completionMode,dropNextCompletion:()=>{dropCompletion=true;}}); }
   phase = 'current-revocation-and-dependency-denial';
   await control('revoke'); await get(undefined, undefined, 403); await control('restore'); await get(); await control('deny-read'); await get(undefined, undefined, 503); await control('restore-read'); await get();
@@ -177,7 +195,7 @@ try {
   assert.equal(unexpectedBrowser, 0); assert.equal(diagnosticLeak, false); pass('stale-context-original-receipt-privacy-and-no-write-snapshots');
   if (bff) { phase = 'review-bff-stale-logout'; await bff.staleAndLogout(); assert.equal(diagnosticLeak, false); }
   console.log('REVIEW_V2_NETWORK_VERSIONS: Keycloak=26.4.7 PostgreSQL=17.7 Chromium=' + browser.version());
-  assert.equal(passed, 7);
+  assert.equal(passed, decisionMode ? 8 : 7);
 } catch (error) {
   console.error('REVIEW_V2_NETWORK_FAILED_PHASE: ' + phase); console.error('REVIEW_V2_NETWORK_FAILURE: ' + (error?.code === 'ERR_ASSERTION' ? 'assertion' : error?.name === 'TimeoutError' ? 'browser-timeout' : 'owned-operation')); process.exitCode = 1;
 } finally {
@@ -193,5 +211,5 @@ try {
     else assert.match(owner.text, /no such (object|container)/i);
   } catch { console.error('REVIEW_V2_PROVIDER_CLEANUP_FAILED'); process.exitCode = 1; }
   try { removeAdminArtifacts(root, directory, id); } catch { console.error('REVIEW_V2_ARTIFACT_CLEANUP_FAILED'); process.exitCode = 1; }
-  if (process.exitCode !== 1 && passed === 7) console.log('REVIEW_V2_NETWORK_CLEANUP_PASS: owned processes containers and private artifacts removed');
+  if (process.exitCode !== 1 && passed === (decisionMode ? 8 : 7)) console.log('REVIEW_V2_NETWORK_CLEANUP_PASS: owned processes containers and private artifacts removed');
 }

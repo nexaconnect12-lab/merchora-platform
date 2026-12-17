@@ -37,6 +37,13 @@ public sealed partial class PostgresReviewStore
             if (input is null || input.Target.SellerId != route.SellerId || !Read(acting, authority, input.Target, Now())) return FailRead(ReviewV2ReadError.Missing);
             if (route.Kind == ReviewV2RouteKind.CaseReceipt)
             {
+                var decision = await db.Set<ReviewOperationRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == route.ReferenceId && x.Kind == 4 && x.ScopeId == scopeId &&
+                    x.TargetId == route.CaseId && x.Issuer == caller.Actor.Issuer && x.Subject == caller.Actor.Subject, ct);
+                if (decision is not null)
+                {
+                    var saved = await db.Set<ReviewV2DecisionReceiptRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == decision.OperationId, ct);
+                    return saved is null ? FailRead(ReviewV2ReadError.Missing) : new(null, Decision: new(decision.EventId, decision.OperationId, saved.SellerId, saved.CaseId, saved.Revision, decision.RecordedAt));
+                }
                 var op = await db.Set<ReviewOperationRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == route.ReferenceId && x.Kind == 1 && x.ScopeId == scopeId &&
                     x.TargetId == route.CaseId && x.Issuer == caller.Actor.Issuer && x.Subject == caller.Actor.Subject, ct);
                 var receipt = await db.Set<ReviewV2CompletionReceiptRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == route.ReferenceId, ct);
@@ -50,16 +57,19 @@ public sealed partial class PostgresReviewStore
             {
                 if (eligibility.InspectInputs(policy, selection, input, now) is not null) return FailRead(ReviewV2ReadError.Missing);
                 var references = await References(db, input, ct); if (references is null) return FailRead(ReviewV2ReadError.Missing);
-                // No new stored Suspend/Reopen grants exist. Only ordinary Decide/Reject can be advertised here.
-                var options = ImmutableArray<ReviewV2DecisionOption>.Empty;
-                if (input.Target.Status == SellerVerificationStatus.PendingVerification && input.Target.Revision < long.MaxValue &&
-                    trust.Acting(new(acting.Authentication, acting.SignedCapabilities, authority!), scopeId, ReviewCapability.Read | ReviewCapability.Decide, now))
-                {
-                    var reasons = policy.Reasons.CodesFor(VerificationCommand.Reject).Order(StringComparer.Ordinal).ToImmutableArray();
-                    if (!reasons.IsEmpty) options = [new(VerificationCommand.Reject, reasons)];
+                var options = ImmutableArray.CreateBuilder<ReviewV2DecisionOption>();
+                var grant = await db.Set<ReviewV2DecisionGrant>().AsNoTracking().SingleOrDefaultAsync(x => x.ScopeId == scopeId && x.Issuer == caller.Actor.Issuer && x.Subject == caller.Actor.Subject, ct);
+                var permissions = grant is not null && grant.EnrollmentId == authority!.EnrollmentId && grant.Generation == authority.Generation && grant.GrantRevision == authority.GrantRevision ?
+                    (ReviewV2CaseDecisionPermission)grant.Permissions : ReviewV2CaseDecisionPermission.None;
+                foreach (var command in new[] { VerificationCommand.Reject, VerificationCommand.Suspend, VerificationCommand.Reopen }) {
+                    var permission = command == VerificationCommand.Suspend ? ReviewV2CaseDecisionPermission.Suspend : command == VerificationCommand.Reopen ? ReviewV2CaseDecisionPermission.Reopen : ReviewV2CaseDecisionPermission.None;
+                    if (input.Target.Revision == long.MaxValue || SellerVerificationTransitions.Target(input.Target.Status, command) is null || !ReviewV2Canonical.Known(permissions) ||
+                        (permission == ReviewV2CaseDecisionPermission.None ? !trust.Acting(new(acting.Authentication, acting.SignedCapabilities, authority!), scopeId, ReviewCapability.Read | ReviewCapability.Decide, now) :
+                            (permissions & caller.Roles.DecisionPermissions & permission) != permission)) continue;
+                    var reasons = policy.Reasons.CodesFor(command).Order(StringComparer.Ordinal).ToImmutableArray(); if (!reasons.IsEmpty) options.Add(new(command, reasons));
                 }
                 return new(null, new(route.SellerId, route.CaseId, null, input.Target.Status, null, binding,
-                    references.Select(x => new ReviewV2CriterionView(x.CriterionCode, x.ReferenceId)).ToImmutableArray(), options));
+                    references.Select(x => new ReviewV2CriterionView(x.CriterionCode, x.ReferenceId)).ToImmutableArray(), options.ToImmutable()));
             }
             var row = await db.Set<ReviewCompletionRow>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == route.ReferenceId && x.ScopeId == scopeId && x.CaseId == route.CaseId && x.SellerId == route.SellerId, ct);
             // Only completion records carrying the v2 projection can enter this versioned known-reference surface.

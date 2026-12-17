@@ -20,3 +20,12 @@ test('public realm cannot mint review privileges and mutation allowlist stays in
   for (const [method, path, body] of [['POST', '/realms', { realm: 'master' }], ['GET', '/realms/master', null], ['DELETE', '/realms/' + realm.realm, null], ['PUT', '/realms/' + realm.realm, {}]])
     assert.equal(allowsReviewAdmin(method, path, body, id), false);
 });
+test('decision fixture adds only exact business case permissions and preserves independent read/completion purposes',()=>{
+  const ordinary=reviewRealm({...settings,privileged:true}), decision=reviewRealm({...settings,privileged:true,decisions:true});
+  const roles=realm=>realm.users.find(x=>x.username==='reviewer').clientRoles['merchora-review-api-v2'];
+  assert.deepEqual(roles(ordinary),['review.read','review.decide']);assert.deepEqual(roles(decision),['review.read','review.decide','review.decision.suspend','review.decision.reopen']);
+  assert.deepEqual(decision.users.find(x=>x.username==='fixture-completer').clientRoles['merchora-review-api-v2'],['review.read']);
+  assert.deepEqual(decision.users.find(x=>x.username==='fixture-candidate').clientRoles,{});
+  assert.ok(!decision.roles.client['merchora-review-security-api-v2'].some(x=>x.name.startsWith('review.decision.')));
+  assert.deepEqual(reviewProfiles.business.roles,['review.read','review.decide']);
+});

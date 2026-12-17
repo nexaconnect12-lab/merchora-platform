@@ -10,13 +10,14 @@ export const reviewProfiles = Object.freeze({
   public: { client: 'fixture-review-public-v2', audience: 'merchora-api', roles: [], username: 'unenrolled' }
 });
 export const ownedReviewRealm = name => typeof name === 'string' && /^merchora-review-(admin|public)-[a-f0-9]{32}$/.test(name);
-export function reviewRealm({ id, privileged, callback, password, seeds, secret, bffOrigin, completions = false }) {
+export function reviewRealm({ id, privileged, callback, password, seeds, secret, bffOrigin, completions = false, decisions = false }) {
   if (!/^[a-f0-9]{32}$/.test(id)) throw Error('Invalid owned fixture.');
   if (bffOrigin !== undefined && !/^https:\/\/localhost:[0-9]{4,5}$/.test(bffOrigin)) throw Error('Invalid owned review origin.');
   const base = fixtureRealm({ name: `merchora-mfa-${privileged ? 'admin' : 'public'}-${id}`, callback, password, seed: seeds.business, secret, privileged });
   base.realm = `merchora-review-${privileged ? 'admin' : 'public'}-${id}`;
   const profiles = structuredClone(reviewProfiles);
   if (completions) profiles.business.roles.push('review.complete');
+  if (decisions) profiles.business.roles.push('review.decision.suspend','review.decision.reopen');
   const entries = Object.entries(profiles).filter(([key]) => privileged ? key !== 'public' && key !== 'completer' : key === 'public');
   const template = base.clients.find(c => c.clientId === 'fixture-admin-web');
   const audience = value => ({ clientId: value, enabled: true, protocol: 'openid-connect', bearerOnly: true, standardFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false });

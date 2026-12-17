@@ -88,6 +88,22 @@ public sealed class ReviewV2ApiFactory : WebApplicationFactory<Program>
 public sealed class ReviewV2ApiTests
 {
     [Fact]
+    public async Task DecisionOnlyProfileIsClosedBoundedAndDoesNotRegisterOtherWriters()
+    {
+        var id = Guid.NewGuid().ToString("N");
+        await using var factory = new ReviewV2ApiFactory { Id = id, Extra = new Dictionary<string,string> {
+            ["ReviewV2:DecisionEnabled"] = "true", ["ConnectionStrings:ReviewV2Decisions"] = $"Host=127.0.0.1;Port=12346;Database=admin_disposable;Username=review_decision_{id};Password={new string('c',64)};Search Path=review_it_{id}" } };
+        using var client = factory.CreateClient(); var path = Resource.Replace("review-context", "decisions", StringComparison.Ordinal);
+        await AssertError(await client.PostAsync(path, new StringContent("{}")), 401, "invalid_authentication");
+        client.DefaultRequestHeaders.Authorization = new("Bearer", factory.Token());
+        await AssertError(await client.PostAsync(path, new StringContent("{}")), 415, "unsupported_media");
+        await AssertError(await client.PostAsync(path, new StringContent("{}",Encoding.UTF8,"application/json")), 400, "invalid_request");
+        await AssertError(await client.PostAsync(path, new StringContent(new string('x',8193),Encoding.UTF8,"application/json")), 413, "request_too_large");
+        await AssertError(await client.PostAsync(path+"?tenant=other",new StringContent("{}")), 400, "invalid_request");
+        await AssertError(await client.PostAsync(path.Replace("decisions","completions",StringComparison.Ordinal),new StringContent("{}")), 404, "resource_unavailable");
+        Assert.NotNull(factory.Services.GetService<ReviewV2DecisionCommands>()); Assert.Null(factory.Services.GetService<ReviewV2Completions>());
+    }
+    [Fact]
     public async Task CompletionOnlyProfileKeepsClosedBufferedWireAndAllOtherWritesDisabled()
     {
         var id = Guid.NewGuid().ToString("N");

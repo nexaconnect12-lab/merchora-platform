@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Isolated v2 decisions and legacy fence contracts
+
+- Added a separately default-off decision API with effective independent completion, exact replay and minimal original Decision receipts.
+- Added narrow grants, managed roots, atomic kind-4 history, locked completion reload and legacy application/SQL fences; documented reviewed drain/credential/history prerequisites without activating shared cutover.
+- 359 deterministic .NET, 61 PostgreSQL and 92 Node cases pass; eight genuine decision network phases and the independent 13 completion BFF/seven network phases pass. See ADR 0038.
+
 ## 2026-12-17 — Isolated v2 completion API and encrypted intents
 
 - Added a default-off generated completion-only API with exact closed bindings and original-operation receipt/replay over the existing locked narrow writer.

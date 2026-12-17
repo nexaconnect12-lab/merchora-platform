@@ -1,5 +1,7 @@
 # Isolated v2 completion and intent validation
 
+Subsequent owner amendment: [ADR 0038](../architecture/decisions/0038-isolated-v2-decisions-and-cutover-fences.md) adds separately gated decision integration and an additive disposable migration; see its [runbook](isolated-v2-decisions.md). Completion mode remains independent and does not register decision writers. Historical counts and schema boundaries below describe ADR 0037 at delivery.
+
 Implemented under [ADR 0037](../architecture/decisions/0037-isolated-v2-completion-intents.md), following `fc68776`. This is generated synthetic fixture evidence, not approval of real policy or business verification. Preserve the independent [read BFF gate](isolated-v2-review-bff.md).
 
 Build the .NET solution and production Review app, install the existing Seller test Chromium dependency, and start Docker. Run:

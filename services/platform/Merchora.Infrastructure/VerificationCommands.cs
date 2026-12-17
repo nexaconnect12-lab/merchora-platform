@@ -52,6 +52,7 @@ public sealed class VerificationCommands(VerificationCommandConnections connecti
         var conflicts = d is null ? null : new VerificationConflictDeclaration(actor, new(d.ReviewedByIssuer, d.ReviewedBySubject), d.Active,
             d.CoverageReviewed, d.Revision, d.PublicProfileIds, d.RelatedSellerIds);
         if (policy.AuthorizeReviewer(authentication, grant, conflicts, clock.GetUtcNow()) is not null) return new(null, VerificationPersistenceError.Denied);
+        if (await LegacyReviewFence.Managed(db, sellerId, ct)) return new(null, VerificationPersistenceError.Unavailable);
         var seller = await db.SellerProfiles.AsNoTracking().SingleOrDefaultAsync(x => x.Id == sellerId, ct);
         var review = await db.Set<SellerVerificationCase>().AsNoTracking().SingleOrDefaultAsync(x => x.SellerId == sellerId, ct);
         var tenant = await db.Tenants.AsNoTracking().SingleOrDefaultAsync(x => x.SellerProfileId == sellerId, ct);

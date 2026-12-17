@@ -47,6 +47,7 @@ public sealed class PostgresVerificationDecisions(DbContextOptions<PlatformDbCon
             declaration.Revision, declaration.PublicProfileIds, declaration.RelatedSellerIds);
         // Time is sampled AFTER lock waits. No previously allowed proposal can authorize a write.
         var now = clock.GetUtcNow();
+        if (await LegacyReviewFence.Managed(db, request.SellerId, ct)) return Fail(VerificationPersistenceError.Unavailable);
         if (policy.AuthorizeReviewer(authentication, currentGrant, conflicts, now) is not null)
             return Fail(VerificationPersistenceError.Denied);
         if (policy.AuthorizeRead(authentication, currentGrant, conflicts, current, now) is not null)

@@ -90,7 +90,8 @@ public sealed partial class PostgresReviewStore
         // Candidate is not authority: recheck its identity/scope after seller -> case -> input locks.
         var candidate = await db.Set<ReviewInputRow>().AsNoTracking().SingleOrDefaultAsync(x => x.CaseId == caseId && x.ScopeId == scopeId, ct);
         if (candidate is null) return null;
-        var seller = locks ? await db.SellerProfiles.FromSqlInterpolated($"SELECT * FROM \"SellerProfiles\" WHERE \"Id\"={candidate.SellerId} FOR SHARE").AsNoTracking().SingleOrDefaultAsync(ct)
+        var seller = locks && role == ReviewStorageRole.Decision ? await db.SellerProfiles.FromSqlInterpolated($"SELECT * FROM \"SellerProfiles\" WHERE \"Id\"={candidate.SellerId} FOR UPDATE").AsNoTracking().SingleOrDefaultAsync(ct)
+            : locks ? await db.SellerProfiles.FromSqlInterpolated($"SELECT * FROM \"SellerProfiles\" WHERE \"Id\"={candidate.SellerId} FOR SHARE").AsNoTracking().SingleOrDefaultAsync(ct)
             : await db.SellerProfiles.AsNoTracking().SingleOrDefaultAsync(x => x.Id == candidate.SellerId, ct);
         var review = locks ? await db.Set<SellerVerificationCase>().FromSqlInterpolated($"SELECT * FROM \"SellerVerificationCases\" WHERE \"Id\"={caseId} FOR SHARE").AsNoTracking().SingleOrDefaultAsync(ct)
             : await db.Set<SellerVerificationCase>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == caseId, ct);

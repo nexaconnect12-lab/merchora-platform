@@ -11,11 +11,12 @@ public sealed record ReviewV2ContextView(Guid SellerId, Guid CaseId, Guid? Compl
     ImmutableArray<ReviewV2DecisionOption> DecisionOptions);
 public sealed record ReviewV2ReceiptView(Guid EventId, Guid OperationId, Guid SellerId, Guid CaseId, Guid CompletionId,
     long InputRevision, DateTimeOffset RecordedAt);
-public sealed record ReviewV2ReadResult(ReviewV2ReadError? Error, ReviewV2ContextView? Context = null, ReviewV2ReceiptView? Receipt = null)
+public sealed record ReviewV2DecisionReceiptView(Guid EventId, Guid OperationId, Guid SellerId, Guid CaseId, long Revision, DateTimeOffset DecidedAt);
+public sealed record ReviewV2ReadResult(ReviewV2ReadError? Error, ReviewV2ContextView? Context = null, ReviewV2ReceiptView? Receipt = null, ReviewV2DecisionReceiptView? Decision = null)
 {
     public override string ToString() => nameof(ReviewV2ReadResult);
 }
-// Only this read port is registered in the isolated v2 host; no completion writer or proof/supplier port.
+// Independent minimal read port; completion/decision writers require separate default-off generated profiles.
 public interface IReviewV2Reads
 {
     Task<ReviewV2ReadResult> ReadAsync(ReviewV2Route route, ReviewV2CallerFacts caller, CancellationToken ct);

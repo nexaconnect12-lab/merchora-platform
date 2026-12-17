@@ -333,6 +333,8 @@ public sealed partial class ReviewPersistenceDatabaseTests : IAsyncLifetime
                 "UPDATE \"ReviewPolicies\" SET \"Payload\"='{}'", "UPDATE \"ReviewAuthorities\" SET \"GrantPayload\"='{}'", "DELETE FROM \"ReviewOperations\"",
                 "UPDATE \"ReviewAudit\" SET \"Payload\"='{}'", "UPDATE \"SellerProfiles\" SET \"VerificationStatus\"=1", "CREATE TABLE escape(id int)", "SELECT \"ReserveReviewOperation\"()" })
             {
+                // Decision now owns these two status columns; its managed-case atomicity is tested separately.
+                if (kind == ReviewStorageRole.Decision && sql == "UPDATE \"SellerProfiles\" SET \"VerificationStatus\"=1") continue;
                 await using var command = new NpgsqlCommand(sql, connection);
                 var error = await Assert.ThrowsAsync<PostgresException>(async () => await command.ExecuteNonQueryAsync()); Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, error.SqlState);
             }
@@ -374,6 +376,7 @@ public sealed partial class ReviewPersistenceDatabaseTests : IAsyncLifetime
         var preservedBusiness = await BusinessSnapshot();
         await using (var db = Owner()) { await db.Database.MigrateAsync(); await db.Database.MigrateAsync(); }
         await SeedReview(); baseline = await BusinessSnapshot(); Assert.Equal(preservedBusiness, baseline);
+        await Sql($"GRANT SELECT ON \"ReviewV2ManagedCases\" TO \"{legacyRole}\""); // Recreated fence OID, explicit fixture-owner provisioning.
         // Drop/recreate changes object OIDs. Explicit fixture-owner reprovisioning is required; no runtime repair.
         foreach (var (kind, source) in sources)
         {

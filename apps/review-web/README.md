@@ -1,5 +1,7 @@
 # Merchora Review v2
 
+The backend now has separately gated v2 decision integration under [ADR 0038](../../docs/architecture/decisions/0038-isolated-v2-decisions-and-cutover-fences.md). This app still provides read/completion workflows only. It does not prepare/submit decision intents or reinterpret Decision receipts as completion results; decision UI is a separate next slice.
+
 Separate generated-only Review BFF and UI with an independent read-only mode. Default disabled. It has its own `__Host-merchora-review-v2*` cookies, key, encrypted SQLite file and purpose-bound session envelopes. Only the low-level [session store](../../packages/web-session/session-store.ts) is shared; legacy Admin/Seller configuration and command workflows are not imported.
 
 ```powershell

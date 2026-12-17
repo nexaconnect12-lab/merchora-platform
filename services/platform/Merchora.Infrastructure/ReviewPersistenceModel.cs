@@ -59,7 +59,7 @@ public sealed class ReviewInputRow
 public sealed class ReviewOperationRow
 {
     public Guid OperationId { get; set; }
-    public int Kind { get; set; } // 0 reserved legacy decision, 1 completion, 2 trusted input projection, 3 lifecycle.
+    public int Kind { get; set; } // 0 reserved legacy decision, 1 completion, 2 trusted input projection, 3 lifecycle, 4 v2 decision.
     public Guid? ScopeId { get; set; }
     public Guid TargetId { get; set; }
     public string Issuer { get; set; } = "";
@@ -143,7 +143,7 @@ internal static class ReviewPersistenceModel
         enrollment.ToTable(t => t.HasCheckConstraint("CK_ReviewEnrollment_State", "\"Revision\" >= 0 AND \"Generation\" > 0 AND \"State\" BETWEEN 0 AND 6"));
         authority.ToTable(t => t.HasCheckConstraint("CK_ReviewAuthority_State", "\"LifecycleRevision\" >= 0 AND \"Generation\" > 0 AND \"State\" BETWEEN 0 AND 6 AND (NOT \"Active\" OR \"State\" = 4)"));
         input.ToTable(t => t.HasCheckConstraint("CK_ReviewInput_Revision", "\"Revision\" >= 0"));
-        operation.ToTable(t => t.HasCheckConstraint("CK_ReviewOperation_Kind", "\"Kind\" BETWEEN 0 AND 3 AND \"Revision\" >= 0 AND ((\"Kind\" = 0 AND \"ScopeId\" IS NULL) OR (\"Kind\" > 0 AND \"ScopeId\" IS NOT NULL))"));
+        operation.ToTable(t => t.HasCheckConstraint("CK_ReviewOperation_Kind", "\"Kind\" BETWEEN 0 AND 4 AND \"Revision\" >= 0 AND ((\"Kind\" = 0 AND \"ScopeId\" IS NULL) OR (\"Kind\" > 0 AND \"ScopeId\" IS NOT NULL))"));
         if (postgres)
         {
             policy.ToTable(t => t.HasCheckConstraint("CK_ReviewPolicy_Digest", "\"Digest\" ~ '^[a-f0-9]{64}$'"));

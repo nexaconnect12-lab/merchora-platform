@@ -48,6 +48,10 @@ public static partial class VerificationRuntimePrivileges
             GRANT SELECT, INSERT ON "{schema}"."SellerVerificationEvents" TO "{runtimeRole}";
             """;
         if (receipt) sql += $"GRANT SELECT ON \"{schema}\".\"SellerVerificationEvents\" TO \"{runtimeRole}\";";
+        await using (var installed = new NpgsqlCommand("SELECT to_regclass(format('%I.\"ReviewV2ManagedCases\"',@schema)) IS NOT NULL", migrationOwner)) {
+            installed.Parameters.AddWithValue("schema", schema);
+            if (await installed.ExecuteScalarAsync(ct) is true) sql += $"GRANT SELECT ON \"{schema}\".\"ReviewV2ManagedCases\" TO \"{runtimeRole}\";";
+        }
         await using var grant = new NpgsqlCommand(sql, migrationOwner);
         await grant.ExecuteNonQueryAsync(ct);
     }

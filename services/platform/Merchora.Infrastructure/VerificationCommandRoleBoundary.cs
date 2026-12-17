@@ -45,7 +45,7 @@ public static class VerificationCommandRoleBoundary
             )
             """, connection);
         tables.Parameters.AddWithValue("schema", schema); tables.Parameters.AddWithValue("writer", kind == "writer"); tables.Parameters.AddWithValue("ledger", kind != "reader");
-        tables.Parameters.AddWithValue("common", new[] { "VerificationReviewerGrants", "VerificationReviewerConflicts", "SellerProfiles", "SellerVerificationCases", "Tenants" });
+        tables.Parameters.AddWithValue("common", new[] { "VerificationReviewerGrants", "VerificationReviewerConflicts", "SellerProfiles", "SellerVerificationCases", "Tenants", "ReviewV2ManagedCases" });
         if (await tables.ExecuteScalarAsync(ct) is not true) throw new InvalidOperationException("Unsafe command privileges.");
     }
 }

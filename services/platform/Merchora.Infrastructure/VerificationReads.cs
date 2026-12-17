@@ -60,6 +60,7 @@ public sealed class VerificationReads(PlatformDbContext db, VerificationDecision
                         review.SubmitterProfileId != Guid.Empty && seller.VerificationRevision >= 0 && (int)seller.VerificationStatus >= 0 && (int)seller.VerificationStatus <= 3
                     select new Row { SellerId = seller.Id, CaseId = review.Id, BusinessName = tenant.BusinessName,
                         Status = seller.VerificationStatus, Revision = seller.VerificationRevision, CreatedAt = seller.CreatedAt };
+        if (await LegacyReviewFence.Installed(db, ct)) query = query.Where(x => !db.Set<ReviewV2ManagedCase>().Any(m => m.SellerId == x.SellerId));
         var result = await read(query);
         await transaction.CommitAsync(ct);
         return new(result, grant!.Revision, declaration.Revision, false);

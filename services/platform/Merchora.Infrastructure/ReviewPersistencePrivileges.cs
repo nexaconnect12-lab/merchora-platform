@@ -3,7 +3,7 @@ using Npgsql;
 
 namespace Merchora.Infrastructure;
 
-public enum ReviewStorageRole { Reader, Completion, Input, Lifecycle }
+public enum ReviewStorageRole { Reader, Completion, Input, Lifecycle, Decision }
 
 // Explicit disposable/operator provisioning only. Never called by a request or migration.
 public static class ReviewPersistencePrivileges
@@ -16,18 +16,22 @@ public static class ReviewPersistencePrivileges
     {
         ReviewStorageRole.Input => ["ReviewScopes", "ReviewInputs", "ReviewOperations", "SellerProfiles", "SellerVerificationCases", "Tenants"],
         ReviewStorageRole.Lifecycle => ["ReviewPolicies", "ReviewScopes", "ReviewAuthorities", "ReviewEnrollments", "ReviewOperations"],
-        ReviewStorageRole.Reader or ReviewStorageRole.Completion => ["ReviewPolicies", "ReviewScopes", "ReviewInputs", "ReviewAuthorities", "ReviewEnrollments",
-            "ReviewCompletions", "ReviewOperations", "ReviewV2References", "ReviewV2CompletionReceipts", "SellerProfiles", "SellerVerificationCases", "Tenants"],
+        ReviewStorageRole.Reader or ReviewStorageRole.Completion or ReviewStorageRole.Decision => ["ReviewPolicies", "ReviewScopes", "ReviewInputs", "ReviewAuthorities", "ReviewEnrollments",
+            "ReviewCompletions", "ReviewOperations", "ReviewV2References", "ReviewV2CompletionReceipts", "ReviewV2ManagedCases", "ReviewV2DecisionGrants", "ReviewV2DecisionReceipts", "SellerProfiles", "SellerVerificationCases", "Tenants"],
         _ => throw new ArgumentException("Unknown storage role.")
     };
     private static string[] Inserts(ReviewStorageRole kind) => kind switch
     {
         ReviewStorageRole.Reader => [], ReviewStorageRole.Completion => ["ReviewOperations", "ReviewAudit", "ReviewCompletions", "ReviewV2CompletionReceipts"],
+        ReviewStorageRole.Decision => ["ReviewOperations", "ReviewAudit", "ReviewV2DecisionReceipts"],
         ReviewStorageRole.Input or ReviewStorageRole.Lifecycle => ["ReviewOperations", "ReviewAudit"], _ => throw new ArgumentException("Unknown storage role.")
     };
     private static Dictionary<string, string[]> Updates(ReviewStorageRole kind) => kind switch
     {
         ReviewStorageRole.Reader => [],
+        ReviewStorageRole.Decision => new() { ["ReviewScopes"] = ["LockMarker"], ["ReviewAuthorities"] = ["LockMarker"], ["ReviewV2DecisionGrants"] = ["LockMarker"],
+            ["ReviewCompletions"] = ["LockMarker"],
+            ["SellerProfiles"] = ["ReviewLockMarker", "VerificationStatus", "VerificationRevision"], ["SellerVerificationCases"] = ["LockMarker"], ["ReviewInputs"] = ["LockMarker"] },
         ReviewStorageRole.Completion => new() { ["ReviewScopes"] = ["LockMarker"], ["ReviewAuthorities"] = ["LockMarker"],
             ["SellerProfiles"] = ["ReviewLockMarker"], ["SellerVerificationCases"] = ["LockMarker"], ["ReviewInputs"] = ["LockMarker"] },
         ReviewStorageRole.Input => new() { ["ReviewScopes"] = ["LockMarker"], ["SellerProfiles"] = ["ReviewLockMarker"],
