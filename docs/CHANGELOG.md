@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Isolated v2 business-review BFF and read-only UI
+
+- Added a separate default-disabled Review Next app with purpose-derived encrypted sessions, independent cookies/key/database and genuine MFA/logout.
+- Added bounded Origin/CSRF known-reference forms and exact three-GET closed transport/UI, current-access session clearing and distinct current/original result displays; no commands/intents or enumeration.
+- Review check/build/audit, 10 new Node cases and nine genuine browser + seven network phases pass; 349 deterministic/46 PostgreSQL and 80 total Node cases pass. Shared configuration/data and real activation stay separate.
+
 ## 2026-12-17 — Genuine v2 review-read network validation
 
 - Added owned genuine Keycloak/MFA purpose profiles and a seven-phase TLS/Kestrel/YARP/SELECT-only PostgreSQL read gate with privacy, full snapshot and verified cleanup checks.

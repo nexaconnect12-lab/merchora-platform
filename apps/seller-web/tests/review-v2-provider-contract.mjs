@@ -10,15 +10,17 @@ export const reviewProfiles = Object.freeze({
   public: { client: 'fixture-review-public-v2', audience: 'merchora-api', roles: [], username: 'unenrolled' }
 });
 export const ownedReviewRealm = name => typeof name === 'string' && /^merchora-review-(admin|public)-[a-f0-9]{32}$/.test(name);
-export function reviewRealm({ id, privileged, callback, password, seeds, secret }) {
+export function reviewRealm({ id, privileged, callback, password, seeds, secret, bffOrigin }) {
   if (!/^[a-f0-9]{32}$/.test(id)) throw Error('Invalid owned fixture.');
+  if (bffOrigin !== undefined && !/^https:\/\/localhost:[0-9]{4,5}$/.test(bffOrigin)) throw Error('Invalid owned review origin.');
   const base = fixtureRealm({ name: `merchora-mfa-${privileged ? 'admin' : 'public'}-${id}`, callback, password, seed: seeds.business, secret, privileged });
   base.realm = `merchora-review-${privileged ? 'admin' : 'public'}-${id}`;
   const entries = Object.entries(reviewProfiles).filter(([key]) => privileged ? key !== 'public' && key !== 'completer' : key === 'public');
   const template = base.clients.find(c => c.clientId === 'fixture-admin-web');
   const audience = value => ({ clientId: value, enabled: true, protocol: 'openid-connect', bearerOnly: true, standardFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false });
   base.clients = entries.map(([, profile]) => ({ ...structuredClone(template), clientId: profile.client,
-    attributes: { ...template.attributes, 'access.token.lifespan': '300' },
+    redirectUris: [...template.redirectUris, ...(bffOrigin && profile.client === reviewProfiles.business.client ? [bffOrigin + '/auth/callback'] : [])],
+    attributes: { ...template.attributes, 'access.token.lifespan': '300', ...(bffOrigin && profile.client === reviewProfiles.business.client ? { 'post.logout.redirect.uris': bffOrigin + '/?signedout=1' } : {}) },
     protocolMappers: [{ name: 'fixture-audience', protocol: 'openid-connect', protocolMapper: 'oidc-audience-mapper',
       config: { 'included.custom.audience': profile.audience, 'access.token.claim': 'true', 'id.token.claim': 'false' } },
     ...(profile.roles.length ? [{ name: 'fixture-api-roles', protocol: 'openid-connect', protocolMapper: 'oidc-usermodel-client-role-mapper', config: {

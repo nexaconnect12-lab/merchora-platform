@@ -1,5 +1,7 @@
 # Genuine generated v2 review-read network gate
 
+Progression: [ADR 0036](../architecture/decisions/0036-isolated-v2-review-bff.md) adds optional `--bff` execution with production Review Next, independent encrypted sessions and nine genuine UI/MFA/logout phases while preserving all seven network phases. See the [BFF runbook](isolated-v2-review-bff.md). The original standalone gate and delivery-time boundaries below remain valid; no commands/shared activation follow.
+
 Scope: [ADR 0035](../architecture/decisions/0035-genuine-v2-review-read-network.md), atop `3e423d4`, 2026-12-17. This gate validates generated read-only integration; it does not activate shared Admin or real review criteria/reviewers.
 
 ## Execute with owned resources only

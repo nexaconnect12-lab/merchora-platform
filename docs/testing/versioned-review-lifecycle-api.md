@@ -1,6 +1,6 @@
 # Planned versioned review/lifecycle API and authority acceptance
 
-Design matrix under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), the [wire contract](../security/versioned-review-lifecycle-api.md) and [authority integration](../security/review-authority-integration.md), updated 2026-12-17. **Every full VRI case remains open.** ADRs 0032–0035 supply partial pure, disposable persistence, isolated API and genuine generated read-network evidence recorded below. RSA/TestServer and genuine Keycloak/browser/network proof remain separately recorded. Passing one layer never closes a whole row.
+Design matrix under [ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md), the [wire contract](../security/versioned-review-lifecycle-api.md) and [authority integration](../security/review-authority-integration.md), updated 2026-12-17. **Every full VRI case remains open.** ADRs 0032–0036 supply partial pure, persistence, API, genuine network and read-BFF evidence recorded below. RSA/TestServer and genuine Keycloak/browser/network proof remain separately recorded. Passing one layer never closes a whole row.
 
 | ID | Required acceptance and evidence |
 | --- | --- |
@@ -79,6 +79,19 @@ The [network runner](../../apps/seller-web/tests/run-review-v2-network.mjs) pass
 | 20 | Actual runtime Reader identity/privilege denial, grant/SQL SELECT loss and explicit owner recovery, full 22-table no-write snapshots, private response/browser/diagnostic checks and label/marker/process-verified cleanup pass. Hard-kill/orphan/server-power-loss/retention/restore and shared activation remain separate. |
 
 No complete row closes. The gateway v2 pre-forward alias guard is the only runtime behavior change; no schema/shared migration/provider/client, BFF/write/security/broker/supplier/worker or actual policy/human enrollment is delivered. Actual v2 read BFF/session integration is the next recommended request. CI includes the independent runner; no hosted result is claimed. Earlier sections retain delivery-time limitations.
+
+## Executed v2 read BFF portions — ADR 0036
+
+The [new app](../../apps/review-web/README.md) passes type check/production build/production audit and [ten Node cases](../../apps/review-web/tests/review.test.ts). The [browser extension](../../apps/seller-web/tests/review-v2-bff-browser.mjs) passes **nine complete genuine BFF phases** alongside **seven network phases** against actual generated Keycloak/TLS/Next/Kestrel/YARP/SELECT-only PostgreSQL. See [ADR 0036](../architecture/decisions/0036-isolated-v2-review-bff.md) and the [runbook](../deployment/isolated-v2-review-bff.md). All **80 Node, 349 deterministic .NET and 46 PostgreSQL regression cases** pass independently, zero skips.
+
+| VRI portions | Executed read-BFF evidence and remaining scope |
+| --- | --- |
+| 01, 02, 03 | Separate default-disabled business app/config/cookies/key/file/purpose, exact full MFA/PKCE/state/nonce/signatures/roles and actual provider logout pass. No security/candidate or shared activation follows. |
+| 05, 06, 10 | Exact three-GET construction, streamed closed minimal response validation, known-reference inspection, current/original state separation and full-table no-business-write checks pass. No latest/queue lookup or genuine completion submission is added. |
+| 19 | Genuine encrypted session restoration after process restart, wrong-key clearing, purpose-cookie separation, Origin/action/session CSRF, current-access-loss removal and saved-cookie logout replay denial pass. No v2 command intents, confirmation/CAS/uncertain dispatch or security-purpose session exists. |
+| 20 | Narrow layout, no browser API bearer, private HTML/storage/encrypted-file checks, current grant/SQL denial inherited from the stack and verified owned cleanup pass. Production key custody/rotation/rate/abuse/retention/restore/hard-kill and real policy/operator gates remain open. |
+
+No complete VRI row closes. Authentication creates a session only; current scope/authority is checked on each known target. Real criterion/evidence content, human enrollment, commands/decisions/lifecycle, brokers/suppliers/workers and publication remain separate. The read app uses no business database or legacy app credentials. CI includes the new app and combined gate; no hosted result is claimed. Earlier sections retain delivery-time boundaries.
 
 ## Required proof layers and recording
 

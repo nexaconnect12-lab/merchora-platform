@@ -17,6 +17,7 @@ import { protectArtifactDirectory, root } from '../../../scripts/lib/development
 import { removeAdminArtifacts } from './admin-fixture-cleanup.mjs';
 import { reviewProfiles, reviewRealm, allowsReviewAdmin } from './review-v2-provider-contract.mjs';
 import { assurance, totp } from './admin-mfa-contract.mjs';
+import { prepareReviewBff } from './review-v2-bff-browser.mjs';
 
 const id = randomUUID().replaceAll('-', ''), directory = join(root, '.artifacts/admin-mfa', id);
 const name = 'merchora-review-v2-' + id, label = 'merchora.review-v2-provider-fixture';
@@ -27,6 +28,7 @@ const seeds = Object.fromEntries(Object.keys(reviewProfiles).map(key => [key, ra
 const privateValues = [password, secret, bootstrapPassword, ...Object.values(seeds), 'private-v2-marker'];
 let phase = 'preflight', passed = 0, interrupted = false, providerAttempted = false, database, browser, identityEdge, apiEdge, host, gateway, backend, identityOrigin, apiOrigin;
 let diagnostic = '', diagnosticLeak = false, unexpectedBrowser = 0, pending = [], waiters = [], hostEnded = false;
+let bff; const bffMode = process.argv.includes('--bff'), observations = [];
 const children = new Set();
 const audit = data => { diagnostic = (diagnostic + String(data)).slice(-65536); if (/eyJ[A-Za-z0-9_-]+\.eyJ/.test(diagnostic) || privateValues.some(value => diagnostic.includes(value))) diagnosticLeak = true; };
 const delay = ms => new Promise((resolve, reject) => setTimeout(() => interrupted ? reject(Error()) : resolve(), ms));
@@ -59,6 +61,7 @@ function proxy(tls, destination, identity = false) {
     if (incoming.headers.host !== ownHost || typeof incoming.url !== 'string' || incoming.url.length > 8192) { response.writeHead(404).end(); return; }
     if (identity && incoming.url.startsWith('/callback?')) { response.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'" }).end('Disposable callback.'); return; }
     if (identity ? ![`/realms/${realm}/`, `/realms/${publicRealm}/`, '/resources/'].some(prefix => incoming.url.startsWith(prefix)) : !incoming.url.startsWith('/api/')) { response.writeHead(404).end(); return; }
+    if (!identity) observations.push({method:incoming.method,path:incoming.url});
     const upstream = destination(); if (!upstream) { response.writeHead(503).end(); return; }
     const headers = { ...incoming.headers, host: ownHost, 'x-forwarded-host': ownHost, 'x-forwarded-proto': 'https', 'x-forwarded-port': String(response.socket.localPort), 'x-forwarded-for': '127.0.0.1' }; delete headers.forwarded;
     const outgoing = http.request(upstream + incoming.url, { method: incoming.method, headers, timeout: 15000 }, result => { response.writeHead(result.statusCode, { ...result.headers, 'cache-control': 'no-store' }); result.pipe(response); });
@@ -71,6 +74,7 @@ try {
   createFixturePki(directory, process.platform === 'win32' ? join(process.env.ProgramFiles || 'C:/Program Files', 'Git/usr/bin/openssl.exe') : 'openssl');
   const ca = readFileSync(join(directory, 'ca.pem')), tls = { key: readFileSync(join(directory, 'server.key')), cert: readFileSync(join(directory, 'server.pem')), minVersion: 'TLSv1.2' };
   identityEdge = proxy(tls, () => backend, true); identityOrigin = 'https://localhost:' + await listen(identityEdge);
+  if (bffMode) bff = await prepareReviewBff(directory, tls, audit, value => privateValues.push(value));
   const issuer = identityOrigin + '/realms/' + realm, publicIssuer = identityOrigin + '/realms/' + publicRealm;
   phase = 'owned-keycloak-start'; providerAttempted = true;
   const start = await docker(['run', '--detach', '--name', name, '--label', label + '=' + id, '--publish', '127.0.0.1::8080',
@@ -89,7 +93,7 @@ try {
   }
   phase = 'owned-keycloak-version'; assert.equal((await admin('GET', '/serverinfo')).systemInfo.version, '26.4.7');
   phase = 'owned-review-realm-import';
-  for (const privileged of [true, false]) await admin('POST', '/realms', reviewRealm({ id, privileged, callback: identityOrigin + '/callback', password, secret, seeds }));
+  for (const privileged of [true, false]) await admin('POST', '/realms', reviewRealm({ id, privileged, callback: identityOrigin + '/callback', password, secret, seeds, bffOrigin:bff?.origin }));
   phase = 'owned-review-subjects'; const subjects = {};
   for (const [key, profile] of Object.entries(reviewProfiles)) { const users = await admin('GET', `/realms/${key === 'public' ? publicRealm : realm}/users?username=${profile.username}&exact=true`); assert.equal(users.length, 1); subjects[key] = users[0].id; privateValues.push(users[0].id); }
   phase = 'owned-review-discovery'; const discovery = await json(issuer + '/.well-known/openid-configuration', { ca }); assert.equal(discovery.issuer, issuer);
@@ -162,6 +166,7 @@ try {
   assert.deepEqual(Object.keys(receipt.receipt).sort(), ['caseId', 'completionId', 'eventId', 'inputRevision', 'operationId', 'recordedAt', 'sellerId']);
   const foreign = `/api/admin/v2/seller-verifications/${metadata.foreignSeller}/cases/${metadata.foreignCase}/review-context`; await get(foreign, undefined, 404); await get(base + '/completions/' + randomUUID() + '/context', undefined, 404);
   await control('verify'); pass('known-reference-state-distinct-human-and-original-actor-receipt');
+  if (bff) { phase = 'review-bff'; await bff.run({id,browser,apiOrigin,issuer,secret,password,seeds,ca,metadata,control,observations}); }
   phase = 'current-revocation-and-dependency-denial';
   await control('revoke'); await get(undefined, undefined, 403); await control('restore'); await get(); await control('deny-read'); await get(undefined, undefined, 503); await control('restore-read'); await get();
   await control('verify'); pass('current-authority-and-actual-reader-privilege-loss-recovery');
@@ -170,11 +175,13 @@ try {
   await get(base + '/review-context?scope=foreign', undefined, 400); await get(base + '/%72eview-context', undefined, 400);
   await get(base + '/%72eview-context', undefined, 400, true); await control('verify');
   assert.equal(unexpectedBrowser, 0); assert.equal(diagnosticLeak, false); pass('stale-context-original-receipt-privacy-and-no-write-snapshots');
+  if (bff) { phase = 'review-bff-stale-logout'; await bff.staleAndLogout(); assert.equal(diagnosticLeak, false); }
   console.log('REVIEW_V2_NETWORK_VERSIONS: Keycloak=26.4.7 PostgreSQL=17.7 Chromium=' + browser.version());
   assert.equal(passed, 7);
 } catch (error) {
   console.error('REVIEW_V2_NETWORK_FAILED_PHASE: ' + phase); console.error('REVIEW_V2_NETWORK_FAILURE: ' + (error?.code === 'ERR_ASSERTION' ? 'assertion' : error?.name === 'TimeoutError' ? 'browser-timeout' : 'owned-operation')); process.exitCode = 1;
 } finally {
+  try { await bff?.close(); } catch { console.error('REVIEW_V2_BFF_CLEANUP_FAILED'); process.exitCode = 1; }
   try { await browser?.close(); } catch { console.error('REVIEW_V2_BROWSER_CLEANUP_FAILED'); process.exitCode = 1; }
   try { if (host && host.exitCode === null && host.signalCode === null) { host.stdin.end('{"command":"stop"}\n'); await Promise.race([new Promise(res => host.once('exit', res)), new Promise(res => setTimeout(res, 10000))]); if (host.exitCode !== 0) throw Error(); } } catch { console.error('REVIEW_V2_HOST_CLEANUP_FAILED'); process.exitCode = 1; }
   for (const process of [gateway, host]) { try { await stop(process); } catch { console.error('REVIEW_V2_PROCESS_CLEANUP_FAILED'); process.exitCode = 1; } }
