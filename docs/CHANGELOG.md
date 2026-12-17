@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — Pure v2 lifecycle and reconciliation contracts
+
+- Added purpose-specific offline lifecycle evaluation, versioned source/session/grant/review pins, bound root/step/consumption contracts and current-authorized replay classification.
+- Added canonical deny-only obligation and bounded reconciliation/quiescence proposals with 71 deterministic cases; 430 total deterministic tests and Release build pass.
+- Preserved existing business formats and lifecycle behavior; no storage, runtime or provider activation.
+
 ## 2026-12-17 — Reviewed lifecycle/broker/reconciliation design
 
 - Added ADR 0040, purpose/session/proof-consumption and atomic denial/recovery-fence contracts, 24 planned acceptance cases and staged delivery/operator gates.

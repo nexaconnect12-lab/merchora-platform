@@ -1,5 +1,7 @@
 # Isolated v2 lifecycle, broker and denial integration contract
 
+ADR 0041 progression: pure application-only lifecycle target/session/source/reference checks, format-2 independent-review/grant pins, proof-checked consumption and transaction-explicit ports, original-operation classification and bounded deny-only reconciliation proposals are implemented. See the [offline runbook](../deployment/pure-v2-lifecycle-contracts.md). Release build and 430 deterministic cases (71 new) pass. No signatures, storage/atomicity, callback/BFF/worker/provider or activation proof follows; all full LBI/VRI cases remain open. Next is unregistered disposable lifecycle/proof/session/review-pin/outbox persistence. Earlier entries retain delivery-time boundaries.
+
 Reviewed design under [ADR 0040](../architecture/decisions/0040-isolated-v2-lifecycle-broker-reconciliation-design.md), 2026-12-17. All new surfaces, storage, budgets and roles here are proposed for future isolated implementation. No runtime flag, real reviewer, source or provider action is activated. Existing [v2 wire](versioned-review-lifecycle-api.md), [authority](review-authority-integration.md), [decision cutover](v2-decision-cutover.md) and business Review behavior remain independent.
 
 ## Source baseline and trust boundaries

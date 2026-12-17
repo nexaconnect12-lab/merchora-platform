@@ -54,6 +54,14 @@ public sealed class OfflineReviewerLifecycle
     public ReviewerLifecycleEvaluation Evaluate(ReviewerEnrollment? enrollment, ReviewerLifecycleRequest? request,
         ReviewParticipant? actor, ReviewerIdentityProof? identityProof, VerificationAuthentication? targetMfa,
         ReviewAuthority? currentProposer, ReviewAuthority? currentIndependentReviewer, DateTimeOffset now)
+        => EvaluateVerifiedTarget(enrollment, request, actor, identityProof,
+            trust.Fresh(targetMfa, now) && targetMfa!.Actor == enrollment?.Actor ? targetMfa.AuthenticatedAt : null,
+            currentProposer, currentIndependentReviewer, now);
+
+    // Assembly-only seam for the v2 purpose/session/proof checker. Never manufactures operator-profile target claims.
+    internal ReviewerLifecycleEvaluation EvaluateVerifiedTarget(ReviewerEnrollment? enrollment, ReviewerLifecycleRequest? request,
+        ReviewParticipant? actor, ReviewerIdentityProof? identityProof, DateTimeOffset? targetAuthenticatedAt,
+        ReviewAuthority? currentProposer, ReviewAuthority? currentIndependentReviewer, DateTimeOffset now)
     {
         static ReviewerLifecycleEvaluation Deny(ReviewerLifecycleError error) => new(error, null);
         if (enrollment is null || request is null || enrollment.Id == Guid.Empty || request.OperationId == Guid.Empty ||
@@ -103,10 +111,10 @@ public sealed class OfflineReviewerLifecycle
             }
             else
             {
-                if (!trust.Fresh(targetMfa, now) || targetMfa!.Actor != enrollment.Actor ||
-                    enrollment.ReauthenticateAfter is { } after && targetMfa.AuthenticatedAt <= after) return Deny(ReviewerLifecycleError.ProofUnavailable);
+                if (targetAuthenticatedAt is null ||
+                    enrollment.ReauthenticateAfter is { } after && targetAuthenticatedAt <= after) return Deny(ReviewerLifecycleError.ProofUnavailable);
                 if (request.Action == ReviewerLifecycleAction.ValidateMfa)
-                    candidate = candidate with { MfaValidatedAt = targetMfa.AuthenticatedAt, IndependentReview = null };
+                    candidate = candidate with { MfaValidatedAt = targetAuthenticatedAt, IndependentReview = null };
                 else
                 {
                     if (enrollment.MfaValidatedAt is not { } mfa || mfa > now || now - mfa > VerificationDecisionPolicy.AuthenticationLifetime + VerificationDecisionPolicy.ClockTolerance)

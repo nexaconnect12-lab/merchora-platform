@@ -1,5 +1,7 @@
 # Lifecycle, broker and reconciliation delivery gates
 
+ADR 0041 progression: pure application-only lifecycle target/session/source/reference checks, format-2 independent-review/grant pins, proof-checked consumption and transaction-explicit ports, original-operation classification and bounded deny-only reconciliation proposals are implemented. See the [offline runbook](../deployment/pure-v2-lifecycle-contracts.md). Release build and 430 deterministic cases (71 new) pass. No signatures, storage/atomicity, callback/BFF/worker/provider or activation proof follows; all full LBI/VRI cases remain open. Next is unregistered disposable lifecycle/proof/session/review-pin/outbox persistence. Earlier entries retain delivery-time boundaries.
+
 Design/acceptance plan under [ADR 0040](../architecture/decisions/0040-isolated-v2-lifecycle-broker-reconciliation-design.md), the [integration contract](../security/isolated-v2-lifecycle-broker-reconciliation.md) and [planned LBI matrix](../testing/isolated-v2-lifecycle-broker-reconciliation.md). This is **not an activation, provisioning or migration runbook**. It contains no command to change shared realms/databases, create real operators or execute provider/session denial. Current business Review gates and shared configuration stay unchanged.
 
 ## Registration and privilege plan — all new gates closed
