@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Reviewed identity/consent source admission and withdrawal design
+
+- Specified independent source bootstrap, exact identity/consent provenance, separate source/target generations and policy/withdrawal epochs, bounded private acquisition and no automatic grant/activation.
+- Reviewed atomic audited tombstones/manifests, immediate current-guard denial, read/write races, dependent participants, original receipt/replay, multi-instance sessions and legacy cutover; added 15-path inventory and 28 planned acceptance cases.
+- Defined staged delivery and unresolved real source/operator artifacts. Documentation-only review adds no runtime invalidation claim and preserves the fixed Phase 1 Seller boundary. See [ADR 0047](architecture/decisions/0047-reviewed-source-consent-admission-withdrawal.md).
+
 ## 2026-12-18 — Isolated security confirmation and lifecycle BFF
 
 - Added a separate default-off security workspace with safe SELECT-only confirmation, genuine operator MFA, private PostgreSQL-backed encrypted login/session/intent storage and immutable CAS bindings.
