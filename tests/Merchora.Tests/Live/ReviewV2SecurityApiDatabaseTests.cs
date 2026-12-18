@@ -29,8 +29,8 @@ public sealed partial class ReviewPersistenceDatabaseTests
         if (securityKey is null)
         {
             clock.Set(DateTimeOffset.UtcNow); securityKey = RandomNumberGenerator.GetBytes(32); proofCipher = new(securityKey, "proof");
-            var issuer = "https://localhost:12345/realms/merchora-review-admin-" + id;
-            IdentityKey Map(IdentityKey a) => new(issuer, a.Subject);
+            var issuer = securityNetwork?.Issuer ?? "https://localhost:12345/realms/merchora-review-admin-" + id;
+            IdentityKey Map(IdentityKey a) => new(issuer, NetworkSubject(a.Subject));
             ReviewAuthority MapAuthority(ReviewAuthority a) => a with { Actor = Map(a.Actor), ValidFrom = clock.GetUtcNow().AddHours(-1),
                 ValidUntil = clock.GetUtcNow().AddHours(1), CoverageValidUntil = clock.GetUtcNow().AddHours(1),
                 Capabilities = a.Actor.Subject is "fixture-operator" or "fixture-peer" ? ReviewCapability.ManageEnrollment | ReviewCapability.ApproveEnrollment | ReviewCapability.SuspendAuthority : a.Capabilities,
@@ -41,7 +41,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
                 await db.Set<ReviewAuthorityRow>().ExecuteDeleteAsync();
                 foreach (var row in await db.Set<ReviewEnrollmentRow>().ToArrayAsync())
                 {
-                    var e = ReviewSnapshotCodec.Read<ReviewerEnrollment>(row.Payload); row.Issuer = issuer;
+                    var e = ReviewSnapshotCodec.Read<ReviewerEnrollment>(row.Payload); row.Issuer = issuer; row.Subject = Map(e.Actor).Subject;
                     row.Payload = ReviewSnapshotCodec.Write(e with { Actor = Map(e.Actor), ProposedBy = Map(e.ProposedBy) });
                 }
                 await db.SaveChangesAsync(); foreach (var row in old) db.Add(Row(MapAuthority(ReviewSnapshotCodec.Authority(row)))); await db.SaveChangesAsync();
@@ -51,9 +51,10 @@ public sealed partial class ReviewPersistenceDatabaseTests
             await LbiSetup();
         }
         securityFactory = new(id, G(1), sources[ReviewStorageRole.LifecycleReaderV2], writes ? sources[ReviewStorageRole.LifecycleV2] : null, securityKey)
-        { Extra = extra ?? new Dictionary<string, string>() };
+        { Extra = extra ?? new Dictionary<string, string>(), IssuerOverride = securityNetwork?.Issuer, PublicIssuerOverride = securityNetwork?.PublicIssuer,
+            FixtureCa = securityNetwork is null ? null : Convert.FromBase64String(securityNetwork.Ca) };
         if (!start) return;
-        securityClient = securityFactory.PrivateClient(); SapiAuthenticate();
+        securityClient = securityFactory.PrivateClient(); if (securityNetwork is null) SapiAuthenticate();
     }
     private void SapiAuthenticate(ReviewAuthority? actor = null, Dictionary<string, object?>? changes = null)
     {

@@ -29,14 +29,16 @@ public sealed partial class ReviewPersistenceDatabaseTests
     {
         var profile = ReviewV2Profile.For(ReviewV2Purpose.SecurityManagement); var now = clock.GetUtcNow();
         Assert.True(ReviewV2RoleMapping.TryMap(ReviewV2Purpose.SecurityManagement, roleCodes ?? ["review.enrollment.manage", "review.enrollment.approve", "review.authority.deny"], out var roleSet));
-        return new((a ?? proposer).Actor, ReviewV2Purpose.SecurityManagement, profile.Client, profile.Audience, H("provider/" + (a ?? proposer).Actor.Subject),
+        return new((a ?? proposer).Actor, ReviewV2Purpose.SecurityManagement, profile.Client, profile.Audience, ProviderDigest((a ?? proposer).Actor),
             VerificationDecisionPolicy.RequiredAssurance, now.AddMinutes(-1), now.AddMinutes(-1), now.AddMinutes(4), roleSet!);
     }
     private async Task Session(ReviewAuthority a, ReviewV2Purpose purpose)
     {
         var p = ReviewV2Profile.For(purpose); var now = clock.GetUtcNow(); var hash = Local(a.Actor, purpose);
-        var pin = new ReviewV2SessionPin(ReviewV2SessionPin.Version, a.Actor, purpose, p.Client, H("provider/" + a.Actor.Subject), hash, 1,
+        var pin = new ReviewV2SessionPin(ReviewV2SessionPin.Version, a.Actor, purpose, p.Client, ProviderDigest(a.Actor), hash, 1,
             now.AddMinutes(-1), now.AddMinutes(4), false);
+        if (securityNetwork is not null) { var identity = securityNetwork.Identities.Values.Single(x => x.Subject == a.Actor.Subject);
+            pin = pin with { ValidFrom = DateTimeOffset.FromUnixTimeSeconds(identity.IssuedAt), ValidUntil = DateTimeOffset.FromUnixTimeSeconds(Math.Min(identity.ExpiresAt,identity.AuthenticatedAt+300)) }; }
         await using var db = Owner();
         db.Add(new ReviewV2SessionRow { SessionHash = hash, EnrollmentId = a.EnrollmentId, Generation = a.Generation, Epoch = 1, ValidUntil = pin.ValidUntil, PinPayload = ReviewSnapshotCodec.Write(pin) });
         db.Add(new ReviewV2SessionSecretRow { SessionHash = hash, Ciphertext = sessionCipher.Seal("session/" + hash, new { Token = "synthetic-private-session-material" }) });
@@ -74,8 +76,9 @@ public sealed partial class ReviewPersistenceDatabaseTests
         var enrollment = ReviewSnapshotCodec.Read<ReviewerEnrollment>(row.Payload);
         var a = actorOverride ?? (action == ReviewerLifecycleAction.Review ? peer : proposer); var caller = SecurityCaller(a); var now = clock.GetUtcNow();
         var authority = ReviewSnapshotCodec.Authority(await db.Set<ReviewAuthorityRow>().SingleAsync(x => x.EnrollmentId == candidate.Id));
-        var source = ReviewSnapshotCodec.Read<ReviewV2SourcePin>((await db.Set<ReviewV2LifecycleSourceRow>().SingleAsync()).PinPayload);
-        var c = await db.Set<ReviewV2ContainmentRow>().SingleAsync(); var f = await db.Set<ReviewV2SubjectFenceRow>().SingleAsync();
+        var source = ReviewSnapshotCodec.Read<ReviewV2SourcePin>((await db.Set<ReviewV2LifecycleSourceRow>().SingleAsync(x => x.EnrollmentId == enrollment.Id)).PinPayload);
+        var c = await db.Set<ReviewV2ContainmentRow>().SingleAsync(x => x.EnrollmentId == enrollment.Id);
+        var f = await db.Set<ReviewV2SubjectFenceRow>().SingleAsync(x => x.Issuer == enrollment.Actor.Issuer && x.Subject == enrollment.Actor.Subject);
         var pin = new ReviewV2ContainmentPin(c.Id, c.Version, enrollment.Actor, enrollment.Id, enrollment.Generation, c.PlanDigest, c.RecoveryBlocked || f.RecoveryBlocked);
         var decision = await db.Set<ReviewV2DecisionGrant>().SingleOrDefaultAsync(x => x.EnrollmentId == enrollment.Id);
         Assert.True(ReviewV2LifecycleFacts.TryAuthority(enrollment, authority, source, pin, out var pins, (ReviewV2CaseDecisionPermission)(decision?.Permissions ?? 0)));

@@ -1,5 +1,7 @@
 # Isolated private v2 security lifecycle API validation
 
+ADR 0044 progression: [genuine security validation](../deployment/genuine-v2-security-operator-validation.md) now passes eight real Keycloak operator-MFA/private mTLS/session-bound lifecycle phases, seven existing read-only network phases, 430 deterministic .NET, 100 PostgreSQL and 43 Seller web/fixture Node tests, with Release/EF checks and owned cleanup. This adds partial operator/provider evidence; candidate root/step/consent/source and local sessions remain owner fixtures. No candidate broker, BFF, audited source invalidation, external worker/quiescence or real approval gate is closed. Next recommended request: isolated candidate-purpose MFA attestation-broker challenge/callback/session and bound step issuance with generated source/consent fixtures against the genuine owned stack. Keep real source approval, security confirmation BFF, audited all-path source invalidation, external consumers and activation separate. Every full LBI/VRI/operator row and Phase 1 remains open. Earlier entries retain delivery-time scope.
+
 Delivered under [ADR 0043](../architecture/decisions/0043-isolated-v2-security-lifecycle-api.md), atop `0d037d5`. The security API is generated-only and defaults off. No shared client/provider/database configuration or actual reviewer operation is activated.
 
 ## Build and owned gate

@@ -51,9 +51,9 @@ public sealed partial class ReviewPersistenceDatabaseTests : IAsyncLifetime
     }
     public async Task InitializeAsync()
     {
-        var raw = Environment.GetEnvironmentVariable("MERCHORA_REVIEW_DATABASE"); if (raw is null) return;
+        var raw = securityNetwork?.Database ?? Environment.GetEnvironmentVariable("MERCHORA_REVIEW_DATABASE"); if (raw is null) return;
         var settings = new NpgsqlConnectionStringBuilder(raw);
-        if (Environment.GetEnvironmentVariable("MERCHORA_REVIEW_OWNED") != "1" || settings.Host != "127.0.0.1" || settings.Database != "admin_disposable" ||
+        if (securityNetwork is null && Environment.GetEnvironmentVariable("MERCHORA_REVIEW_OWNED") != "1" || settings.Host != "127.0.0.1" || settings.Database != "admin_disposable" ||
             settings.Username != "postgres" || settings.IncludeErrorDetail || settings.LogParameters || settings.SearchPath is not null) throw new InvalidOperationException("Owned fixture required.");
         schema = "review_it_" + id; settings.Pooling = false;
         await using (var connection = new NpgsqlConnection(settings.ConnectionString))

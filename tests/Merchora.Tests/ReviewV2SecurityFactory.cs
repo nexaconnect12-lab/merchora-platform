@@ -27,8 +27,11 @@ public sealed class ReviewV2SecurityFactory : WebApplicationFactory<Program>
     private readonly string? writer, proofKey;
     private readonly Guid scope;
     public string Id { get; }
-    public string Issuer => "https://localhost:12345/realms/merchora-review-admin-" + Id;
-    public string PublicIssuer => "https://localhost:12345/realms/merchora-review-public-" + Id;
+    public string? IssuerOverride { get; init; }
+    public string? PublicIssuerOverride { get; init; }
+    public byte[]? FixtureCa { get; init; }
+    public string Issuer => IssuerOverride ?? "https://localhost:12345/realms/merchora-review-admin-" + Id;
+    public string PublicIssuer => PublicIssuerOverride ?? "https://localhost:12345/realms/merchora-review-public-" + Id;
     public IReadOnlyDictionary<string, string> Extra { get; init; } = new Dictionary<string, string>();
     public ReviewV2SecurityFactory(string id, Guid scope, string reader, string? writer, byte[] proofKey)
     {
@@ -58,6 +61,7 @@ public sealed class ReviewV2SecurityFactory : WebApplicationFactory<Program>
     }
     public string Token(string subject = "fixture-operator", Dictionary<string, object?>? changes = null)
     {
+        if (FixtureCa is not null) throw new InvalidOperationException("Genuine provider mode cannot mint fixture tokens.");
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); var p = ReviewV2SecuritySettings.Profile;
         var payload = new Dictionary<string, object?> { ["iss"] = Issuer, ["sub"] = subject, ["aud"] = p.Audience, ["azp"] = p.Client, ["typ"] = "Bearer", ["scope"] = "openid",
             ["acr"] = VerificationDecisionPolicy.RequiredAssurance, ["sid"] = "provider/" + subject, ["auth_time"] = now - 1, ["iat"] = now, ["exp"] = now + 120,
@@ -66,7 +70,15 @@ public sealed class ReviewV2SecurityFactory : WebApplicationFactory<Program>
         return Sign(JsonSerializer.Serialize(payload));
     }
     public static object Roles(params string[] roles) => new Dictionary<string, object> { [ReviewV2SecuritySettings.Profile.Audience] = new { roles } };
-    public string Sign(string body) => new JsonWebTokenHandler().CreateToken(body, new SigningCredentials(Key, SecurityAlgorithms.RsaSha256));
+    public string Sign(string body) => FixtureCa is not null ? throw new InvalidOperationException("Genuine provider mode cannot sign tokens.") :
+        new JsonWebTokenHandler().CreateToken(body, new SigningCredentials(Key, SecurityAlgorithms.RsaSha256));
+    public string ExportOwnedService(string password)
+    {
+        if (password.Length != 64 || !password.All(char.IsAsciiHexDigit)) throw new ArgumentException("Generated fixture password required.");
+        var file = Path.Combine(root, "service.pfx"); if (File.Exists(file)) throw new InvalidOperationException("Fresh private export required.");
+        File.WriteAllBytes(file, service.Export(X509ContentType.Pfx, password)); return file;
+    }
+    public string ServerCertificate => Convert.ToBase64String(server.RawData);
     public HttpClient PrivateClient(bool certificate = true, X509Certificate2? different = null)
     {
         var address = Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
@@ -88,7 +100,15 @@ public sealed class ReviewV2SecurityFactory : WebApplicationFactory<Program>
         builder.ConfigureLogging(log => log.ClearProviders());
         builder.ConfigureServices(services => services.Configure<JwtBearerOptions>(ReviewV2SecuritySettings.Profile.Scheme, options =>
         {
-            options.Authority = null; options.Configuration = new OpenIdConnectConfiguration { Issuer = Issuer }; options.Configuration.SigningKeys.Add(Key);
+            if (FixtureCa is null) { options.Authority = null; options.Configuration = new OpenIdConnectConfiguration { Issuer = Issuer }; options.Configuration.SigningKeys.Add(Key); }
+            else options.BackchannelHttpHandler = new VerificationAdminDocuments(Issuer, new HttpClientHandler { AllowAutoRedirect = false,
+                ServerCertificateCustomValidationCallback = (request, certificate, _, errors) => {
+                    if (request.RequestUri?.GetLeftPart(UriPartial.Authority) != new Uri(Issuer).GetLeftPart(UriPartial.Authority) || certificate is null ||
+                        (errors & SslPolicyErrors.RemoteCertificateNameMismatch) != 0) return false;
+                    using var chain = new X509Chain(); using var ca = X509CertificateLoader.LoadCertificate(FixtureCa);
+                    chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust; chain.ChainPolicy.CustomTrustStore.Add(ca);
+                    chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck; return chain.Build(certificate);
+                } });
         }));
     }
     public override async ValueTask DisposeAsync()
@@ -101,6 +121,6 @@ public sealed class ReviewV2SecurityFactory : WebApplicationFactory<Program>
         if (!Directory.Exists(root)) return;
         if (Path.GetFullPath(root) != Path.GetFullPath(Path.Combine(Path.GetTempPath(), "merchora-review-security-" + Id)) ||
             (File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0 || File.ReadAllText(Path.Combine(root, "owner")) != Id) throw new InvalidOperationException("Certificate ownership refused.");
-        File.Delete(Path.Combine(root, "server.pfx")); File.Delete(Path.Combine(root, "owner")); Directory.Delete(root, false);
+        File.Delete(Path.Combine(root, "service.pfx")); File.Delete(Path.Combine(root, "server.pfx")); File.Delete(Path.Combine(root, "owner")); Directory.Delete(root, false);
     }
 }

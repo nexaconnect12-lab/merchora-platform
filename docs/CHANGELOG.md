@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Genuine security operator/private lifecycle validation
+
+- Added optional independently authenticated generated security operators and genuine Keycloak MFA/discovery/JWKS validation of the private TLS/session-bound lifecycle API.
+- Eight security and seven existing read-only network phases, 430 deterministic .NET, 100 PostgreSQL and 43 Seller web/fixture Node tests pass; Release/EF checks and owned cleanup pass.
+- Kept candidate/source acquisition, BFF, external workers, actual enrollment/decisions and shared activation gated; see [ADR 0044](architecture/decisions/0044-genuine-v2-security-operator-validation.md).
+
 ## 2026-12-17 — Isolated private v2 security lifecycle API
 
 - Added independent generated security read/transition gates, strict security JWT/pinned mTLS/current-session binding, SELECT-only context/receipt projections and transactional stored-proof transitions.

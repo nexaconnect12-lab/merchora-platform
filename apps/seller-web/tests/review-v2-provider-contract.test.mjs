@@ -1,9 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reviewRealm, reviewProfiles, allowsReviewAdmin, ownedReviewRealm } from './review-v2-provider-contract.mjs';
+import { reviewRealm, reviewProfiles, reviewSecurityProfiles, allowsReviewAdmin, ownedReviewRealm } from './review-v2-provider-contract.mjs';
 const id = 'a'.repeat(32);
 const settings = { id, callback: 'https://localhost:12345/callback', password: 'synthetic-password', secret: 'synthetic-secret',
   seeds: Object.fromEntries(Object.keys(reviewProfiles).map(key => [key, 'synthetic-seed'])) };
+
+test('optional security lifecycle fixture has independent MFA operators and unique purpose clients', () => {
+  const realm=reviewRealm({...settings,privileged:true,securityLifecycle:true,seeds:{...settings.seeds,securityPeer:'synthetic-peer-seed'}});
+  assert.equal(new Set(realm.clients.map(x=>x.clientId)).size,realm.clients.length);
+  for(const key of ['security','securityPeer']) {
+    const profile=reviewSecurityProfiles[key],user=realm.users.find(x=>x.username===profile.username);
+    assert.deepEqual(user.clientRoles,{[profile.audience]:['review.enrollment.manage','review.enrollment.approve','review.authority.deny']});
+    assert.equal(user.credentials.filter(x=>x.type==='otp').length,1);
+  }
+  assert.deepEqual(reviewProfiles.security.roles,['review.enrollment.manage']);
+  assert.equal(reviewRealm({...settings,privileged:true}).users.some(x=>x.username==='fixture-security-peer'),false);
+});
 test('generated purpose clients have exact isolated audiences roles MFA PKCE and no service grants', () => {
   const realm = reviewRealm({ ...settings, privileged: true }); assert.ok(ownedReviewRealm(realm.realm));
   const clients = realm.clients.filter(c => !c.bearerOnly); assert.equal(clients.length, 4);
