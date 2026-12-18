@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 — Approved Phase 1 foundation boundary
+
+- Recorded owner approval and fixed the Seller acceptance checklist; retained identity, Admin and device/release requirements in separate workstreams.
+- Began the [consolidated acceptance report](PHASE_1_ACCEPTANCE.md) with exact hosted source/job evidence and unresolved native results; no phase-completion or physical-device pass is implied.
+
 ## 2026-12-18 — Phase 1 exit review
 
 - Mapped original Phase 1 Seller capabilities to recorded delivery evidence and identified open identity, Admin/lifecycle, device and operational gaps.

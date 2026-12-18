@@ -1,6 +1,6 @@
 # Phase 1 exit review and fixed completion plan
 
-Reviewed: 2026-12-18, against `d6b5421`. Status: evidence review complete; proposed completion boundary awaits owner approval. Phase 1 is still open. This document does not authorize new implementation, shared activation or removal of an existing requirement.
+Reviewed: 2026-12-18, against `d6b5421`. Status: owner approved the development-foundation boundary on 2026-12-18. P1-C1 is complete; P1-C2 consolidated Seller acceptance is in progress. Phase 1 stays open until acceptance and closeout. Identity readiness, Admin completion and device/release gates are separate workstreams; no shared activation follows.
 
 ## Finding
 
@@ -30,11 +30,11 @@ The agreement also requires broader identity and store capabilities without assi
 
 ## What is still open
 
-| Area | Actual remaining gap | Proposed treatment for the development exit |
+| Area | Actual remaining gap | Approved treatment for the development exit |
 | --- | --- | --- |
 | Consolidated acceptance | Existing evidence spans different commits/platforms; there is no single signed-off Phase 1 report at a chosen source revision | Required finish milestone below. Reuse evidence only where its source and applicability are explicit. |
-| Identity registration/email/recovery | Realm template enables registration, email verification and reset, but configuration flags are not executed email-delivery/user-journey proof. Seller web runbook expressly leaves SMTP/registration readiness separate | Explicitly defer to an Identity readiness workstream. Acceptance uses generated existing accounts; do not advertise public self-service readiness. Owner approval required for this phase boundary. |
-| Google and Apple sign-in | Agreement requires them; no completed provider setup/real ceremony evidence was found in the reviewed configuration/runbooks | Explicitly defer with external credentials/provider setup tracked; do not label shared authentication feature-complete for release. Owner approval required. |
+| Identity registration/email/recovery | Realm template enables registration, email verification and reset, but configuration flags are not executed email-delivery/user-journey proof. Seller web runbook expressly leaves SMTP/registration readiness separate | Explicitly defer to an Identity readiness workstream. Acceptance uses generated existing accounts; do not advertise public self-service readiness. Phase assignment approved by the owner on 2026-12-18. |
+| Google and Apple sign-in | Agreement requires them; no completed provider setup/real ceremony evidence was found in the reviewed configuration/runbooks | Explicitly defer with external credentials/provider setup tracked; do not label shared authentication feature-complete for release. Phase assignment approved on 2026-12-18. |
 | Physical iPhone/Android and signed builds | Simulator/emulator and unsigned compile evidence does not establish owned physical-device callbacks, claimed links, signing or distribution | Keep an early, separately authorized owned-device test and release checklist. Device/Mac/signing access must be provided before execution. Not a claimed pass. |
 | Admin business review | Isolated read/completion/decision BFF and APIs pass generated-stack tests; real criteria/evidence/input supplier, reviewer approval and shared cutover are not delivered | Retain completed work and track real-use completion as an explicit Administration workstream, independently gated. |
 | Reviewer lifecycle | Genuine security operator MFA/private API is validated, but candidate proof/source/consent/session acquisition remains fixture-provisioned | Candidate broker, enrolled identity-source admission/consent, bound proof issuance, security BFF and informed confirmation remain open. |
@@ -42,19 +42,19 @@ The agreement also requires broader identity and store capabilities without assi
 | Real operator/production readiness | Named independent humans/scopes, policy/source/consent approval, emergency/last-operator procedure, key/retention/restore/hosting and accountable activation evidence remain unresolved | Owner/operator workstream; no synthetic result can satisfy it. [Delivery gates](deployment/isolated-v2-lifecycle-broker-reconciliation.md). |
 | Staff, branding/contact/media and broader platform features | Founding-owner setup is narrower than all store/master-agreement capabilities; customer/Studio clients and public publication are not activated | Explicit backlog entries, with phase assignment approved rather than silently counted complete. Publication stays in the catalog phase; subscriptions/commercial integration retain their existing gates. |
 
-The [VRI](testing/versioned-review-lifecycle-api.md) and [LBI](testing/isolated-v2-lifecycle-broker-reconciliation.md) matrices remain open as full acceptance contracts. Their partial implementation evidence is retained. Moving their completion out of Phase 1, if approved, does not mark any row passed or authorize Admin use.
+See the [consolidated acceptance report](PHASE_1_ACCEPTANCE.md) for P1-C2 execution. The [VRI](testing/versioned-review-lifecycle-api.md) and [LBI](testing/isolated-v2-lifecycle-broker-reconciliation.md) matrices remain open as full acceptance contracts. Their partial implementation evidence is retained. Moving their completion out of Phase 1, if approved, does not mark any row passed or authorize Admin use.
 
-## Recommended fixed Phase 1 exit
+## Approved fixed Phase 1 exit
 
 **A developer can use the Seller web app and Android/iOS development app with a generated account to explicitly create an account profile, one initial Seller business and owned unpublished stores, edit private settings, recover safely from conflicts, restore/end sessions and see only authorized resources.** Backend identity is issuer+subject; sign-in/GETs remain read-only; revoked membership denies access. The phase is a development foundation, with no real verification approval, public storefront, distribution or production-readiness claim.
 
-This boundary requires explicit owner approval because the current roadmap says verification administration and device/operational gates still remain in Phase 1, and the master agreement's broader identity scope has not been assigned clear phase exits. Until approval, retain the current open status. The recommended decision is to preserve all those requirements in named workstreams and proceed to Smart Product Studio after the bounded acceptance below.
+The owner explicitly approved this boundary on 2026-12-18 and instructed consolidated Seller acceptance. Preserve all deferred identity/Admin/device/release requirements in the workstreams below; none is marked passed or removed. The separately requested candidate MFA broker belongs to Administration and cannot add a new Phase 1 exit criterion.
 
-## Three remaining milestones, in order
+## Three milestones, in order
 
 | Milestone | Fixed deliverable | Acceptance / stop condition |
 | --- | --- | --- |
-| P1-C1 — Approve the boundary | Owner accepts the development exit and the explicit deferred-work table; record the decision in the agreement/roadmap. Required approval is a scope decision, not permission for a routine commit | One approved checklist. If identity/social/real Admin/device readiness must remain Phase 1 blockers, this proposed plan is not approved; estimate that larger scope separately before further implementation. |
+| P1-C1 — Approve the boundary — COMPLETE 2026-12-18 | Owner accepts the development exit and the explicit deferred-work table; record the decision in the agreement/roadmap. Required approval is a scope decision, not permission for a routine commit | One approved checklist. If identity/social/real Admin/device readiness must remain Phase 1 blockers, this proposed plan is not approved; estimate that larger scope separately before further implementation. |
 | P1-C2 — Consolidated Seller acceptance | Choose a source revision; run relevant .NET/web/Flutter checks plus the Seller web full setup and Android/iOS full-setup/read-only gates against owned real backend resources. Fix only defects preventing the approved checklist; record source/run/platform and exact effects, privacy, ownership, conflict recovery, restoration/logout and cleanup | Every required result passes at the recorded applicable source. Native runs need hosted macOS/emulator capacity; unavailable, cancelled or skipped execution stays blocked. New product capabilities and new Admin slices cannot be added to this milestone. No fresh identity/business/shared client seeding or release activation. |
 | P1-C3 — Close and hand over | Produce one Phase 1 acceptance report mapping every approved criterion to executed evidence; review limitations/deferred owners; get owner acceptance; mark Phase 1 development foundation complete and name the first Phase 2 Product Studio deliverable | No unresolved defect against the approved checklist; no concealed deferral; docs/commit/push complete. All unexecuted device/Admin/operator/release gates stay visibly open in their workstreams. Phase 1 is not production approval. |
 

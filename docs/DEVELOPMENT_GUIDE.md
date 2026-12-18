@@ -1,5 +1,7 @@
 # Development guide
 
+The owner has approved the [Phase 1 development-foundation boundary](PHASE_1_EXIT_REVIEW.md). Follow the fixed [Seller acceptance checklist](PHASE_1_ACCEPTANCE.md) for P1-C2; retain failed/pending platform evidence and P1-C3 closeout. Identity readiness, Admin completion and device/release work are independent. Candidate broker implementation is an explicitly requested Admin slice and cannot enlarge Phase 1. Earlier pending-approval notes retain their review-time scope.
+
 Before another Phase 1 implementation request, consult the [exit review and fixed completion proposal](PHASE_1_EXIT_REVIEW.md). The next planning dependency is the owner decision on the phase boundary. Do not interpret an ADR next-slice recommendation as an automatic phase-exit requirement or use a generated fixture pass to close identity/device/Admin/release gates. No rebaseline is approved yet.
 
 For genuine generated security-operator validation, follow [ADR 0044](architecture/decisions/0044-genuine-v2-security-operator-validation.md) and the [runbook](deployment/genuine-v2-security-operator-validation.md). Build Release, then run `node apps/seller-web/tests/run-review-v2-security-network.mjs` and the existing read-only runner sequentially. The new gate uses real generated Keycloak password/TOTP and private mTLS/session bindings; only private fixture IPC provisions local sessions and synthetic target proofs. Never log that channel. No shared setup changes or candidate/BFF/worker activation follows.

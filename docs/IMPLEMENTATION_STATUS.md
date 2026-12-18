@@ -1,5 +1,11 @@
 # Implementation status
 
+## Approved Phase 1 boundary and consolidated Seller acceptance — 2026-12-18
+
+The owner explicitly approved the [development-foundation boundary](PHASE_1_EXIT_REVIEW.md). P1-C1 is complete; [P1-C2 execution](PHASE_1_ACCEPTANCE.md) is in progress against source a192992 / Foundation CI run 50204747601. Build/web/live-security, Android builds, iOS build/storage and full native iOS setup passed. The initially failed iOS read-only gate passed its targeted retry. The Android native setup job initially failed; its targeted retry was accepted after GitHub temporarily blocked simultaneous reruns. No pass or Phase 1 closeout is claimed while it remains unresolved.
+
+Identity readiness, full Admin/lifecycle completion and physical-device/signing/release work are separate. The separately requested candidate MFA broker belongs to Admin and cannot add a Phase 1 exit criterion. No shared activation or publication is authorized. Earlier pending-approval entries are historical.
+
 ## Phase 1 exit review and fixed completion proposal — 2026-12-18
 
 Completed the [exit review](PHASE_1_EXIT_REVIEW.md) against d6b5421. Original shared-account/Seller/tenant/store/owner-isolation/dashboard/web/mobile development capabilities have recorded delivery evidence. No single measurable phase-exit checklist existed; later Admin/lifecycle and device/operational gates kept the phase open. Identity registration/email/recovery and Google/Apple requirements also lack complete executed readiness evidence; template flags are not proof.
