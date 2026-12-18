@@ -1,5 +1,13 @@
 # Implementation status
 
+## Phase 1 exit review and fixed completion proposal — 2026-12-18
+
+Completed the [exit review](PHASE_1_EXIT_REVIEW.md) against d6b5421. Original shared-account/Seller/tenant/store/owner-isolation/dashboard/web/mobile development capabilities have recorded delivery evidence. No single measurable phase-exit checklist existed; later Admin/lifecycle and device/operational gates kept the phase open. Identity registration/email/recovery and Google/Apple requirements also lack complete executed readiness evidence; template flags are not proof.
+
+Recommended, pending owner approval: bound Phase 1 to the Seller development foundation; retain identity readiness, physical-device/release and full Administration lifecycle/operational completion as explicit separate workstreams. Finish in three milestones: approve scope, run consolidated Seller acceptance at an applicable recorded source and fix only checklist defects, then obtain acceptance and close out to Phase 2. This is not an approved deferral or a claim of Phase 1 completion. The review lists the larger remaining packages if the current expanded Admin boundary is retained.
+
+Documentation-only review: relevant agreement/roadmap/status/runbooks/identity templates/risks/VRI/LBI contracts reviewed; Markdown links/anchors, whitespace, intended scope and credential patterns checked. No application build, database/provider/browser/native/physical-device test or activation was run or claimed for this review. Earlier implementation evidence stays historical. Next action is the owner boundary decision, rather than automatic candidate-broker implementation.
+
 ## Genuine generated security operator MFA and private lifecycle validation — 2026-12-18
 
 Delivered [ADR 0044](architecture/decisions/0044-genuine-v2-security-operator-validation.md) and its [runbook](deployment/genuine-v2-security-operator-validation.md) atop dd9c72a. An optional generated realm profile supplies independent security operators with exactly management/review/denial roles, preserving the existing read-only fixture. Genuine password/TOTP/S256/state/nonce/access-ID verification and code replay denial feed real security bearer tokens to the private API over scoped pinned mTLS. The API itself fetches genuine allowlisted discovery/JWKS with process-scoped CA trust; genuine fixture mode cannot mint replacement tokens or install static signing metadata. Local pins are explicitly owner-provisioned from independently verified generated session metadata; no BFF/session acquisition is implied.

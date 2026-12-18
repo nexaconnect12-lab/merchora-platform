@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Phase 1 exit review
+
+- Mapped original Phase 1 Seller capabilities to recorded delivery evidence and identified open identity, Admin/lifecycle, device and operational gaps.
+- Proposed a bounded three-milestone development-foundation closeout; scope approval remains pending and existing requirements/gates remain open. See [exit review](PHASE_1_EXIT_REVIEW.md).
+- Documentation-only checks; no new runtime validation or phase-completion claim.
+
 ## 2026-12-18 — Genuine security operator/private lifecycle validation
 
 - Added optional independently authenticated generated security operators and genuine Keycloak MFA/discovery/JWKS validation of the private TLS/session-bound lifecycle API.
