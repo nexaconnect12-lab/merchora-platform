@@ -5,6 +5,16 @@ const id = 'a'.repeat(32);
 const settings = { id, callback: 'https://localhost:12345/callback', password: 'synthetic-password', secret: 'synthetic-secret',
   seeds: Object.fromEntries(Object.keys(reviewProfiles).map(key => [key, 'synthetic-seed'])) };
 
+test('security workspace callbacks logout and secret remain independent of candidate and business clients',()=>{
+  const options={...settings,privileged:true,securityLifecycle:true,securityOrigin:'https://localhost:12347',securitySecret:'c'.repeat(64),candidateOrigin:'https://localhost:12346',candidateSecret:'b'.repeat(64)};
+  const realm=reviewRealm(options);for(const client of realm.clients.filter(x=>!x.bearerOnly)){
+    const security=client.clientId===reviewProfiles.security.client;assert.equal(client.redirectUris.includes(options.securityOrigin+'/auth/callback'),security);
+    if(security){assert.equal(client.secret,options.securitySecret);assert.equal(client.attributes['post.logout.redirect.uris'],options.securityOrigin+'/?signedout=1');}
+    else assert.notEqual(client.secret,options.securitySecret);
+  }
+  for(const patch of [{securityOrigin:'https://foreign.invalid'},{securityOrigin:options.securityOrigin+'/path'},{securitySecret:settings.secret},{securitySecret:options.candidateSecret},{securityLifecycle:false}])assert.throws(()=>reviewRealm({...options,...patch}));
+});
+
 test('optional security lifecycle fixture has independent MFA operators and unique purpose clients', () => {
   const realm=reviewRealm({...settings,privileged:true,securityLifecycle:true,seeds:{...settings.seeds,securityPeer:'synthetic-peer-seed'}});
   assert.equal(new Set(realm.clients.map(x=>x.clientId)).size,realm.clients.length);

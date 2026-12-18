@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Isolated security confirmation and lifecycle BFF
+
+- Added a separate default-off security workspace with safe SELECT-only confirmation, genuine operator MFA, private PostgreSQL-backed encrypted login/session/intent storage and immutable CAS bindings.
+- Added deliberate selection, broker challenge/derivation/replacement, unchecked confirmation, exact original-operation receipt/conflict/uncertainty recovery and session-denial/logout handling. Candidate callbacks remain proof-only; identity binding is unavailable in the BFF.
+- Added narrow privileges, additive history-protecting migration, deterministic/disposable/genuine owned-stack validation and an independent hosted CI job. Actual source/human approval, all-path invalidation and worker/operator activation remain separate Admin gates. Phase 1 Seller acceptance is unchanged. See [ADR 0046](architecture/decisions/0046-isolated-security-confirmation-lifecycle-bff.md).
+
 ## 2026-12-18 — Isolated candidate MFA broker, separate Admin workstream
 
 - Added default-off dual-listener consent/OIDC/private acquisition, exact candidate access/ID verification, encrypted PostgreSQL challenge/session/root/step storage and narrow acquisition privileges.

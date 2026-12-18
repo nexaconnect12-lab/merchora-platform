@@ -1,0 +1,28 @@
+import 'server-only';
+import * as oidc from 'openid-client';
+import { readSettings } from './config.ts';
+import { boundedJson } from './primitives.ts';
+import { tokenVerifier } from './tokens.ts';
+
+export const settings = readSettings;
+export const safeIdentityFetch: typeof fetch = async (input, init) => {
+  const config = settings(), url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
+  const allowed = ['/.well-known/openid-configuration', '/protocol/openid-connect/token', '/protocol/openid-connect/certs', '/protocol/openid-connect/logout'];
+  if (!allowed.some(path => url.href === config.issuer + path)) throw Error('Identity request denied.');
+  const response = await fetch(input, { ...init, redirect: 'error', signal: AbortSignal.timeout(5000) });
+  const value = await boundedJson(response);
+  return new Response(JSON.stringify(value), { status: response.status, headers: { 'content-type': 'application/json' } });
+};
+let provider: Promise<oidc.Configuration> | undefined;
+let verifier: ReturnType<typeof tokenVerifier> | undefined;
+export function identityProvider() {
+  const config = settings();
+  return provider ??= oidc.discovery(new URL(config.issuer), config.clientId, config.clientSecret, undefined,
+    { execute: [oidc.enableNonRepudiationChecks], [oidc.customFetch]: (url, options) => safeIdentityFetch(url, options as unknown as RequestInit), timeout: 5 }).then(value => {
+      const metadata = value.serverMetadata();
+      for (const [field, path] of Object.entries({ authorization_endpoint: '/auth', token_endpoint: '/token', jwks_uri: '/certs', end_session_endpoint: '/logout' }))
+        if (metadata[field] !== config.issuer + '/protocol/openid-connect' + path) throw Error('Invalid identity configuration.');
+      return value;
+    }).catch(() => { provider = undefined; throw Error('Identity unavailable.'); });
+}
+export function verifyToken(token: string, id: boolean, nonce: string) { return (verifier ??= tokenVerifier(settings(), safeIdentityFetch))(token, id, nonce); }

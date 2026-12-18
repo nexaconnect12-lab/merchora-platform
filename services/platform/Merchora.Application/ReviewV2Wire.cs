@@ -26,6 +26,7 @@ public static partial class ReviewV2Wire
         else if (p.Length >= 6 && p[3] == "reviewer-enrollments" && ReviewV2Syntax.Id(p[4], out var enrollment))
         {
             if (method == "GET" && p.Length == 6 && p[5] == "transition-context") route = new(ReviewV2RouteKind.LifecycleContext, enrollment: enrollment);
+            else if (method == "GET" && p.Length == 6 && p[5] == "confirmation-context") route = new(ReviewV2RouteKind.SecurityConfirmation, enrollment: enrollment);
             else if (method == "POST" && p.Length == 6 && p[5] == "transitions") route = new(ReviewV2RouteKind.Transition, enrollment: enrollment);
             else if (method == "GET" && p.Length == 7 && p[5] == "operations" && ReviewV2Syntax.Id(p[6], out var operation)) route = new(ReviewV2RouteKind.LifecycleReceipt, enrollment: enrollment, reference: operation);
         }

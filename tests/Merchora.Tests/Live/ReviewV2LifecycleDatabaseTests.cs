@@ -273,7 +273,8 @@ public sealed partial class ReviewPersistenceDatabaseTests
         {
             await using var conn = new NpgsqlConnection(sources[kind]); await conn.OpenAsync(); await ReviewPersistencePrivileges.ValidateAsync(conn, schema, kind);
             await using var cmd = new NpgsqlCommand("SELECT * FROM \"ReviewV2SessionSecrets\"", conn);
-            Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, (await Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteNonQueryAsync())).SqlState);
+            if(kind==ReviewStorageRole.SecurityWebV2)await cmd.ExecuteNonQueryAsync();
+            else Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, (await Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteNonQueryAsync())).SqlState);
         }
         await Sql($"GRANT SELECT ON \"ReviewV2SessionSecrets\" TO \"review_lifecyclev2_{id}\"");
         await using var unsafeConn = new NpgsqlConnection(sources[ReviewStorageRole.LifecycleV2]); await unsafeConn.OpenAsync();

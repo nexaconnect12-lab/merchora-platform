@@ -20,6 +20,8 @@ public sealed record ReviewV2SecuritySettings(string FixtureId, string Issuer, s
         {
             if (!config.GetValue<bool>("ReviewV2:SecurityEnabled"))
             {
+                if(config.GetValue<bool>("ReviewV2:SecurityConfirmationEnabled")||config.GetValue<bool>("ReviewV2:SecurityWebEnabled")||
+                    !string.IsNullOrEmpty(config["ReviewV2:SecurityWebKey"])||!string.IsNullOrEmpty(config.GetConnectionString("ReviewV2SecurityWeb")))throw new InvalidOperationException();
                 if (config.GetValue<bool>("ReviewV2:SecurityTransitionsEnabled") || config.GetValue<bool>("ReviewV2:AttestationsEnabled") ||
                     !string.IsNullOrEmpty(config.GetConnectionString("ReviewV2SecurityReads")) || !string.IsNullOrEmpty(config.GetConnectionString("ReviewV2Lifecycle")) ||
                     new[] { "SecurityProofKey", "SecurityServiceCertificateSha256", "SecurityCertificatePath", "SecurityCertificatePassword", "SecurityPort" }
@@ -58,6 +60,11 @@ public sealed record ReviewV2SecuritySettings(string FixtureId, string Issuer, s
                 !File.Exists(file) || (File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0 || new FileInfo(file).Length is < 1 or > 16384) throw new InvalidOperationException();
             _ = new OfflineReviewTrust(issuer, publicIssuer, Profile.Audience, Profile.Client);
             var settings = new ReviewV2SecuritySettings(id, issuer, publicIssuer, scope, reader, writer, proof, pin, file, password, port);
+            if(config.GetValue<bool>("ReviewV2:SecurityWebEnabled")){
+                if(writer is null||!config.GetValue<bool>("ReviewV2:SecurityConfirmationEnabled")||!ReviewV2Syntax.Digest(config["ReviewV2:SecurityWebKey"])||
+                    new[]{proof,password}.Contains(config["ReviewV2:SecurityWebKey"],StringComparer.Ordinal))throw new InvalidOperationException();
+                var web=Connection(config.GetConnectionString("ReviewV2SecurityWeb"),id,"securitywebv2");if(new NpgsqlConnectionStringBuilder(web).Port!=new NpgsqlConnectionStringBuilder(reader).Port)throw new InvalidOperationException();
+            }else if(!string.IsNullOrEmpty(config.GetConnectionString("ReviewV2SecurityWeb"))||!string.IsNullOrEmpty(config["ReviewV2:SecurityWebKey"]))throw new InvalidOperationException();
             using var certificate = settings.LoadServerCertificate(); return settings;
         }
         catch { throw new InvalidOperationException("Only the isolated generated private security profile is supported."); }

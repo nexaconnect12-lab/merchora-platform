@@ -1314,6 +1314,52 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2SecurityWebRow", b =>
+                {
+                    b.Property<string>("Hash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("BindingDigest")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<Guid?>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SessionHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("ValidUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Hash");
+
+                    b.HasIndex("SessionHash", "Kind");
+
+                    b.ToTable("ReviewV2SecurityWebRecords", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SecurityWeb_Hashes", "\"Hash\" ~ '^[a-f0-9]{64}$' AND (\"SessionHash\" IS NULL OR \"SessionHash\" ~ '^[a-f0-9]{64}$') AND (\"BindingDigest\" IS NULL OR \"BindingDigest\" ~ '^[a-f0-9]{64}$')");
+
+                            t.HasCheckConstraint("CK_SecurityWeb_Record", "\"Kind\" IN (0,1) AND \"Version\">=0 AND length(\"Ciphertext\") BETWEEN 40 AND 40000 AND ((\"Kind\"=0 AND \"SessionHash\" IS NULL AND \"OperationId\" IS NULL AND \"EnrollmentId\" IS NULL AND \"BindingDigest\" IS NULL) OR (\"Kind\"=1 AND \"SessionHash\" IS NOT NULL AND \"OperationId\" IS NOT NULL AND \"EnrollmentId\" IS NOT NULL AND \"BindingDigest\" IS NOT NULL))");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.ReviewV2SessionRow", b =>
                 {
                     b.Property<string>("SessionHash")
@@ -2056,6 +2102,14 @@ namespace Merchora.Infrastructure.Migrations
                         .HasPrincipalKey("SellerId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2SecurityWebRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewV2SessionRow", null)
+                        .WithMany()
+                        .HasForeignKey("SessionHash")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Merchora.Infrastructure.ReviewV2SessionRow", b =>

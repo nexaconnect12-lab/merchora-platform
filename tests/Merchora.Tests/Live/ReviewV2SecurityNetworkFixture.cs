@@ -13,7 +13,7 @@ namespace Merchora.Tests.Live;
 public sealed record ReviewSecurityIdentity(string Subject, string Session, long AuthenticatedAt, long IssuedAt, long ExpiresAt)
 { public override string ToString() => nameof(ReviewSecurityIdentity); }
 public sealed record ReviewSecurityNetworkInput(string Issuer, string PublicIssuer, string Ca, string Database, string ServicePassword,
-    Dictionary<string, ReviewSecurityIdentity> Identities, bool CandidateBroker=false,string? CandidateOrigin=null,string? CandidateSecret=null)
+    Dictionary<string, ReviewSecurityIdentity> Identities, bool CandidateBroker=false,string? CandidateOrigin=null,string? CandidateSecret=null,bool SecurityBff=false)
 { public override string ToString() => nameof(ReviewSecurityNetworkInput); }
 public sealed partial class ReviewPersistenceDatabaseTests
 {
@@ -38,7 +38,10 @@ public sealed partial class ReviewPersistenceDatabaseTests
     public static async Task<ReviewPersistenceDatabaseTests> CreateSecurityNetworkAsync(ReviewSecurityNetworkInput input)
     {
         var fixture = new ReviewPersistenceDatabaseTests(input);
-        try { await fixture.InitializeAsync(); await fixture.SapiSetup();
+        try { await fixture.InitializeAsync(); await fixture.SapiSetup(extra:input.SecurityBff?new Dictionary<string,string>{
+            ["ReviewV2:SecurityConfirmationEnabled"]="true",["ReviewV2:SecurityWebEnabled"]="true",
+            ["ConnectionStrings:ReviewV2SecurityWeb"]=fixture.sources[ReviewStorageRole.SecurityWebV2],
+            ["ReviewV2:SecurityWebKey"]=Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))}:null);
             if(input.CandidateBroker){fixture.candidateFactory=new(fixture.securityFactory!.CandidateProfile(input.CandidateOrigin!,fixture.sources[ReviewStorageRole.BrokerAcquisitionV2],input.CandidateSecret!,Convert.FromBase64String(input.Ca)));
                 _=fixture.candidateFactory.PrivateOrigin;}
             return fixture; }
@@ -52,6 +55,13 @@ public sealed partial class ReviewPersistenceDatabaseTests
         if (securityNetwork is null) throw new InvalidOperationException();
         switch(command)
         {
+            case "verify-web":
+                await using(var db=Owner()){
+                    var sessions=await db.Set<ReviewV2SessionSecretRow>().AsNoTracking().ToArrayAsync();Assert.True(sessions.Length>=2);
+                    Assert.DoesNotContain(sessions,x=>Regex.IsMatch(x.Ciphertext,@"eyJ[A-Za-z0-9_-]+\.eyJ"));
+                    var records=await db.Set<ReviewV2SecurityWebRow>().AsNoTracking().ToArrayAsync();Assert.Contains(records,x=>x.Kind==0&&x.Version==1);Assert.Contains(records,x=>x.Kind==1);
+                    Assert.All(records,x=>{Assert.DoesNotContain("fixture_lifecycle",x.Ciphertext);Assert.DoesNotContain("mfaAttestationRef",x.Ciphertext);});
+                }break;
             case "verify-broker":
                 Assert.True(securityNetwork.CandidateBroker);
                 await using(var db=Owner()){

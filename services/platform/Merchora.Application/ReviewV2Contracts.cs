@@ -7,7 +7,7 @@ namespace Merchora.Application.ReviewV2;
 public enum ReviewV2Purpose { BusinessReview, SecurityManagement, CandidateAttestation }
 [Flags]
 public enum ReviewV2CaseDecisionPermission { None = 0, Suspend = 1, Reopen = 2 }
-public enum ReviewV2RouteKind { ReviewContext, CompletionContext, Complete, Decide, CaseReceipt, LifecycleContext, Transition, LifecycleReceipt }
+public enum ReviewV2RouteKind { ReviewContext, CompletionContext, Complete, Decide, CaseReceipt, LifecycleContext, Transition, LifecycleReceipt, SecurityConfirmation }
 public enum ReviewV2WireError { InvalidRequest, RequestTooLarge, UnsupportedMedia }
 
 public sealed class ReviewV2Route
@@ -17,7 +17,7 @@ public sealed class ReviewV2Route
     public Guid CaseId { get; }
     public Guid EnrollmentId { get; }
     public Guid ReferenceId { get; }
-    public ReviewV2Purpose Purpose => Kind is ReviewV2RouteKind.LifecycleContext or ReviewV2RouteKind.Transition or ReviewV2RouteKind.LifecycleReceipt
+    public ReviewV2Purpose Purpose => Kind is ReviewV2RouteKind.LifecycleContext or ReviewV2RouteKind.Transition or ReviewV2RouteKind.LifecycleReceipt or ReviewV2RouteKind.SecurityConfirmation
         ? ReviewV2Purpose.SecurityManagement : ReviewV2Purpose.BusinessReview;
     public bool IsPost => Kind is ReviewV2RouteKind.Complete or ReviewV2RouteKind.Decide or ReviewV2RouteKind.Transition;
     internal ReviewV2Route(ReviewV2RouteKind kind, Guid seller = default, Guid reviewCase = default, Guid enrollment = default, Guid reference = default)

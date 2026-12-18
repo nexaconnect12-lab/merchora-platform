@@ -30,6 +30,10 @@ public static class ReviewV2SecurityHost
             https.ClientCertificateValidation = (cert, _, _) => settings.ServiceCertificate(cert, DateTimeOffset.UtcNow);
         })));
         builder.Services.AddSingleton(settings); builder.Services.AddSingleton(TimeProvider.System); builder.Services.AddHostedService<ReviewV2SecurityBoundary>();
+        if(builder.Configuration.GetValue<bool>("ReviewV2:SecurityWebEnabled"))builder.Services.AddSingleton(new ReviewV2SecurityWebService(
+            new(builder.Configuration.GetConnectionString("ReviewV2SecurityWeb")!,ReviewStorageRole.SecurityWebV2,settings.ScopeId,
+                new(settings.Issuer,settings.PublicIssuer,ReviewV2SecuritySettings.Profile.Audience,ReviewV2SecuritySettings.Profile.Client),TimeSpan.FromMinutes(20),TimeProvider.System),
+            new(Convert.FromHexString(builder.Configuration["ReviewV2:SecurityWebKey"]!),"session")));
         builder.Services.AddSingleton<IReviewV2LifecycleReads>(services => new PostgresReviewV2LifecycleReads(settings.Reader, settings.ScopeId,
             new(settings.Issuer, settings.PublicIssuer, ReviewV2SecuritySettings.Profile.Audience, ReviewV2SecuritySettings.Profile.Client), services.GetRequiredService<TimeProvider>()));
         if (settings.Writer is { } writer)
@@ -46,10 +50,11 @@ public static class ReviewV2SecurityHost
                 (Issuer: http.User.FindFirst("iss")?.Value ?? "anonymous", Subject: http.User.FindFirst("sub")?.Value ?? "anonymous", Purpose: "SecurityManagement"),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
         });
-        var app = builder.Build(); app.UseRouting(); app.Use(Boundary); app.UseAuthentication(); app.UseAuthorization(); app.UseRateLimiter();
+        var app = builder.Build(); app.UseRouting();app.Use(async(http,next)=>{if(!await ReviewV2SecurityWebRpc.Handle(http))await next();}); app.Use(Boundary); app.UseAuthentication(); app.UseAuthorization(); app.UseRateLimiter();
         app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
         var group = app.MapGroup("/api/admin/v2/reviewer-enrollments/{enrollmentId}").RequireAuthorization().RequireRateLimiting("review-v2-security");
         group.MapGet("/transition-context", Read); group.MapGet("/operations/{operationId}", Read);
+        if(builder.Configuration.GetValue<bool>("ReviewV2:SecurityConfirmationEnabled"))group.MapGet("/confirmation-context",Read);
         if (settings.Writer is not null) group.MapPost("/transitions", Transition);
         await app.RunAsync();
     }
@@ -63,7 +68,9 @@ public static class ReviewV2SecurityHost
         if (result.Error is { } error) return error switch { ReviewV2ReadError.Denied => ReviewV2Host.Error(403, "access_denied"),
             ReviewV2ReadError.Missing => ReviewV2Host.Error(404, "resource_unavailable"), _ => ReviewV2Host.Error(503, "operation_unavailable") };
         object payload;
-        if (result.Receipt is { } r) payload = new { contractVersion = "2", kind = "Lifecycle", receipt = Original(r) };
+        if(result.Confirmation is {} confirmation)payload=new{contractVersion="2",confirmation.EnrollmentId,generation=Number(confirmation.Generation),revision=Number(confirmation.Revision),
+            confirmation.AuthorityBindingDigest,targetAlias="Generated reviewer",scopeAlias="Generated review scope",confirmation.CapabilityCodes};
+        else if (result.Receipt is { } r) payload = new { contractVersion = "2", kind = "Lifecycle", receipt = Original(r) };
         else if (result.Context is { } c) payload = new { contractVersion = "2", c.EnrollmentId, generation = Number(c.Generation), revision = Number(c.Revision),
             state = c.State.ToString(), c.AuthorityBindingDigest, actions = c.Actions.Select(action => new { action = action.ToString(), reasonCodes = new[] { "fixture_lifecycle" },
                 identityProofRequired = action == ReviewerLifecycleAction.BindIdentity, mfaProofRequired = action is ReviewerLifecycleAction.ValidateMfa or ReviewerLifecycleAction.Review or ReviewerLifecycleAction.Activate }),
@@ -104,7 +111,7 @@ public static class ReviewV2SecurityHost
         if (http.GetEndpoint() is null) { await ReviewV2Host.Error(404, "resource_unavailable").ExecuteAsync(http); return; }
         var raw = http.Features.Get<IHttpRequestFeature>()?.RawTarget ?? http.Request.Path + http.Request.QueryString;
         if (!ReviewV2Wire.TryRoute(http.Request.Method, raw, out var route)) { await ReviewV2Host.Error(400, "invalid_request").ExecuteAsync(http); return; }
-        if (route!.Kind is not (ReviewV2RouteKind.LifecycleContext or ReviewV2RouteKind.LifecycleReceipt) && !(settings.Writer is not null && route.Kind == ReviewV2RouteKind.Transition))
+        if (route!.Kind is not (ReviewV2RouteKind.LifecycleContext or ReviewV2RouteKind.LifecycleReceipt or ReviewV2RouteKind.SecurityConfirmation) && !(settings.Writer is not null && route.Kind == ReviewV2RouteKind.Transition))
         { await ReviewV2Host.Error(404, "resource_unavailable").ExecuteAsync(http); return; }
         var session = http.Request.Headers[SessionHeader];
         if (session.Count != 1 || !ReviewV2Syntax.Digest(session[0])) { await ReviewV2Host.Error(401, "invalid_authentication").ExecuteAsync(http); return; }

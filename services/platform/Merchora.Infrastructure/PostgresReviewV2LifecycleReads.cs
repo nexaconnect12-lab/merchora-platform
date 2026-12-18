@@ -52,7 +52,7 @@ public sealed partial class PostgresReviewStore
     internal async Task<ReviewV2LifecycleReadResult> ReadLifecycleV2Async(ReviewV2Route route, ReviewV2CallerFacts caller, string sessionHash, CancellationToken ct)
     {
         static ReviewV2LifecycleReadResult FailRead(ReviewV2ReadError error) => new(error);
-        if (role != ReviewStorageRole.LifecycleReaderV2 || route.Kind is not (ReviewV2RouteKind.LifecycleContext or ReviewV2RouteKind.LifecycleReceipt) ||
+        if (role != ReviewStorageRole.LifecycleReaderV2 || route.Kind is not (ReviewV2RouteKind.LifecycleContext or ReviewV2RouteKind.LifecycleReceipt or ReviewV2RouteKind.SecurityConfirmation) ||
             !ReviewV2Syntax.Digest(sessionHash) || !ReviewV2PortChecks.AuthorityQuery(new(route, caller, Now(), null))) return FailRead(ReviewV2ReadError.Denied);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(10)); ct = timeout.Token;
         try
@@ -96,6 +96,14 @@ public sealed partial class PostgresReviewStore
             if (sourcePin.Version != source.Version || sourcePin.WithdrawalEpoch != source.WithdrawalEpoch || sourcePin.Withdrawn != source.Withdrawn) return FailRead(ReviewV2ReadError.Unavailable);
             var root = new ReviewV2ContainmentPin(containment.Id, containment.Version, enrolled.Actor, row.Id, row.Generation, containment.PlanDigest, containment.RecoveryBlocked || fence.RecoveryBlocked);
             if (!ReviewV2LifecycleFacts.TryAuthority(enrolled, target, sourcePin, root, out var pins, (ReviewV2CaseDecisionPermission)(grant?.Permissions ?? 0))) return FailRead(ReviewV2ReadError.Unavailable);
+            if(route.Kind==ReviewV2RouteKind.SecurityConfirmation){
+                var codes=new[]{(ReviewCapability.Read,"review.read"),(ReviewCapability.Complete,"review.complete"),(ReviewCapability.Decide,"review.decide"),
+                    (ReviewCapability.ManageEnrollment,"review.enrollment.manage"),(ReviewCapability.ApproveEnrollment,"review.enrollment.approve"),(ReviewCapability.SuspendAuthority,"review.authority.deny")}
+                    .Where(x=>target.Capabilities.HasFlag(x.Item1)).Select(x=>x.Item2).ToList();
+                if(((ReviewV2CaseDecisionPermission)(grant?.Permissions??0)).HasFlag(ReviewV2CaseDecisionPermission.Suspend))codes.Add("review.decision.suspend");
+                if(((ReviewV2CaseDecisionPermission)(grant?.Permissions??0)).HasFlag(ReviewV2CaseDecisionPermission.Reopen))codes.Add("review.decision.reopen");
+                return new(null,Confirmation:new(row.Id,row.Generation,row.Revision,pins!.ContextDigest,codes.Order(StringComparer.Ordinal).ToImmutableArray()));
+            }
             var reconciliation = await LifecycleReconciliation(db, enrolled, containment, ct); if (reconciliation is null) return FailRead(ReviewV2ReadError.Unavailable);
             var actions = ImmutableArray.CreateBuilder<ReviewerLifecycleAction>(); var now = Now();
             var proposer = await Authority(db, enrolled.ProposedBy, false, false, ct);

@@ -10,12 +10,21 @@ public static partial class ReviewV2Wire
         ArgumentNullException.ThrowIfNull(route);
         if (route.IsPost && expectedCommand is null) return false;
         if (expectedCommand is not null && (!route.IsPost || !SameRoute(route, expectedCommand.Route))) return false;
-        var context = route.Kind is ReviewV2RouteKind.ReviewContext or ReviewV2RouteKind.CompletionContext or ReviewV2RouteKind.LifecycleContext;
+        var context = route.Kind is ReviewV2RouteKind.ReviewContext or ReviewV2RouteKind.CompletionContext or ReviewV2RouteKind.LifecycleContext or ReviewV2RouteKind.SecurityConfirmation;
         if (!Document(body, context ? 16384 : 2048, out var document)) return false;
         using (document)
         {
             var root = document!.RootElement;
             if (Text(root, "contractVersion") != "2") return false;
+            if(route.Kind==ReviewV2RouteKind.SecurityConfirmation){
+                if(!Closed(root,"contractVersion","enrollmentId","generation","revision","authorityBindingDigest","targetAlias","scopeAlias","capabilityCodes")||
+                    !Id(root,"enrollmentId",out var enrollment)||enrollment!=route.EnrollmentId||!Revision(root,"generation",out _,positive:true)||!Revision(root,"revision",out _)||
+                    !ReviewV2Syntax.Digest(Text(root,"authorityBindingDigest"))||!ConfirmationAlias(Text(root,"targetAlias"))||!ConfirmationAlias(Text(root,"scopeAlias")))return false;
+                var codes=root.GetProperty("capabilityCodes");if(codes.ValueKind!=JsonValueKind.Array||codes.GetArrayLength()>8)return false;
+                var values=codes.EnumerateArray().Select(x=>x.ValueKind==JsonValueKind.String?x.GetString():null).ToArray();
+                return values.All(x=>x is "review.read" or "review.complete" or "review.decide" or "review.enrollment.manage" or "review.enrollment.approve" or "review.authority.deny" or "review.decision.suspend" or "review.decision.reopen")&&
+                    values.Distinct(StringComparer.Ordinal).Count()==values.Length&&values.SequenceEqual(values.Order(StringComparer.Ordinal));
+            }
             if (route.Kind == ReviewV2RouteKind.ReviewContext)
             {
                 if (!Closed(root, "contractVersion", "sellerId", "caseId", "status", "binding", "criteria", "completionRequired", "decisionOptions") ||
@@ -70,6 +79,7 @@ public static partial class ReviewV2Wire
             return false;
         }
     }
+    public static bool ConfirmationAlias(string? value)=>value is {Length:>=1 and <=80}&&value==value.Trim()&&value.All(c=>c>=' '&&c<='~');
     public static bool ValidateError(int status, ReadOnlyMemory<byte> body)
     {
         if (!Document(body, 2048, out var document)) return false;

@@ -17,6 +17,7 @@ import { removeAdminArtifacts } from './admin-fixture-cleanup.mjs';
 import { reviewSecurityProfiles as reviewProfiles, reviewRealm, allowsReviewAdmin } from './review-v2-provider-contract.mjs';
 import { assurance, totp } from './admin-mfa-contract.mjs';
 import { prepareCandidateBroker } from './candidate-broker-browser.mjs';
+import { prepareSecurityBff } from './security-v2-bff-browser.mjs';
 
 
 const id = randomUUID().replaceAll('-', ''), directory = join(root, '.artifacts/admin-mfa', id);
@@ -24,11 +25,12 @@ const name = 'merchora-security-v2-' + id, label = 'merchora.security-v2-provide
 const image = 'quay.io/keycloak/keycloak:26.4.7@sha256:9409c59bdfb65dbffa20b11e6f18b8abb9281d480c7ca402f51ed3d5977e6007';
 const realm = 'merchora-review-admin-' + id, publicRealm = 'merchora-review-public-' + id;
 const password = randomBytes(32).toString('hex'), secret = randomBytes(32).toString('hex'), bootstrapPassword = randomBytes(32).toString('hex');
-const candidateSecret=randomBytes(32).toString('hex');
+const candidateSecret=randomBytes(32).toString('hex'),securitySecret=randomBytes(32).toString('hex');
 const seeds = Object.fromEntries(Object.keys(reviewProfiles).map(key => [key, randomBytes(20).toString('hex')]));
-const privateValues = [password, secret, candidateSecret, bootstrapPassword, ...Object.values(seeds), 'private-fixture-policy', 'synthetic-private-session-material'];
+const privateValues = [password, secret, candidateSecret, securitySecret, bootstrapPassword, ...Object.values(seeds), 'private-fixture-policy', 'synthetic-private-session-material'];
 let phase = 'preflight', passed = 0, committed = 0, interrupted = false, providerAttempted = false, database, browser, candidateBrowser, identityEdge, host, backend, identityOrigin, candidateOrigin;
-const candidateMode=process.argv.includes('--candidate-broker');
+const webMode=process.argv.includes('--security-bff'),candidateMode=process.argv.includes('--candidate-broker')||webMode;
+let securityBff;
 let diagnostic = '', diagnosticLeak = false, unexpectedBrowser = 0, pending = [], waiters = [], hostEnded = false;
 
 const children = new Set();
@@ -72,6 +74,7 @@ try {
   createFixturePki(directory, process.platform === 'win32' ? join(process.env.ProgramFiles || 'C:/Program Files', 'Git/usr/bin/openssl.exe') : 'openssl');
   const ca = readFileSync(join(directory, 'ca.pem')), tls = { key: readFileSync(join(directory, 'server.key')), cert: readFileSync(join(directory, 'server.pem')), minVersion: 'TLSv1.2' };
   identityEdge = proxy(tls, () => backend); identityOrigin = 'https://localhost:' + await listen(identityEdge);
+  if(webMode)securityBff=await prepareSecurityBff(directory,tls,audit,value=>privateValues.push(value));
   if(candidateMode){const reservation=http.createServer();candidateOrigin='https://localhost:'+await listen(reservation);await new Promise(resolve=>reservation.close(resolve));}
   const issuer = identityOrigin + '/realms/' + realm, publicIssuer = identityOrigin + '/realms/' + publicRealm;
   phase = 'owned-keycloak-start'; providerAttempted = true;
@@ -91,7 +94,7 @@ try {
   }
   phase = 'owned-keycloak-version'; assert.equal((await admin('GET', '/serverinfo')).systemInfo.version, '26.4.7');
   phase = 'owned-review-realm-import';
-  for (const privileged of [true, false]) await admin('POST', '/realms', reviewRealm({ id, privileged, callback: identityOrigin + '/callback', password, secret, seeds, securityLifecycle:true, candidateOrigin, candidateSecret:candidateMode?candidateSecret:undefined }));
+  for (const privileged of [true, false]) await admin('POST', '/realms', reviewRealm({ id, privileged, callback: identityOrigin + '/callback', password, secret, seeds, securityLifecycle:true, candidateOrigin, candidateSecret:candidateMode?candidateSecret:undefined,securityOrigin:securityBff?.origin,securitySecret:webMode?securitySecret:undefined }));
   phase = 'owned-review-subjects'; const subjects = {};
   for (const [key, profile] of Object.entries(reviewProfiles)) { const users = await admin('GET', `/realms/${key === 'public' ? publicRealm : realm}/users?username=${profile.username}&exact=true`); assert.equal(users.length, 1); subjects[key] = users[0].id; privateValues.push(users[0].id); }
   phase = 'owned-review-discovery'; const discovery = await json(issuer + '/.well-known/openid-configuration', { ca }); assert.equal(discovery.issuer, issuer);
@@ -120,7 +123,7 @@ try {
         await page.locator('#otp').fill(code); await page.locator('#kc-login').click();
       }
       await page.waitForURL(url => url.origin === identityOrigin && url.pathname === '/callback'); const returned = new URL(page.url()); assert.equal(returned.searchParams.get('state'), state); assert.equal(returned.searchParams.get('iss'), targetIssuer); assert.ok(returned.searchParams.get('code')); assert.equal(returned.searchParams.has('error'), false);
-      const body = new URLSearchParams({ grant_type: 'authorization_code', client_id: profile.client, client_secret: candidateMode&&key==='candidate'?candidateSecret:secret, redirect_uri: identityOrigin + '/callback', code_verifier: verifier, code: returned.searchParams.get('code') }).toString();
+      const body = new URLSearchParams({ grant_type: 'authorization_code', client_id: profile.client, client_secret: webMode&&['security','securityPeer'].includes(key)?securitySecret:candidateMode&&key==='candidate'?candidateSecret:secret, redirect_uri: identityOrigin + '/callback', code_verifier: verifier, code: returned.searchParams.get('code') }).toString();
       const tokens = await json(targetIssuer + '/protocol/openid-connect/token', { ca, method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body }); assert.equal(tokens.refresh_token, undefined);
       const keys = createLocalJWKSet(key === 'public' ? publicJwks : jwks);
       const access = await jwtVerify(tokens.access_token, keys, { issuer: targetIssuer, audience: profile.audience, algorithms: ['RS256'] }); const identity = await jwtVerify(tokens.id_token, keys, { issuer: targetIssuer, audience: profile.client, algorithms: ['RS256'] });
@@ -143,13 +146,13 @@ try {
   // Dedicated private IPC: replies contain fixture proof references, never diagnostics.
   createInterface({input:host.stdout}).on('line',line=>{try{const value=JSON.parse(line);if(waiters.length)waiters.shift()(value);else pending.push(value);}catch{audit(line);}});
   host.once('exit',()=>{hostEnded=true;for(const waiter of waiters.splice(0))waiter(null);});
-  host.stdin.write(JSON.stringify({issuer,publicIssuer,ca:ca.toString('base64'),database:database.connection,servicePassword,candidateBroker:candidateMode,candidateOrigin,candidateSecret:candidateMode?candidateSecret:undefined,
+  host.stdin.write(JSON.stringify({issuer,publicIssuer,ca:ca.toString('base64'),database:database.connection,servicePassword,candidateBroker:candidateMode,candidateOrigin,candidateSecret:candidateMode?candidateSecret:undefined,securityBff:webMode,
     identities:Object.fromEntries(Object.entries(tokens).map(([key,{claims:c}])=>[key,{subject:c.sub,session:c.sid,authenticatedAt:c.auth_time??c.iat,issuedAt:c.iat,expiresAt:c.exp}]))})+'\n');
   const metadata=await receive();assert.equal(metadata.kind,'ready');assert.equal(metadata.database,'postgres-private-security');
   privateValues.push(...Object.values(metadata.sessions));
   const address=new URL(metadata.origin);assert.equal(address.protocol,'https:');assert.ok(['localhost','127.0.0.1'].includes(address.hostname));
   const service=readFileSync(metadata.servicePfx),serverCa=new X509Certificate(Buffer.from(metadata.serverCertificate,'base64')).toString();
-  if(candidateMode)candidateBrowser=await prepareCandidateBroker({metadata,candidateOrigin,identityOrigin,tls,serverCa,service,servicePassword,tokens,password,seeds,lastOtp,delay,control,
+  if(candidateMode&&!webMode)candidateBrowser=await prepareCandidateBroker({metadata,candidateOrigin,identityOrigin,tls,serverCa,service,servicePassword,tokens,password,seeds,lastOtp,delay,control,
     register:value=>privateValues.push(value)});
   let enrollment=metadata.enrollmentId;
   const path=suffix=>`/api/admin/v2/reviewer-enrollments/${enrollment}${suffix}`;
@@ -183,9 +186,15 @@ try {
   phase='forbidden-provider-service-grants';
   for(const grant_type of ['client_credentials','password']) {
     const denied=await request(issuer+'/protocol/openid-connect/token',{ca,method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},
-      body:new URLSearchParams({grant_type,client_id:reviewProfiles.security.client,client_secret:secret,username:reviewProfiles.security.username,password}).toString()});assert.ok([400,401].includes(denied.status));assert.equal(JSON.parse(denied.text).access_token,undefined);
+      body:new URLSearchParams({grant_type,client_id:reviewProfiles.security.client,client_secret:webMode?securitySecret:secret,username:reviewProfiles.security.username,password}).toString()});assert.ok([400,401].includes(denied.status));assert.equal(JSON.parse(denied.text).access_token,undefined);
   }
   await control('verify');pass('purpose-id-token-signature-service-grants-and-provider-session-denials');
+  if(webMode){
+    phase='genuine-security-bff';const initial=await privateControl('prepare','BindIdentity');await check('/transitions',{body:JSON.stringify(initial.body)});committed++;await control('verify');
+    await securityBff.run({id,issuer,metadata,identityOrigin,candidateOrigin,secret:securitySecret,password,seeds,lastOtp,ca,serverCa,service,servicePassword,
+      control,verify:()=>control('verify'),committed:()=>committed++,self:()=>privateControl('self-denial')});
+    assert.equal(unexpectedBrowser,0);assert.equal(diagnosticLeak,false);
+  }else{
   phase='lifecycle-four-step-activation';
   let originalBody,originalOperation;
   for(const action of ['BindIdentity','ValidateMfa','Review','Activate']) {
@@ -221,11 +230,13 @@ try {
   await check(undefined,{key:'securityPeer'});await check('/operations/'+self.body.operationId,{key:'securityPeer'},404);
   committed++;await control('verify');assert.equal(unexpectedBrowser,0);assert.equal(diagnosticLeak,false);
   pass('self-denial-stops-old-session-and-private-receipt-disclosure');
-  console.log('SECURITY_V2_NETWORK_VERSIONS: Keycloak=26.4.7 PostgreSQL=17.7 Chromium='+browser.version());assert.equal(passed,candidateMode?9:8);
+  }
+  console.log('SECURITY_V2_NETWORK_VERSIONS: Keycloak=26.4.7 PostgreSQL=17.7 Chromium='+browser.version());assert.equal(passed,webMode?4:candidateMode?9:8);
 } catch(error) {
   if(candidateMode)console.error('CANDIDATE_V2_FAILURE_CATEGORY: '+(['TypeError','ReferenceError','SyntaxError','TimeoutError','AssertionError'].includes(error?.name)?error.name:'owned-operation'));
   console.error('SECURITY_V2_NETWORK_FAILED_PHASE: '+phase);console.error('SECURITY_V2_NETWORK_FAILURE: '+(error?.code==='ERR_ASSERTION'?'assertion':error?.name==='TimeoutError'?'browser-timeout':'owned-operation'));process.exitCode=1;
 } finally {
+  try{await securityBff?.close();}catch{console.error('SECURITY_BFF_CLEANUP_FAILED');process.exitCode=1;}
   try{await candidateBrowser?.close();}catch{console.error('CANDIDATE_V2_BROWSER_CLEANUP_FAILED');process.exitCode=1;}
   try{await browser?.close();}catch{console.error('SECURITY_V2_BROWSER_CLEANUP_FAILED');process.exitCode=1;}
   try{if(host&&host.exitCode===null&&host.signalCode===null){host.stdin.end('{"command":"stop"}\n');await Promise.race([new Promise(res=>host.once('exit',res)),new Promise(res=>setTimeout(res,10000))]);if(host.exitCode!==0)throw Error();}else if(host&&host.exitCode!==0)throw Error();}catch{console.error('SECURITY_V2_HOST_CLEANUP_FAILED');process.exitCode=1;}
@@ -238,5 +249,5 @@ try {
   }catch{console.error('SECURITY_V2_PROVIDER_CLEANUP_FAILED');process.exitCode=1;}
   try{removeAdminArtifacts(root,directory,id);}catch{console.error('SECURITY_V2_ARTIFACT_CLEANUP_FAILED');process.exitCode=1;}
   if(diagnosticLeak){console.error('SECURITY_V2_DIAGNOSTIC_PRIVACY_FAILED');process.exitCode=1;}
-  if(process.exitCode!==1&&passed===(candidateMode?9:8))console.log('SECURITY_V2_NETWORK_CLEANUP_PASS: owned processes containers and private artifacts removed');
+  if(process.exitCode!==1&&passed===(webMode?4:candidateMode?9:8))console.log('SECURITY_V2_NETWORK_CLEANUP_PASS: owned processes containers and private artifacts removed');
 }
