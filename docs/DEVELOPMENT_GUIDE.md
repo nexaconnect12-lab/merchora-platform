@@ -1,6 +1,8 @@
 # Development guide
 
-The owner has approved the [Phase 1 development-foundation boundary](PHASE_1_EXIT_REVIEW.md). Follow the fixed [Seller acceptance checklist](PHASE_1_ACCEPTANCE.md) for P1-C2; retain failed/pending platform evidence and P1-C3 closeout. Identity readiness, Admin completion and device/release work are independent. Candidate broker implementation is an explicitly requested Admin slice and cannot enlarge Phase 1. Earlier pending-approval notes retain their review-time scope.
+For the separate Admin candidate broker, follow [ADR 0045](architecture/decisions/0045-isolated-candidate-mfa-broker-acquisition.md) and the [runbook](deployment/isolated-candidate-mfa-broker.md). Build before running owned hosts, then execute --candidate-broker database and genuine network modes. Keep candidate state/proof/client secrets distinct, never log private IPC, and retain default-security/read-only regressions. The registered candidate-attestation CI job is independent of the fixed Phase 1 Seller acceptance checklist.
+
+The owner has approved the [Phase 1 development-foundation boundary](PHASE_1_EXIT_REVIEW.md). The fixed [Seller acceptance checklist](PHASE_1_ACCEPTANCE.md) has passed P1-C2 at its recorded source; retain initial failures/retry evidence and obtain P1-C3 owner closeout. Identity readiness, Admin completion and device/release work are independent. Candidate broker implementation is an explicitly requested Admin slice and cannot enlarge Phase 1. Earlier pending-approval notes retain their review-time scope.
 
 Before another Phase 1 implementation request, consult the [exit review and fixed completion proposal](PHASE_1_EXIT_REVIEW.md). The next planning dependency is the owner decision on the phase boundary. Do not interpret an ADR next-slice recommendation as an automatic phase-exit requirement or use a generated fixture pass to close identity/device/Admin/release gates. No rebaseline is approved yet.
 

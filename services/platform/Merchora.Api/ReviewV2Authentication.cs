@@ -77,7 +77,7 @@ public static class ReviewV2Authentication
         (aud.ValueKind == JsonValueKind.String && aud.GetString() == expected || aud.ValueKind == JsonValueKind.Array && aud.GetArrayLength() == 1 && aud[0].ValueKind == JsonValueKind.String && aud[0].GetString() == expected);
     private static string? Text(JsonElement value, string name) => value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out var field) && field.ValueKind == JsonValueKind.String ? field.GetString() : null;
     private static DateTimeOffset? Time(JsonElement value, string name) => value.TryGetProperty(name, out var field) && field.ValueKind == JsonValueKind.Number && field.TryGetInt64(out var seconds) ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
-    private static bool Unambiguous(byte[] bytes)
+    internal static bool Unambiguous(byte[] bytes)
     {
         _ = new UTF8Encoding(false, true).GetCharCount(bytes);
         var reader = new Utf8JsonReader(bytes, new JsonReaderOptions { MaxDepth = 16 }); var names = new Stack<HashSet<string>>();

@@ -68,7 +68,8 @@ public sealed partial class ReviewPersistenceDatabaseTests
             db.Add(new ReviewV2LifecycleStateRow { EnrollmentId = candidate.Id, Generation = 1 }); await db.SaveChangesAsync();
         }
         await Session(proposer, ReviewV2Purpose.SecurityManagement); await Session(peer, ReviewV2Purpose.SecurityManagement);
-        await Session(Authority(candidate.Actor.Subject, 62) with { Actor = candidate.Actor, EnrollmentId = candidate.Id, Generation = candidate.Generation }, ReviewV2Purpose.CandidateAttestation);
+        if(securityNetwork?.CandidateBroker!=true)
+            await Session(Authority(candidate.Actor.Subject, 62) with { Actor = candidate.Actor, EnrollmentId = candidate.Id, Generation = candidate.Generation }, ReviewV2Purpose.CandidateAttestation);
     }
     private async Task<ReviewV2LifecycleCommand> LbiRequest(ReviewerLifecycleAction action, Guid? operation = null, ReviewAuthority? actorOverride = null, bool addProof = true)
     {

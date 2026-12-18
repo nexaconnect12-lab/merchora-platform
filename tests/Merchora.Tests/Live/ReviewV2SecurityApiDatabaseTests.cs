@@ -22,6 +22,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
     private byte[]? securityKey;
     private async Task CloseSecurityApiAsync()
     {
+        if(candidateFactory is {} broker){candidateFactory=null;await broker.DisposeAsync();}
         securityClient?.Dispose(); if (securityFactory is { } factory) { securityFactory = null; await factory.DisposeAsync(); }
     }
     private async Task SapiSetup(bool writes = true, IReadOnlyDictionary<string, string>? extra = null, bool start = true)

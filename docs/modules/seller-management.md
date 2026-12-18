@@ -1,5 +1,7 @@
 # seller-management
 
+[ADR 0045](../architecture/decisions/0045-isolated-candidate-mfa-broker-acquisition.md) implements generated candidate MFA acquisition in the separate Admin workstream. Candidate consent/callback records proof only; private current-authorized derivation and the existing lifecycle transition remain separate. No Seller setup/store/publication behavior changes. Phase 1 follows only the approved consolidated Seller checklist; full real source/operator/Admin gates remain open.
+
 [ADR 0044](../architecture/decisions/0044-genuine-v2-security-operator-validation.md) validates real generated security operator MFA and private lifecycle requests across all six actions against owned PostgreSQL. Eight genuine phases prove purpose/session/current authority isolation and exact effects/recovery without changing seller/store behavior or real verification. Target proof/source/consent and sessions remain fixtures; candidate/BFF/source/worker/shared activation remain separate.
 
 [ADR 0043](../architecture/decisions/0043-isolated-v2-security-lifecycle-api.md) adds a separately disabled private lifecycle API: pinned service TLS, exact security JWT/current session/grants, minimal read context/receipts and atomic stored-proof transitions. Twenty real TLS/PostgreSQL API cases pass without changing seller/store behavior or real verification. Security/BFF/candidate/source/worker operational activation remains separate.

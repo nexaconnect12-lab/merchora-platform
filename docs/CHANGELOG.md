@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 — Isolated candidate MFA broker, separate Admin workstream
+
+- Added default-off dual-listener consent/OIDC/private acquisition, exact candidate access/ID verification, encrypted PostgreSQL challenge/session/root/step storage and narrow acquisition privileges.
+- Preserved callback no-dispatch, exact operation/session/source bindings, explicit replacement/withdrawal and consumed history. Added 25 signed/profile and 10 database cases plus genuine browser acquisition; local 455 .NET/110 PostgreSQL/44 Node and nine genuine phases pass.
+- Registered an independent CI gate; actual source/human/operational/Admin activation remains separate from the approved Phase 1 foundation checklist.
+
 ## 2026-12-18 — Approved Phase 1 foundation boundary
 
 - Recorded owner approval and fixed the Seller acceptance checklist; retained identity, Admin and device/release requirements in separate workstreams.
@@ -298,7 +304,7 @@
 - Added strict self-only seller onboarding/profile and owner-scoped tenant reads. Changed names conflict; retries never restore revoked ownership, approve a seller or grant store access. Unknown body fields and binding errors return generic client errors.
 - Added parent FKs, uniqueness/state constraints, owner-index readiness, atomic rollback and real concurrent/cross-tenant/revocation/corrupt-membership tests. Added ADR 0004 and module/security/API documentation.
 - Applied the additive development migration and verified a no-op repeat; activated the tested API, verified health/OpenAPI/anonymous denial, and confirmed real seller/tenant/member counts remain zero with clients still disabled.
-- Verified [hosted Linux CI for a3fbd12](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47859453626): 32 deterministic and 11 live tests passed, Release builds had zero warnings/errors, and migration consistency, Compose validation and stack cleanup passed. The slice is complete; Phase 1 remains in progress.
+- Verified [hosted Linux CI for a3fbd12](https://github.com/nexaconnect12-lab/merchora-platform/actions/runs/47859455626): 32 deterministic and 11 live tests passed, Release builds had zero warnings/errors, and migration consistency, Compose validation and stack cleanup passed. The slice is complete; Phase 1 remains in progress.
 
 ## 2026-12-07 — Phase 1 shared user profiles
 

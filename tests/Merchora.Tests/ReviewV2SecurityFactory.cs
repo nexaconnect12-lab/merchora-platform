@@ -79,6 +79,12 @@ public sealed class ReviewV2SecurityFactory : WebApplicationFactory<Program>
         File.WriteAllBytes(file, service.Export(X509ContentType.Pfx, password)); return file;
     }
     public string ServerCertificate => Convert.ToBase64String(server.RawData);
+    internal Dictionary<string,string> CandidateProfile(string origin,string connection,string secret,byte[] ca) => new() {
+        ["ReviewV2:CandidateBrokerEnabled"]="true",["ReviewV2:FixtureId"]=Id,["ReviewV2:ScopeId"]=scope.ToString(),["ReviewV2:Authority"]=Issuer,["Identity:Authority"]=PublicIssuer,
+        ["ReviewV2:Client"]=ReviewV2SecuritySettings.Profile.Client,["ConnectionStrings:ReviewV2SecurityReads"]=reader,["ConnectionStrings:ReviewV2CandidateBroker"]=connection,
+        ["ReviewV2:SecurityServiceCertificateSha256"]=service.GetCertHashString(HashAlgorithmName.SHA256).ToLowerInvariant(),["ReviewV2:SecurityCertificatePath"]=Path.Combine(root,"server.pfx"),
+        ["ReviewV2:SecurityCertificatePassword"]=password,["ReviewV2:SecurityPort"]="0",["ReviewV2:CandidateOrigin"]=origin,["ReviewV2:CandidateSecret"]=secret,
+        ["ReviewV2:CandidateProofKey"]=proofKey!,["ReviewV2:CandidateStateKey"]=Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)),["ReviewV2:CandidateCa"]=Convert.ToBase64String(ca) };
     public HttpClient PrivateClient(bool certificate = true, X509Certificate2? different = null)
     {
         var address = Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();

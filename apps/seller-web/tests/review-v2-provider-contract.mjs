@@ -15,9 +15,10 @@ export const reviewSecurityProfiles = Object.freeze({ ...reviewProfiles,
     roles: ['review.enrollment.manage', 'review.enrollment.approve', 'review.authority.deny'], username: 'fixture-security-peer' }
 });
 export const ownedReviewRealm = name => typeof name === 'string' && /^merchora-review-(admin|public)-[a-f0-9]{32}$/.test(name);
-export function reviewRealm({ id, privileged, callback, password, seeds, secret, bffOrigin, completions = false, decisions = false, securityLifecycle = false }) {
+export function reviewRealm({ id, privileged, callback, password, seeds, secret, bffOrigin, candidateOrigin, candidateSecret, completions = false, decisions = false, securityLifecycle = false }) {
   if (!/^[a-f0-9]{32}$/.test(id)) throw Error('Invalid owned fixture.');
   if (bffOrigin !== undefined && !/^https:\/\/localhost:[0-9]{4,5}$/.test(bffOrigin)) throw Error('Invalid owned review origin.');
+  if (candidateOrigin !== undefined && (!securityLifecycle || !/^https:\/\/localhost:[0-9]{4,5}$/.test(candidateOrigin) || !/^[a-f0-9]{64}$/.test(candidateSecret??'') || candidateSecret===secret)) throw Error('Invalid candidate origin or secret.');
   const base = fixtureRealm({ name: `merchora-mfa-${privileged ? 'admin' : 'public'}-${id}`, callback, password, seed: seeds.business, secret, privileged });
   base.realm = `merchora-review-${privileged ? 'admin' : 'public'}-${id}`;
   const profiles = structuredClone(securityLifecycle ? reviewSecurityProfiles : reviewProfiles);
@@ -28,7 +29,9 @@ export function reviewRealm({ id, privileged, callback, password, seeds, secret,
   const template = base.clients.find(c => c.clientId === 'fixture-admin-web');
   const audience = value => ({ clientId: value, enabled: true, protocol: 'openid-connect', bearerOnly: true, standardFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false });
   base.clients = clients.map(([, profile]) => ({ ...structuredClone(template), clientId: profile.client,
-    redirectUris: [...template.redirectUris, ...(bffOrigin && profile.client === reviewProfiles.business.client ? [bffOrigin + '/auth/callback'] : [])],
+    secret: candidateOrigin && profile.client === reviewProfiles.candidate.client ? candidateSecret : template.secret,
+    redirectUris: [...template.redirectUris, ...(bffOrigin && profile.client === reviewProfiles.business.client ? [bffOrigin + '/auth/callback'] : []),
+      ...(candidateOrigin && profile.client === reviewProfiles.candidate.client ? [candidateOrigin + '/candidate/callback'] : [])],
     attributes: { ...template.attributes, 'access.token.lifespan': '300', ...(bffOrigin && profile.client === reviewProfiles.business.client ? { 'post.logout.redirect.uris': bffOrigin + '/?signedout=1' } : {}) },
     protocolMappers: [{ name: 'fixture-audience', protocol: 'openid-connect', protocolMapper: 'oidc-audience-mapper',
       config: { 'included.custom.audience': profile.audience, 'access.token.claim': 'true', 'id.token.claim': 'false' } },

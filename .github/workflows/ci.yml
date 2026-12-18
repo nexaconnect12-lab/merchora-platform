@@ -7,6 +7,27 @@ permissions:
 env:
   NEXT_TELEMETRY_DISABLED: '1'
 jobs:
+  candidate-attestation:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/seller-web
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/seller-web
+      - run: dotnet build tests/Merchora.AdminReadGate -c Release -m:1
+      - name: Validate isolated candidate persistence and exact privileges
+        run: node scripts/test-review-persistence.mjs --candidate-broker --no-build
+      - name: Validate genuine candidate MFA broker acquisition independently of Seller acceptance
+        run: node apps/seller-web/tests/run-review-v2-security-network.mjs --candidate-broker
   seller-mobile-native-ios:
     runs-on: macos-latest
     timeout-minutes: 45

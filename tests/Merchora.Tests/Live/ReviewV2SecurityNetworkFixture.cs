@@ -13,11 +13,12 @@ namespace Merchora.Tests.Live;
 public sealed record ReviewSecurityIdentity(string Subject, string Session, long AuthenticatedAt, long IssuedAt, long ExpiresAt)
 { public override string ToString() => nameof(ReviewSecurityIdentity); }
 public sealed record ReviewSecurityNetworkInput(string Issuer, string PublicIssuer, string Ca, string Database, string ServicePassword,
-    Dictionary<string, ReviewSecurityIdentity> Identities)
+    Dictionary<string, ReviewSecurityIdentity> Identities, bool CandidateBroker=false,string? CandidateOrigin=null,string? CandidateSecret=null)
 { public override string ToString() => nameof(ReviewSecurityNetworkInput); }
 public sealed partial class ReviewPersistenceDatabaseTests
 {
     private readonly ReviewSecurityNetworkInput? securityNetwork;
+    private ReviewV2CandidateFactory? candidateFactory;
     public ReviewPersistenceDatabaseTests() { }
     private ReviewPersistenceDatabaseTests(ReviewSecurityNetworkInput input)
     {
@@ -37,20 +38,35 @@ public sealed partial class ReviewPersistenceDatabaseTests
     public static async Task<ReviewPersistenceDatabaseTests> CreateSecurityNetworkAsync(ReviewSecurityNetworkInput input)
     {
         var fixture = new ReviewPersistenceDatabaseTests(input);
-        try { await fixture.InitializeAsync(); await fixture.SapiSetup(); return fixture; }
+        try { await fixture.InitializeAsync(); await fixture.SapiSetup();
+            if(input.CandidateBroker){fixture.candidateFactory=new(fixture.securityFactory!.CandidateProfile(input.CandidateOrigin!,fixture.sources[ReviewStorageRole.BrokerAcquisitionV2],input.CandidateSecret!,Convert.FromBase64String(input.Ca)));
+                _=fixture.candidateFactory.PrivateOrigin;}
+            return fixture; }
         catch { await fixture.DisposeAsync(); throw; }
     }
     public object SecurityNetworkReady => new { kind="ready", origin=securityClient.BaseAddress!.GetLeftPart(UriPartial.Authority), enrollmentId=candidate.Id,
         servicePfx=securityFactory!.ExportOwnedService(securityNetwork!.ServicePassword), serverCertificate=securityFactory.ServerCertificate,
-        sessions=new { security=Local(proposer.Actor), securityPeer=Local(peer.Actor) }, database="postgres-private-security" };
+        sessions=new { security=Local(proposer.Actor), securityPeer=Local(peer.Actor) }, brokerOrigin=candidateFactory?.PrivateOrigin,database="postgres-private-security" };
     public async Task<object> SecurityNetworkControlAsync(string command, string? action = null)
     {
         if (securityNetwork is null) throw new InvalidOperationException();
         switch(command)
         {
+            case "verify-broker":
+                Assert.True(securityNetwork.CandidateBroker);
+                await using(var db=Owner()){
+                    var roots=await db.Set<ReviewV2ProofRootRow>().AsNoTracking().ToArrayAsync();Assert.Equal(3,roots.Length);
+                    Assert.Equal(5,await db.Set<ReviewV2ChallengeRow>().CountAsync());
+                    foreach(var row in roots){var fact=proofCipher.Open<ReviewV2MfaRoot>(PostgresReviewStore.RootEnvelopeBinding(row),row.Ciphertext);
+                        Assert.Equal(candidate.Actor,fact.Target);Assert.Equal("fixture-review-enrollment-v2",fact.Client);Assert.Equal("merchora-review-enrollment-proof-v2",fact.Audience);
+                        Assert.Single(fact.AllowedActions);Assert.True(fact.AuthenticatedAt>=DateTimeOffset.FromUnixTimeSeconds(securityNetwork.Identities["candidate"].AuthenticatedAt));
+                    }
+                    Assert.Equal(3,await db.Set<ReviewV2SessionRow>().CountAsync(x=>x.EnrollmentId==candidate.Id));
+                    Assert.Equal(4,await db.Set<ReviewV2ProofStepRow>().CountAsync(x=>x.Kind==1));
+                }break;
             case "prepare":
                 Assert.True(Enum.TryParse<ReviewerLifecycleAction>(action,false,out var transition) && Enum.IsDefined(transition)); clock.Set(DateTimeOffset.UtcNow);
-                return new {kind="prepared",body=SapiBody(await LbiRequest(transition))};
+                return new {kind="prepared",body=SapiBody(await LbiRequest(transition,addProof:!securityNetwork.CandidateBroker||transition==ReviewerLifecycleAction.BindIdentity))};
             case "verify":
                 await using(var db=Owner()) {
                     var receipts=await db.Set<ReviewV2LifecycleReceiptRow>().AsNoTracking().ToArrayAsync();

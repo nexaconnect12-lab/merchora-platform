@@ -16,6 +16,16 @@ test('optional security lifecycle fixture has independent MFA operators and uniq
   assert.deepEqual(reviewProfiles.security.roles,['review.enrollment.manage']);
   assert.equal(reviewRealm({...settings,privileged:true}).users.some(x=>x.username==='fixture-security-peer'),false);
 });
+
+test('candidate callback is exact and isolated to the generated candidate client',()=>{
+  const options={...settings,privileged:true,securityLifecycle:true,seeds:{...settings.seeds,securityPeer:'synthetic-peer-seed'},candidateOrigin:'https://localhost:12346',candidateSecret:'b'.repeat(64)};
+  const realm=reviewRealm(options);
+  for(const client of realm.clients.filter(c=>!c.bearerOnly))assert.equal(client.redirectUris.includes(options.candidateOrigin+'/candidate/callback'),client.clientId===reviewProfiles.candidate.client);
+  for(const origin of ['https://foreign.invalid','http://localhost:12346','https://localhost:12346/path'])assert.throws(()=>reviewRealm({...options,candidateOrigin:origin}));
+  assert.throws(()=>reviewRealm({...options,securityLifecycle:false}));
+  assert.notEqual(realm.clients.find(x=>x.clientId===reviewProfiles.candidate.client).secret,realm.clients.find(x=>x.clientId===reviewProfiles.security.client).secret);
+  assert.throws(()=>reviewRealm({...options,candidateSecret:settings.secret}));
+});
 test('generated purpose clients have exact isolated audiences roles MFA PKCE and no service grants', () => {
   const realm = reviewRealm({ ...settings, privileged: true }); assert.ok(ownedReviewRealm(realm.realm));
   const clients = realm.clients.filter(c => !c.bearerOnly); assert.equal(clients.length, 4);
