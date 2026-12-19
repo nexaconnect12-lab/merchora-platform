@@ -7,6 +7,23 @@ permissions:
 env:
   NEXT_TELEMETRY_DISABLED: '1'
 jobs:
+  source-persistence:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/seller-web
+      - run: dotnet build tests/Merchora.Tests -c Release -m:1
+      - name: Validate unregistered source persistence in owned PostgreSQL
+        run: node scripts/test-review-persistence.mjs --sources --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 — Disposable source admission and withdrawal persistence
+
+- Added thirteen private source tables, encrypted trusted facts, independent narrow roles, exact source-event/acquisition/operation replay and symmetric cross-family UUID fencing.
+- Added parented monotonic withdrawal/audit/receipt/manifests, current dependency projection, bounded CAS materialization and fixture capacity protection; no runtime routes/DI or external effects.
+- 31 new/151 total PostgreSQL cases, 551 deterministic .NET, Release/EF checks pass locally with owned cleanup. Registered a separate CI gate; actual source authenticity, all-path cutover and activation remain open. See [ADR 0049](architecture/decisions/0049-disposable-source-admission-persistence.md).
+
 ## 2026-12-19 — Offline source admission and withdrawal contracts
 
 - Added immutable redacted source/bootstrap/identity/consent/admission/dependency facts, separate canonical formats, source-event replay comparison and bounded dependency graph/epoch eligibility.

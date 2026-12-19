@@ -80,3 +80,16 @@ The [offline synthetic suite](../../tests/Merchora.Tests/OfflineSourceAdmissionT
 | 25/26/27/28 | Overflow, canonical order/culture/UTC stability, immutable input preservation and redacted fact diagnostics. No SQL role/migration/restore, real privacy sink, owned runtime cleanup or source/operator activation evidence follows. |
 
 Every full row remains open. S2 must establish actual persistence/uniqueness/locking/atomicity; S3 acquisition and S4 all-path guarded/fenced integration cannot be inferred from successful pure evaluation.
+
+## Executed disposable persistence portions — ADR 0049
+
+The [source PostgreSQL suite](../../tests/Merchora.Tests/Live/SourcePersistenceDatabaseTests.cs) adds 31 passing cases, zero skips. The 120 existing PostgreSQL cases also pass (151 total), as do 551 deterministic .NET cases and Release/EF checks. Fixtures alone seed source approvals, signed-fact substitutes and deny-only permits. No provider/source network or genuine consent ceremony is inferred.
+
+| SAI portions | Executed S2 evidence and remaining proof |
+| --- | --- |
+| 08/11/12 | Actual transaction-bound acquisition/event version/operation reservation, exact concurrent replay, two-way legacy/review family fence, immutable audit/receipt parents and injected audit/receipt/manifest rollback. No private assertion authenticity or transport response-loss scenario is established. |
+| 10/13/16/17/24 | Parented source/candidate/incident withdrawal, isolated current dependency and latest-event denial, independent caller loss, real shared/exclusive queue ordering, post-wait expiry, timeouts/cancellation and exact incident replay. This is the new private adapter only, not any complete DEP path matrix or existing BFF integration. |
+| 18/20/21/22/23 | Durable immutable cohort selection, stale cohort conflict, recovery-blocked manifests, CAS progress/child history rollback, nineteen members across two batches and full 128-admission capacity/withdrawal. No provider delivery, multi-instance session acknowledgment or quiescence is implemented; recovery never clears. |
+| 25/26/27/28 | Separate actual role/overgrant/loss tests, owner-only roots, protected private envelopes, missing parent/cursor tampering, empty migration cycle and populated downgrade/history/epoch refusal; unchanged business snapshots and owned cleanup. No real key custody/backup restore, runtime privacy surface, old-host activation cutover or actual source approval follows. |
+
+S2 completes its unregistered disposable boundary. Every full SAI/LBI/VRI row remains open; S3 actual private source acquisition, S4 all-path integration and S5/S6 genuine/external/operator evidence are still required.

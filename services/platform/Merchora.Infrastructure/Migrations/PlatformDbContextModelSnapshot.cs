@@ -1578,6 +1578,428 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.SourceAcquisitionRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<Guid?>("ConsumedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConsumedBy")
+                        .IsUnique();
+
+                    b.ToTable("SourceAcquisitions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceAcquisitionRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceAdmissionRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<bool>("Invalidated")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ScopeId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OperationId")
+                        .IsUnique();
+
+                    b.ToTable("SourceAdmissions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceAdmissionRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceAssertionRow", b =>
+                {
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("SourceId", "Generation", "Kind", "EventId", "Version");
+
+                    b.HasIndex("OperationId");
+
+                    b.ToTable("SourceAssertions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceAssertion", "\"Generation\">0 AND \"Version\">0 AND \"Kind\" IN (1,2)");
+
+                            t.HasCheckConstraint("CK_SourceAssertionRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+
+                            t.HasCheckConstraint("CK_SourceAssertionRow_Digest", "\"Digest\" ~ '^[a-f0-9]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceAuditRow", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OperationId");
+
+                    b.HasIndex("OperationId", "EventId");
+
+                    b.ToTable("SourceAudit", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceAuditRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceDependencyRow", b =>
+                {
+                    b.Property<Guid>("AdmissionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RootKey")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.HasKey("AdmissionId", "RootKey");
+
+                    b.HasIndex("RootKey");
+
+                    b.ToTable("SourceDependencies", (string)null);
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceEventHeadRow", b =>
+                {
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("SourceId", "Generation", "Kind", "EventId");
+
+                    b.ToTable("SourceEventHeads", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceEventHeadRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+
+                            t.HasCheckConstraint("CK_SourceHead", "\"Generation\">0 AND \"Version\">0 AND \"Kind\" IN (1,2)");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceGuardRow", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("Epoch")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("LockMarker")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("OriginOperation")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("ValidFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ValidUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("WithdrawalOperation")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Withdrawn")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Key");
+
+                    b.HasIndex("OriginOperation");
+
+                    b.HasIndex("WithdrawalOperation");
+
+                    b.HasIndex("Kind", "Id", "Generation")
+                        .IsUnique();
+
+                    b.ToTable("SourceGuards", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceGuard", "\"Kind\" BETWEEN 0 AND 3 AND \"Generation\">0 AND \"Revision\">0 AND \"Epoch\">=0 AND \"ValidFrom\"<\"ValidUntil\" AND ((\"Kind\"<2 AND \"OriginOperation\" IS NULL) OR (\"Kind\">=2 AND \"OriginOperation\" IS NOT NULL))");
+
+                            t.HasCheckConstraint("CK_SourceGuardRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+
+                            t.HasCheckConstraint("CK_SourceGuardRow_Digest", "\"Digest\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_SourceWithdrawalParent", "\"Withdrawn\"=(\"WithdrawalOperation\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceManifestMemberRow", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("AdmissionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OperationId", "Ordinal");
+
+                    b.HasIndex("AdmissionId");
+
+                    b.HasIndex("OperationId", "AdmissionId")
+                        .IsUnique();
+
+                    b.ToTable("SourceManifestMembers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceMember", "\"Ordinal\" BETWEEN 0 AND 127");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceManifestRow", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<int>("Cursor")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("LocalMaterialized")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MemberCount")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("RecoveryBlocked")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("RootKey")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OperationId");
+
+                    b.HasIndex("RootKey");
+
+                    b.ToTable("SourceManifests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceManifest", "\"MemberCount\" BETWEEN 0 AND 128 AND \"Cursor\" BETWEEN 0 AND \"MemberCount\" AND \"Version\">=0 AND \"RecoveryBlocked\" AND (NOT \"LocalMaterialized\" OR \"Cursor\"=\"MemberCount\")");
+
+                            t.HasCheckConstraint("CK_SourceManifestRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+
+                            t.HasCheckConstraint("CK_SourceManifestRow_Digest", "\"Digest\" ~ '^[a-f0-9]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceMaterializationRow", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AdmissionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OperationId", "AdmissionId");
+
+                    b.ToTable("SourceMaterializations", (string)null);
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceOperationRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TargetKey")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId")
+                        .IsUnique();
+
+                    b.ToTable("SourceOperations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceOperation", "\"Kind\" IN (0,1)");
+
+                            t.HasCheckConstraint("CK_SourceOperationRow_Digest", "\"Digest\" ~ '^[a-f0-9]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceReceiptRow", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OperationId");
+
+                    b.HasIndex("OperationId", "EventId");
+
+                    b.ToTable("SourceReceipts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceReceiptRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceTrustRow", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("SourceTrustRecords", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceTrust", "\"Kind\" BETWEEN 0 AND 2");
+
+                            t.HasCheckConstraint("CK_SourceTrustRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.StoreMembership", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2158,6 +2580,120 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("SellerId", "CaseId")
                         .HasPrincipalKey("SellerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceAcquisitionRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceOperationRow", null)
+                        .WithMany()
+                        .HasForeignKey("ConsumedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceAdmissionRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceOperationRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceAssertionRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceOperationRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceAuditRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceOperationRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId", "EventId")
+                        .HasPrincipalKey("Id", "EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceDependencyRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceAdmissionRow", null)
+                        .WithMany()
+                        .HasForeignKey("AdmissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SourceGuardRow", null)
+                        .WithMany()
+                        .HasForeignKey("RootKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceGuardRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceOperationRow", null)
+                        .WithMany()
+                        .HasForeignKey("OriginOperation")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Merchora.Infrastructure.SourceOperationRow", null)
+                        .WithMany()
+                        .HasForeignKey("WithdrawalOperation")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceManifestMemberRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceAdmissionRow", null)
+                        .WithMany()
+                        .HasForeignKey("AdmissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SourceManifestRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceManifestRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceOperationRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SourceGuardRow", null)
+                        .WithMany()
+                        .HasForeignKey("RootKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceMaterializationRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceManifestMemberRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId", "AdmissionId")
+                        .HasPrincipalKey("OperationId", "AdmissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceReceiptRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceOperationRow", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId", "EventId")
+                        .HasPrincipalKey("Id", "EventId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -1,0 +1,48 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace Merchora.Infrastructure;
+
+// Private, additive disposable storage. Owner-only trust roots are never created by the adapter.
+public sealed class SourceTrustRow { public string Key {get;set;}="";public int Kind {get;set;}public string Ciphertext {get;set;}=""; }
+public sealed class SourceAcquisitionRow {public Guid Id {get;set;}public string ActorHash {get;set;}="";public Guid? ConsumedBy {get;set;}public string Ciphertext {get;set;}="";}
+public sealed class SourceGuardRow {
+    public string Key {get;set;}="";public int Kind {get;set;}public Guid Id {get;set;}public long Generation {get;set;}public long Revision {get;set;}public long Epoch {get;set;}
+    public string Digest {get;set;}="";public DateTimeOffset ValidFrom {get;set;}public DateTimeOffset ValidUntil {get;set;}public bool Withdrawn {get;set;}public bool LockMarker {get;set;}
+    public Guid? OriginOperation {get;set;}public Guid? WithdrawalOperation {get;set;}public string Ciphertext {get;set;}="";
+}
+public sealed class SourceOperationRow {public Guid Id {get;set;}public int Kind {get;set;}public Guid EventId {get;set;}public string ActorHash {get;set;}="";public string Digest {get;set;}="";public string TargetKey {get;set;}="";public DateTimeOffset RecordedAt {get;set;}}
+public sealed class SourceAdmissionRow {public Guid Id {get;set;}public Guid OperationId {get;set;}public Guid ScopeId {get;set;}public bool Invalidated {get;set;}public string Ciphertext {get;set;}="";}
+public sealed class SourceDependencyRow {public Guid AdmissionId {get;set;}public string RootKey {get;set;}="";}
+public sealed class SourceAssertionRow {public Guid SourceId {get;set;}public long Generation {get;set;}public int Kind {get;set;}public Guid EventId {get;set;}public long Version {get;set;}public string Digest {get;set;}="";public Guid OperationId {get;set;}public string Ciphertext {get;set;}="";}
+public sealed class SourceEventHeadRow {public Guid SourceId {get;set;}public long Generation {get;set;}public int Kind {get;set;}public Guid EventId {get;set;}public long Version {get;set;}public string Ciphertext {get;set;}="";}
+public sealed class SourceAuditRow {public Guid OperationId {get;set;}public Guid EventId {get;set;}public string Ciphertext {get;set;}="";}
+public sealed class SourceReceiptRow {public Guid OperationId {get;set;}public Guid EventId {get;set;}public string Ciphertext {get;set;}="";}
+public sealed class SourceManifestRow {public Guid OperationId {get;set;}public string RootKey {get;set;}="";public string Digest {get;set;}="";public int MemberCount {get;set;}public int Cursor {get;set;}public long Version {get;set;}public bool LocalMaterialized {get;set;}public bool RecoveryBlocked {get;set;}=true;public string Ciphertext {get;set;}="";}
+public sealed class SourceManifestMemberRow {public Guid OperationId {get;set;}public int Ordinal {get;set;}public Guid AdmissionId {get;set;}}
+public sealed class SourceMaterializationRow {public Guid OperationId {get;set;}public Guid AdmissionId {get;set;}}
+
+internal static class SourcePersistenceModel
+{
+    internal static readonly string[] Tables=["SourceTrustRecords","SourceAcquisitions","SourceGuards","SourceOperations","SourceAdmissions","SourceDependencies","SourceAssertions","SourceEventHeads","SourceAudit","SourceReceipts","SourceManifests","SourceManifestMembers","SourceMaterializations"];
+    internal static void Configure(ModelBuilder m,bool postgres){
+        var trust=m.Entity<SourceTrustRow>();trust.ToTable("SourceTrustRecords");trust.HasKey(x=>x.Key);trust.Property(x=>x.Key).HasMaxLength(160);trust.ToTable(t=>t.HasCheckConstraint("CK_SourceTrust","\"Kind\" BETWEEN 0 AND 2"));
+        var op=m.Entity<SourceOperationRow>();op.ToTable("SourceOperations");op.HasKey(x=>x.Id);op.HasAlternateKey(x=>new{x.Id,x.EventId});op.HasIndex(x=>x.EventId).IsUnique();op.Property(x=>x.TargetKey).HasMaxLength(160);op.Property(x=>x.ActorHash).HasMaxLength(64);op.Property(x=>x.Digest).HasMaxLength(64);
+        op.ToTable(t=>t.HasCheckConstraint("CK_SourceOperation","\"Kind\" IN (0,1)"));
+        var acquisition=m.Entity<SourceAcquisitionRow>();acquisition.ToTable("SourceAcquisitions");acquisition.HasKey(x=>x.Id);acquisition.Property(x=>x.ActorHash).HasMaxLength(64);acquisition.HasIndex(x=>x.ConsumedBy).IsUnique();acquisition.HasOne<SourceOperationRow>().WithMany().HasForeignKey(x=>x.ConsumedBy).OnDelete(DeleteBehavior.Restrict);
+        var root=m.Entity<SourceGuardRow>();root.ToTable("SourceGuards");root.HasKey(x=>x.Key);root.Property(x=>x.Key).HasMaxLength(160);root.Property(x=>x.Digest).HasMaxLength(64);root.HasIndex(x=>new{x.Kind,x.Id,x.Generation}).IsUnique();root.HasOne<SourceOperationRow>().WithMany().HasForeignKey(x=>x.OriginOperation).OnDelete(DeleteBehavior.Restrict);
+        root.ToTable(t=>t.HasCheckConstraint("CK_SourceGuard","\"Kind\" BETWEEN 0 AND 3 AND \"Generation\">0 AND \"Revision\">0 AND \"Epoch\">=0 AND \"ValidFrom\"<\"ValidUntil\" AND ((\"Kind\"<2 AND \"OriginOperation\" IS NULL) OR (\"Kind\">=2 AND \"OriginOperation\" IS NOT NULL))"));
+        root.HasOne<SourceOperationRow>().WithMany().HasForeignKey(x=>x.WithdrawalOperation).OnDelete(DeleteBehavior.Restrict);root.ToTable(t=>t.HasCheckConstraint("CK_SourceWithdrawalParent","\"Withdrawn\"=(\"WithdrawalOperation\" IS NOT NULL)"));
+        var admission=m.Entity<SourceAdmissionRow>();admission.ToTable("SourceAdmissions");admission.HasKey(x=>x.Id);admission.HasIndex(x=>x.OperationId).IsUnique();admission.HasOne<SourceOperationRow>().WithMany().HasForeignKey(x=>x.OperationId).OnDelete(DeleteBehavior.Restrict);
+        var dependency=m.Entity<SourceDependencyRow>();dependency.ToTable("SourceDependencies");dependency.HasKey(x=>new{x.AdmissionId,x.RootKey});dependency.Property(x=>x.RootKey).HasMaxLength(160);dependency.HasIndex(x=>x.RootKey);dependency.HasOne<SourceAdmissionRow>().WithMany().HasForeignKey(x=>x.AdmissionId).OnDelete(DeleteBehavior.Restrict);dependency.HasOne<SourceGuardRow>().WithMany().HasForeignKey(x=>x.RootKey).OnDelete(DeleteBehavior.Restrict);
+        var assertion=m.Entity<SourceAssertionRow>();assertion.ToTable("SourceAssertions");assertion.HasKey(x=>new{x.SourceId,x.Generation,x.Kind,x.EventId,x.Version});assertion.Property(x=>x.Digest).HasMaxLength(64);assertion.HasOne<SourceOperationRow>().WithMany().HasForeignKey(x=>x.OperationId).OnDelete(DeleteBehavior.Restrict);assertion.ToTable(t=>t.HasCheckConstraint("CK_SourceAssertion","\"Generation\">0 AND \"Version\">0 AND \"Kind\" IN (1,2)"));
+        var head=m.Entity<SourceEventHeadRow>();head.ToTable("SourceEventHeads");head.HasKey(x=>new{x.SourceId,x.Generation,x.Kind,x.EventId});head.ToTable(t=>t.HasCheckConstraint("CK_SourceHead","\"Generation\">0 AND \"Version\">0 AND \"Kind\" IN (1,2)"));
+        var audit=m.Entity<SourceAuditRow>();audit.ToTable("SourceAudit");audit.HasKey(x=>x.OperationId);audit.HasOne<SourceOperationRow>().WithMany().HasForeignKey(x=>new{x.OperationId,x.EventId}).HasPrincipalKey(x=>new{x.Id,x.EventId}).OnDelete(DeleteBehavior.Restrict);
+        var receipt=m.Entity<SourceReceiptRow>();receipt.ToTable("SourceReceipts");receipt.HasKey(x=>x.OperationId);receipt.HasOne<SourceOperationRow>().WithMany().HasForeignKey(x=>new{x.OperationId,x.EventId}).HasPrincipalKey(x=>new{x.Id,x.EventId}).OnDelete(DeleteBehavior.Restrict);
+        var manifest=m.Entity<SourceManifestRow>();manifest.ToTable("SourceManifests");manifest.HasKey(x=>x.OperationId);manifest.Property(x=>x.RootKey).HasMaxLength(160);manifest.Property(x=>x.Digest).HasMaxLength(64);manifest.HasOne<SourceOperationRow>().WithMany().HasForeignKey(x=>x.OperationId).OnDelete(DeleteBehavior.Restrict);manifest.HasOne<SourceGuardRow>().WithMany().HasForeignKey(x=>x.RootKey).OnDelete(DeleteBehavior.Restrict);manifest.ToTable(t=>t.HasCheckConstraint("CK_SourceManifest","\"MemberCount\" BETWEEN 0 AND 128 AND \"Cursor\" BETWEEN 0 AND \"MemberCount\" AND \"Version\">=0 AND \"RecoveryBlocked\" AND (NOT \"LocalMaterialized\" OR \"Cursor\"=\"MemberCount\")"));
+        var member=m.Entity<SourceManifestMemberRow>();member.ToTable("SourceManifestMembers");member.HasKey(x=>new{x.OperationId,x.Ordinal});member.HasIndex(x=>new{x.OperationId,x.AdmissionId}).IsUnique();member.HasOne<SourceManifestRow>().WithMany().HasForeignKey(x=>x.OperationId).OnDelete(DeleteBehavior.Restrict);member.HasOne<SourceAdmissionRow>().WithMany().HasForeignKey(x=>x.AdmissionId).OnDelete(DeleteBehavior.Restrict);member.ToTable(t=>t.HasCheckConstraint("CK_SourceMember","\"Ordinal\" BETWEEN 0 AND 127"));
+        var material=m.Entity<SourceMaterializationRow>();material.ToTable("SourceMaterializations");material.HasKey(x=>new{x.OperationId,x.AdmissionId});material.HasOne<SourceManifestMemberRow>().WithMany().HasForeignKey(x=>new{x.OperationId,x.AdmissionId}).HasPrincipalKey(x=>new{x.OperationId,x.AdmissionId}).OnDelete(DeleteBehavior.Restrict);
+        foreach(var type in new[]{typeof(SourceTrustRow),typeof(SourceAcquisitionRow),typeof(SourceGuardRow),typeof(SourceAdmissionRow),typeof(SourceAssertionRow),typeof(SourceEventHeadRow),typeof(SourceAuditRow),typeof(SourceReceiptRow),typeof(SourceManifestRow)}){
+            m.Entity(type).Property<string>("Ciphertext").HasMaxLength(40000);m.Entity(type).ToTable(t=>t.HasCheckConstraint("CK_"+type.Name+"_Cipher","length(\"Ciphertext\") BETWEEN 40 AND 40000"));}
+        if(postgres){foreach(var type in new[]{typeof(SourceGuardRow),typeof(SourceOperationRow),typeof(SourceAssertionRow),typeof(SourceManifestRow)})m.Entity(type).ToTable(t=>t.HasCheckConstraint("CK_"+type.Name+"_Digest","\"Digest\" ~ '^[a-f0-9]{64}$'"));}
+    }
+}

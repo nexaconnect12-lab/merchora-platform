@@ -10,14 +10,14 @@ namespace Merchora.Tests;
 
 public sealed class OfflineSourceAdmissionTests
 {
-    private static readonly DateTimeOffset Now=new(2026,12,19,0,0,0,TimeSpan.Zero);
+    internal static readonly DateTimeOffset Now=new(2026,12,19,0,0,0,TimeSpan.Zero);
     private const string Issuer="https://identity.test/realms/source-admin";
     private static Guid G(int n)=>Guid.Parse($"00000000-0000-0000-0000-{n:000000000000}");
     private static IdentityKey Actor(string subject)=>new(Issuer,subject);
     private static SourceHuman Human(int n)=>new(G(2),G(n));
     private static string D(char c)=>new(c,64);
     private static readonly ImmutableArray<ReviewerLifecycleAction> Actions=[ReviewerLifecycleAction.BindIdentity,ReviewerLifecycleAction.ValidateMfa,ReviewerLifecycleAction.Review,ReviewerLifecycleAction.Activate,ReviewerLifecycleAction.Suspend,ReviewerLifecycleAction.Revoke];
-    private sealed class Fixture
+    internal sealed class Fixture
     {
         public SourceEnrollment IdentitySource,ConsentSource;
         public SourceAcquisition Acquisition;
