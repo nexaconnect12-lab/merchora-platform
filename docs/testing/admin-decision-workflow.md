@@ -1,0 +1,101 @@
+# Planned Admin decision-command and BFF acceptance
+
+## Combined command-browser progression under ADR 0027
+
+The [real command-browser runbook](../deployment/admin-command-browser.md) adds ten phases on generated real Keycloak/MFA, production Next/TLS/YARP/Kestrel and three-role disposable PostgreSQL. Earlier sections retain their historical layer boundaries. Combined fixture proof does not close every AD row or the operator register.
+
+| Cases | Combined fixture coverage and remaining boundary |
+| --- | --- |
+| AD-02,04,10 | Independently verified genuine command/read-only signed roles and MFA, current DB grant intersection, hidden contexts, direct/gateway public/Seller/forged-token denials and actual three-role privilege checks. Full malformed-token/privilege matrices remain in independent API tests. |
+| AD-05,07,11–13 | Real browser preparation/CSRF, concurrent same-intent confirmation, all five edges, stale review readiness, concurrent different HTTP operations with one expected revision/winner and preserved stale browser draft. Exact nine-event set/audit chain and unrelated business/private settings/case snapshot checked after workflow steps; no automatic writes/rebase. |
+| AD-08,14 | Genuine committed API response dropped at owned edge; pre-forward failure/absent receipt/explicit exact retry; actual Next process termination after successful PostgreSQL commit, same-key restart and explicit original receipt recovery. Current read-only grant permits original exact replay but no new decision; another genuine reviewer cannot read its receipt. This is not PostgreSQL power-loss or SQL commit-ack failure. |
+| AD-06,15 | Actual committed grant revocation invalidates browser session/prepared draft; genuine provider logout followed by fresh reviewer MFA supports explicit known-reference receipt-only lookup, showing original revision separately from current status. Lock-wait revocation remains independent API/database evidence. |
+| AD-16,17 | Bounded diagnostic inspection, no browser bearer/API calls/private storage, narrow layout, actual freshness/rate limits unchanged, owned process/container/directory cleanup. Capacity/tamper/key/outage/load cases remain in their independent suites. Whole-driver hard-kill/orphan recovery and production operations remain open. |
+| AD-01,03,09,18 | Preserved default-off/read modes and independent unit/API rollback/wire/startup evidence. No production reason/completion workflow, human enrollment, shared activation, infrastructure commit-loss or operator sign-off is established. |
+
+Execution counts, failed attempts and platform versions are recorded in [implementation status](../IMPLEMENTATION_STATUS.md). The new command fixture gives four roles only to its exact reviewer/client, with a separate genuine read-only actor; ordinary fixtures retain their original read role. No shared configuration or real reviewer/decision changes.
+
+Acceptance matrix begun as design under [ADR 0024](../architecture/decisions/0024-admin-decision-workflow-design.md) and the [workflow contract](../security/admin-decision-workflow.md), 2026-12-16. **ADR 0025 executes API portions; ADR 0026 adds controlled BFF portions; ADR 0027 adds the combined real generated command-browser portions above. Operator activation remains open.** Earlier policy/database/read/MFA results in the [VA matrix](seller-verification-administration.md) remain distinct foundation evidence. Do not combine planned coverage with executed results. ADR 0025 adds 32 deterministic cases (154 .NET total) and eight command API/PostgreSQL scenarios, distinct from the eight existing database and 15 read-browser cases.
+
+| ID | Layer / VA relationship | Required acceptance and evidence |
+| --- | --- | --- |
+| AD-01 | Activation / VA-11,17 | With default/read-only settings, no command/receipt route, writer DI or form exists. Reject enabling outside VerificationTesting, generated realm/client/database or with missing/owner/shared connection. Existing Seller/read modes pass unchanged. |
+| AD-02 | HTTP / VA-11,12,13 | Actual separate scheme rejects Seller/alternate/ID/forged/stale/downgraded/future/ambiguous tokens directly and through YARP. No new command without matching signed API role AND current DB permission; read-only exact replay remains possible only after a prior commit/current read check. |
+| AD-03 | DTO / VA-13 | Exact closed paths/media/body/query fields and byte limits; duplicate/escaped aliases, unknown/nested fields, malformed UUID/UTF-8/enum/reason/revision deny. Include zero/nonzero UUID bounds, Int64 max and >2^53 lossless roundtrips. No client actor/status/tenant/evidence fields accepted. |
+| AD-04 | Context / VA-04,14 | Current authorized case/revision and bounded actions only. Owner/submitter/related/ineligible/unknown targets hide identically. Empty production reasons and incomplete/stale review expose no approval action. Context is never sufficient to authorize a later POST. |
+| AD-05 | Database / VA-01,05 | Through the new API on actual PostgreSQL, execute all five allowed edges with synthetic reasons and completed fixture review where needed. Exactly one status/revision/event per new operation; complete unrelated business/settings/member/publication rows unchanged. All other edges deny. |
+| AD-06 | Revocation / VA-02,03,04,08 | Change grant/conflict/review/case facts and expire assurance during actual lock waits. New decision re-evaluates locked facts/time and denies/rolls back. Check documented serialization when a transaction validly precedes revocation; never claim cancellation of prior commits. |
+| AD-07 | Concurrency / VA-06,07 | Two different operations with one expected revision: one commit/event, one 409. Concurrent identical operations: identical original receipt and exactly one event. Changed actor/target/case/reason/revision/command binding never returns original receipt. |
+| AD-08 | Receipt / VA-07,14 | GET lookup is independently read-only and bound to original exact actor, operation and current eligible/conflict-free seller/case. Other actors/targets/unknown IDs hide. Revoked read/conflicts deny; removed command permission with retained read can still read/replay an existing original operation. Retiring a reason does not block an exact recorded replay. An absent operation cannot execute without command permission/current reason support. |
+| AD-09 | Atomicity / VA-08,09 | Inject state/audit/connection/statement/lock/commit-response failures. No unaudited state; uncertain commit acknowledgment requires lookup. Assert rollback or the one valid original receipt; never infer “no commit” from timeout/404 alone. |
+| AD-10 | Privileges / VA-09 | Prove current_user and isolation of queue reader, narrow receipt reader, non-owner writer and setup owner. Queue cannot read ledger; receipt reader cannot mutate; writer cannot edit grant/declaration authority/coverage, business policies/members or UPDATE/DELETE ledger/DDL. Only the existing lock-marker column permission is allowed on grant/declaration records. No runtime path can obtain owner fallback. |
+| AD-11 | BFF prepare/confirm / VA-15 | Real browser deliberately selects action/reason, prepares and explicitly confirms. Exact Origin/action/target/session/intent CSRF and bounded closed forms deny cross-session/target, duplicates and unknowns. GET/login/page refresh create no business rows and dispatch no command. |
+| AD-12 | Persistent intents / VA-15,16 | Concurrent/double confirm and multiple BFF instances share durable CAS; one claimed send, no new UUID on repeated click. Same-key process restart restores unexpired Prepared/Recorded and maps Sending to Uncertain. No implementation claim based solely on disabled buttons or an in-memory mutex. |
+| AD-13 | Conflict drafts / VA-06,15 | Stale context/revision/transition leaves selected values for explicit comparison/discard while authorized. No auto-rebase, default approval, hidden revision advance or reuse of old completed review after reopen. |
+| AD-14 | Uncertain recovery / VA-07,16 | Drop response after commit and interrupt before/after dispatch/receipt storage. Explicit check finds original receipt, with no second event. A not-yet-visible receipt remains uncertain; deliberate retry preserves exact binding. Incompatible current case/revision blocks retry/new implicit operation. |
+| AD-15 | Session loss / VA-12,16 | Logout/revocation/expiry/new MFA/key loss clears intents, including drafts/uncertain payloads. No cross-session restoration by subject/email. Original actor may explicitly supply a known operation reference for authorized GET readback only; missing reference does not unlock ledger enumeration/reconstruction. |
+| AD-16 | Privacy / VA-14,18 | Inspect bounded process/sink/browser/response/artifact evidence: no bearers, OTP/secret/actor/conflict/evidence/policy text or intent payload leakage. Fixed errors, lossless minimal receipt validation, escaped labels, CSP/no framing/no browser API credentials/no private storage. No raw error forwarding. |
+| AD-17 | Operations / VA-18,19 | Verify proposed API/BFF byte/time/lock/statement bounds, 20-per-session/100-total intent caps with no live uncertain eviction, exact role isolation, bounded limiter outcomes and outage recovery. Test owned success/failure/timeout/real interruption/tamper cleanup, with failed cleanup failing the gate. Record Windows cooperative vs real host termination separately. |
+| AD-18 | Operator activation / VA-10,18,19 | Named owner sign-off and evidence for every gate below; negative test that design/fixture results alone cannot activate real reviewers, production criteria, decision DI or publication. Retain prior receipt/audit and committed statuses on rollback. |
+
+## Executed API portions under ADR 0025 — 2026-12-16
+
+[ADR 0025](../architecture/decisions/0025-isolated-admin-command-api.md) and the [runner](../deployment/admin-command-api-isolated.md) deliver 32 deterministic cases and eight PostgreSQL/API scenarios. The latter run the actual ASP.NET JWT/authorization/routing/SQL pipeline in WebApplicationFactory/TestServer using synthetic RSA-signed tokens and actual migrated PostgreSQL/three non-owner roles. This does not execute Kestrel/YARP, real Keycloak command roles or browser commands. All unrelated business/settings/publication rows remain unchanged; intended fixture status/revision/event effects are counted.
+
+| Cases | Executed portion and remaining boundary |
+| --- | --- |
+| AD-01,03 | Default/read-only route and DI absence, malformed/unsafe profiles, exact closed input/output schemas, canonical lossless Int64 revisions, duplicate/escaped aliases, invalid UTF-8, media/length and genuinely unknown-length streamed upload bounds. Startup checks actual role authority and explicit table/column permissions. Real deployment/activation remains closed. |
+| AD-02,04 | Synthetic signed-profile/issuer/audience/assurance/type and read-vs-command-role rejection, current DB permission intersection, minimal context, hidden founder/submitter/related/ineligible/unknown targets and stale approval readiness. Real provider command-role and gateway proof remains open; the preserved real MFA/read gate is separate. |
+| AD-05,07 | All five named edges through API/PostgreSQL, exact state/revision/event effects, concurrent revision winners and exact duplicate original receipts; changed operation bindings conflict. No business criterion or real decision is validated. |
+| AD-06 | Actual grant revocation committed during a database lock wait denies a new HTTP decision. Earlier standalone database cases retain authentication-expiry/conflict-wait evidence. No new API-specific clock tampering or complete live-provider lock-wait proof is claimed. |
+| AD-08 | Original-actor/current-read receipt and replay, other-actor/target denial, revoked read/new conflicts, no new command without permission. Reason retirement is exercised through the underlying adapter with an empty catalog, not a dynamic HTTP catalog-management feature. |
+| AD-09 | Actual audit/state-trigger failures roll back; a real two-second lock wait times out generically and a later deliberate same-operation retry commits once. Original receipt readback works; forced network/commit-ack loss and uncertain browser recovery remain open. |
+| AD-10 | Three-role current privilege validation, denied private/ledger/business/authority/schema writes, broader SELECT/CREATEROLE rejection and actual startup failure. This does not constrain a privileged operator or revoke default PostgreSQL temporary/system privileges. |
+| AD-11–18 | At the ADR 0025 baseline, these remained planned. ADR 0026 now executes controlled BFF portions below; combined real command transport and production/operator gates remain open. |
+
+See implementation status for final build/test counts and preserved provider/read-stack regressions. CI is configured, with no hosted result claimed. All fixtures are generated; no shared role/client/database, production reason or real reviewer is changed.
+
+## Executed BFF portions under ADR 0026 — 2026-12-16
+
+[ADR 0026](../architecture/decisions/0026-isolated-admin-bff-decisions.md) and the [BFF runbook](../deployment/admin-command-bff-isolated.md) add **20 deterministic cases** (29 Admin, 64 Node including 35 Seller/fixture) and **eight production Next/Chromium phases with a controlled HTTPS API and preseeded sessions**. These are BFF implementation evidence, not actual Keycloak command roles/MFA or PostgreSQL decision effects through the browser. Separate real API/SQL and read-browser regressions remain distinct.
+
+| Cases | Executed BFF portion and remaining boundary |
+| --- | --- |
+| AD-01,11 | Off-by-default 404, exact generated fixture flag, deliberate action/reason preparation and unchecked confirmation; cross-Origin, forged/unknown/duplicate/target/action/session CSRF denial without deleting a valid session. Existing read-only allowlist is unchanged; no browser bearer/API calls. |
+| AD-12 | Actual SQLite transactions/version CAS across connections and independent Node processes, no duplicate confirmed send, expiry/capacity/encrypted binding and same-key restoration. Actual Next process loss after a controlled commit leaves an unconfirmed intent; receipt lookup recovers without another POST. A 15-second live send lease blocks premature retry by another worker; after expiry the state becomes Uncertain, never auto-dispatched. Network-filesystem/production HA is not validated. |
+| AD-13 | Stale current revision/action blocks POST, preserves original binding and shows current comparison; explicit discard clears private state only. No auto-rebase or generated replacement operation for unresolved work. |
+| AD-14 | Controlled pre-/post-commit transport failure, missing receipt, explicit original receipt check and same-binding retry. Prior uncertainty survives a later definitive denial; stale uncertain bindings cannot rebase. This is not forced PostgreSQL commit-ack loss through the real gateway. |
+| AD-15 | Session deletion trigger, late-completion rejection, cross-session draft/CSRF isolation, expiry/key/tamper denial, target-only clearing, local logout, current authorization loss and known-reference receipt-only lookup. Real MFA-renewal plus command-intent clearing is still a combined provider-browser gate. |
+| AD-16,17 | Closed bounded 16 KiB response transport/4096-byte forms, private encryption/AAD, no credentials in HTML/storage/browser requests/forwarded diagnostics, escaped fixed labels, responsive UI and 20-session/100-global capacity without uncertain eviction. Controlled owned-process/private-file cleanup passes; production sinks/load/emergency key removal/full-stack orphan recovery remain open. |
+| AD-18 | Every operator evidence item below remains open. Synthetic reasons and separate fixture layers never authorize real criteria/review completion, enrollment, shared activation or publication. |
+
+The next gate at the ADR 0026 baseline was the complete generated Keycloak/MFA/command-role → BFF → TLS/YARP/Kestrel → PostgreSQL/three-role chain. ADR 0027 now executes its portions above. Do not mark AD-01–17 fully closed from fixture evidence alone; retain every stated operational/business boundary.
+
+## Operator evidence register — all open
+
+[ADR 0031](../architecture/decisions/0031-versioned-review-lifecycle-api-authority-design.md) designs v2 review/lifecycle/authority and legacy cutover contracts with a separate [planned VRI matrix](versioned-review-lifecycle-api.md). Existing AD evidence remains distinct; no current route/client/intent migration or new real activation proof follows.
+
+[ADR 0030](../architecture/decisions/0030-disposable-review-lifecycle-persistence.md) adds partial disposable review/lifecycle persistence proof in the separate RC matrix. Global reservation covers legacy command IDs but does not connect this API/BFF to new completion or authority. Actual criteria/MFA/human/root management, versioned runtime integration and operational activation stay open.
+
+[ADR 0029](../architecture/decisions/0029-offline-review-eligibility-lifecycle.md) now executes offline eligibility/lifecycle portions of the separate RC matrix only. It does not modify the command API/BFF or close any operator gate; actual provenance/authority, persistence/concurrency and runtime integration remain separate.
+
+[ADR 0028](../architecture/decisions/0028-review-policy-completion-reviewer-lifecycle.md) now supplies the design for review policy/completion and reviewer lifecycle, with a separate [RC matrix](review-policy-completion-reviewer-lifecycle.md) and [owner/operator decision register](../deployment/review-policy-reviewer-lifecycle.md). This documents these gates; it does not close them or authorize real criteria/enrollment/activation. All RC cases remain unexecuted.
+
+| Gate | Required owner-reviewed artifact before real activation |
+| --- | --- |
+| Review policy | Reason definitions/versioning, evidence suitability and minimization, current-revision review-completion authority, seller-facing explanations; no synthetic fixture rule accepted as a real policy. |
+| Reviewer lifecycle | Exact separate identities, independent grants/conflict review, human coverage limits, MFA enrollment/recovery, revocation and emergency access; no self-enrollment shortcut. |
+| Database/audit | Dedicated reader/receipt/writer/migration roles, concurrency/atomicity/receipt evidence, retention/access/restore plan; no owner connection as runtime proof. |
+| BFF and hosting | Domain/cookie separation, encrypted durable intent CAS/capacity/TTL, key/session/backup recovery and deliberate uncertainty workflow. |
+| Operations/privacy | Reviewed rate/abuse policy and sinks without credentials/private payloads, emergency key removal and IdP/dependency failure behavior, hard-kill full-stack orphan recovery, audit-failure behavior and rollback rehearsal. |
+| Change ownership | Exact enable/disable scope, accountable operator, evidence/source revisions, rollback switch/revocation and preserved ledger/status facts. No silent business state reversal or publication. |
+
+Record each future run's source commit, exact commands, platform/image/build versions, executed cases/skips, real vs injected faults, unchanged-row evidence, owned resource cleanup and limitations. Fixtures may generate states/readiness/reasons solely through owned setup, never through a new reviewer/provisioning endpoint. This matrix does not grant approval to execute those implementations or real decisions.
+
+## Proposed delivery order
+
+1. Separately requested isolated API/context/receipt implementation, typed result mapping and three-role PostgreSQL tests using synthetic reasons only: AD-01 through AD-10 plus applicable privacy/operations cases.
+2. Separately requested BFF intent/forms/CAS and full real-browser command gate: AD-11 through AD-17 plus retained API/ordinary Seller/read regressions.
+3. Separately reviewed operator closure and real activation: AD-18 and every open operational/business criterion. Publication/release remains independent.
+
+The original ADR 0024 design slice ran document/source checks only. ADR 0025 now records the API execution above; remaining rows are acceptance requirements, not implied passes.

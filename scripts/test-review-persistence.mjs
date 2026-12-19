@@ -1,0 +1,43 @@
+// Owned disposable PostgreSQL only; raw framework/SQL/private assertion diagnostics never leave this driver.
+import { spawn } from 'node:child_process';
+import { startAdminPostgres } from '../apps/seller-web/tests/admin-postgres-fixture.mjs';
+import { root } from './lib/development-tls.mjs';
+
+const v2 = process.argv.includes('--v2');
+const lifecycle = process.argv.includes('--lifecycle');
+const security = process.argv.includes('--security-api');
+const candidate = process.argv.includes('--candidate-broker');
+const web = process.argv.includes('--security-web');
+const source = process.argv.includes('--sources');
+const expected = source ? 31 : web ? 10 : candidate ? 10 : security ? 20 : lifecycle ? 19 : v2 ? 10 : 12;
+let fixture, active, interrupted = false;
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { interrupted = true; active?.kill(); process.exitCode = 1; });
+try {
+  fixture = await startAdminPostgres(); if (interrupted) throw Error();
+  const filter = source ? 'FullyQualifiedName~ReviewPersistenceDatabaseTests.Spi' : web ? 'FullyQualifiedName~ReviewPersistenceDatabaseTests.Swi' : candidate ? 'FullyQualifiedName~ReviewPersistenceDatabaseTests.Cbi' : security ? 'FullyQualifiedName~ReviewPersistenceDatabaseTests.Sapi' : lifecycle ? 'FullyQualifiedName~ReviewPersistenceDatabaseTests.Lbi' : v2 ? 'FullyQualifiedName~ReviewPersistenceDatabaseTests.V2' : 'FullyQualifiedName~ReviewPersistenceDatabaseTests&FullyQualifiedName!~ReviewPersistenceDatabaseTests.V2&FullyQualifiedName!~ReviewPersistenceDatabaseTests.Lbi&FullyQualifiedName!~ReviewPersistenceDatabaseTests.Sapi&FullyQualifiedName!~ReviewPersistenceDatabaseTests.Cbi&FullyQualifiedName!~ReviewPersistenceDatabaseTests.Swi&FullyQualifiedName!~ReviewPersistenceDatabaseTests.Spi';
+  const args = ['test', 'tests/Merchora.Tests/Merchora.Tests.csproj', '-c', 'Release', '-m:1', '--filter', filter, '--logger', 'console;verbosity=normal'];
+  if (process.argv.includes('--no-build')) args.push('--no-build');
+  const result = await new Promise((resolve, reject) => {
+    active = spawn('dotnet', args, { cwd: root, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: {
+      ...process.env, MERCHORA_REVIEW_OWNED: '1', MERCHORA_REVIEW_DATABASE: fixture.connection } });
+    let output = ''; const timer = setTimeout(() => active?.kill(), 180000);
+    for (const pipe of [active.stdout, active.stderr]) pipe.on('data', value => { output = (output + value).slice(-524288); });
+    active.once('error', () => { clearTimeout(timer); reject(Error()); });
+    active.once('close', code => { clearTimeout(timer); active = undefined; resolve({ code, output }); });
+  });
+  for (const match of result.output.matchAll(/(Passed|Failed) Merchora\.Tests\.Live\.ReviewPersistenceDatabaseTests\.([A-Za-z0-9_]+)(?=\s|\[)/g))
+    console.log('REVIEW_DATABASE_CASE: ' + match[1] + ' ' + match[2]);
+  if (interrupted || result.code !== 0 || !new RegExp(`Passed:\\s+${expected}\\b`).test(result.output) || /Skipped:\s+[1-9]/.test(result.output)) {
+    for (const line of new Set([...result.output.matchAll(/((?:Review(?:V2)?(?:Persistence|Lifecycle|SecurityApi|CandidateBroker|SecurityWeb)DatabaseTests|SourcePersistenceDatabaseTests|ReviewV2SecurityFactory)\.cs):line (\d+)/g)].map(m => m[1] + ':' + m[2]))) console.error('REVIEW_DATABASE_FAILURE_LINE: ' + line);
+    for (const code of new Set([...result.output.matchAll(/Npgsql\.PostgresException[^\r\n]*?\b([0-9A-Z]{5}):/g)].map(m => m[1]))) console.error('REVIEW_DATABASE_SQLSTATE: ' + code);
+    for (const type of ['InvalidOperationException', 'ArgumentException', 'JsonException', 'NotSupportedException', 'XunitException', 'CryptographicException', 'KeyNotFoundException', 'IOException', 'ArgumentOutOfRangeException'])
+      if (result.output.includes(type)) console.error('REVIEW_DATABASE_FAILURE_TYPE: ' + type);
+    if (security) for (const match of result.output.matchAll(/(?:Expected|Actual):\s+(OK|Unauthorized|Forbidden|BadRequest|NotFound|ServiceUnavailable|TooManyRequests)\b/g)) console.error('SECURITY_API_STATUS: ' + match[0].trim());
+    throw Error();
+  }
+  console.log(`Disposable ${source ? 'source admission/dependency/withdrawal/manifest' : web ? 'v2 security confirmation/session/intent' : candidate ? 'v2 candidate challenge/session/root/step' : security ? 'private v2 security API/TLS/session' : lifecycle ? 'v2 lifecycle/proof/session/outbox' : v2 ? 'v2 reference/receipt/binding' : 'policy/input/completion/lifecycle'} PostgreSQL gate: ${expected} passed, no skips.`);
+} catch { console.error('REVIEW_DATABASE_GATE_FAILED'); process.exitCode = 1; }
+finally {
+  try { if (fixture) { await fixture.close(); console.log('Removed owned review PostgreSQL fixture.'); } }
+  catch { console.error('REVIEW_DATABASE_CLEANUP_FAILED'); process.exitCode = 1; }
+}

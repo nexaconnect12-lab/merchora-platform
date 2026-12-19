@@ -1,0 +1,20 @@
+{
+  "enabled": false,
+  "sslRequired": "all",
+  "resetPasswordAllowed": false,
+  "requiredActions": [
+    {
+      "providerId": "CONFIGURE_TOTP",
+      "config": {},
+      "enabled": true,
+      "defaultAction": true,
+      "name": "Configure OTP",
+      "priority": 10,
+      "alias": "CONFIGURE_TOTP"
+    }
+  ],
+  "registrationAllowed": false,
+  "clients": [],
+  "realm": "merchora-admin",
+  "bruteForceProtected": true
+}

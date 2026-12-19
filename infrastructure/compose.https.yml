@@ -1,0 +1,7 @@
+# Opt-in shared local development transport. Base/CI defaults remain independent.
+services:
+  keycloak:
+    environment:
+      KC_HOSTNAME: https://localhost:8443
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
