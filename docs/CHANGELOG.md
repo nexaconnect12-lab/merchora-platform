@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 — Offline source admission and withdrawal contracts
+
+- Added immutable redacted source/bootstrap/identity/consent/admission/dependency facts, separate canonical formats, source-event replay comparison and bounded dependency graph/epoch eligibility.
+- Added deny-only audited withdrawal proposals with exact source/candidate/incident scope, current credential checks, immutable original replay and seven required transaction obligations; no runtime state/effects are applied.
+- Release/EF checks and 551 deterministic .NET cases pass, including 93 new synthetic cases. Actual signatures, persistence/atomic audit, all-path integration and external/operator activation remain separate. See [ADR 0048](architecture/decisions/0048-offline-source-admission-withdrawal.md).
+
 ## 2026-12-18 — Reviewed identity/consent source admission and withdrawal design
 
 - Specified independent source bootstrap, exact identity/consent provenance, separate source/target generations and policy/withdrawal epochs, bounded private acquisition and no automatic grant/activation.

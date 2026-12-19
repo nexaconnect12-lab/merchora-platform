@@ -1,5 +1,7 @@
 # Identity-source/consent admission and withdrawal contract
 
+ADR 0048 progression: [pure offline S1](../deployment/offline-source-admission-withdrawal.md) implements trusted source/identity/consent facts, bounded canonical eligibility/event comparisons, dependency guards and audited withdrawal proposals with 93 new synthetic cases (551 deterministic total). These snapshots do not establish actual source approval/signatures, source-event reservation, atomic audit or runtime withdrawal. Two separate identity/consent service enrollments/credentials remain required in the initial profile, including when policy allows a common source operator/organization. All runtime/owner gates below stay open.
+
 Reviewed under [ADR 0047](../architecture/decisions/0047-reviewed-source-consent-admission-withdrawal.md). Everything newly specified here is a future contract. No current source admission endpoint, policy approval or all-path invalidation pass is implied. Existing [lifecycle integration](isolated-v2-lifecycle-broker-reconciliation.md), [versioned API](versioned-review-lifecycle-api.md) and [legacy cutover](v2-decision-cutover.md) rules remain prerequisites.
 
 ## Trust and independence

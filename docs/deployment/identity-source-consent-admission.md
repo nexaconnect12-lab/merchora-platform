@@ -1,19 +1,21 @@
 # Source/consent admission and withdrawal delivery gates
 
+ADR 0048 progression: S1 is delivered as [offline contracts and synthetic tests](offline-source-admission-withdrawal.md): 551 deterministic .NET cases pass, including 93 new cases; Release/EF checks pass. Facts/proposals establish neither actual source authenticity nor database atomicity/all-path invalidation. Next recommended request is S2; S3–S6 and real operator/source approval remain separate. Historical design boundaries below remain applicable.
+
 Reviewed design only under [ADR 0047](../architecture/decisions/0047-reviewed-source-consent-admission-withdrawal.md). There is no new flag, route, migration, source client, signing key, credential or worker to enable in this slice. Do not provision real source/person records or copy generated fixture trust into shared resources. The approved Phase 1 Seller checklist does not gain another exit criterion.
 
 ## Fixed sequence of bounded slices
 
 | Gate | Separately requested deliverable | Evidence and explicit exit boundary |
 | --- | --- | --- |
-| S1 — next | Pure offline source enrollment/identity/consent/admission and dependency guard snapshots, versioned canonical bindings, exact replay and audited withdrawal proposals | Deterministic synthetic tests for independence, separate generations, policy/use ceilings, epochs/expiry, no-expand withdrawal and lossless formats. Return proposals only; no I/O, signatures, runtime services, storage or activation. |
+| S1 — offline complete | Pure offline source enrollment/identity/consent/admission and dependency guard snapshots, versioned canonical bindings, exact replay and audited withdrawal proposals | ADR 0048: 93 new synthetic cases within 551 deterministic cases pass. Proposals only; no I/O, signatures, runtime services, storage or activation. |
 | S2 | Unregistered disposable admission/consent/dependency/tombstone/audit/receipt/manifest persistence | Narrow roles, actual source-guard lock order, operation-family reservation, immutable parentage, atomic rollback, bounded fanout and empty/populated migration proof. Apply/provision only in fresh owned resources; no endpoints or real sources. |
 | S3 | Isolated private source admission/withdrawal and independently verified assertion/consent acquisition | Default-off generated-only service profiles, pinned mTLS and exact signed assertion/nonce enrollment, replay/withdrawal/expiry/privacy tests with generated independent sources. No direct human/business purpose reuse or provider master access. No claim of all-path invalidation yet. |
 | S4 | Audited all-path integration and managed-source cutover | Complete every [DEP path](../testing/identity-source-consent-invalidation.md) as guarded or observed fenced/drained/disabled; direct adapters, original receipts/replay, dependent participants, BFF instances and legacy DB/host access included. Prove real lock/read barriers, missing-guard failure and source/consent withdrawal via the audited service, not SQL toggles. No partial matrix labeled complete. |
 | S5 | Genuine owned identity/consent workflow, informed confirmation and withdrawal browser acceptance | Real generated private source assertions plus genuine candidate/operator MFA and explicit policy/consent/selection, restart/uncertainty/current denial/privacy/cleanup. Add BindIdentity to BFF only if separately requested and all required guards pass; no automatic dispatch/activation. Generated source evidence is not actual human identity approval. |
 | S6 | Separate external consumer/acknowledgment/quiescence and operational/owner gates | Actual least-privileged provider and multi-instance postconditions, late effects/generation reuse fences, retention/key/restore/cutover/incident artifacts. No shared/real activation follows without a separate owner request and approved evidence. |
 
-S1 is the next recommended implementation request. S2–S6 remain separately scoped; completion of S1 or a smaller design/runtime slice does not open them automatically. Retain normal coherent slice commits/pushes after relevant checks and documentation, with environment blockers stated accurately.
+S2 is the next recommended implementation request. S2–S6 remain separately scoped; completion of S1 or a smaller design/runtime slice does not open them automatically. Retain normal coherent slice commits/pushes after relevant checks and documentation, with environment blockers stated accurately.
 
 ## Cutover and permission boundaries
 

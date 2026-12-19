@@ -1,6 +1,6 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
-[ADR 0047](../architecture/decisions/0047-reviewed-source-consent-admission-withdrawal.md) and the [security contract](../security/identity-source-consent-admission.md) define this plan. **All SAI cases are Planned, unexecuted.** Existing ADR 0046 tests establish generated MFA/BFF/proof behavior, not independently sourced identity/consent or all-path withdrawal. No full LBI/VRI row closes here.
+[ADR 0047](../architecture/decisions/0047-reviewed-source-consent-admission-withdrawal.md) and the [security contract](../security/identity-source-consent-admission.md) define this plan. **All full SAI cases remain Planned.** ADR 0048 adds only the pure portions recorded below. Existing ADR 0046 tests establish generated MFA/BFF/proof behavior, not independently sourced identity/consent or all-path withdrawal. No full LBI/VRI row closes here.
 
 ## Enumerated authorization paths
 
@@ -66,3 +66,17 @@ Each case needs synthetic positive and negative fixtures, exact effect/no-effect
 Record source commit and contract format/profile, gate layer, exact case/path/action coverage, authenticated principal purpose and private fixture ownership, actual transaction/barrier ordering and clock boundaries, expected effects/no-effect snapshots, role/old-host fence evidence, fixed sanitized failure categories and cleanup. Record schema/API/BFF/provider versions only when executed. Keep canonical/pure-fact tests, real SQL/role/concurrency tests, signature/private network tests, genuine candidate/browser tests and external postcondition/restore evidence separate.
 
 An SAI-13 all-path pass requires a matrix of every DEP ID, each applicable read/new write/replay/receipt/restore/prepare/dispatch path, participant withdrawn, process/entry point and evidence reference. A disabled path needs observed rejection and credentials/route status; it is not a passed enabled integration. No direct SQL owner update or fixture-only grant toggle counts as audited source withdrawal. Owner/DB-outage/real-person approval and full external reconciliation remain open until their own artifacts and tests exist.
+
+## Executed pure portions — ADR 0048
+
+The [offline synthetic suite](../../tests/Merchora.Tests/OfflineSourceAdmissionTests.cs) adds 93 cases within 551 passing deterministic .NET cases, zero skips. Release build and EF model consistency pass. No source signature, private acquisition, SQL transaction, all-path API/BFF, genuine consent, worker or restore gate was run for S1.
+
+| SAI portions | Executed offline coverage and remaining proof |
+| --- | --- |
+| 02/04/05/06/07 | Trusted bootstrap independence/ceilings, separate source versus target generations, exact identity/policy/consent/use/action and bounded typed fields. No external approval, raw JSON/body parser, actual candidate ceremony or signature is established. |
+| 08/09/11 | Pure source-event version/replay comparisons, consumed acquisition replay, unchanged canonical bindings and initial dependency facts. No unique database reservation, step issuance/consumption or audit transaction is established. |
+| 10/12/24 | Source/candidate/incident withdrawal proposal scope, current credential/caller eligibility, seven required transaction obligations, original/tampered receipt and self-denial replay checks. No tombstone/receipt is actually committed and no response/transaction loss is exercised. |
+| 13/16/17/18/21 | Evaluation of supplied participant sets, epoch/digest/revision/withdrawal/expiry, missing/unavailable, closed connected graphs and immutable admission horizon. No DEP path integration, actual post-wait clock/read barrier, cache/BFF invalidation or late provider effect is proved. |
+| 25/26/27/28 | Overflow, canonical order/culture/UTC stability, immutable input preservation and redacted fact diagnostics. No SQL role/migration/restore, real privacy sink, owned runtime cleanup or source/operator activation evidence follows. |
+
+Every full row remains open. S2 must establish actual persistence/uniqueness/locking/atomicity; S3 acquisition and S4 all-path guarded/fenced integration cannot be inferred from successful pure evaluation.
