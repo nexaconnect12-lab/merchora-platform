@@ -1,5 +1,7 @@
 # Authenticated source admission and withdrawal service gate
 
+ADR 0052 progression: [the genuine provider gate](genuine-source-provider-acquisition.md) now validates real Keycloak human MFA and source client credentials through a separate issued-token profile with exact opaque provider session binding. The fixture-issued gate below remains independently valid; real identity/source/consent approval, all-path cutover and external activation remain open.
+
 Scope: [ADR 0051](../architecture/decisions/0051-authenticated-source-admission-withdrawal-service.md), a generated-only portion of [S3](identity-source-consent-admission.md). Do not enable this profile in shared resources or copy generated fixtures into real sources/human approvals.
 
 ```powershell

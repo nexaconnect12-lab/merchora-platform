@@ -25,6 +25,16 @@ internal static class Entry
             // stdin only: tokens never appear in arguments, files, logs or diagnostics.
             var line = await Console.In.ReadLineAsync();
             if (line is null || line.Length > 131072) return 1;
+            if(args is ["--serve-source-provider"]){
+                var sourceInput=JsonSerializer.Deserialize<Merchora.Tests.Live.SourceProviderNetworkInput>(line,new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+                var source=await Merchora.Tests.Live.ReviewPersistenceDatabaseTests.CreateSourceProviderNetworkAsync(sourceInput);
+                try{Console.WriteLine(JsonSerializer.Serialize(source.SourceProviderReady));
+                    while(await Console.In.ReadLineAsync() is {Length:<=4096} sourceLine){using var control=JsonDocument.Parse(sourceLine);var value=control.RootElement;var command=value.GetProperty("command").GetString()!;
+                        if(command=="stop")break;
+                        Console.WriteLine(JsonSerializer.Serialize(await source.SourceProviderControlAsync(command,value.TryGetProperty("admissions",out var admissions)?admissions.GetInt32():0,value.TryGetProperty("withdrawals",out var withdrawals)?withdrawals.GetInt32():0)));
+                    }
+                }finally{await source.CloseSourceProviderAsync();}return 0;
+            }
             if (args is ["--serve-review-security"])
             {
                 var inputSecurity = JsonSerializer.Deserialize<Merchora.Tests.Live.ReviewSecurityNetworkInput>(line, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
@@ -132,6 +142,9 @@ internal static class Entry
         }
         catch (Exception error)
         {
+            if(args is ["--serve-source-provider"]){foreach(var frame in new System.Diagnostics.StackTrace(error,true).GetFrames()){
+                var file=Path.GetFileName(frame.GetFileName());if(file is "SourceProviderNetworkFixture.cs" or "SourceServiceFactory.cs" or "SourceServiceDatabaseTests.cs" or "SourcePersistenceDatabaseTests.cs")Console.Error.WriteLine("SOURCE_PROVIDER_HOST_LINE: "+file+":"+frame.GetFileLineNumber());
+            }}
             Console.Error.WriteLine("ADMIN_READ_API_DIAGNOSTIC: " + (error is FileNotFoundException ? "missing-host-artifact" :
                 error is IOException ? "host-io" : error is ArgumentException ? "argument" : error is InvalidOperationException ? "host-configuration" :
                 error is Xunit.Sdk.XunitException ? "assertion" : "fixture-operation"));

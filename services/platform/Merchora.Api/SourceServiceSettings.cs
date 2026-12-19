@@ -9,7 +9,7 @@ using Npgsql;
 namespace Merchora.Api;
 
 public sealed record SourceServiceJwtProfile(SourceServicePurpose Purpose, string Issuer, string Audience, string Client,
-    string KeyId, string PublicKey, string CertificateSha256);
+    string KeyId, string PublicKey, string CertificateSha256, bool ProviderIssued = false);
 public sealed record SourceServiceSettings(string FixtureId, ImmutableArray<Guid> Scopes,
     ImmutableArray<SourceServiceJwtProfile> Profiles, ImmutableArray<GeneratedSourceProfile> Sources,
     string Root, string CertificatePassword, string SourceClientPassword, string Key, int Port,
@@ -40,12 +40,12 @@ public sealed record SourceServiceSettings(string FixtureId, ImmutableArray<Guid
             var sources = JsonSerializer.Deserialize<ImmutableArray<GeneratedSourceProfile>>(section["Sources"] ?? "", options);
             if (scopes.IsDefaultOrEmpty || scopes.Length > 32 || scopes.Contains(Guid.Empty) || scopes.Distinct().Count() != scopes.Length ||
                 profiles.Length != 4 || profiles.Select(p => p.Purpose).Distinct().Count() != 4 || profiles.Any(p => !Enum.IsDefined(p.Purpose)) ||
-                profiles.Select(p => SourceAcquisitionWire.KeyDigest(p.PublicKey)).Distinct().Count() != 4 || profiles.Select(p => p.CertificateSha256).Distinct().Count() != 4) throw new InvalidOperationException();
+                profiles.Select(p => SourceAcquisitionWire.KeyDigest(p.PublicKey)).Distinct().Count() != 4 || profiles.Select(p => p.ProviderIssued).Distinct().Count()!=1 || profiles.Select(p => p.CertificateSha256).Distinct().Count() != 4) throw new InvalidOperationException();
             foreach (var p in profiles)
             {
                 if (!Uri.TryCreate(p.Issuer, UriKind.Absolute, out var u) || u.Scheme != "https" || u.Host != "localhost" || u.Port <= 1024 ||
                     p.Issuer != u.GetLeftPart(UriPartial.Authority) + "/realms/merchora-source-" + p.Purpose.ToString().ToLowerInvariant() + "-" + id ||
-                    p.Audience != Audience(p.Purpose) || p.Client != Client(p.Purpose) || p.KeyId != "generated-source-service-" + p.Purpose.ToString().ToLowerInvariant() ||
+                    p.Audience != Audience(p.Purpose) || p.Client != Client(p.Purpose) || (p.ProviderIssued ? p.KeyId.Length is <1 or >200 || p.KeyId.Any(c=>!char.IsAsciiLetterOrDigit(c)&&c!='-'&&c!='_') : p.KeyId != "generated-source-service-" + p.Purpose.ToString().ToLowerInvariant()) ||
                     !Merchora.Application.Sources.SourceAdmissionRules.Digest(p.CertificateSha256)) throw new InvalidOperationException();
                 _ = SourceAcquisitionWire.KeyDigest(p.PublicKey);
             }

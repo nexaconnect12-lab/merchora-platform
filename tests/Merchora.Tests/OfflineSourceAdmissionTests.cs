@@ -19,6 +19,7 @@ public sealed class OfflineSourceAdmissionTests
     private static readonly ImmutableArray<ReviewerLifecycleAction> Actions=[ReviewerLifecycleAction.BindIdentity,ReviewerLifecycleAction.ValidateMfa,ReviewerLifecycleAction.Review,ReviewerLifecycleAction.Activate,ReviewerLifecycleAction.Suspend,ReviewerLifecycleAction.Revoke];
     internal sealed class Fixture
     {
+        private DateTimeOffset fixtureNow=Now;
         public SourceEnrollment IdentitySource,ConsentSource;
         public SourceAcquisition Acquisition;
         public SourceIdentityAssertion Identity;
@@ -35,7 +36,13 @@ public sealed class OfflineSourceAdmissionTests
             Consent=new(Stamp(ConsentSource,800+target),G(900+target),1,0,person,IdentityDigest(Identity)!,Policy.Id,Policy.Version,Policy.TextId,Policy.TextVersion,Policy.TextDigest,Policy.Use,Actions,G(1000+target),D('2'),Now.AddSeconds(-18),Now.AddSeconds(-11),true);
             Request=new(G(1100+target),G(1200+target),person,SourceUse.ReviewerAuthority,[ReviewerLifecycleAction.ValidateMfa,ReviewerLifecycleAction.Review]);
         }
-        public SourceOutcome<SourceAdmissionProposal> Admit(DateTimeOffset? now=null,SourceAdmissionProposal? original=null,IEnumerable<SourceDependencySnapshot>? guards=null)=>OfflineSourceAdmission.Admit(Request,Acquisition,Identity,Consent,IdentitySource,ConsentSource,Policy,now??Now,original,guards);
+        internal void Rebase(DateTimeOffset at){var delta=at-fixtureNow;fixtureNow=at;
+            SourceEnrollment Shift(SourceEnrollment s)=>s with{ValidFrom=s.ValidFrom+delta,ValidUntil=s.ValidUntil+delta,Approval=s.Approval with{ValidFrom=s.Approval.ValidFrom+delta,ValidUntil=s.Approval.ValidUntil+delta}};
+            SourceAssertionStamp Stamp(SourceAssertionStamp s)=>s with{IssuedAt=s.IssuedAt+delta,ValidUntil=s.ValidUntil+delta};
+            IdentitySource=Shift(IdentitySource);ConsentSource=Shift(ConsentSource);Acquisition=Acquisition with{CreatedAt=Acquisition.CreatedAt+delta,ValidUntil=Acquisition.ValidUntil+delta};
+            Identity=Identity with{Stamp=Stamp(Identity.Stamp),ObservedAt=Identity.ObservedAt+delta};Consent=Consent with{Stamp=Stamp(Consent.Stamp),AuthenticatedAt=Consent.AuthenticatedAt+delta,RecordedAt=Consent.RecordedAt+delta,IdentityDigest=IdentityDigest(Identity)!};
+            Policy=Policy with{ValidFrom=Policy.ValidFrom+delta,ValidUntil=Policy.ValidUntil+delta};}
+        public SourceOutcome<SourceAdmissionProposal> Admit(DateTimeOffset? now=null,SourceAdmissionProposal? original=null,IEnumerable<SourceDependencySnapshot>? guards=null)=>OfflineSourceAdmission.Admit(Request,Acquisition,Identity,Consent,IdentitySource,ConsentSource,Policy,now??fixtureNow,original,guards);
         public SourceAdmissionProposal Plan(){var result=Admit();Assert.Null(result.Error);return Assert.IsType<SourceAdmissionProposal>(result.Proposal);}
     }
     private static SourceEnrollment Enrollment(int id,long generation,SourceClaim claim,int human,char key){

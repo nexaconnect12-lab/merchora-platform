@@ -20,7 +20,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
     private OfflineSourceAdmissionTests.Fixture sourceFixture=null!;
     private SourceStoreCaller sourceCaller=null!;
     private PostgresSourceStore SourceStore(SourceStorageRole role,ReviewV2PrivateCodec? key=null,string? connection=null)=>new(connection??sourceConnections[role],role,[G(1),G(9)],key??sourceCodec,clock);
-    private async Task SourceSetup(OfflineSourceAdmissionTests.Fixture? fixture=null,bool seedAcquisition=true){clock.Set(OfflineSourceAdmissionTests.Now);sourceFixture=fixture??new();sourceCaller=new(new("https://identity.test/realms/source-admin","source-test-operator"),sourceFixture.Acquisition.RequesterHuman,sourceFixture.Acquisition.OperatorSessionDigest);
+    private async Task SourceSetup(OfflineSourceAdmissionTests.Fixture? fixture=null,bool seedAcquisition=true){clock.Set(sourceProviderNetwork?.Epoch??OfflineSourceAdmissionTests.Now);sourceFixture=fixture??new();sourceCaller=new(new("https://identity.test/realms/source-admin","source-test-operator"),sourceFixture.Acquisition.RequesterHuman,sourceFixture.Acquisition.OperatorSessionDigest);
         await SourceSeed(sourceFixture,true,seedAcquisition);
         foreach(var kind in Enum.GetValues<SourceStorageRole>()){
             var name="source_"+kind.ToString().ToLowerInvariant()+"_"+id;roles.Add(name);var password=Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));await Sql($"CREATE ROLE \"{name}\" LOGIN NOINHERIT PASSWORD '{password}'");

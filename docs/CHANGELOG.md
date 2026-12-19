@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 — Genuine source-provider credential acquisition
+
+- Added four owned Keycloak purpose realms with actual operator/candidate/incident browser MFA and dedicated source service credentials, scoped discovery/JWKS/TLS and no fixture token signing in genuine mode.
+- Added an independent closed provider-token profile, exact opaque session/token binding and real admission/denial/replay/rollback/current-authority/privacy/cleanup acceptance.
+- Eight genuine phases/cleanup, 615 deterministic .NET, eight Node contract and 191 existing PostgreSQL cases pass with Release/EF checks. All-path cutover, real identity/consent approval, BFF/external/operator activation remain separate. See [ADR 0052](architecture/decisions/0052-genuine-source-provider-acquisition.md).
+
 ## 2026-12-20 — Authenticated source admission and deny-only withdrawal service
 
 - Added a separate default-off generated private host with independent operator/candidate/source/incident RS256/mTLS purposes and five closed known-reference commands.

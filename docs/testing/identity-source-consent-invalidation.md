@@ -1,5 +1,7 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+ADR 0052 progression: [the genuine provider gate](../deployment/genuine-source-provider-acquisition.md) passes eight actual Keycloak human MFA/source-credential/TLS/Kestrel/PostgreSQL phases and owned cleanup. 615 deterministic .NET and eight Node provider-contract tests also pass. This proves only the isolated generated credential boundary; real identity/consent approval and every full SAI/LBI/VRI/DEP row remain open. Executed portions are appended below.
+
 ADR 0051 progression: [the generated authenticated service gate](../deployment/authenticated-source-service.md) executes 20 new Kestrel mTLS/JWT/PostgreSQL cases; 592 deterministic tests pass. It covers only this isolated scoped service, with fixture-signed MFA claims and owner-provisioned grants. Genuine provider/browser credential acquisition, informed real consent and every full SAI/LBI/VRI/DEP row remain open. Executed portions are appended below.
 
 ADR 0050 progression: the [generated source acquisition gate](../deployment/generated-source-acquisition.md) executes 20 new private mTLS/signature/PostgreSQL cases; 573 deterministic tests pass. It establishes only the requested S3 acquisition portion. Authenticated operator/withdrawal APIs, real informed consent and every full SAI/LBI/VRI/DEP row remain open. Detailed executed portions are appended below.
@@ -123,3 +125,16 @@ The [20-case service suite](../../tests/Merchora.Tests/Live/SourceServiceDatabas
 | 25/26/27/28 | Actual SELECT-only authentication, startup overgrant rejection, encrypted immutable session history, no epoch/grant reset, empty/populated migration behavior, minimal no-store responses, bounded purpose rates, unchanged business snapshots and owned cleanup. Real custody/retention/restore/cutover and external postconditions remain open. |
 
 The requested generated authenticated service portion is complete. Every full SAI/LBI/VRI/DEP row remains open pending its full stated layers/paths. Next recommended gate is genuine generated Keycloak human MFA/source-service credential acquisition for this isolated boundary; see [ADR 0051](../architecture/decisions/0051-authenticated-source-admission-withdrawal-service.md).
+
+## Executed genuine provider portions — ADR 0052
+
+The [owned provider gate](../deployment/genuine-source-provider-acquisition.md) passes eight phases using actual Keycloak 26.4.7, PostgreSQL 17.7 and Chromium 159.0.8154.6, followed by owned cleanup. Its four realms have separate signing/client/audience/role/certificate purposes; three actual human password/TOTP/PKCE/nonce ceremonies and a dedicated service-account client-credentials grant produce original provider tokens, never fixture-minted replacements. The .NET fixture independently validates scoped discovery/JWKS/pins and signatures before seeding private authority.
+
+| SAI portions | Executed genuine credential evidence and remaining proof |
+| --- | --- |
+| 01/03/04/05 | Actual provider/client purposes, scoped discovery/JWKS/TLS, password/TOTP/minimum assurance, PKCE/nonce/state/code replay, disabled password/human service grants, wrong source secret, ID/tampered/cross-purpose/peer/trust denials and exact bounded provider references. Real source accountability/identity evidence, actual human mapping approval and key rotation/custody remain separate. |
+| 06/08/10/11/12 | Genuine operator tokens drive one verified admission/exact replay; genuine incident tokens drive audit-failure rollback/exact retry/replay; genuine candidate/source tokens perform mapped consent/source-generation denial. Assertions and private scopes/grants/permits remain generated owner fixtures, not informed real consent or actual reviewer activation. |
+| 13/18/21/24 | Fresh actual provider login/service-token issuance cannot adopt old database authority; real Authentication-role read loss, session revocation and source dependency loss deny original replay. Self-denial returns only its initiating response. These checks cover only the isolated source service, not all DEP paths, old BFF sessions or provider logout/quiescence. |
+| 25/27/28 | Original tokens stay in private memory/IPC, browser storage/HTML/errors and diagnostics are checked, complete business snapshots remain unchanged, recovery stays Blocked and browser/host/schema/role/container/artifact ownership/cleanup is verified. Real retention/restore/cutover/external/operator artifacts remain open. |
+
+The genuine credential-acquisition gate is complete; every full SAI/LBI/VRI/DEP row remains open until all its stated paths/layers pass. S4 staged all-path dependency guarding and managed-source cutover is the next recommended request; managed scopes remain off pending the complete guarded/fenced inventory. See [ADR 0052](../architecture/decisions/0052-genuine-source-provider-acquisition.md).

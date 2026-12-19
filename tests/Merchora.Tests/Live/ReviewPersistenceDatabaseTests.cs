@@ -38,7 +38,8 @@ public sealed partial class ReviewPersistenceDatabaseTests : IAsyncLifetime
     private sealed class Clock : TimeProvider
     {
         private long ticks = Now.UtcTicks;
-        public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref ticks), TimeSpan.Zero);
+        internal bool Realtime;
+        public override DateTimeOffset GetUtcNow() => Realtime ? new(DateTimeOffset.UtcNow.UtcTicks/10*10,TimeSpan.Zero) : new(Interlocked.Read(ref ticks), TimeSpan.Zero);
         public void Set(DateTimeOffset value) => Interlocked.Exchange(ref ticks, value.UtcTicks);
     }
     private PlatformDbContext Owner() => new(new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(owner).Options);
@@ -51,9 +52,9 @@ public sealed partial class ReviewPersistenceDatabaseTests : IAsyncLifetime
     }
     public async Task InitializeAsync()
     {
-        var raw = securityNetwork?.Database ?? Environment.GetEnvironmentVariable("MERCHORA_REVIEW_DATABASE"); if (raw is null) return;
+        var raw = sourceProviderNetwork?.Database ?? securityNetwork?.Database ?? Environment.GetEnvironmentVariable("MERCHORA_REVIEW_DATABASE"); if (raw is null) return;
         var settings = new NpgsqlConnectionStringBuilder(raw);
-        if (securityNetwork is null && Environment.GetEnvironmentVariable("MERCHORA_REVIEW_OWNED") != "1" || settings.Host != "127.0.0.1" || settings.Database != "admin_disposable" ||
+        if (sourceProviderNetwork is null && securityNetwork is null && Environment.GetEnvironmentVariable("MERCHORA_REVIEW_OWNED") != "1" || settings.Host != "127.0.0.1" || settings.Database != "admin_disposable" ||
             settings.Username != "postgres" || settings.IncludeErrorDetail || settings.LogParameters || settings.SearchPath is not null) throw new InvalidOperationException("Owned fixture required.");
         schema = "review_it_" + id; settings.Pooling = false;
         await using (var connection = new NpgsqlConnection(settings.ConnectionString))
