@@ -34,17 +34,19 @@ internal sealed class GeneratedSourceFixture : IAsyncDisposable
     internal Func<Task>? BeforeConsent;
     internal SourceIdentityAssertion? LastIdentity;
     internal SourceConsentAssertion? LastConsent;
-    private GeneratedSourceFixture()
+    internal Guid? KnownConsentId;
+    private GeneratedSourceFixture(Action<OfflineSourceAdmissionTests.Fixture>? configure=null)
     {
+        configure?.Invoke(Facts);
         Facts.IdentitySource = Key(Facts.IdentitySource, identityKey);
         Facts.ConsentSource = Key(Facts.ConsentSource, consentKey);
         Facts.Identity = Facts.Identity with { Stamp = Facts.Identity.Stamp with { KeyDigest = Facts.IdentitySource.Approval.KeyDigest } };
         Facts.Consent = Facts.Consent with { Stamp = Facts.Consent.Stamp with { KeyDigest = Facts.ConsentSource.Approval.KeyDigest }, IdentityDigest = SourceAdmissionRules.IdentityDigest(Facts.Identity)! };
     }
     private static SourceEnrollment Key(SourceEnrollment s, RSA key) => s with { Approval = s.Approval with { KeyDigest = SourceAcquisitionWire.KeyDigest(Convert.ToBase64String(key.ExportSubjectPublicKeyInfo())) } };
-    public static async Task<GeneratedSourceFixture> StartAsync()
+    public static async Task<GeneratedSourceFixture> StartAsync(Action<OfflineSourceAdmissionTests.Fixture>? configure=null)
     {
-        var fixture = new GeneratedSourceFixture();
+        var fixture = new GeneratedSourceFixture(configure);
         try
         {
             fixture.IdentityProfile = await fixture.StartSource(fixture.Facts.IdentitySource, SourceClaim.Identity, fixture.identityKey, fixture.identityServer);
@@ -108,7 +110,7 @@ internal sealed class GeneratedSourceFixture : IAsyncDisposable
             enrollment.CredentialEpoch, enrollment.WithdrawalEpoch, Guid.NewGuid(), 1, enrollment.Approval.Service, enrollment.Approval.KeyDigest,
             q.Id, q.NonceDigest, q.RecipientDigest, q.CreatedAt, q.CreatedAt.AddMinutes(3));
         if (kind == SourceClaim.Identity) return Facts.Identity with { Stamp = stamp, ObservedAt = q.CreatedAt };
-        return Facts.Consent with { Stamp = stamp, IdentityDigest = challenge.IdentityDigest!, ConsentId = Guid.NewGuid(), CeremonyId = Guid.NewGuid(),
+        return Facts.Consent with { Stamp = stamp, IdentityDigest = challenge.IdentityDigest!, ConsentId = KnownConsentId ?? Guid.NewGuid(), CeremonyId = Guid.NewGuid(),
             AuthenticatedAt = q.CreatedAt, RecordedAt = q.CreatedAt };
     }
     internal static string Sign(RSA signer, SourceEnrollment enrollment, SourceClaim kind, SourceFact fact, string? fault = null)

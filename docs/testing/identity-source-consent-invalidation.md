@@ -1,5 +1,7 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+ADR 0051 progression: [the generated authenticated service gate](../deployment/authenticated-source-service.md) executes 20 new Kestrel mTLS/JWT/PostgreSQL cases; 592 deterministic tests pass. It covers only this isolated scoped service, with fixture-signed MFA claims and owner-provisioned grants. Genuine provider/browser credential acquisition, informed real consent and every full SAI/LBI/VRI/DEP row remain open. Executed portions are appended below.
+
 ADR 0050 progression: the [generated source acquisition gate](../deployment/generated-source-acquisition.md) executes 20 new private mTLS/signature/PostgreSQL cases; 573 deterministic tests pass. It establishes only the requested S3 acquisition portion. Authenticated operator/withdrawal APIs, real informed consent and every full SAI/LBI/VRI/DEP row remain open. Detailed executed portions are appended below.
 
 [ADR 0047](../architecture/decisions/0047-reviewed-source-consent-admission-withdrawal.md) and the [security contract](../security/identity-source-consent-admission.md) define this plan. **All full SAI cases remain Planned.** ADR 0048 adds only the pure portions recorded below. Existing ADR 0046 tests establish generated MFA/BFF/proof behavior, not independently sourced identity/consent or all-path withdrawal. No full LBI/VRI row closes here.
@@ -108,3 +110,16 @@ The [acquisition suite](../../tests/Merchora.Tests/Live/SourceAcquisitionDatabas
 | 25/26/27/28 | Exact acquisition DB role/overgrant/loss tests, owner-only trust, encrypted provenance, raw acquisition-parent refusal, immutable history, retained request budget, empty/populated migration behavior, unchanged business snapshots and owned cleanup. Original signature archival/custody, real runtime log sinks, old-host cutover and restore/activation artifacts remain open. |
 
 The requested acquisition portion is complete; full S3 and every full SAI/LBI/VRI/DEP row remain open. See [ADR 0050](../architecture/decisions/0050-generated-source-acquisition-provenance.md) for the next authenticated private service boundary.
+
+## Executed authenticated service portions — ADR 0051
+
+The [20-case service suite](../../tests/Merchora.Tests/Live/SourceServiceDatabaseTests.cs) exercises actual generated Kestrel mTLS/RS256 authentication and PostgreSQL for independent operator/candidate/source/incident purposes. All 171 existing PostgreSQL cases also pass (191 total), together with 592 deterministic .NET cases, Release/EF checks and owned cleanup. Signed fixture MFA claims are not genuine provider/browser credential-acquisition evidence.
+
+| SAI portions | Executed isolated service evidence and remaining proof |
+| --- | --- |
+| 01/03/04/05 | Absent/dangling/mixed profile denial, pinned purpose-specific client TLS and JWT signature/key/issuer/audience/client/role/certificate/session/time validation; closed claims/body/raw-route handling and generated source acquisition. Genuine provider issuance/MFA, real source bootstrap and all unimplemented host modes remain separate. |
+| 06/08/10/11/12 | Deliberate known-operator preparation/acquisition/admission, confirmed exact candidate consent/source generation/incident denial, concurrent exact incident replay/conflict and audit-failure rollback/exact retry. No real person/evidence/consent collection or implicit grant/activation occurs. |
+| 13/14/17/18/21/24 | This service's current actor dependencies, immutable server-held scope/root references, actual session revocation/token expiry after observed root waits, incident dependency loss, late source-response rejection and original replay denial. Candidate consent expiry does not remove independently authenticated denial authority. No other DEP path, BFF instance, legacy host, final business read or provider consumer is guarded by this evidence. |
+| 25/26/27/28 | Actual SELECT-only authentication, startup overgrant rejection, encrypted immutable session history, no epoch/grant reset, empty/populated migration behavior, minimal no-store responses, bounded purpose rates, unchanged business snapshots and owned cleanup. Real custody/retention/restore/cutover and external postconditions remain open. |
+
+The requested generated authenticated service portion is complete. Every full SAI/LBI/VRI/DEP row remains open pending its full stated layers/paths. Next recommended gate is genuine generated Keycloak human MFA/source-service credential acquisition for this isolated boundary; see [ADR 0051](../architecture/decisions/0051-authenticated-source-admission-withdrawal-service.md).

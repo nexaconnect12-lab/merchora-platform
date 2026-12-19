@@ -65,6 +65,7 @@ public sealed partial class PostgresSourceStore
             !SourceAcquisitionWire.Encode(permit.Request).AsSpan().SequenceEqual(SourceAcquisitionWire.Encode(pending.Challenge.Request))) return null;
         var authority = await AcquisitionAuthority(db, caller, permit, ct);
         if (authority is null) return null;
+        if(!await ServiceAuthorize(db,caller,"admit",pending.PermitId,[permit.Request.Target.ScopeId],null,ct))return null;
         var q = pending.Challenge.Acquisition; var a = authority.Value;
         if (q.Target != permit.Request.Target || q.RequesterHuman != caller.Human || q.OperatorSessionDigest != caller.SessionDigest ||
             q.ConsumedByOperation is not null || q.CreatedAt > Now() || Now() >= q.ValidUntil || q.ValidUntil - q.CreatedAt > TimeSpan.FromSeconds(120) ||
@@ -94,6 +95,7 @@ public sealed partial class PostgresSourceStore
             if (permit is null) return new(SourceError.Denied, null);
             var authority = await AcquisitionAuthority(db, caller, permit, ct);
             if (authority is null) return new(SourceError.Denied, null);
+            if(!await ServiceAuthorize(db,caller,"admit",permitId,[permit.Request.Target.ScopeId],null,ct))return new(SourceError.Denied,null);
             var a = authority.Value;
             var all = await db.Set<SourceAcquisitionRequestRow>().AsNoTracking().ToArrayAsync(ct);
             if (all.Length >= 100 || new[] { (a.Identity.Id, a.Identity.Generation), (a.Consent.Id, a.Consent.Generation) }.Any(s =>

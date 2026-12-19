@@ -37,7 +37,9 @@ public sealed partial class PostgresSourceStore
 {
     private readonly string connection,schema;private readonly SourceStorageRole role;private readonly ImmutableHashSet<Guid> scopes;
     private readonly ReviewV2PrivateCodec codec;private readonly TimeProvider clock;
-    public PostgresSourceStore(string connection,SourceStorageRole role,IEnumerable<Guid> scopes,ReviewV2PrivateCodec codec,TimeProvider clock){
+    private readonly SourceServiceCredential? serviceCredential;private readonly bool requireServiceAuth;
+    public PostgresSourceStore(string connection,SourceStorageRole role,IEnumerable<Guid> scopes,ReviewV2PrivateCodec codec,TimeProvider clock,SourceServiceCredential? credential=null,bool requireServiceAuth=false){
+        this.serviceCredential=credential;this.requireServiceAuth=requireServiceAuth;
         var p=new NpgsqlConnectionStringBuilder(connection);schema=p.SearchPath??"";var match=Regex.Match(schema,"^review_it_([a-f0-9]{32})$");var allowed=scopes.Take(33).ToArray();
         if(!Enum.IsDefined(role)||!match.Success||p.Host!="127.0.0.1"||p.Port<=1024||p.Database!="admin_disposable"||p.Username!="source_"+role.ToString().ToLowerInvariant()+"_"+match.Groups[1].Value||p.IncludeErrorDetail||p.LogParameters||!string.IsNullOrEmpty(p.Options)||p.Password is not {Length:64} secret||!secret.All(char.IsAsciiHexDigit)||allowed.Length is <1 or >32||allowed.Contains(Guid.Empty)||allowed.Distinct().Count()!=allowed.Length)throw new ArgumentException("Exact disposable source profile required.");
         p.Pooling=false;p.Timeout=2;p.CommandTimeout=5;this.connection=p.ConnectionString;this.role=role;this.scopes=allowed.ToImmutableHashSet();this.codec=codec;this.clock=clock;
@@ -51,7 +53,7 @@ public sealed partial class PostgresSourceStore
     private async Task<T?> Trust<T>(PlatformDbContext db,string key,int kind,CancellationToken ct)where T:class{var row=await db.Set<SourceTrustRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.Key==key&&x.Kind==kind,ct);return row is null?null:SourceStorageCodec.Open<T>(codec,"trust/"+key,row.Ciphertext);}
     private SourceDependencySnapshot Fact(SourceGuardRow row){var v=SourceStorageCodec.Open<SourceDependencySnapshot>(codec,"root/"+row.Key,row.Ciphertext);
         if(!SourceDependencyGuard.SnapshotShape(v)||SourceStorageCodec.Key(v.Pin.Key)!=row.Key||(int)v.Pin.Key.Kind!=row.Kind||v.Pin.Key.Id!=row.Id||v.Pin.Key.Generation!=row.Generation||v.Pin.Revision!=row.Revision||v.Pin.Epoch!=row.Epoch||v.Pin.Digest!=row.Digest||v.ValidFrom!=row.ValidFrom||v.ValidUntil!=row.ValidUntil||v.Withdrawn!=row.Withdrawn)throw new InvalidOperationException("Source projection mismatch.");return v;}
-    private async Task<SourceGuardRow[]> Roots(PlatformDbContext db,IEnumerable<SourceDependencyKey> keys,bool locked,SourceDependencyKey? exclusive,CancellationToken ct){var names=keys.Select(SourceStorageCodec.Key).Distinct().Order(StringComparer.Ordinal).ToArray();if(names.Length>256)throw new ArgumentException();
+    private async Task<SourceGuardRow[]> Roots(PlatformDbContext db,IEnumerable<SourceDependencyKey> keys,bool locked,SourceDependencyKey? exclusive,CancellationToken ct){if(locked)keys=await ServiceKeys(db,keys,ct);var names=keys.Select(SourceStorageCodec.Key).Distinct().Order(StringComparer.Ordinal).ToArray();if(names.Length>256)throw new ArgumentException();
         if(!locked)return await db.Set<SourceGuardRow>().AsNoTracking().Where(x=>names.Contains(x.Key)).ToArrayAsync(ct);
         var result=new List<SourceGuardRow>();foreach(var name in names){var write=exclusive is not null&&name==SourceStorageCodec.Key(exclusive);
             if(write)await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"source-root/"+schema+"/"+name},0))",ct);
@@ -84,6 +86,7 @@ public sealed partial class PostgresSourceStore
             var q=SourceStorageCodec.Open<SourceAcquisition>(codec,"acquisition/"+acquisitionId.ToString("D"),acquisition.Ciphertext) with{ConsumedByOperation=acquisition.ConsumedBy};
             if(q.RequesterHuman!=caller.Human||q.OperatorSessionDigest!=caller.SessionDigest||q.Id!=acquisitionId)return new(SourceError.Denied);
             if(!await AcquiredBinding(db,caller,request,q,identity,consent,ct))return new(SourceError.Denied);
+            if(requireServiceAuth){var pendingRow=await db.Set<SourceAcquisitionRequestRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.Id==q.Id,ct);if(pendingRow is null||!await ServiceAuthorize(db,caller,"admit",Pending(pendingRow).PermitId,[request.Target.ScopeId],null,ct))return new(SourceError.Denied);}
             var existing=await db.Set<SourceOperationRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.Id==request.OperationId,ct);SourceAdmissionProposal? original=null;
             if(existing is not null){if(existing.Kind!=0||existing.ActorHash!=acquisition.ActorHash)return new(SourceError.Conflict);var a=await db.Set<SourceAdmissionRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.OperationId==existing.Id,ct);if(a is null)return new(SourceError.Unavailable);original=SourceStorageCodec.Open<SourceAdmissionProposal>(codec,"admission/"+a.Id.ToString("D"),a.Ciphertext);}
             var evaluation=OfflineSourceAdmission.Admit(request,q,identity,consent,si,sc,policy,Now(),original,facts);if(!evaluation.Allowed)return new(evaluation.Error);

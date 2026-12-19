@@ -2032,6 +2032,36 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.SourceServiceSessionRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<bool>("LockMarker")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Revoked")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SourceServiceSessions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceServiceSession", "(\"Revision\"=1 AND NOT \"Revoked\") OR (\"Revision\"=2 AND \"Revoked\")");
+
+                            t.HasCheckConstraint("CK_SourceServiceSessionRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.SourceTrustRow", b =>
                 {
                     b.Property<string>("Key")

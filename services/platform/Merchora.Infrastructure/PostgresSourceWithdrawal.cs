@@ -19,9 +19,15 @@ public sealed partial class PostgresSourceStore
         var digest=SourceStorageCodec.Hash("source-cohort/1/"+key+"/"+string.Join('/',members.Select(x=>x.ToString("D")))+"/"+string.Join('/',covered.OrderBy(x=>x.ToString("D"),StringComparer.Ordinal).Select(x=>x.ToString("D"))));
         return(new(root.Pin.Key.Id,members.LongLength+1,digest,covered.OrderBy(x=>x.ToString("D"),StringComparer.Ordinal).ToImmutableArray()),members);
     }
-    public async Task<SourceOutcome<SourceCohortManifest>> ManifestAsync(SourceStoreCaller caller,Guid permitId,SourceDependencyKey rootKey,IEnumerable<SourceDependencySet>? callerDependencies=null,CancellationToken ct=default){
+    public async Task<SourceOutcome<SourceCohortManifest>> ManifestAsync(SourceStoreCaller caller,Guid permitId,SourceDependencyKey rootKey,IEnumerable<SourceDependencySet>? callerDependencies=null,CancellationToken ct=default){var result=await PreviewWithdrawalAsync(caller,permitId,rootKey,callerDependencies,ct);return new(result.Error,result.Proposal?.Manifest,result.Replayed);}
+    public async Task<SourceOutcome<SourceWithdrawalSelection>> PreviewWithdrawalAsync(SourceStoreCaller caller,Guid permitId,SourceDependencyKey rootKey,IEnumerable<SourceDependencySet>? callerDependencies=null,CancellationToken ct=default){
         if(role!=SourceStorageRole.Withdrawal||!Caller(caller))return new(SourceError.Denied,null);using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(10));ct=timeout.Token;
-        try{await using var db=Db();await Begin(db,null,ct);var permit=await Permit(db,permitId,caller,ct);if(permit is null)return new(SourceError.Denied,null);var row=await db.Set<SourceGuardRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.Key==SourceStorageCodec.Key(rootKey),ct);if(row is null)return new(SourceError.Denied,null);var root=Fact(row);var cohort=await Cohort(db,root,ct);
+        try{await using var db=Db();await Begin(db,null,ct);var permit=await Permit(db,permitId,caller,ct);if(permit is null)return new(SourceError.Denied,null);
+            callerDependencies=await ServiceWithdrawalDependencies(db,callerDependencies,ct);SourceGuardRow? row;
+            if(requireServiceAuth){var keys=callerDependencies.SelectMany(d=>d.Pins.Select(p=>p.Key)).Append(rootKey).ToList();if(permit.ServiceEnrollment is {} service)keys.Add(new(SourceDependencyKind.CredentialPolicy,service.Id,service.Generation));row=(await Roots(db,keys,true,null,ct)).SingleOrDefault(x=>x.Key==SourceStorageCodec.Key(rootKey));}
+            else row=await db.Set<SourceGuardRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.Key==SourceStorageCodec.Key(rootKey),ct);
+            if(row is null)return new(SourceError.Denied,null);var root=Fact(row);var cohort=await Cohort(db,root,ct);
+            if(!await ServiceAuthorize(db,caller,"withdraw",permitId,cohort.Fact.Scopes,rootKey,ct))return new(SourceError.Denied,null);
             // Preview is not a withdrawal. It discloses only a covered immutable index
             // digest, never member identity/provenance; command validates again locked.
             if(!Enum.IsDefined(permit.Purpose)||!cohort.Fact.Scopes.All(permit.Scopes.Contains)||permit.ValidFrom>Now()||permit.ValidUntil<=Now()||permit.ValidUntil-permit.ValidFrom>TimeSpan.FromMinutes(5))return new(SourceError.Denied,null);
@@ -34,17 +40,18 @@ public sealed partial class PostgresSourceStore
                 if(required.Length is <1 or >32||required.Any(s=>s is null||!SourceAdmissionRules.Target(s.Target)||s.Pins.IsDefault||s.Target.Actor!=permit.Actor||s.Target.Human!=permit.Human)||cohort.Fact.Scopes.Any(s=>!required.Any(d=>d.Target.ScopeId==s)))return new(SourceError.Denied,null);
                 var current=await Roots(db,required.SelectMany(x=>x.Pins.Select(p=>p.Key)),false,null,ct);if(!SourceDependencyGuard.Evaluate(required,current.Select(Fact),SourceLookupState.Found,Now()).Allowed||!await HeadsCurrent(db,required,ct))return new(SourceError.Denied,null);
             }
-            return new(null,cohort.Fact);
+            return new(null,new(rootKey,root.Pin.Revision,root.Pin.Epoch,cohort.Fact));
         }catch{return new(SourceError.Unavailable,null);}}
     public async Task<SourceStoreResult> WithdrawAsync(SourceStoreCaller caller,Guid permitId,SourceWithdrawalRequest request,IEnumerable<SourceDependencySet>? callerDependencies=null,CancellationToken ct=default){
         if(role!=SourceStorageRole.Withdrawal||!Caller(caller))return new(SourceError.Denied);var sets=callerDependencies?.Take(33).ToArray()??[];
         if(sets.Length>32||sets.Any(x=>x is null||x.Pins.IsDefault||!SourceAdmissionRules.Target(x.Target)||!scopes.Contains(x.Target.ScopeId)))return new(SourceError.Invalid);
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(10));ct=timeout.Token;
         try{await using var db=Db();await Begin(db,request.OperationId,ct);var permit=await Permit(db,permitId,caller,ct);if(permit is null)return new(SourceError.Denied);
+            sets=await ServiceWithdrawalDependencies(db,sets,ct);
             var keys=sets.SelectMany(x=>x.Pins.Select(p=>p.Key)).Append(request.Root).ToList();if(permit.ServiceEnrollment is {} service)keys.Add(new(SourceDependencyKind.CredentialPolicy,service.Id,service.Generation));
             var roots=await Roots(db,keys,true,request.Root,ct);var row=roots.SingleOrDefault(x=>x.Key==SourceStorageCodec.Key(request.Root));if(row is null)return new(SourceError.Denied);var root=Fact(row);
             if(sets.Length>0&&!await HeadsCurrent(db,sets,ct))return new(SourceError.Denied);
-            var cohort=await Cohort(db,root,ct);var existing=await db.Set<SourceOperationRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.Id==request.OperationId,ct);SourceStoredReceipt? old=null;
+            var cohort=await Cohort(db,root,ct);if(!await ServiceAuthorize(db,caller,"withdraw",permitId,cohort.Fact.Scopes,request.Root,ct))return new(SourceError.Denied);var existing=await db.Set<SourceOperationRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.Id==request.OperationId,ct);SourceStoredReceipt? old=null;
             if(existing is not null){if(existing.Kind!=1||existing.ActorHash!=SourceStorageCodec.ActorHash(caller.Actor))return new(SourceError.Conflict);old=await Receipt(db,existing,ct);}
             var evaluated=OfflineSourceWithdrawal.Propose(request,root,cohort.Fact,permit,Now(),old?.Withdrawal,sets,roots.Select(Fact));if(!evaluated.Allowed)return new(evaluated.Error);
             if(evaluated.Replayed)return new(null,old,Replayed:true);var plan=evaluated.Proposal!;if(plan.Required!=OfflineSourceWithdrawal.All||plan.ExternalSuccess)return new(SourceError.Invalid);

@@ -26,6 +26,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --sources --no-build
       - name: Validate generated source mTLS acquisition and provenance in owned PostgreSQL
         run: node scripts/test-review-persistence.mjs --source-acquisition --no-build
+      - name: Validate authenticated scoped source admission and deny-only withdrawal service
+        run: node scripts/test-review-persistence.mjs --source-service --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

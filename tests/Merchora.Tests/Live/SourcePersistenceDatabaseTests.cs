@@ -15,7 +15,8 @@ namespace Merchora.Tests.Live;
 public sealed partial class ReviewPersistenceDatabaseTests
 {
     private readonly Dictionary<SourceStorageRole,string> sourceConnections=[];
-    private readonly ReviewV2PrivateCodec sourceCodec=new(RandomNumberGenerator.GetBytes(32),"session");
+    private readonly byte[] sourceKey=RandomNumberGenerator.GetBytes(32);
+    private ReviewV2PrivateCodec sourceCodec=>new(sourceKey,"session");
     private OfflineSourceAdmissionTests.Fixture sourceFixture=null!;
     private SourceStoreCaller sourceCaller=null!;
     private PostgresSourceStore SourceStore(SourceStorageRole role,ReviewV2PrivateCodec? key=null,string? connection=null)=>new(connection??sourceConnections[role],role,[G(1),G(9)],key??sourceCodec,clock);

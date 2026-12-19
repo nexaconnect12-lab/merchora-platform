@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 — Authenticated source admission and deny-only withdrawal service
+
+- Added a separate default-off generated private host with independent operator/candidate/source/incident RS256/mTLS purposes and five closed known-reference commands.
+- Added encrypted current session grants, SELECT-only authentication, canonically locked actor dependencies and exact scoped admission/confirmed denial/replay integration; runtime cannot provision or expand authority.
+- Twenty new/191 total PostgreSQL cases and 592 deterministic .NET tests pass, with Release/EF checks and owned cleanup. Genuine provider/browser acquisition, all-path cutover, actual human consent, external effects and activation remain separate. See [ADR 0051](architecture/decisions/0051-authenticated-source-admission-withdrawal-service.md).
+
 ## 2026-12-20 — Generated source acquisition and provenance
 
 - Added unregistered owner-bound one-shot acquisition, independently signed RS256 assertions over pinned mTLS and strict closed canonical source-purpose validation.
