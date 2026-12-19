@@ -19,17 +19,17 @@ public sealed partial class ReviewPersistenceDatabaseTests
     private OfflineSourceAdmissionTests.Fixture sourceFixture=null!;
     private SourceStoreCaller sourceCaller=null!;
     private PostgresSourceStore SourceStore(SourceStorageRole role,ReviewV2PrivateCodec? key=null,string? connection=null)=>new(connection??sourceConnections[role],role,[G(1),G(9)],key??sourceCodec,clock);
-    private async Task SourceSetup(){clock.Set(OfflineSourceAdmissionTests.Now);sourceFixture=new();sourceCaller=new(new("https://identity.test/realms/source-admin","source-test-operator"),sourceFixture.Acquisition.RequesterHuman,sourceFixture.Acquisition.OperatorSessionDigest);
-        await SourceSeed(sourceFixture,true);
+    private async Task SourceSetup(OfflineSourceAdmissionTests.Fixture? fixture=null,bool seedAcquisition=true){clock.Set(OfflineSourceAdmissionTests.Now);sourceFixture=fixture??new();sourceCaller=new(new("https://identity.test/realms/source-admin","source-test-operator"),sourceFixture.Acquisition.RequesterHuman,sourceFixture.Acquisition.OperatorSessionDigest);
+        await SourceSeed(sourceFixture,true,seedAcquisition);
         foreach(var kind in Enum.GetValues<SourceStorageRole>()){
             var name="source_"+kind.ToString().ToLowerInvariant()+"_"+id;roles.Add(name);var password=Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));await Sql($"CREATE ROLE \"{name}\" LOGIN NOINHERIT PASSWORD '{password}'");
             await using var conn=new NpgsqlConnection(owner);await conn.OpenAsync();await SourcePersistencePrivileges.GrantAsync(conn,schema,name,kind);sourceConnections[kind]=new NpgsqlConnectionStringBuilder(owner){Username=name,Password=password}.ConnectionString;
         }
     }
-    private async Task SourceSeed(OfflineSourceAdmissionTests.Fixture f,bool roots=false){var plan=f.Plan();await using var db=Owner();
+    private async Task SourceSeed(OfflineSourceAdmissionTests.Fixture f,bool roots=false,bool seedAcquisition=true){var plan=f.Plan();await using var db=Owner();
         foreach(var s in new[]{f.IdentitySource,f.ConsentSource}){var key=SourceStorageCodec.EnrollmentKey(s.Id,s.Generation);if(!await db.Set<SourceTrustRow>().AnyAsync(x=>x.Key==key))db.Add(SourceStorageCodec.Trust(sourceCodec,key,0,s));}
         var policyKey=SourceStorageCodec.PolicyKey(f.Policy.Id,f.Policy.Version);if(!await db.Set<SourceTrustRow>().AnyAsync(x=>x.Key==policyKey))db.Add(SourceStorageCodec.Trust(sourceCodec,policyKey,1,f.Policy));
-        db.Add(new SourceAcquisitionRow{Id=f.Acquisition.Id,ActorHash=SourceStorageCodec.ActorHash(sourceCaller.Actor),Ciphertext=SourceStorageCodec.Seal(sourceCodec,"acquisition/"+f.Acquisition.Id.ToString("D"),f.Acquisition)});
+        if(seedAcquisition)db.Add(new SourceAcquisitionRow{Id=f.Acquisition.Id,ActorHash=SourceStorageCodec.ActorHash(sourceCaller.Actor),Ciphertext=SourceStorageCodec.Seal(sourceCodec,"acquisition/"+f.Acquisition.Id.ToString("D"),f.Acquisition)});
         if(roots)foreach(var r in plan.InitialGuards.Where(x=>x.Pin.Key.Kind is SourceDependencyKind.Source or SourceDependencyKind.CredentialPolicy))db.Add(SourceStorageCodec.Root(sourceCodec,r));await db.SaveChangesAsync();}
     private Task<SourceStoreResult> SourceAdmit(OfflineSourceAdmissionTests.Fixture? f=null,SourceStoreCaller? caller=null,PostgresSourceStore? store=null){f??=sourceFixture;return(store??SourceStore(SourceStorageRole.Admission)).AdmitAsync(caller??sourceCaller,f.Request,f.Acquisition.Id,f.Identity,f.Consent);}
     private async Task<SourceAdmissionProposal> SourceAdmitted(OfflineSourceAdmissionTests.Fixture? f=null){var result=await SourceAdmit(f);Assert.Null(result.Error);return result.Admission!;}

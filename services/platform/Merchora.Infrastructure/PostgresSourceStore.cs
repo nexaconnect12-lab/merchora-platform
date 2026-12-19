@@ -83,6 +83,7 @@ public sealed partial class PostgresSourceStore
             if(acquisition is null||acquisition.ActorHash!=SourceStorageCodec.ActorHash(caller.Actor))return new(SourceError.Denied);
             var q=SourceStorageCodec.Open<SourceAcquisition>(codec,"acquisition/"+acquisitionId.ToString("D"),acquisition.Ciphertext) with{ConsumedByOperation=acquisition.ConsumedBy};
             if(q.RequesterHuman!=caller.Human||q.OperatorSessionDigest!=caller.SessionDigest||q.Id!=acquisitionId)return new(SourceError.Denied);
+            if(!await AcquiredBinding(db,caller,request,q,identity,consent,ct))return new(SourceError.Denied);
             var existing=await db.Set<SourceOperationRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.Id==request.OperationId,ct);SourceAdmissionProposal? original=null;
             if(existing is not null){if(existing.Kind!=0||existing.ActorHash!=acquisition.ActorHash)return new(SourceError.Conflict);var a=await db.Set<SourceAdmissionRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.OperationId==existing.Id,ct);if(a is null)return new(SourceError.Unavailable);original=SourceStorageCodec.Open<SourceAdmissionProposal>(codec,"admission/"+a.Id.ToString("D"),a.Ciphertext);}
             var evaluation=OfflineSourceAdmission.Admit(request,q,identity,consent,si,sc,policy,Now(),original,facts);if(!evaluation.Allowed)return new(evaluation.Error);

@@ -1,5 +1,7 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+ADR 0050 progression: the [generated source acquisition gate](../deployment/generated-source-acquisition.md) executes 20 new private mTLS/signature/PostgreSQL cases; 573 deterministic tests pass. It establishes only the requested S3 acquisition portion. Authenticated operator/withdrawal APIs, real informed consent and every full SAI/LBI/VRI/DEP row remain open. Detailed executed portions are appended below.
+
 [ADR 0047](../architecture/decisions/0047-reviewed-source-consent-admission-withdrawal.md) and the [security contract](../security/identity-source-consent-admission.md) define this plan. **All full SAI cases remain Planned.** ADR 0048 adds only the pure portions recorded below. Existing ADR 0046 tests establish generated MFA/BFF/proof behavior, not independently sourced identity/consent or all-path withdrawal. No full LBI/VRI row closes here.
 
 ## Enumerated authorization paths
@@ -93,3 +95,16 @@ The [source PostgreSQL suite](../../tests/Merchora.Tests/Live/SourcePersistenceD
 | 25/26/27/28 | Separate actual role/overgrant/loss tests, owner-only roots, protected private envelopes, missing parent/cursor tampering, empty migration cycle and populated downgrade/history/epoch refusal; unchanged business snapshots and owned cleanup. No real key custody/backup restore, runtime privacy surface, old-host activation cutover or actual source approval follows. |
 
 S2 completes its unregistered disposable boundary. Every full SAI/LBI/VRI row remains open; S3 actual private source acquisition, S4 all-path integration and S5/S6 genuine/external/operator evidence are still required.
+
+## Executed generated acquisition portions — ADR 0050
+
+The [acquisition suite](../../tests/Merchora.Tests/Live/SourceAcquisitionDatabaseTests.cs) executes 20 new cases using two actual generated loopback Kestrel sources with independent signing/TLS identities, exact mTLS caller pins and owned PostgreSQL. The 573 deterministic cases include 22 new signature/canonical/profile cases. These are generated service statements, not actual identity evidence or informed candidate consent.
+
+| SAI portions | Executed acquisition evidence and remaining proof |
+| --- | --- |
+| 02/03/04/05 | Actual pinned client/server TLS and independent RS256 verification; key/type/service/recipient/metadata/nonce/generation/scope denials, no redirect or metadata fetch, strict canonical UTF-8/Int64/UTC/duplicate/unknown/size handling. Real external bootstrap, accountable human mapping and authenticated operator service remain open. |
+| 06/07/08 | Signed independent identity and consent facts bind exact identity/policy/text/use/actions and requester session; immutable encrypted acquisition/evidence pair feeds S2 admission with one audit/receipt. Concurrent preparation preserves nonce; concurrent delivery/reconstructed adapters preserve original pair. No real candidate consent browser/MFA or process-kill result is inferred. |
+| 12/14/17/18/21/24 | Evidence/admission audit rollback, cancellation/exact retry, actual source-guard wait/expiry, audited source withdrawal while source HTTP is paused and current acquired/original admission replay denial. No locks span source HTTP. Other DEP paths, signed withdrawal API, BFF instances, final read guard and provider effects remain unimplemented. |
+| 25/26/27/28 | Exact acquisition DB role/overgrant/loss tests, owner-only trust, encrypted provenance, raw acquisition-parent refusal, immutable history, retained request budget, empty/populated migration behavior, unchanged business snapshots and owned cleanup. Original signature archival/custody, real runtime log sinks, old-host cutover and restore/activation artifacts remain open. |
+
+The requested acquisition portion is complete; full S3 and every full SAI/LBI/VRI/DEP row remain open. See [ADR 0050](../architecture/decisions/0050-generated-source-acquisition-provenance.md) for the next authenticated private service boundary.

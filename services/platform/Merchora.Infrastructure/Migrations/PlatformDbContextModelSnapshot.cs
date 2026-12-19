@@ -1578,6 +1578,62 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.SourceAcquisitionEvidenceRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SourceAcquisitionEvidence", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceAcquisitionEvidenceRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceAcquisitionRequestRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<long>("ConsentGeneration")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ConsentSourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("IdentityGeneration")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("IdentitySourceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SourceAcquisitionRequests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceAcquisitionRequest", "\"IdentitySourceId\"<>\"ConsentSourceId\" AND \"IdentityGeneration\">0 AND \"ConsentGeneration\">0");
+
+                            t.HasCheckConstraint("CK_SourceAcquisitionRequestRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.SourceAcquisitionRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1994,7 +2050,7 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.ToTable("SourceTrustRecords", null, t =>
                         {
-                            t.HasCheckConstraint("CK_SourceTrust", "\"Kind\" BETWEEN 0 AND 2");
+                            t.HasCheckConstraint("CK_SourceTrust", "\"Kind\" BETWEEN 0 AND 3");
 
                             t.HasCheckConstraint("CK_SourceTrustRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
                         });
@@ -2580,6 +2636,21 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("SellerId", "CaseId")
                         .HasPrincipalKey("SellerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceAcquisitionEvidenceRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceAcquisitionRequestRow", null)
+                        .WithMany()
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SourceAcquisitionRow", null)
+                        .WithMany()
+                        .HasForeignKey("Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

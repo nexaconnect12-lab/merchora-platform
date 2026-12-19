@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 — Generated source acquisition and provenance
+
+- Added unregistered owner-bound one-shot acquisition, independently signed RS256 assertions over pinned mTLS and strict closed canonical source-purpose validation.
+- Added encrypted immutable request/provenance tables, narrow acquisition privileges, exact persisted-pair admission and current withdrawal/expiry/rollback guards.
+- Twenty new/171 total PostgreSQL cases and 573 deterministic .NET tests pass, with Release/EF checks and owned cleanup. The requested S3 acquisition portion stays separate from authenticated service/BFF, real human consent, all-path cutover and activation. See [ADR 0050](architecture/decisions/0050-generated-source-acquisition-provenance.md).
+
 ## 2026-12-19 — Disposable source admission and withdrawal persistence
 
 - Added thirteen private source tables, encrypted trusted facts, independent narrow roles, exact source-event/acquisition/operation replay and symmetric cross-family UUID fencing.

@@ -24,6 +24,8 @@ jobs:
       - run: dotnet build tests/Merchora.Tests -c Release -m:1
       - name: Validate unregistered source persistence in owned PostgreSQL
         run: node scripts/test-review-persistence.mjs --sources --no-build
+      - name: Validate generated source mTLS acquisition and provenance in owned PostgreSQL
+        run: node scripts/test-review-persistence.mjs --source-acquisition --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest
