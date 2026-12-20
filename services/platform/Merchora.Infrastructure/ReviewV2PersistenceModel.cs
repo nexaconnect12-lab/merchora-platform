@@ -27,6 +27,9 @@ public sealed class ReviewV2CompletionReceiptRow
     public int ContractVersion { get; set; } = 2;
     public int CommandFormat { get; set; } = 1;
     public int AuthorityFormat { get; set; } = 1;
+    public int SourceFormat { get; set; }
+    public Guid? SourceAdmissionId { get; set; }
+    public string? SourceBindingCiphertext { get; set; }
     public string CommandDigest { get; set; } = "";
     public string AuthorityContextDigest { get; set; } = "";
     public string ProspectiveGrantDigest { get; set; } = "";
@@ -43,6 +46,9 @@ internal static class ReviewV2PersistenceModel
         reference.Property(x => x.CriterionCode).HasMaxLength(64); reference.Property(x => x.EvidenceDigest).HasMaxLength(64);
         reference.ToTable(t => t.HasCheckConstraint("CK_ReviewV2Reference_Values", "\"InputRevision\" >= 0 AND \"ReferenceId\" <> '00000000-0000-0000-0000-000000000000' AND \"EvidenceId\" <> '00000000-0000-0000-0000-000000000000' AND \"ObjectVersion\" <> '00000000-0000-0000-0000-000000000000'"));
         var receipt = model.Entity<ReviewV2CompletionReceiptRow>(); receipt.ToTable("ReviewV2CompletionReceipts"); receipt.HasKey(x => x.OperationId);
+        receipt.Property(x=>x.SourceBindingCiphertext).HasMaxLength(16000);
+        receipt.HasOne<SourceAdmissionRow>().WithMany().HasForeignKey(x=>x.SourceAdmissionId).OnDelete(DeleteBehavior.Restrict);
+        receipt.ToTable(t=>t.HasCheckConstraint("CK_CompletionSourceBinding","(\"SourceFormat\"=0 AND \"SourceAdmissionId\" IS NULL AND \"SourceBindingCiphertext\" IS NULL) OR (\"SourceFormat\"=1 AND \"SourceAdmissionId\" IS NOT NULL AND \"SourceBindingCiphertext\" IS NOT NULL AND length(\"SourceBindingCiphertext\") BETWEEN 40 AND 16000)"));
         receipt.HasIndex(x => x.CompletionId).IsUnique();
         receipt.HasOne<ReviewOperationRow>().WithMany().HasForeignKey(x => new { x.OperationId, x.EventId }).HasPrincipalKey(x => new { x.OperationId, x.EventId }).OnDelete(DeleteBehavior.Restrict);
         receipt.HasOne<ReviewCompletionRow>().WithMany().HasForeignKey(x => x.CompletionId).OnDelete(DeleteBehavior.Restrict);

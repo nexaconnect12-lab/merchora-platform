@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 — Source-bound disposable completions
+
+- Added unregistered completion writes with coordinated admission/dependency locks and current source/authority checks before exact replay.
+- Added encrypted immutable source receipt/admission bindings, atomic audit linkage, raw commit obligations and guarded SELECT-only original receipts; historical unbound completions cannot be adopted.
+- Added 20 owned PostgreSQL cases for both withdrawal orderings, rollback/retry, expiry, privileges and migrations. Other paths remain fenced; managed scopes remain off.
+
 ## 2026-12-20 — Staged disposable source cutover
 
 - Added off-only immutable scope/participant/DEP evidence storage and serialized owner-only quarantine/credential retirement with exact replay, privilege revocation and connection drain.

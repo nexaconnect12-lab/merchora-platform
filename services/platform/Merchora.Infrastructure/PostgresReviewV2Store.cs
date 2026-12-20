@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Data;
 using Merchora.Application;
 using Merchora.Application.ReviewV2;
+using Merchora.Application.Sources;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -50,16 +51,19 @@ public sealed partial class PostgresReviewStore
     public async Task<ReviewV2CompletionResult> CompleteV2Async(ReviewV2CompletionCommand command, ReviewV2CallerFacts caller, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(command); ArgumentNullException.ThrowIfNull(caller);
-        if (role != ReviewStorageRole.Completion || !ReviewV2Canonical.TryCommand(command, caller.Actor, out var digest) || !V2CallerValid(command.Route, caller, digest))
+        if (role is not(ReviewStorageRole.Completion or ReviewStorageRole.ManagedCompletion) || !ReviewV2Canonical.TryCommand(command, caller.Actor, out var digest) || !V2CallerValid(command.Route, caller, digest))
             return new(ReviewPersistenceError.Denied, null);
         ReviewV2CompletionReceipt? receipt = null;
         var result = await Write(command.OperationId, async (db, token) =>
         {
+            SourceDependencySet? sourceBinding=null;
+            if(role==ReviewStorageRole.ManagedCompletion){sourceBinding=await SourceCompletionLocks.Acquire(db,schema,scopeId,caller.Actor,sourceCodec,token);if(sourceBinding is null)return Fail(ReviewPersistenceError.Denied);}
             var scope = await Scope(db, true, token); if (scope is null) return Fail(ReviewPersistenceError.Unavailable);
             var authority = await Authority(db, caller.Actor, true, false, token);
             var input = await Inputs(db, command.Route.CaseId, true, false, token); var acting = V2Caller(caller);
             if (input is null || input.Target.SellerId != command.Route.SellerId || !V2CallerValid(command.Route, caller, digest) || !Read(acting, authority, input.Target, Now()))
                 return Fail(ReviewPersistenceError.Denied);
+            if(role==ReviewStorageRole.ManagedCompletion&&!await SourceManagedReadGuard.Current(db,scopeId,authority,sourceCodec,Now(),token))return Fail(ReviewPersistenceError.Denied);
             // Current original-actor Read precedes replay. Retired policy/references or lost Complete cannot erase a committed receipt.
             var existing = await db.Set<ReviewOperationRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == command.OperationId, token);
             if (existing is not null)
@@ -68,6 +72,8 @@ public sealed partial class PostgresReviewStore
                 if (saved is null || existing.Kind != 1 || existing.ScopeId != scopeId || existing.TargetId != input.Target.CaseId ||
                     existing.Issuer != caller.Actor.Issuer || existing.Subject != caller.Actor.Subject || existing.BindingDigest != digest || saved.CommandDigest != digest)
                     return Fail(ReviewPersistenceError.OperationConflict);
+                if(role==ReviewStorageRole.ManagedCompletion&&!SourceCompletionLocks.Original(saved,sourceBinding,sourceCodec))return Fail(ReviewPersistenceError.OperationConflict);
+                if(role==ReviewStorageRole.ManagedCompletion&&(!V2CallerValid(command.Route,caller,digest)||!await SourceManagedReadGuard.Current(db,scopeId,authority,sourceCodec,Now(),token)))return Fail(ReviewPersistenceError.Denied);
                 receipt = V2Receipt(saved, existing); return new(null, Receipt(existing), true);
             }
             var (policy, selection) = await Policy(db, scope, token); var binding = input.Binding(policy, selection); var expected = command.Binding;
@@ -90,13 +96,19 @@ public sealed partial class PostgresReviewStore
             if (!ReviewV2Canonical.TryAuthority(ReviewSnapshotCodec.Read<ReviewerEnrollment>(enrollment.Payload), authority, ReviewV2CaseDecisionPermission.None, out var pins))
                 return Fail(ReviewPersistenceError.Unavailable);
             var completed = evaluation.Proposal!;
+            if(role==ReviewStorageRole.ManagedCompletion&&(!V2CallerValid(command.Route,caller,digest)||!await SourceManagedReadGuard.Current(db,scopeId,authority,sourceCodec,Now(),token)))return Fail(ReviewPersistenceError.Denied);
+            var sealedSource=role==ReviewStorageRole.ManagedCompletion?SourceStorageCodec.Seal(sourceCodec!,"completion-source/"+command.OperationId.ToString("D"),sourceBinding!):null;
             db.Add(new ReviewCompletionRow { Id = completed.Id, OperationId = command.OperationId, ScopeId = scopeId, CaseId = input.Target.CaseId,
                 SellerId = input.Target.SellerId, Issuer = caller.Actor.Issuer, Subject = caller.Actor.Subject, Payload = ReviewSnapshotCodec.Write(completed) });
-            var original = Record(db, command.OperationId, 1, input.Target.CaseId, caller.Actor, digest!, input.InputRevision,
-                new { contractVersion = 2, commandFormat = 1, authorityFormat = 1, commandDigest = digest, pins, completed }, now);
+            object audit=role==ReviewStorageRole.ManagedCompletion?
+                new {contractVersion=2,commandFormat=1,authorityFormat=1,commandDigest=digest,pins,completed,sourceFormat=1,
+                    sourceBinding=sealedSource}:
+                new {contractVersion=2,commandFormat=1,authorityFormat=1,commandDigest=digest,pins,completed};
+            var original = Record(db, command.OperationId, 1, input.Target.CaseId, caller.Actor, digest!, input.InputRevision,audit, now);
             db.Add(new ReviewV2CompletionReceiptRow { OperationId = command.OperationId, EventId = original.EventId, ScopeId = scopeId,
                 SellerId = input.Target.SellerId, CaseId = input.Target.CaseId, CompletionId = completed.Id, InputRevision = input.InputRevision,
-                CommandDigest = digest!, AuthorityContextDigest = pins!.ContextDigest, ProspectiveGrantDigest = pins.ProspectiveGrantDigest });
+                CommandDigest = digest!, AuthorityContextDigest = pins!.ContextDigest, ProspectiveGrantDigest = pins.ProspectiveGrantDigest,
+                SourceFormat=sourceBinding is null?0:1,SourceAdmissionId=sourceBinding?.Pins.Single(p=>p.Key.Kind==SourceDependencyKind.Admission).Key.Id,SourceBindingCiphertext=sealedSource });
             receipt = new(original.EventId, original.OperationId, input.Target.SellerId, input.Target.CaseId, completed.Id, input.InputRevision, original.RecordedAt);
             return new(null, original);
         }, ct);

@@ -10,7 +10,7 @@ public sealed class SourceManagedReadProbe
 {
     private readonly PostgresReviewStore reader;
     public SourceManagedReadProbe(string connection,Guid scope,OfflineReviewTrust trust,TimeProvider clock,ReviewV2PrivateCodec codec,
-        Func<CancellationToken,Task>? beforeFinal=null)=>reader=new(connection,ReviewStorageRole.ManagedReader,scope,trust,TimeSpan.FromMinutes(20),clock,sourceCodec:codec,beforeSourceFinal:beforeFinal);
+        Func<CancellationToken,Task>? beforeFinal=null,bool sourceBoundReceipts=false)=>reader=new(connection,ReviewStorageRole.ManagedReader,scope,trust,TimeSpan.FromMinutes(20),clock,sourceCodec:codec,beforeSourceFinal:beforeFinal,sourceBoundReceipts:sourceBoundReceipts);
     public Task<ReviewV2ReadResult> ReadAsync(ReviewV2Route route,ReviewV2CallerFacts caller,CancellationToken ct=default)=>reader.ReadContextV2Async(route,caller,ct);
 }
 internal static class SourceManagedReadGuard
@@ -22,6 +22,7 @@ internal static class SourceManagedReadGuard
         var actor=SourceStorageCodec.ActorHash(authority.Actor);var row=await db.Set<SourceParticipantBindingRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.ScopeId==scope&&x.ActorHash==actor,ct);
         if(row is null||row.EnrollmentId!=authority.EnrollmentId||row.Generation!=authority.Generation)return false;
         var set=SourceStorageCodec.Open<SourceDependencySet>(codec,"participant/"+scope.ToString("D")+"/"+actor,row.Ciphertext);
+        if(!SourceDependencyGuard.SetShape(set))return false;
         if(set.Target.Actor!=authority.Actor||set.Target.EnrollmentId!=authority.EnrollmentId||set.Target.Generation!=authority.Generation||set.Target.Human.Reference!=authority.HumanReference||set.Target.ScopeId!=scope||
             set.Pins.IsDefault||!set.Pins.Any(p=>p.Key.Kind==SourceDependencyKind.Admission&&p.Key.Id==row.AdmissionId))return false;
         var keys=set.Pins.Select(p=>SourceStorageCodec.Key(p.Key)).ToArray();var rows=await db.Set<SourceGuardRow>().AsNoTracking().Where(x=>keys.Contains(x.Key)).ToArrayAsync(ct);

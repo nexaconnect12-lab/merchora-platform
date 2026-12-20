@@ -700,6 +700,16 @@ namespace Merchora.Infrastructure.Migrations
                     b.Property<Guid>("SellerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("SourceAdmissionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceBindingCiphertext")
+                        .HasMaxLength(16000)
+                        .HasColumnType("character varying(16000)");
+
+                    b.Property<int>("SourceFormat")
+                        .HasColumnType("integer");
+
                     b.HasKey("OperationId");
 
                     b.HasIndex("CompletionId")
@@ -709,12 +719,16 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.HasIndex("ScopeId");
 
+                    b.HasIndex("SourceAdmissionId");
+
                     b.HasIndex("OperationId", "EventId");
 
                     b.HasIndex("SellerId", "CaseId");
 
                     b.ToTable("ReviewV2CompletionReceipts", null, t =>
                         {
+                            t.HasCheckConstraint("CK_CompletionSourceBinding", "(\"SourceFormat\"=0 AND \"SourceAdmissionId\" IS NULL AND \"SourceBindingCiphertext\" IS NULL) OR (\"SourceFormat\"=1 AND \"SourceAdmissionId\" IS NOT NULL AND \"SourceBindingCiphertext\" IS NOT NULL AND length(\"SourceBindingCiphertext\") BETWEEN 40 AND 16000)");
+
                             t.HasCheckConstraint("CK_ReviewV2Receipt_AuthorityContextDigest", "\"AuthorityContextDigest\" ~ '^[a-f0-9]{64}$'");
 
                             t.HasCheckConstraint("CK_ReviewV2Receipt_CommandDigest", "\"CommandDigest\" ~ '^[a-f0-9]{64}$'");
@@ -2504,6 +2518,11 @@ namespace Merchora.Infrastructure.Migrations
                         .HasForeignKey("ScopeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SourceAdmissionRow", null)
+                        .WithMany()
+                        .HasForeignKey("SourceAdmissionId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Merchora.Infrastructure.ReviewOperationRow", null)
                         .WithMany()

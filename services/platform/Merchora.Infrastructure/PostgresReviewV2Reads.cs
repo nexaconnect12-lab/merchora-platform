@@ -46,7 +46,7 @@ public sealed partial class PostgresReviewStore
             {
                 var decision = await db.Set<ReviewOperationRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == route.ReferenceId && x.Kind == 4 && x.ScopeId == scopeId &&
                     x.TargetId == route.CaseId && x.Issuer == caller.Actor.Issuer && x.Subject == caller.Actor.Subject, ct);
-                if (decision is not null)
+                if (decision is not null&&!sourceBoundReceipts)
                 {
                     var saved = await db.Set<ReviewV2DecisionReceiptRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == decision.OperationId, ct);
                     return saved is null ? FailRead(ReviewV2ReadError.Missing) : await Finish(new(null, Decision: new(decision.EventId, decision.OperationId, saved.SellerId, saved.CaseId, saved.Revision, decision.RecordedAt)));
@@ -54,6 +54,7 @@ public sealed partial class PostgresReviewStore
                 var op = await db.Set<ReviewOperationRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == route.ReferenceId && x.Kind == 1 && x.ScopeId == scopeId &&
                     x.TargetId == route.CaseId && x.Issuer == caller.Actor.Issuer && x.Subject == caller.Actor.Subject, ct);
                 var receipt = await db.Set<ReviewV2CompletionReceiptRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == route.ReferenceId, ct);
+                if(sourceBoundReceipts&&(receipt is null||!SourceCompletionLocks.Original(receipt,await SourceCompletionLocks.Binding(db,scopeId,caller.Actor,sourceCodec,ct),sourceCodec)))return FailRead(ReviewV2ReadError.Denied);
                 return op is null || receipt is null ? FailRead(ReviewV2ReadError.Missing) : await Finish(new(null, Receipt: new(op.EventId, op.OperationId,
                     receipt.SellerId, receipt.CaseId, receipt.CompletionId, receipt.InputRevision, op.RecordedAt)));
             }

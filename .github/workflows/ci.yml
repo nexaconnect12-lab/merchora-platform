@@ -50,6 +50,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --source-service --no-build
       - name: Validate staged all-path source cutover and retained deny fences
         run: node scripts/test-review-persistence.mjs --source-cutover --no-build
+      - name: Validate source-bound completion locks replay and receipts
+        run: node scripts/test-review-persistence.mjs --source-completions --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

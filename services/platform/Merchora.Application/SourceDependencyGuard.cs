@@ -10,7 +10,7 @@ public static class SourceDependencyGuard
     public static bool SnapshotShape(SourceDependencySnapshot? s)=>s is not null&&Pin(s.Pin)&&Time(s.ValidFrom)&&Time(s.ValidUntil)&&s.ValidFrom<s.ValidUntil&&
         !s.Parents.IsDefault&&s.Parents.Length<=6&&s.Parents.All(Key)&&s.Parents.Distinct().Count()==s.Parents.Length&&
         (s.Pin.Key.Kind is SourceDependencyKind.Consent or SourceDependencyKind.Admission?Target(s.Target)&&s.Target!.Generation==s.Pin.Key.Generation&&s.Use is {} use&&Enum.IsDefined(use):s.Target is null&&s.Use is null);
-    private static bool Set(SourceDependencySet? s)=>s is not null&&s.Format==DependencyFormat&&Target(s.Target)&&Enum.IsDefined(s.Use)&&Digest(s.AdmissionDigest)&&
+    public static bool SetShape(SourceDependencySet? s)=>s is not null&&s.Format==DependencyFormat&&Target(s.Target)&&Enum.IsDefined(s.Use)&&Digest(s.AdmissionDigest)&&
         Time(s.ValidFrom)&&Time(s.ValidUntil)&&s.ValidFrom<s.ValidUntil&&
         !s.Pins.IsDefault&&s.Pins.Length is >=4 and <=6&&s.Pins.All(Pin)&&s.Pins.Select(x=>x.Key).Distinct().Count()==s.Pins.Length&&
         s.Pins.Count(x=>x.Key.Kind==SourceDependencyKind.Admission)==1&&s.Pins.Single(x=>x.Key.Kind==SourceDependencyKind.Admission).Digest==s.AdmissionDigest&&
@@ -21,7 +21,7 @@ public static class SourceDependencyGuard
     {
         if(required is null||!Enum.IsDefined(lookup)||!Time(now))return new(SourceError.Invalid,null);
         var sets=required.Take(33).ToArray();
-        if(sets.Length is <1 or >32||sets.Any(x=>!Set(x))||sets.Select(x=>x.Target).Distinct().Count()!=sets.Length)return new(SourceError.Invalid,null);
+        if(sets.Length is <1 or >32||sets.Any(x=>!SetShape(x))||sets.Select(x=>x.Target).Distinct().Count()!=sets.Length)return new(SourceError.Invalid,null);
         if(lookup==SourceLookupState.Unavailable)return new(SourceError.Unavailable,null);
         if(lookup==SourceLookupState.Missing||current is null)return new(SourceError.Denied,null);
         var rows=current.Take(257).ToArray();

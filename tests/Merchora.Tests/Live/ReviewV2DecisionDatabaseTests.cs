@@ -190,6 +190,7 @@ public sealed partial class ReviewV2ApiDatabaseTests
         await Sql($"REVOKE UPDATE (\"GrantPayload\") ON \"ReviewAuthorities\" FROM \"review_decision_{id}\"");
         await using (var db = Owner()) {
             var error = await Assert.ThrowsAsync<PostgresException>(() => db.GetService<IMigrator>().MigrateAsync("20261216152607_ReviewV2ReferenceReceipts")); Assert.Equal(PostgresErrorCodes.CheckViolation, error.SqlState);
+            await db.Database.MigrateAsync(); // Restore earlier empty additions after the populated boundary refuses.
         }
         Assert.Equal(before, await Snapshot()); await DecisionPost(body);
     }

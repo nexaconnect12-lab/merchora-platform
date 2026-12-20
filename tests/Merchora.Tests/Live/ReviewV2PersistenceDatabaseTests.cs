@@ -35,7 +35,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
             CriterionCode = evidence.CriterionCode, EvidenceId = evidence.Id, ObjectVersion = evidence.ObjectVersion, EvidenceDigest = digest ?? evidence.Digest });
         await db.SaveChangesAsync();
     }
-    private async Task<ReviewV2CompletionCommand> V2Request(Guid? operation = null, Guid? completion = null, Guid? reference = null)
+    private async Task<ReviewV2CompletionCommand> V2Request(Guid? operation = null, Guid? completion = null, Guid? reference = null,ReviewV2Route? route=null)
     {
         var input = await Input(); var binding = input.Binding(policy, Selection(policy));
         string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
@@ -43,7 +43,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
             ["binding"] = new JsonObject { ["sellerRevision"] = Number(binding.SellerRevision), ["inputRevision"] = Number(binding.InputRevision), ["policyId"] = binding.PolicyId.ToString(),
                 ["policyVersion"] = Number(binding.PolicyVersion), ["selectionRevision"] = Number(binding.SelectionRevision), ["policyDigest"] = binding.PolicyDigest, ["bundleDigest"] = binding.BundleDigest },
             ["findings"] = new JsonArray(new JsonObject { ["criterionCode"] = "fixture_identity", ["outcome"] = "Satisfied", ["evidenceRef"] = (reference ?? G(900)).ToString() }) };
-        Assert.Null(ReviewV2Wire.ParseRequest(V2Route(), "application/json", Encoding.UTF8.GetBytes(body.ToJsonString()), out var command));
+        Assert.Null(ReviewV2Wire.ParseRequest(route??V2Route(), "application/json", Encoding.UTF8.GetBytes(body.ToJsonString()), out var command));
         return Assert.IsType<ReviewV2CompletionCommand>(command);
     }
     private async Task V2Effects(int count)
@@ -222,6 +222,9 @@ public sealed partial class ReviewPersistenceDatabaseTests
         {
             var failure = await Assert.ThrowsAsync<PostgresException>(() => db.GetService<IMigrator>().MigrateAsync("20261216130846_ReviewPolicyLifecyclePersistence"));
             Assert.Equal(PostgresErrorCodes.CheckViolation, failure.SqlState);
+            // Earlier empty additive migrations may already have downgraded before
+            // the populated v2 boundary refuses. Restore the current schema first.
+            await db.Database.MigrateAsync();
             Assert.Single(await db.Set<ReviewV2CompletionReceiptRow>().ToArrayAsync()); Assert.Single(await db.Set<ReviewV2ReferenceRow>().ToArrayAsync());
         }
         await Effects(2, 2, 2);
