@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-20 — Lifecycle read authorization
+
+A withdrawal can invalidate buffered security context. [ADR 0056](architecture/decisions/0056-source-bound-lifecycle-reads.md) rebuilds responses in a fresh snapshot. A read overlapping a later commit may precede that withdrawal. Generated history only establishes read eligibility. Future mutations must lock and bind their own dependencies. Session recovery, proof acquisition, web intents and workers remain fenced.
+
 | Risk / limitation | Impact | Required action |
 | --- | --- | --- |
 | Source-bound decisions use trusted synthetic caller/source/authority fixtures and a coarse schema admission lock | SQL acceptance can be mistaken for a genuine decision API/BFF ceremony, production concurrency performance or all-path activation | Keep ADR 0055 unregistered and scopes off; require independent actor/completer union locks and original encrypted pins on every managed receipt path; retain other fences and separately deliver lifecycle, active hosts, real consent and external/operator gates |

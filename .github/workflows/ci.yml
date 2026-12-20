@@ -54,6 +54,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --source-completions --no-build
       - name: Validate independent source-bound decision locks replay and receipts
         run: node scripts/test-review-persistence.mjs --source-decisions --no-build
+      - name: Validate source-bound lifecycle projections and withdrawal barriers
+        run: node scripts/test-review-persistence.mjs --source-lifecycle-reads --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

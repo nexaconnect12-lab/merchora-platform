@@ -44,7 +44,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
         db.Add(new ReviewV2SessionSecretRow { SessionHash = hash, Ciphertext = sessionCipher.Seal("session/" + hash, new { Token = "synthetic-private-session-material" }) });
         await db.SaveChangesAsync();
     }
-    private async Task LbiSetup(bool sharedSubject = false)
+    private async Task LbiSetup(bool sharedSubject = false, ReviewV2SourcePin? admitted = null)
     {
         foreach (var kind in Enum.GetValues<ReviewV2PrivateRole>())
         {
@@ -54,7 +54,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
             await ReviewV2LifecyclePrivileges.GrantAsync(connection, schema, name, kind);
             privateSources[kind] = new NpgsqlConnectionStringBuilder(owner) { Username = name, Password = password }.ConnectionString;
         }
-        var source = new ReviewV2SourcePin(ReviewV2SourcePin.FormatVersion, G(90), 1, G(1), candidate.Actor, candidate.HumanReference, G(91), 1, 0,
+        var source = admitted ?? new ReviewV2SourcePin(ReviewV2SourcePin.FormatVersion, G(90), 1, G(1), candidate.Actor, candidate.HumanReference, G(91), 1, 0,
             clock.GetUtcNow().AddHours(-1), clock.GetUtcNow().AddHours(1), false);
         var plan = new ReviewV2ContainmentPlan([new(ReviewV2DenyEffect.LocalSessions, "fixture_sessions", [G(1)]),
             new(ReviewV2DenyEffect.ProviderLogout, "fixture_provider", sharedSubject ? [G(1), G(99)] : [G(1)])]);
@@ -108,7 +108,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
         else
         {
             var candidateSession = ReviewSnapshotCodec.Read<ReviewV2SessionPin>((await db.Set<ReviewV2SessionRow>().SingleAsync(x => x.SessionHash == Local(candidate.Actor, ReviewV2Purpose.CandidateAttestation))).PinPayload);
-            var cp = ReviewV2Profile.For(ReviewV2Purpose.CandidateAttestation); var rootUntil = new[] { now.AddMinutes(4), candidateSession.ValidUntil }.Min();
+            var cp = ReviewV2Profile.For(ReviewV2Purpose.CandidateAttestation); var rootUntil = new[] { now.AddMinutes(4), source.ValidUntil, candidateSession.ValidUntil }.Min();
             var root = new ReviewV2MfaRoot(Guid.NewGuid(), enrollment.Actor, enrollment.HumanReference, G(1), enrollment.Id, enrollment.Generation,
                 ReviewV2LifecycleFacts.SessionDigest(candidateSession)!, ReviewV2LifecycleFacts.SourceDigest(source)!, H("fixture-consent"),
                 [ReviewerLifecycleAction.ValidateMfa, ReviewerLifecycleAction.Review, ReviewerLifecycleAction.Activate], cp.Client, cp.Audience,

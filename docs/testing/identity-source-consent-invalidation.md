@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Disposable lifecycle projections
+
+[ADR 0056](../architecture/decisions/0056-source-bound-lifecycle-reads.md) adds the 14-case `--source-lifecycle-reads` gate. Require positive context, confirmation and original receipt controls, deny unrelated provenance and foreign operations, and discard buffered data on withdrawal, session loss or expiry. Verify unchanged history, retired logins, SELECT-only privileges and owned cleanup. This gate supplies no evidence for mutation, broker, worker, BFF or live provider integration.
+
 ADR 0055 progression: [25 source-bound decision cases](../deployment/source-bound-decisions.md) exercise independent actor/completer withdrawal before writes/replay/receipts and both observed SQL queue orderings, all five transition edges, immutable encrypted original pins, rollback, raw obligations and privilege/migration fences. DEP-03 has an unregistered guarded SQL adapter only; API/BFF hosts remain absent, scopes off, and other nonparticipating paths fenced. No full SAI/LBI/VRI or deployment DEP row closes.
 
 ADR 0054 progression: [20 source-bound completion PostgreSQL cases](../deployment/source-bound-completions.md) exercise actual queued withdrawal-first/completion-first waits, encrypted original pin linkage, exact replay/receipt current-source denial, raw commit obligations, rollback, migration and privileges. DEP-02 has an unregistered guarded SQL adapter; its public host/BFF stays absent and every other nonparticipating path stays fenced. No scope is enabled and no full SAI/LBI/VRI/deployment DEP row closes.

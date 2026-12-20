@@ -2,10 +2,22 @@ using System.Collections.Immutable;
 using System.Data;
 using Merchora.Application;
 using Merchora.Application.ReviewV2;
+using Merchora.Application.Sources;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Merchora.Infrastructure;
+
+// Disposable SELECT-only adapter. No HTTP registration or session creation.
+public sealed class SourceBoundLifecycleReads(string connection, Guid scope, OfflineReviewTrust trust, TimeProvider clock,
+    ReviewV2PrivateCodec codec, Func<CancellationToken, Task>? beforeFinal = null) : IReviewV2LifecycleReads
+{
+    private readonly PostgresReviewStore reader = new(connection, ReviewStorageRole.ManagedLifecycleReader, scope,
+        trust, TimeSpan.FromMinutes(20), clock, sourceCodec: codec, beforeSourceFinal: beforeFinal);
+
+    public Task<ReviewV2LifecycleReadResult> ReadAsync(ReviewV2Route route, ReviewV2CallerFacts caller, string sessionHash, CancellationToken ct = default) =>
+        reader.ReadLifecycleV2Async(route, caller, sessionHash, ct);
+}
 
 public sealed class PostgresReviewV2LifecycleReads(string connection, Guid scope, OfflineReviewTrust trust, TimeProvider clock) : IReviewV2LifecycleReads
 {
@@ -52,11 +64,25 @@ public sealed partial class PostgresReviewStore
     internal async Task<ReviewV2LifecycleReadResult> ReadLifecycleV2Async(ReviewV2Route route, ReviewV2CallerFacts caller, string sessionHash, CancellationToken ct)
     {
         static ReviewV2LifecycleReadResult FailRead(ReviewV2ReadError error) => new(error);
-        if (role != ReviewStorageRole.LifecycleReaderV2 || route.Kind is not (ReviewV2RouteKind.LifecycleContext or ReviewV2RouteKind.LifecycleReceipt or ReviewV2RouteKind.SecurityConfirmation) ||
+        var guarded = role == ReviewStorageRole.ManagedLifecycleReader;
+        if ((!guarded && role != ReviewStorageRole.LifecycleReaderV2) || route.Kind is not (ReviewV2RouteKind.LifecycleContext or ReviewV2RouteKind.LifecycleReceipt or ReviewV2RouteKind.SecurityConfirmation) ||
             !ReviewV2Syntax.Digest(sessionHash) || !ReviewV2PortChecks.AuthorityQuery(new(route, caller, Now(), null))) return FailRead(ReviewV2ReadError.Denied);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(10)); ct = timeout.Token;
         try
         {
+            var initial = await Snapshot();
+            if (!guarded || initial.Error is not null) return initial;
+            // Release the first snapshot and connection before rebuilding the entire response.
+            if (beforeSourceFinal is not null) await beforeSourceFinal(ct);
+            return await Snapshot();
+        }
+        catch (Exception e) when (e is NpgsqlException or DbUpdateException or InvalidOperationException or System.Text.Json.JsonException
+            or ArgumentException or OperationCanceledException or System.Security.Cryptography.CryptographicException or FormatException)
+        { return FailRead(ReviewV2ReadError.Unavailable); }
+
+        async Task<ReviewV2LifecycleReadResult> Snapshot()
+        {
+            if (!ReviewV2PortChecks.AuthorityQuery(new(route, caller, Now(), null))) return FailRead(ReviewV2ReadError.Denied);
             await using var db = Context(); await db.Database.OpenConnectionAsync(ct);
             await ReviewPersistencePrivileges.ValidateAsync((NpgsqlConnection)db.Database.GetDbConnection(), schema, role, ct);
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
@@ -72,15 +98,23 @@ public sealed partial class PostgresReviewStore
                 pin.ProviderSessionDigest != caller.SessionDigest || caller.Client != profile.Client || caller.Audience != profile.Audience ||
                 !new[] { ReviewCapability.ManageEnrollment, ReviewCapability.ApproveEnrollment, ReviewCapability.SuspendAuthority }.Any(x => trust.Acting(participant, scopeId, x, Now())))
                 return FailRead(ReviewV2ReadError.Denied);
+            if (guarded && !await SourceManagedReadGuard.Current(db, scopeId, authority, sourceCodec, Now(), ct))
+                return FailRead(ReviewV2ReadError.Denied);
             var row = await db.Set<ReviewEnrollmentRow>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == route.EnrollmentId && x.ScopeId == scopeId, ct);
             var managed = await db.Set<ReviewV2LifecycleStateRow>().AsNoTracking().SingleOrDefaultAsync(x => x.EnrollmentId == route.EnrollmentId, ct);
             if (row is null || managed is null || managed.Generation != row.Generation) return FailRead(ReviewV2ReadError.Missing);
-            if (route.Kind == ReviewV2RouteKind.LifecycleReceipt)
+            ImmutableArray<ReviewerLifecycleAction> admitted = [];
+            if (!guarded && route.Kind == ReviewV2RouteKind.LifecycleReceipt) return await Original();
+
+            async Task<ReviewV2LifecycleReadResult> Original()
             {
                 var receipt = await db.Set<ReviewV2LifecycleReceiptRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == route.ReferenceId && x.EnrollmentId == row.Id && x.ScopeId == scopeId, ct);
                 var op = await db.Set<ReviewOperationRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == route.ReferenceId && x.Kind == 3 &&
                     x.ScopeId == scopeId && x.TargetId == row.Id && x.Issuer == caller.Actor.Issuer && x.Subject == caller.Actor.Subject, ct);
-                if (receipt is null || op is null || receipt.Format != 2 || receipt.EventId != op.EventId || receipt.Revision != op.Revision || receipt.CommandDigest != op.BindingDigest)
+                if (receipt is null || op is null || receipt.Format != 2 || receipt.EventId != op.EventId ||
+                    receipt.Revision != op.Revision || receipt.CommandDigest != op.BindingDigest ||
+                    guarded && (receipt.Generation != row.Generation || receipt.Revision > row.Revision ||
+                        !admitted.Contains((ReviewerLifecycleAction)receipt.Action)))
                     return FailRead(ReviewV2ReadError.Missing);
                 return new(null, Receipt: new(op.EventId, op.OperationId, row.Id, receipt.Generation, receipt.Revision, op.RecordedAt));
             }
@@ -96,6 +130,32 @@ public sealed partial class PostgresReviewStore
             if (sourcePin.Version != source.Version || sourcePin.WithdrawalEpoch != source.WithdrawalEpoch || sourcePin.Withdrawn != source.Withdrawn) return FailRead(ReviewV2ReadError.Unavailable);
             var root = new ReviewV2ContainmentPin(containment.Id, containment.Version, enrolled.Actor, row.Id, row.Generation, containment.PlanDigest, containment.RecoveryBlocked || fence.RecoveryBlocked);
             if (!ReviewV2LifecycleFacts.TryAuthority(enrolled, target, sourcePin, root, out var pins, (ReviewV2CaseDecisionPermission)(grant?.Permissions ?? 0))) return FailRead(ReviewV2ReadError.Unavailable);
+            if (guarded)
+            {
+                var bundle = await SourceManagedReadGuard.CurrentBundle(db, scopeId, target, sourceCodec, Now(), ct);
+                if (bundle is null || bundle.Id != sourcePin.ProvenanceId || bundle.Revision != sourcePin.Version ||
+                    sourcePin.ValidFrom != bundle.ValidFrom || sourcePin.ValidUntil != bundle.ValidUntil ||
+                    sourcePin.WithdrawalEpoch != 0 || !ReviewV2LifecycleFacts.CurrentSource(sourcePin, Now()) || bundle.Actions.IsDefaultOrEmpty ||
+                    !await db.Set<SourceAssertionRow>().AnyAsync(x => x.OperationId == bundle.OperationId &&
+                        x.SourceId == sourcePin.SourceEnrollmentId && x.Generation == sourcePin.Generation &&
+                        x.Kind == (int)SourceClaim.Identity && x.Digest == bundle.IdentityDigest, ct)) return FailRead(ReviewV2ReadError.Denied);
+                admitted = bundle.Actions;
+                var sponsor = await Authority(db, enrolled.ProposedBy, false, false, ct);
+                if (sponsor?.HumanReference != enrolled.ProposerHumanReference ||
+                    !trust.Current(sponsor, scopeId, ReviewCapability.ManageEnrollment, Now()) ||
+                    !await SourceManagedReadGuard.Current(db, scopeId, sponsor, sourceCodec, Now(), ct))
+                    return FailRead(ReviewV2ReadError.Denied);
+                if (enrolled.IndependentReview is { } reviewPin)
+                {
+                    var approver = await Authority(db, reviewPin.Actor, false, false, ct);
+                    if (approver is null || approver.EnrollmentId != reviewPin.ReviewerEnrollmentId ||
+                        approver.Generation != reviewPin.ReviewerGeneration || approver.HumanReference != reviewPin.HumanReference ||
+                        !trust.Current(approver, scopeId, ReviewCapability.ApproveEnrollment, Now()) ||
+                        !await SourceManagedReadGuard.Current(db, scopeId, approver, sourceCodec, Now(), ct))
+                        return FailRead(ReviewV2ReadError.Denied);
+                }
+                if (route.Kind == ReviewV2RouteKind.LifecycleReceipt) return await Original();
+            }
             if(route.Kind==ReviewV2RouteKind.SecurityConfirmation){
                 var codes=new[]{(ReviewCapability.Read,"review.read"),(ReviewCapability.Complete,"review.complete"),(ReviewCapability.Decide,"review.decide"),
                     (ReviewCapability.ManageEnrollment,"review.enrollment.manage"),(ReviewCapability.ApproveEnrollment,"review.enrollment.approve"),(ReviewCapability.SuspendAuthority,"review.authority.deny")}
@@ -117,6 +177,7 @@ public sealed partial class PostgresReviewStore
                     ReviewerLifecycleAction.Suspend => enrolled.State == ReviewerEnrollmentState.Active, ReviewerLifecycleAction.Revoke => enrolled.State != ReviewerEnrollmentState.Revoked, _ => false };
                 var capability = action is ReviewerLifecycleAction.Suspend or ReviewerLifecycleAction.Revoke ? ReviewCapability.SuspendAuthority :
                     action == ReviewerLifecycleAction.Review ? ReviewCapability.ApproveEnrollment : ReviewCapability.ManageEnrollment;
+                if (guarded && !admitted.Contains(action)) continue;
                 if (!validEdge || !trust.Acting(participant, scopeId, capability, now)) continue;
                 if (action is not (ReviewerLifecycleAction.Suspend or ReviewerLifecycleAction.Revoke) && (!ReviewV2LifecycleFacts.CurrentSource(sourcePin, now) ||
                     !trust.Current(proposer, scopeId, ReviewCapability.ManageEnrollment, now) || proposer!.Actor != enrolled.ProposedBy || proposer.HumanReference != enrolled.ProposerHumanReference ||
@@ -142,7 +203,5 @@ public sealed partial class PostgresReviewStore
             }
             return new(null, new(row.Id, row.Generation, row.Revision, enrolled.State, pins!.ContextDigest, actions.ToImmutable(), reconciliation.Value));
         }
-        catch (Exception e) when (e is NpgsqlException or DbUpdateException or InvalidOperationException or System.Text.Json.JsonException or ArgumentException or OperationCanceledException)
-        { return FailRead(ReviewV2ReadError.Unavailable); }
     }
 }

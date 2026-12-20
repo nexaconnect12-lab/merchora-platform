@@ -18,8 +18,8 @@ public sealed class DisposableSourceCutover
         id=match.Groups[1].Value;c.Pooling=false;c.Timeout=2;c.CommandTimeout=5;this.connection=c.ConnectionString;}
     private PlatformDbContext Db()=>new(new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(connection).Options);
     private bool Retirable(string name)=>name.EndsWith("_"+id,StringComparison.Ordinal)&&
-        (Enum.GetValues<ReviewStorageRole>().Where(x=>x!=ReviewStorageRole.ManagedReader).Any(x=>name=="review_"+x.ToString().ToLowerInvariant()+"_"+id)||
-         new[]{"source_reader_","source_materializer_","source_auditreader_","verification_reader_","verification_writer_","verification_receipt_","review_private_session_","review_private_broker_","review_private_source_","review_private_outbox_"}.Any(p=>name==p+id));
+        (Enum.GetValues<ReviewStorageRole>().Any(x=>name=="review_"+x.ToString().ToLowerInvariant()+"_"+id)||
+         new[]{"source_admission_","source_authentication_","source_acquisition_","source_reader_","source_materializer_","source_auditreader_","verification_reader_","verification_writer_","verification_receipt_","review_private_session_","review_private_broker_","review_private_source_","review_private_outbox_"}.Any(p=>name==p+id));
     public async Task StageAsync(Guid scope,Guid run,IEnumerable<string> retire,CancellationToken ct=default){
         var roles=retire.Take(65).Order(StringComparer.Ordinal).ToArray();if(scope==Guid.Empty||run==Guid.Empty||roles.Length is <1 or >64||roles.Distinct().Count()!=roles.Length||roles.Any(x=>!Retirable(x)))throw new ArgumentException("Finite exact owned retirement inventory required.");
         var digest=SourceStorageCodec.Hash(JsonSerializer.Serialize(new{format=SourceCutoverInventory.Version,scope,run,roles}));

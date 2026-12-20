@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Security lifecycle projections
+
+Added an unregistered SELECT-only reader with source and scope checks for context, confirmation and original receipts. Added a disposable withdrawal and privilege gate to CI.
+
 ## 2026-12-20 — Source-bound disposable decisions
 
 - Added independent actor/completer union dependency locking and current source/authority checks for decision writes and original replay.

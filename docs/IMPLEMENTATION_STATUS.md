@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-20 — Source-bound security lifecycle projections
+
+[ADR 0056](architecture/decisions/0056-source-bound-lifecycle-reads.md) adds an unregistered SELECT-only adapter for lifecycle context, confirmation and known original receipts. It rechecks session, scope, authority, admission provenance and applicable participants in a fresh snapshot. Generated history is seeded before quarantine. Mutation, broker, BFF and worker paths stay fenced and managed scopes remain off.
+
+Release build passed without warnings or errors. Passed 620 deterministic tests and 138 disposable PostgreSQL cases across lifecycle projections (14), cutover (18), completions (20), decisions (25), review persistence (12), lifecycle (19), security API (20) and security web (10). Owned fixtures were removed. Initial fixture failures required retiring the additional source roles and capping synthetic MFA lifetime at source expiry. A parallel decision regression run reported SQLSTATE 40P01 during lock observation and teardown. All 25 passed in isolation without changing the gate. Parallel timing remains a test risk.
+
+No genuine provider, browser or runtime dispatch of this adapter was exercised. Next recommended work is disposable source-bound security session validation and revocation under withdrawal. Seller Phase 1 closeout remains separate.
+
 ## 2026-12-20 — Source-bound decisions with independent actor/completer dependencies
 
 [ADR 0055](architecture/decisions/0055-source-bound-decisions.md) delivers the requested unregistered disposable decision adapter/profile. It holds the shared admission budget and one canonical union of applicable actor/completer dependency locks before existing business locks and through commit/rollback. Approval requires an exact source-bound completion and distinct current independent participants. Replay and SELECT-only original receipts retain encrypted actor/completer/admission/completion pins, current authority/conflict/source checks and the fresh final read snapshot. Every managed read probe enforces both participants for source-format-one decision receipts. Actor-only decisions bind no unrelated completer. Additional deferred invoker obligations reject raw operations missing source-bound receipts; existing status/revision/audit constraints, immutable history and off-state fences remain.

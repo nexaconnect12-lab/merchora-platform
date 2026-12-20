@@ -14,12 +14,13 @@ using static Merchora.Tests.OfflineReviewEligibilityTests;
 namespace Merchora.Tests.Live;
 public sealed partial class ReviewPersistenceDatabaseTests
 {
-    private async Task<SourceAdmissionProposal> ManagedParticipant(ReviewAuthority authority,int number,bool first){
+    private async Task<SourceAdmissionProposal> ManagedParticipant(ReviewAuthority authority,int number,bool first,bool allActions=false){
         var at=clock.GetUtcNow();var f=new OfflineSourceAdmissionTests.Fixture(number);f.Rebase(at);
         SourceEnrollment Configure(SourceEnrollment s)=>s with{TargetIssuers=[authority.Actor.Issuer],Approval=s.Approval with{TargetIssuers=[authority.Actor.Issuer]}};
         f.IdentitySource=Configure(f.IdentitySource);f.ConsentSource=Configure(f.ConsentSource);
         var target=f.Request.Target with{Actor=authority.Actor,Human=f.Request.Target.Human with{Reference=authority.HumanReference},EnrollmentId=authority.EnrollmentId,Generation=authority.Generation,ScopeId=authority.ScopeId};
         f.Request=f.Request with{Target=target};f.Acquisition=f.Acquisition with{Target=target,RequesterHuman=new(G(2),G(80))};f.Identity=f.Identity with{Target=target};f.Consent=f.Consent with{Target=target,IdentityDigest=SourceAdmissionRules.IdentityDigest(f.Identity)!};
+        if(allActions)f.Request=f.Request with{Actions=f.Consent.Actions};
         if(first){await SourceSetup(f);clock.Set(at);}else await SourceSeed(f);
         var p=await SourceAdmitted(f);await Cutover().BindAsync(authority,p,sourceCodec);return p;
     }
