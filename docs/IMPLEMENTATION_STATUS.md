@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-21 — Source-bound candidate MFA proof roots
+
+[ADR 0065](architecture/decisions/0065-source-candidate-roots.md) adds one encrypted root per claimed challenge, reusing issued sessions. The existing unique challenge index enforces consumption. Managed scopes remain disabled and other paths fenced.
+
+Release build passed without warnings or errors. All 620 deterministic tests and 123 disposable PostgreSQL cases passed without skips across roots (15), callback reads (14), consent and claims (28), reservations (26), cutover (18), candidate broker (10) and base persistence (12). The initial callback cancellation case failed opening an owner connection during fixture setup. The entire callback suite passed on rerun. Drivers cleaned up owned fixtures. Generated facts only. No real provider, browser, hosted CI or shared database validation.
+
+Next recommended work is disposable source-bound proof-step derivation with exact operation binding, dependency revalidation, withdrawal ordering and rollback tests. Seller Phase 1 closeout remains separate.
+
 ## 2026-12-21 — Claimed challenge callback eligibility
 
 [ADR 0064](architecture/decisions/0064-claimed-callback-eligibility.md) adds a private SELECT-only check against generated candidate MFA facts. Both snapshots verify current dependencies, sessions, reservation, consent and claim. Other paths remain fenced and managed scopes stay off.

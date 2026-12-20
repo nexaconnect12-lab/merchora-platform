@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-21 — Consumed claims and retained roots
+
+A committed root permanently consumes one challenge. Later withdrawal or cancellation leaves encrypted history intact. Future consumers must verify the source-specific envelope and independently guard every dependency, reservation, session, action and deadline under lock. Generated facts assume trusted callback correlation. Real provider replay protection and downstream proof use remain unvalidated.
+
 ## 2026-12-20 — Post-claim callback freshness
 
 Synthetic facts assume trusted correlation to the exact opaque challenge and the same provider session. A real integration must independently verify provider responses, timing precision, session continuity and one-shot correlation. A read result can become stale immediately. Any future proof write must recheck under dependency locks and prevent duplicate use.

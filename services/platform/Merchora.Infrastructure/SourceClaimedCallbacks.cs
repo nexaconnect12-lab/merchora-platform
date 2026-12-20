@@ -36,9 +36,12 @@ public sealed partial class PostgresReviewStore
     }
 
     private async Task<bool> ClaimedCallbackMatches(PlatformDbContext db, ChallengeCheck check,
-        ReviewV2ChallengeRow row, ChallengeStamp stamp, CancellationToken ct)
+        ReviewV2ChallengeRow row, ChallengeStamp stamp, ReviewV2SourcePin source,
+        ReviewV2SessionPin session, CancellationToken ct)
     {
         var hash = row.ChallengeHash;
+        if (role == ReviewStorageRole.ClaimedReader &&
+            await db.Set<ReviewV2ProofRootRow>().AnyAsync(x => x.ChallengeHash == hash, ct)) return false;
         var consent = await db.Set<ReviewV2OperationConsentRow>().AsNoTracking().SingleOrDefaultAsync(x => x.ChallengeHash == hash, ct);
         var claim = await db.Set<ReviewV2ChallengeClaimRow>().AsNoTracking().SingleOrDefaultAsync(x => x.ChallengeHash == hash, ct);
         if (consent is null || claim is null || claim.ConsentDigest != consent.ConsentDigest ||
@@ -50,12 +53,14 @@ public sealed partial class PostgresReviewStore
         var reservation = check.Key.Open<ReservedChallenge>(ReservationAad(hash), row.Ciphertext);
         var choice = check.Key.Open<ConsentEvidence>($"operation-consent/1/{schema}/{scopeId:D}/{hash}", consent.Ciphertext);
         var evidence = check.Key.Open<ClaimEvidence>($"operation-claim/1/{schema}/{scopeId:D}/{hash}", claim.Ciphertext);
-        return stamp.CreatedAt <= reservation.CreatedAt && reservation.CreatedAt <= consent.RecordedAt &&
+        var valid = stamp.CreatedAt <= reservation.CreatedAt && reservation.CreatedAt <= consent.RecordedAt &&
             choice.Choice.Matches(check.Command) &&
             choice == new ConsentEvidence(choice.Choice, row.BindingDigest, stamp.Digest,
                 check.Candidate.ProviderSessionDigest, check.Candidate.AuthenticatedAt, consent.RecordedAt) &&
             consent.ConsentDigest == SourceStorageCodec.Hash(JsonSerializer.Serialize(choice)) &&
             evidence == new ClaimEvidence(consent.ConsentDigest, row.BindingDigest, stamp.Digest,
                 check.Command.OperationId, claim.RecordedAt) && ReviewV2CandidateChecks.Authentication(fact, Now());
+        if (valid && role == ReviewStorageRole.CandidateRoot) check.Inputs = new(source, session, consent.ConsentDigest);
+        return valid;
     }
 }

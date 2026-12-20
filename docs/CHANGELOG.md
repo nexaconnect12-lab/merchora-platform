@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 — Source-bound candidate MFA proof roots
+
+Added an unregistered root writer, consumed-claim filtering for callback reads and a 15-case PostgreSQL gate. Reused the unique challenge constraint without a migration.
+
 ## 2026-12-20 — Claimed candidate challenge eligibility
 
 Added a SELECT-only projection and a 14-case disposable PostgreSQL CI gate for generated candidate MFA callbacks. No runtime registration, schema or provider changes.

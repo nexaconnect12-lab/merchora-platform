@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Source-bound candidate MFA root consumption
+
+Run `node scripts/test-review-persistence.mjs --source-candidate-roots`. Require 15 passes and owned cleanup. Observe both lock orders for the operator, candidate, separate proposer and independent reviewer. Verify concurrent single consumption, ciphertext isolation and exact bindings, suppression between callback snapshots, missing consent-chain completion, expiry, cancellation, invalid facts, privilege denial and retry after both immediate and deferred insert failures. Check unchanged session, step and lifecycle counts and disabled managed scope.
+
 ## Claimed callback eligibility
 
 Run `node scripts/test-review-persistence.mjs --source-claimed-callback`. Require all 14 cases and owned cleanup. Exercise repeated reads across ValidateMfa, Review and Activate, missing and premature evidence, wrong purpose/profile, cross-operation and session substitutions, privilege drift, four dependency withdrawals, both session revocations, cancellation and exact callback expiry. Use generated facts only. No provider exchange or proof creation.

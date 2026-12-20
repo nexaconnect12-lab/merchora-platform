@@ -1,5 +1,7 @@
 # Identity-source/consent admission and withdrawal contract
 
+[ADR 0065](../architecture/decisions/0065-source-candidate-roots.md) adds a disposable DEP-06 writer. It revalidates generated callback facts under participant and session locks, inserts one encrypted root for the claimed reservation and repeats eligibility before commit. A root permanently suppresses callback eligibility for its challenge. The reader can select only the challenge hash from the root table. No step, credential, lifecycle change or managed activation follows.
+
 [ADR 0064](../architecture/decisions/0064-claimed-callback-eligibility.md) extends disposable DEP-06 checks through claimed-challenge eligibility. Require the original binding, live issued sessions, exact consent and claim evidence, and strictly later generated MFA for the same candidate and provider session. Return only a boolean after a fresh guarded snapshot. Managed scopes stay off.
 
 [ADR 0063](../architecture/decisions/0063-candidate-operation-consent.md) requires explicit versioned confirmation on the exact reserved operation. Consent and claim each recheck current participant dependencies and issued sessions. A claim consumes eligibility once. Withdrawal and cancellation preserve that history. The local claim conveys no proof or dispatch authority.

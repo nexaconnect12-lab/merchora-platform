@@ -70,6 +70,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --source-challenge-consent --no-build
       - name: Validate claimed challenge callback eligibility
         run: node scripts/test-review-persistence.mjs --source-claimed-callback --no-build
+      - name: Validate one-shot source-bound MFA root persistence
+        run: node scripts/test-review-persistence.mjs --source-candidate-roots --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

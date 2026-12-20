@@ -1,5 +1,7 @@
 # Authoritative development roadmap
 
+2026-12-21 Admin S4 progression. [ADR 0065](architecture/decisions/0065-source-candidate-roots.md) adds disposable source-bound candidate MFA proof roots. Proof-step issuance, lifecycle writes, genuine callbacks and activation remain separate. No change to Seller Phase 1 closeout.
+
 2026-12-20 Admin S4 progression. [ADR 0064](architecture/decisions/0064-claimed-callback-eligibility.md) covers disposable read-only post-claim MFA checks. Provider acquisition, proof persistence and activation remain separate. Seller Phase 1 closeout is unchanged.
 
 2026-12-20 Admin progression. [ADR 0063](architecture/decisions/0063-candidate-operation-consent.md) adds operation-specific consent and a single claim per candidate challenge. Next recommended slice is a disposable, read-only check of claimed challenge eligibility against generated candidate MFA callback facts. Keep actual provider exchange, proof creation, token release, lifecycle writes, BFF, workers and managed activation off.

@@ -64,7 +64,7 @@ public sealed partial class PostgresReviewStore
     internal async Task<ReviewV2LifecycleReadResult> ReadLifecycleV2Async(ReviewV2Route route, ReviewV2CallerFacts caller, string sessionReference, CancellationToken ct, ChallengeCheck? challenge = null, PlatformDbContext? locked = null)
     {
         static ReviewV2LifecycleReadResult FailRead(ReviewV2ReadError error) => new(error);
-        var reserving = role is ReviewStorageRole.ChallengeReserve or ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim;
+        var reserving = role is ReviewStorageRole.ChallengeReserve or ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim or ReviewStorageRole.CandidateRoot;
         if (reserving != (locked is not null) || (reserving || role is ReviewStorageRole.ChallengeReader or ReviewStorageRole.ClaimedReader) != (challenge is not null) ||
             challenge is not null && route.Kind != ReviewV2RouteKind.LifecycleContext) return FailRead(ReviewV2ReadError.Denied);
         var guarded = reserving || role is ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ChallengeReader or ReviewStorageRole.ClaimedReader;
@@ -235,7 +235,7 @@ public sealed partial class PostgresReviewStore
                 actions.Add(action);
             }
             if (challenge is not null && (!actions.Contains(challenge.Command.Action) || root.RecoveryBlocked || target.Active ||
-                !await CheckChallengeAsync(db, challenge, caller, authority, pin, admission!, targetBundle!, enrolled,
+                !await CheckChallengeAsync(db, challenge, caller, authority, pin, admission!, targetBundle!, enrolled, sourcePin,
                     pins!.ContextDigest, fence.Epoch, ct))) return FailRead(ReviewV2ReadError.Denied);
             return Finish(new(null, new(row.Id, row.Generation, row.Revision, enrolled.State, pins!.ContextDigest, actions.ToImmutable(), reconciliation.Value)));
         }

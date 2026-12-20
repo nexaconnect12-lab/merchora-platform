@@ -9,6 +9,7 @@ public sealed class ReviewV2PrivateCodec
 {
     private readonly byte[] key;
     private readonly string purpose;
+    internal bool IsProofKey => purpose == "proof";
     public ReviewV2PrivateCodec(byte[] masterKey, string purpose)
     {
         if (masterKey is not { Length: 32 } || purpose is not ("session" or "proof")) throw new ArgumentException("Explicit separate private key/purpose required.");
