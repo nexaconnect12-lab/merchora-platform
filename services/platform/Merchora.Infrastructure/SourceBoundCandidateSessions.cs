@@ -35,6 +35,9 @@ public sealed class SourceBoundCandidateSessions
 
 public sealed partial class PostgresReviewStore
 {
+    private static string CandidateDigest(Guid scope, string admission, string handle) =>
+        SourceStorageCodec.Hash($"candidate-session/1/{scope:D}/{admission}/{handle}");
+
     internal sealed record CandidateSessionResult(ReviewPersistenceError? Error,
         [property: System.Text.Json.Serialization.JsonIgnore] string? Handle = null)
     {
@@ -117,7 +120,7 @@ public sealed partial class PostgresReviewStore
             }
 
             if (issue) handle = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-            var hash = SourceStorageCodec.Hash($"candidate-session/1/{scopeId:D}/{binding.AdmissionDigest}/{handle}");
+            var hash = CandidateDigest(scopeId, binding.AdmissionDigest, handle!);
             if (issue)
             {
                 var now = Now();

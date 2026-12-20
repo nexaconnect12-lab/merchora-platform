@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Candidate challenge eligibility
+
+Added a short-lived encrypted binding for issued operator and candidate sessions, a SELECT-only PostgreSQL reader and a disposable CI gate covering substitution, expiry, revocation and withdrawal.
+
 ## 2026-12-20 — Source-bound candidate sessions
 
 Added an unregistered candidate session adapter and dedicated PostgreSQL roles for issuance and validation with local revocation. Added both withdrawal orderings for all three operations to CI.

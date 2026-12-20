@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Read-only candidate challenge eligibility
+
+[ADR 0061](../architecture/decisions/0061-source-bound-candidate-challenge.md) adds the 18-case `--source-candidate-challenge` gate. Verify both issued sessions inside the same fresh snapshot, reject substitution and stale or used commands, observe participant withdrawals and session revocation, and compare unchanged private history. This covers only the read-only part of DEP-06.
+
 ## Candidate sessions
 
 [ADR 0060](../architecture/decisions/0060-source-bound-candidate-sessions.md) adds the 21-case `--source-candidate-sessions` gate. Observe both withdrawal orderings for issuance, validation and denial. Verify sibling and purpose isolation, rollback, expiry, concurrent revocation, admission limits and the absence of new proof or secret rows. Provider authentication and broker dispatch remain separate.

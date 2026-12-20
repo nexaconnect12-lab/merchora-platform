@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-20 — Candidate challenge binding and eligibility
+
+[ADR 0061](architecture/decisions/0061-source-bound-candidate-challenge.md) adds an unregistered SELECT-only challenge adapter for issued operator and candidate sessions. It checks an opaque, short-lived binding on two snapshots. No operation reservation, consent recording, proof creation or token release occurs. Other paths stay fenced and managed scopes remain off.
+
+The Release build passed with zero warnings or errors. All 620 deterministic tests and 121 disposable PostgreSQL cases passed without skips. The 18 new cases ran with separate regressions for candidate sessions (21), issued operator lifecycle reads (22), candidate broker (10), security API (20), review persistence (12) and cutover (18). All drivers confirmed cleanup. Authentication facts were synthetic. No genuine provider, browser or hosted CI execution is claimed.
+
+Next recommended work is disposable challenge reservation and deny-only cancellation with dependency locks and withdrawal-order tests. Seller Phase 1 closeout remains separate.
+
 ## 2026-12-20 — Source-bound candidate sessions
 
 [ADR 0060](architecture/decisions/0060-source-bound-candidate-sessions.md) adds an unregistered candidate issuer, validator and deny-only local revocation adapter. Both withdrawal orderings passed for all three operations. Only candidate session roles and audited withdrawal participate after staging. Managed scopes remain off.

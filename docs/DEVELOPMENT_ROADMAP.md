@@ -1,5 +1,7 @@
 # Authoritative development roadmap
 
+2026-12-20 Admin progression. [ADR 0061](architecture/decisions/0061-source-bound-candidate-challenge.md) covers private read-only challenge binding and eligibility. Next recommended slice is disposable challenge reservation and deny-only cancellation under participant dependency locks, with withdrawal-order and rollback tests. Keep consent capture, broker callbacks, proof creation, token release, lifecycle writes, BFF, workers and managed activation off.
+
 2026-12-20 Admin progression. [ADR 0060](architecture/decisions/0060-source-bound-candidate-sessions.md) covers isolated candidate sessions and local denial. Next recommended slice is a disposable candidate challenge binding and read-only eligibility check using issued operator and candidate sessions. Keep proof creation, lifecycle commands, token release, BFF, workers and managed activation off.
 
 2026-12-20 Admin progression. [ADR 0059](architecture/decisions/0059-issued-security-session-lifecycle-reads.md) connects issued operator sessions to the three guarded security projections. Next recommended slice is disposable source-bound candidate session issuance, validation and deny-only revocation with withdrawal-order tests. Keep proof acquisition, token release, lifecycle writes, BFF, workers and managed activation off.

@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-20 — Challenge checks and later mutations
+
+[ADR 0061](architecture/decisions/0061-source-bound-candidate-challenge.md) checks current eligibility on two snapshots. The binding is repeatable and stateless. It provides no one-shot reservation, operation consent or proof. Any future write must reauthorize under locks. A withdrawal after the last snapshot can precede that write.
+
 ## 2026-12-20 — Candidate session isolation
 
 [ADR 0060](architecture/decisions/0060-source-bound-candidate-sessions.md) accepts trusted generated candidate MFA facts. This does not prove a challenge, operation consent or independent operator authority. A private adapter enforces exact targeting over narrow SQL privileges. Keep these disposable credentials isolated. A lost commit acknowledgement can leave an unreachable session until expiry. Suspended recovery and provider logout remain separate.
