@@ -96,6 +96,8 @@ public sealed partial class PostgresReviewStore
             await db.Set<ReviewOperationRow>().AnyAsync(x => x.OperationId == command.OperationId, ct)) return false;
 
         var reservationKey = ReservationKey(command.OperationId);
+        if (role != ReviewStorageRole.ChallengeClaim &&
+            await db.Set<ReviewV2ChallengeClaimRow>().AnyAsync(x => x.ChallengeHash == reservationKey, ct)) return false;
         var reserved = await db.Set<ReviewV2ChallengeRow>().AsNoTracking().SingleOrDefaultAsync(x => x.ChallengeHash == reservationKey, ct);
         if (reserved is not null && (reserved.Withdrawn || check.ReservationDigest is null || reserved.ValidUntil <= Now())) return false;
 

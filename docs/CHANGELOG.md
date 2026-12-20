@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Candidate operation consent and claim
+
+Added an unregistered consent recorder, a separate one-shot claim writer, immutable PostgreSQL history and a disposable CI gate covering withdrawal races, rollback and privilege isolation.
+
 ## 2026-12-20 — Candidate challenge reservation and cancellation
 
 Added a private reservation writer and a separate deny-only cancellation adapter. Eligibility now rejects cancelled operations and competing bindings. Added a disposable PostgreSQL CI gate for withdrawal ordering, rollback and privilege separation.

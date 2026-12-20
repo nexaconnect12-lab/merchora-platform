@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-20 — Candidate operation consent and one-shot claim
+
+[ADR 0063](architecture/decisions/0063-candidate-operation-consent.md) adds private consent and claim roles, explicit operation-specific confirmation and immutable evidence in disposable PostgreSQL. Exact consent retries preserve the first record. Only one claim succeeds. Other paths remain fenced and managed scopes remain off.
+
+Release build passed without warnings or errors. EF reported no pending model changes. Passed 620 deterministic tests and 146 disposable PostgreSQL cases without skips. The 28 new cases include 16 withdrawal orderings and both rollback paths. Regressions covered reservations (26), eligibility (18), decisions (25), lifecycle (19), review persistence (12) and staged cutover (18). An initial empty downgrade exposed a SQL delimiter error. The corrected migration passed both round trip and exact populated-history rejection tests. All drivers confirmed cleanup. Synthetic inputs only. No provider, browser, hosted CI or shared database run is claimed.
+
+Next recommended work is a read-only claimed-challenge eligibility check against generated candidate MFA callback facts. Seller Phase 1 closeout stays separate.
+
 ## 2026-12-20 — Reservation withdrawal and rollback coverage
 
 Extended [ADR 0062](architecture/decisions/0062-source-challenge-reservations.md) acceptance with the reverse proposer and independent reviewer lock orders and two queued withdrawals behind forced rollbacks. All 26 disposable reservation cases passed without skips. The Release build passed with zero warnings or errors and the driver removed its owned fixture. No runtime changes or managed activation. Other paths remain fenced. The next recommended slice remains operation-specific candidate consent and one-shot claim.

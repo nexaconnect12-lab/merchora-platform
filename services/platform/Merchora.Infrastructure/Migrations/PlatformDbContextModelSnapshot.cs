@@ -595,6 +595,40 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ChallengeClaimRow", b =>
+                {
+                    b.Property<string>("ChallengeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<string>("ConsentDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ChallengeHash");
+
+                    b.HasIndex("ChallengeHash", "ConsentDigest")
+                        .IsUnique();
+
+                    b.ToTable("ReviewV2ChallengeClaims", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2ChallengeClaims_ChallengeHash", "\"ChallengeHash\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2ChallengeClaims_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+
+                            t.HasCheckConstraint("CK_ReviewV2ChallengeClaims_ConsentDigest", "\"ConsentDigest\" ~ '^[a-f0-9]{64}$'");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ChallengeRow", b =>
                 {
                     b.Property<string>("ChallengeHash")
@@ -1169,6 +1203,37 @@ namespace Merchora.Infrastructure.Migrations
                     b.ToTable("ReviewV2ManagedCases", null, t =>
                         {
                             t.HasCheckConstraint("CK_ReviewV2Managed_Values", "\"LegacyRevision\" >= 0 AND \"CutoverId\" <> '00000000-0000-0000-0000-000000000000'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2OperationConsentRow", b =>
+                {
+                    b.Property<string>("ChallengeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<string>("ConsentDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ChallengeHash");
+
+                    b.ToTable("ReviewV2OperationConsents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewV2OperationConsents_ChallengeHash", "\"ChallengeHash\" ~ '^[a-f0-9]{64}$'");
+
+                            t.HasCheckConstraint("CK_ReviewV2OperationConsents_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+
+                            t.HasCheckConstraint("CK_ReviewV2OperationConsents_ConsentDigest", "\"ConsentDigest\" ~ '^[a-f0-9]{64}$'");
                         });
                 });
 
@@ -2502,6 +2567,16 @@ namespace Merchora.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ChallengeClaimRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewV2OperationConsentRow", null)
+                        .WithOne()
+                        .HasForeignKey("Merchora.Infrastructure.ReviewV2ChallengeClaimRow", "ChallengeHash", "ConsentDigest")
+                        .HasPrincipalKey("Merchora.Infrastructure.ReviewV2OperationConsentRow", "ChallengeHash", "ConsentDigest")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.ReviewV2ChallengeRow", b =>
                 {
                     b.HasOne("Merchora.Infrastructure.ReviewV2SessionRow", null)
@@ -2713,6 +2788,15 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("SellerId", "CaseId")
                         .HasPrincipalKey("SellerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ReviewV2OperationConsentRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.ReviewV2ChallengeRow", null)
+                        .WithOne()
+                        .HasForeignKey("Merchora.Infrastructure.ReviewV2OperationConsentRow", "ChallengeHash")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

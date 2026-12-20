@@ -101,11 +101,13 @@ public sealed partial class PostgresReviewStore
 
     internal async Task<ReviewPersistenceError?> ReservationAsync(Guid operation, CandidateChallengeBinding binding,
         ReviewV2CandidateAuthentication candidate, string handle, ReviewV2PrivateCodec key, CandidateChallengeRequest? request,
-        CancellationToken ct)
+        CancellationToken ct, CandidateOperationConsent? consent = null)
     {
+        var advancing = role is ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim;
         var cancel = request is null;
         var profile = ReviewV2Profile.For(ReviewV2Purpose.CandidateAttestation);
-        if (role != (cancel ? ReviewStorageRole.ChallengeCancel : ReviewStorageRole.ChallengeReserve) ||
+        if ((advancing ? cancel || (role == ReviewStorageRole.ChallengeConsent) != (consent is not null)
+                : role != (cancel ? ReviewStorageRole.ChallengeCancel : ReviewStorageRole.ChallengeReserve)) ||
             operation == Guid.Empty || binding is null || candidate?.Actor is null || candidate.Client != profile.Client ||
             candidate.Audience != profile.Audience || !ReviewV2Syntax.Digest(candidate.ProviderSessionDigest) ||
             !ReviewV2Syntax.Digest(handle) || request is not null && (request.Operator?.Actor is null ||
@@ -132,7 +134,7 @@ public sealed partial class PostgresReviewStore
             SourceDependencySet? set;
             if (request is not null)
             {
-                await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"candidate-budget/" + schema},0))", ct);
+                if (!advancing) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"candidate-budget/" + schema},0))", ct);
                 op = await LockChallengeParticipants(db, request, ct);
                 if (op is null) return ReviewPersistenceError.Denied;
                 set = await SourceCompletionLocks.Binding(db, scopeId, candidate.Actor, sourceCodec, ct);
@@ -176,7 +178,14 @@ public sealed partial class PostgresReviewStore
                     return result.Error is null && result.Context is not null && stamp.ValidUntil > Now();
                 }
                 if (!await Eligible()) return ReviewPersistenceError.Denied;
-                if (row is null)
+                if (advancing)
+                {
+                    if (row is null) return ReviewPersistenceError.Denied;
+                    var failure = await AdvanceChallengeAsync(db, row, request, stamp, consent, key, ct);
+                    if (failure is not null) return failure;
+                    if (!await Eligible()) return ReviewPersistenceError.Denied;
+                }
+                else if (row is null)
                 {
                     if (!await ChallengeCapacity(db, op!, key, ct)) return ReviewPersistenceError.Conflict;
                     var until = new DateTimeOffset(PgTicks(stamp.ValidUntil), TimeSpan.Zero);

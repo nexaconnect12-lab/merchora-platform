@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-20 — Candidate choice and one-shot claim
+
+[ADR 0063](architecture/decisions/0063-candidate-operation-consent.md) records a synthetic explicit choice, separate from ongoing admission. A lost claim acknowledgement cannot authorize a second claim. No external recovery or real ceremony is implemented. Treat a claim as history and recheck eligibility before any future callback or proof. Keep the adapter credentials private.
+
 ## 2026-12-20 — Challenge replay and loss of eligibility
 
 [ADR 0062](architecture/decisions/0062-source-challenge-reservations.md) serializes challenge reservations under a schema budget and scoped participant locks. The budget is a disposable concurrency control with no production throughput claim. Retry requires the original private envelope. There is no external recovery, consent capture, provider exchange or proof consumption. Keep database credentials private because the adapter enforces exact row selection.

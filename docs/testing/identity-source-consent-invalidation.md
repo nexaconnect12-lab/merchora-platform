@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Operation-specific consent and one-shot claim
+
+[ADR 0063](../architecture/decisions/0063-candidate-operation-consent.md) adds `--source-challenge-consent`. Require both withdrawal orders for each applicable participant at both writes. Verify one concurrent claim winner, exact consent retry, cancellation, expiry during insert, forced rollback, immutable history, migration round trip and separated privileges. Provider and proof gates remain open.
+
 ## Candidate challenge reservation and cancellation
 
 [ADR 0062](../architecture/decisions/0062-source-challenge-reservations.md) adds `--source-challenge-reservations`. Require 26 passing cases. Observe both withdrawal orders for every reservation participant and for candidate cancellation. Verify original-operation replay and irreversible cancellation. Force insertion and cancellation failures with and without a queued withdrawal, then check the exact retry outcome. The challenge reader now sees reservation rows to enforce cancellation. Broker callback and proof paths remain fenced.

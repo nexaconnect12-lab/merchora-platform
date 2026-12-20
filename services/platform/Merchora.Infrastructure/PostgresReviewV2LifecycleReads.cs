@@ -64,7 +64,7 @@ public sealed partial class PostgresReviewStore
     internal async Task<ReviewV2LifecycleReadResult> ReadLifecycleV2Async(ReviewV2Route route, ReviewV2CallerFacts caller, string sessionReference, CancellationToken ct, ChallengeCheck? challenge = null, PlatformDbContext? locked = null)
     {
         static ReviewV2LifecycleReadResult FailRead(ReviewV2ReadError error) => new(error);
-        var reserving = role == ReviewStorageRole.ChallengeReserve;
+        var reserving = role is ReviewStorageRole.ChallengeReserve or ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim;
         if (reserving != (locked is not null) || (reserving || role == ReviewStorageRole.ChallengeReader) != (challenge is not null) ||
             challenge is not null && route.Kind != ReviewV2RouteKind.LifecycleContext) return FailRead(ReviewV2ReadError.Denied);
         var guarded = reserving || role is ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ChallengeReader;

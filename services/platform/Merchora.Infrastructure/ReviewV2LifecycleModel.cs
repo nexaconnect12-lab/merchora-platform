@@ -53,6 +53,22 @@ public sealed class ReviewV2LifecycleStateRow
     public long Generation { get; set; }
     public string? ReviewPinPayload { get; set; }
 }
+public sealed class ReviewV2OperationConsentRow
+{
+    public string ChallengeHash { get; set; } = "";
+    public string ConsentDigest { get; set; } = "";
+    public DateTimeOffset RecordedAt { get; set; }
+    public string Ciphertext { get; set; } = "";
+}
+
+public sealed class ReviewV2ChallengeClaimRow
+{
+    public string ChallengeHash { get; set; } = "";
+    public string ConsentDigest { get; set; } = "";
+    public DateTimeOffset RecordedAt { get; set; }
+    public string Ciphertext { get; set; } = "";
+}
+
 public sealed class ReviewV2ChallengeRow
 {
     public string ChallengeHash { get; set; } = "";
@@ -131,6 +147,7 @@ internal static class ReviewV2LifecycleModel
 {
     internal static readonly Type[] Types = [typeof(ReviewV2SessionRow), typeof(ReviewV2SessionSecretRow), typeof(ReviewV2LifecycleSourceRow),
         typeof(ReviewV2ContainmentRow), typeof(ReviewV2SubjectFenceRow), typeof(ReviewV2LifecycleStateRow), typeof(ReviewV2ChallengeRow),
+        typeof(ReviewV2OperationConsentRow), typeof(ReviewV2ChallengeClaimRow),
         typeof(ReviewV2ProofRootRow), typeof(ReviewV2ProofStepRow), typeof(ReviewV2LifecycleReceiptRow), typeof(ReviewV2ConsumptionRow), typeof(ReviewV2DenialEffectRow)];
     internal static string Table(Type type) => type.Name[..^3] + "s";
     internal static void Configure(ModelBuilder model, bool postgres)
@@ -167,6 +184,14 @@ internal static class ReviewV2LifecycleModel
         if (postgres) { fence.Property(x => x.Issuer).UseCollation("C"); fence.Property(x => x.Subject).UseCollation("C"); }
         fence.ToTable(t => t.HasCheckConstraint("CK_V2Fence_Epoch", "\"Epoch\">=0"));
         model.Entity<ReviewV2LifecycleStateRow>().HasKey(x => x.EnrollmentId);
+        var consent = model.Entity<ReviewV2OperationConsentRow>();
+        consent.HasKey(x => x.ChallengeHash);
+        consent.HasOne<ReviewV2ChallengeRow>().WithOne().HasForeignKey<ReviewV2OperationConsentRow>(x => x.ChallengeHash).OnDelete(DeleteBehavior.Restrict);
+        var claim = model.Entity<ReviewV2ChallengeClaimRow>();
+        claim.HasKey(x => x.ChallengeHash);
+        claim.HasOne<ReviewV2OperationConsentRow>().WithOne()
+            .HasForeignKey<ReviewV2ChallengeClaimRow>(x => new { x.ChallengeHash, x.ConsentDigest })
+            .HasPrincipalKey<ReviewV2OperationConsentRow>(x => new { x.ChallengeHash, x.ConsentDigest }).OnDelete(DeleteBehavior.Restrict);
         model.Entity<ReviewV2ChallengeRow>().HasKey(x => x.ChallengeHash);
         model.Entity<ReviewV2ChallengeRow>().HasOne<ReviewV2SessionRow>().WithMany().HasForeignKey(x => x.OperatorSessionHash).OnDelete(DeleteBehavior.Restrict);
         model.Entity<ReviewV2ChallengeRow>().ToTable(t => t.HasCheckConstraint("CK_V2Challenge_Attempts", "\"Attempts\" BETWEEN 0 AND 3"));
