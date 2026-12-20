@@ -56,6 +56,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --source-decisions --no-build
       - name: Validate source-bound lifecycle projections and withdrawal barriers
         run: node scripts/test-review-persistence.mjs --source-lifecycle-reads --no-build
+      - name: Validate source-bound security sessions and withdrawal ordering
+        run: node scripts/test-review-persistence.mjs --source-sessions --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

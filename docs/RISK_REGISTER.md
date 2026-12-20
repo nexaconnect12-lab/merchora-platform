@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-20 — Session validation and local revocation
+
+[ADR 0057](architecture/decisions/0057-source-bound-security-sessions.md) serializes eligibility with withdrawal. A successful check is valid only for its transaction. Future token use, session creation and mutations need their own guards. The database role can deny sessions through column updates. Exact session selection relies on the private adapter, so keep the credential isolated. Provider logout and multi-instance invalidation remain open.
+
 ## 2026-12-20 — Lifecycle read authorization
 
 A withdrawal can invalidate buffered security context. [ADR 0056](architecture/decisions/0056-source-bound-lifecycle-reads.md) rebuilds responses in a fresh snapshot. A read overlapping a later commit may precede that withdrawal. Generated history only establishes read eligibility. Future mutations must lock and bind their own dependencies. Session recovery, proof acquisition, web intents and workers remain fenced.

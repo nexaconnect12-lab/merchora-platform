@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Source-bound security sessions
+
+Added an unregistered session validation and revocation adapter, an isolated PostgreSQL privilege profile and a CI gate for withdrawal ordering and session isolation.
+
 ## 2026-12-20 — Security lifecycle projections
 
 Added an unregistered SELECT-only reader with source and scope checks for context, confirmation and original receipts. Added a disposable withdrawal and privilege gate to CI.

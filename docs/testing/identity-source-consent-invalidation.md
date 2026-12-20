@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Disposable security sessions
+
+[ADR 0057](../architecture/decisions/0057-source-bound-security-sessions.md) adds the 16-case `--source-sessions` gate. Observe both PostgreSQL queue orders for validation and revocation against withdrawal. Require sibling isolation, no secret reads, exact epoch movement and unchanged business history. Session issuance and browser behavior remain separate.
+
 ## Disposable lifecycle projections
 
 [ADR 0056](../architecture/decisions/0056-source-bound-lifecycle-reads.md) adds the 14-case `--source-lifecycle-reads` gate. Require positive context, confirmation and original receipt controls, deny unrelated provenance and foreign operations, and discard buffered data on withdrawal, session loss or expiry. Verify unchanged history, retired logins, SELECT-only privileges and owned cleanup. This gate supplies no evidence for mutation, broker, worker, BFF or live provider integration.

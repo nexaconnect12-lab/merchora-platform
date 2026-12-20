@@ -36,12 +36,17 @@ public sealed partial class ReviewPersistenceDatabaseTests
             Assert.True((await LbiSend(await LbiRequest(ReviewerLifecycleAction.ValidateMfa))).Succeeded);
             Assert.True((await LbiSend(await LbiRequest(ReviewerLifecycleAction.Review))).Succeeded);
         }
-        var retired = sources.Where(x => x.Key != SlrRole).Select(x => x.Value).Concat(privateSources.Values)
+        await StageSecurityReader(SlrRole);
+        return (sponsor, target, reviewer);
+    }
+
+    private async Task StageSecurityReader(ReviewStorageRole retained)
+    {
+        var retired = sources.Where(x => x.Key != retained).Select(x => x.Value).Concat(privateSources.Values)
             .Concat(sourceConnections.Where(x => x.Key != SourceStorageRole.Withdrawal).Select(x => x.Value))
             .Select(x => new NpgsqlConnectionStringBuilder(x).Username!);
         await Cutover().StageAsync(G(1), G(9800), retired);
         Assert.False((await Cutover().InspectAsync(G(1))).ManagedEnabled);
-        return (sponsor, target, reviewer);
     }
 
     private Task<ReviewV2LifecycleReadResult> SlrRead(string path, ReviewAuthority? actor = null,

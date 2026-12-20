@@ -3,7 +3,7 @@ using Npgsql;
 
 namespace Merchora.Infrastructure;
 
-public enum ReviewStorageRole { Reader, Completion, Input, Lifecycle, Decision, LifecycleV2, LifecycleReaderV2, BrokerAcquisitionV2, SecurityWebV2, ManagedReader, ManagedCompletion, ManagedDecision, ManagedLifecycleReader }
+public enum ReviewStorageRole { Reader, Completion, Input, Lifecycle, Decision, LifecycleV2, LifecycleReaderV2, BrokerAcquisitionV2, SecurityWebV2, ManagedReader, ManagedCompletion, ManagedDecision, ManagedLifecycleReader, ManagedSession }
 
 // Explicit disposable/operator provisioning only. Never called by a request or migration.
 public static class ReviewPersistencePrivileges
@@ -14,6 +14,8 @@ public static class ReviewPersistencePrivileges
     }
     private static string[] Selects(ReviewStorageRole kind) => kind switch
     {
+        ReviewStorageRole.ManagedSession => ["ReviewScopes", "ReviewAuthorities", "ReviewEnrollments", "ReviewV2Sessions",
+            "SourceManagedScopes", "SourceParticipantBindings", "SourceGuards", "SourceAdmissions", "SourceAssertions", "SourceEventHeads"],
         ReviewStorageRole.ManagedLifecycleReader=>[..Selects(ReviewStorageRole.LifecycleReaderV2),"SourceManagedScopes","SourceParticipantBindings","SourceGuards","SourceAdmissions","SourceAssertions","SourceEventHeads"],
         ReviewStorageRole.ManagedReader=>[..Selects(ReviewStorageRole.Reader),"SourceManagedScopes","SourceParticipantBindings","SourceGuards","SourceAdmissions","SourceAssertions","SourceEventHeads"],
         ReviewStorageRole.ManagedDecision=>Selects(ReviewStorageRole.ManagedReader),
@@ -34,13 +36,15 @@ public static class ReviewPersistencePrivileges
     {
         ReviewStorageRole.SecurityWebV2 => ["ReviewV2Sessions","ReviewV2SessionSecrets","ReviewV2SecurityWebRecords"],
         ReviewStorageRole.BrokerAcquisitionV2 => ["ReviewV2Sessions", "ReviewV2Challenges", "ReviewV2ProofRoots", "ReviewV2ProofSteps"],
-        ReviewStorageRole.Reader or ReviewStorageRole.LifecycleReaderV2 or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedLifecycleReader => [], ReviewStorageRole.Completion or ReviewStorageRole.ManagedCompletion => ["ReviewOperations", "ReviewAudit", "ReviewCompletions", "ReviewV2CompletionReceipts"],
+        ReviewStorageRole.Reader or ReviewStorageRole.LifecycleReaderV2 or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ManagedSession => [], ReviewStorageRole.Completion or ReviewStorageRole.ManagedCompletion => ["ReviewOperations", "ReviewAudit", "ReviewCompletions", "ReviewV2CompletionReceipts"],
         ReviewStorageRole.Decision or ReviewStorageRole.ManagedDecision => ["ReviewOperations", "ReviewAudit", "ReviewV2DecisionReceipts"],
         ReviewStorageRole.LifecycleV2 => ["ReviewOperations", "ReviewAudit", "ReviewV2LifecycleReceipts", "ReviewV2Consumptions", "ReviewV2DenialEffects"],
         ReviewStorageRole.Input or ReviewStorageRole.Lifecycle => ["ReviewOperations", "ReviewAudit"], _ => throw new ArgumentException("Unknown storage role.")
     };
     private static Dictionary<string, string[]> Updates(ReviewStorageRole kind) => kind switch
     {
+        ReviewStorageRole.ManagedSession => new() { ["ReviewScopes"] = ["LockMarker"], ["ReviewAuthorities"] = ["LockMarker"],
+            ["ReviewV2Sessions"] = ["Revoked", "Epoch"] },
         ReviewStorageRole.SecurityWebV2 => new(){["ReviewScopes"]=["LockMarker"],["ReviewAuthorities"]=["LockMarker"],["ReviewV2Sessions"]=["LockMarker","Revoked","Epoch"],
             ["ReviewV2SecurityWebRecords"]=["Version","Ciphertext"]},
         ReviewStorageRole.BrokerAcquisitionV2 => new() { ["ReviewScopes"] = ["LockMarker"], ["ReviewAuthorities"] = ["LockMarker"], ["ReviewEnrollments"] = ["LockMarker"],
@@ -84,7 +88,7 @@ public static class ReviewPersistencePrivileges
     }
     // Check actual privileges, including extra column/table authority and executable definer functions.
     public static async Task ValidateAsync(NpgsqlConnection connection, string schema, ReviewStorageRole kind, CancellationToken ct = default){
-        if(kind is not(ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision)&&await SourceCutoverFence.Quarantined(connection,schema,ct))throw new InvalidOperationException("Unintegrated review profile is fenced.");
+        if(kind is not(ReviewStorageRole.ManagedSession or ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision)&&await SourceCutoverFence.Quarantined(connection,schema,ct))throw new InvalidOperationException("Unintegrated review profile is fenced.");
         await ValidateProfileAsync(connection,schema,Selects(kind),Inserts(kind),Updates(kind),ct);
     }
     internal static async Task ValidateProfileAsync(NpgsqlConnection connection, string schema, string[] selects, string[] inserts,

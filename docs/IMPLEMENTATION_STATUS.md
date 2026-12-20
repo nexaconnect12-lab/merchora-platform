@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-20 — Source-bound security session validation and revocation
+
+[ADR 0057](architecture/decisions/0057-source-bound-security-sessions.md) adds an unregistered disposable adapter for owner-seeded security sessions. Validation requires current dependencies under shared root locks. Exact local revocation remains possible after withdrawal and advances the session epoch once. No token retrieval, session issuance, lifecycle mutation, broker, BFF, worker or managed activation is included.
+
+Release build passed with zero warnings and errors. All 620 deterministic tests and 79 disposable PostgreSQL cases passed without skips. The session gate covered 16 cases including both observed withdrawal orders, rollback, concurrent revocation, authority loss, expiry and credential fences. Regressions covered lifecycle projections (14), review persistence (12), private lifecycle (19) and staged cutover (18). All owned databases were removed. No provider, browser or shared environment was used.
+
+Next recommended slice is disposable source-bound security session issuance with withdrawal-order tests. Seller Phase 1 closeout remains separate.
+
 ## 2026-12-20 — Source-bound security lifecycle projections
 
 [ADR 0056](architecture/decisions/0056-source-bound-lifecycle-reads.md) adds an unregistered SELECT-only adapter for lifecycle context, confirmation and known original receipts. It rechecks session, scope, authority, admission provenance and applicable participants in a fresh snapshot. Generated history is seeded before quarantine. Mutation, broker, BFF and worker paths stay fenced and managed scopes remain off.
