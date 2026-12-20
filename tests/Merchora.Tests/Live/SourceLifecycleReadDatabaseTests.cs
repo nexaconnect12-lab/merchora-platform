@@ -40,9 +40,9 @@ public sealed partial class ReviewPersistenceDatabaseTests
         return (sponsor, target, reviewer);
     }
 
-    private async Task StageSecurityReader(ReviewStorageRole retained)
+    private async Task StageSecurityReader(params ReviewStorageRole[] retained)
     {
-        var retired = sources.Where(x => x.Key != retained).Select(x => x.Value).Concat(privateSources.Values)
+        var retired = sources.Where(x => !retained.Contains(x.Key)).Select(x => x.Value).Concat(privateSources.Values)
             .Concat(sourceConnections.Where(x => x.Key != SourceStorageRole.Withdrawal).Select(x => x.Value))
             .Select(x => new NpgsqlConnectionStringBuilder(x).Username!);
         await Cutover().StageAsync(G(1), G(9800), retired);

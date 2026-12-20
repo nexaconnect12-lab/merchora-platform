@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+Owner progression, 2026-12-20. Implement source-bound security session issuance with withdrawal-order tests in disposable resources. Keep token release, lifecycle mutation, broker, BFF and worker paths fenced and managed scopes off. See [ADR 0058](docs/architecture/decisions/0058-source-bound-security-session-issuance.md).
+
 Owner progression, 2026-12-20. Implement source-bound security session validation and revocation with withdrawal-order tests in disposable resources. Keep lifecycle mutation, broker, BFF and worker paths fenced and managed scopes off. See [ADR 0057](docs/architecture/decisions/0057-source-bound-security-sessions.md).
 
 Owner progression, 2026-12-20. Implement source-bound security lifecycle context, confirmation and known-operation receipt projections only in disposable resources. Keep mutation, broker, BFF and worker paths fenced and managed scopes off. See [ADR 0056](docs/architecture/decisions/0056-source-bound-lifecycle-reads.md).

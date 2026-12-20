@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-20 — Local session issuance
+
+[ADR 0058](architecture/decisions/0058-source-bound-security-session-issuance.md) serializes issuance against withdrawal and limits live sessions. A lost commit acknowledgement can leave an unreachable session until expiry. No handle recovery or automatic retry is implemented. The issuer credential can insert session rows. Keep it private to the disposable adapter. Future consumers must validate current source eligibility at use.
+
 ## 2026-12-20 — Session validation and local revocation
 
 [ADR 0057](architecture/decisions/0057-source-bound-security-sessions.md) serializes eligibility with withdrawal. A successful check is valid only for its transaction. Future token use, session creation and mutations need their own guards. The database role can deny sessions through column updates. Exact session selection relies on the private adapter, so keep the credential isolated. Provider logout and multi-instance invalidation remain open.

@@ -1,5 +1,7 @@
 # Authoritative development roadmap
 
+2026-12-20 Admin progression. [ADR 0058](architecture/decisions/0058-source-bound-security-session-issuance.md) covers isolated source-bound security session issuance. Next recommended slice is disposable integration of issued security sessions with the guarded lifecycle read, confirmation and known-operation receipt projections. Keep token release, lifecycle mutation, broker, BFF, workers and managed activation off.
+
 2026-12-20 Admin progression. [ADR 0057](architecture/decisions/0057-source-bound-security-sessions.md) covers isolated security session validation and deny-only local revocation. Next recommended slice is disposable source-bound security session issuance with admission and withdrawal ordering. Keep token release, lifecycle mutation, broker, BFF, worker dispatch and managed scopes off.
 
 2026-12-20 Admin progression. [ADR 0056](architecture/decisions/0056-source-bound-lifecycle-reads.md) covers disposable security lifecycle projections under current participant and session checks. Next recommended slice is disposable source-bound security session validation and revocation with withdrawal-order tests. Keep lifecycle mutation, broker, BFF, worker dispatch and managed scopes off.

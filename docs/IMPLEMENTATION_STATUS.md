@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-20 — Source-bound security session issuance
+
+[ADR 0058](architecture/decisions/0058-source-bound-security-session-issuance.md) adds an unregistered private issuer for generated security callers. It holds admission and source locks through commit, serializes the live session limit and returns a local handle only after success. Withdrawal first prevents issuance. Issuance first permits subsequent denial and local revocation. Token release, lifecycle mutation, broker, BFF and workers remain fenced. Managed scopes remain off.
+
+Release build passed without warnings or errors. Passed 620 deterministic tests and 93 owned PostgreSQL cases with no skips. The 14 issuance tests ran alongside regression coverage for session validation and revocation (16), lifecycle projections (14), review persistence (12), private lifecycle (19) and staged cutover (18). All drivers confirmed cleanup. No provider, browser, hosted CI or shared environment validation was performed.
+
+Next recommended work is to exercise issued sessions directly in guarded lifecycle projections. Lost commit acknowledgements have no handle recovery. Seller Phase 1 closeout stays separate.
+
 ## 2026-12-20 — Source-bound security session validation and revocation
 
 [ADR 0057](architecture/decisions/0057-source-bound-security-sessions.md) adds an unregistered disposable adapter for owner-seeded security sessions. Validation requires current dependencies under shared root locks. Exact local revocation remains possible after withdrawal and advances the session epoch once. No token retrieval, session issuance, lifecycle mutation, broker, BFF, worker or managed activation is included.

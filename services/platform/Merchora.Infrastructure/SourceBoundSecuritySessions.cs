@@ -29,6 +29,19 @@ public sealed class SourceBoundSecuritySessions(string connection, Guid scope, O
 
 public sealed partial class PostgresReviewStore
 {
+    private bool SecurityEligible(ReviewV2CallerFacts caller, ReviewAuthority authority, ReviewScopeRow scope,
+        SourceDependencySet binding, DateTimeOffset now)
+    {
+        var participant = new ReviewParticipant(new(caller.Actor, caller.Audience, caller.Client, caller.Assurance,
+            caller.AuthenticatedAt, caller.IssuedAt, caller.ExpiresAt, true, true, VerificationPermission.None),
+            caller.Roles.Capabilities, authority);
+        return WebCaller(caller) && caller.ExpiresAt > now &&
+            scope.State == (int)ReviewPolicyState.Active && scope.ValidFrom <= now && now < scope.ValidUntil &&
+            binding.ValidFrom <= now && now < binding.ValidUntil &&
+            new[] { ReviewCapability.ManageEnrollment, ReviewCapability.ApproveEnrollment, ReviewCapability.SuspendAuthority }
+                .Any(capability => trust.Acting(participant, scopeId, capability, now));
+    }
+
     internal async Task<ReviewPersistenceError?> SecuritySessionAsync(ReviewV2CallerFacts caller, string handle, bool revoke, CancellationToken ct)
     {
         var profile = ReviewV2Profile.For(ReviewV2Purpose.SecurityManagement);
@@ -77,14 +90,7 @@ public sealed partial class PostgresReviewStore
                     !await SourceManagedReadGuard.Current(db, scopeId, authority, sourceCodec, Now(), ct))
                     return ReviewPersistenceError.Denied;
                 var now = Now();
-                var participant = new ReviewParticipant(new(caller.Actor, caller.Audience, caller.Client, caller.Assurance,
-                    caller.AuthenticatedAt, caller.IssuedAt, caller.ExpiresAt, true, true, VerificationPermission.None),
-                    caller.Roles.Capabilities, authority);
-                if (!WebCaller(caller) || caller.ExpiresAt <= now || !ReviewV2LifecycleFacts.LiveSession(pin, now) ||
-                    scope.State != (int)ReviewPolicyState.Active || scope.ValidFrom > now || now >= scope.ValidUntil ||
-                    binding.ValidFrom > now || now >= binding.ValidUntil ||
-                    !new[] { ReviewCapability.ManageEnrollment, ReviewCapability.ApproveEnrollment, ReviewCapability.SuspendAuthority }
-                        .Any(capability => trust.Acting(participant, scopeId, capability, now))) return ReviewPersistenceError.Denied;
+                if (!ReviewV2LifecycleFacts.LiveSession(pin, now) || !SecurityEligible(caller, authority, scope, binding, now)) return ReviewPersistenceError.Denied;
             }
             await tx.CommitAsync(ct);
             return null;

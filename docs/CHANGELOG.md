@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Source-bound security session issuance
+
+Added private local session issuance with source locks, bounded expiry, an enrollment limit and a 14-case disposable PostgreSQL gate in CI.
+
 ## 2026-12-20 — Source-bound security sessions
 
 Added an unregistered session validation and revocation adapter, an isolated PostgreSQL privilege profile and a CI gate for withdrawal ordering and session isolation.

@@ -287,7 +287,7 @@ public sealed partial class PostgresReviewStore
 
     public async Task<ReviewPersistenceResult> ReceiptAsync(Guid operationId, Guid targetId, ReviewCaller caller, CancellationToken ct = default)
     {
-        if (role is ReviewStorageRole.Input or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision or ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ManagedSession || operationId == Guid.Empty || targetId == Guid.Empty) return Fail(ReviewPersistenceError.Denied);
+        if (role is ReviewStorageRole.Input or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision or ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ManagedSession or ReviewStorageRole.ManagedSessionIssuer || operationId == Guid.Empty || targetId == Guid.Empty) return Fail(ReviewPersistenceError.Denied);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(10)); ct = deadline.Token;
         try
         {

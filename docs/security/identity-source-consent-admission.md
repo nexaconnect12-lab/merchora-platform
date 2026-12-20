@@ -1,5 +1,7 @@
 # Identity-source/consent admission and withdrawal contract
 
+[ADR 0058](../architecture/decisions/0058-source-bound-security-session-issuance.md) requires shared admission and participant root locks through local session issuance. The private handle is released only after commit. Withdrawal denies subsequent validation even before local session cleanup. No provider token is supplied, persisted or returned.
+
 [ADR 0057](../architecture/decisions/0057-source-bound-security-sessions.md) binds a generated security session digest to the admission and scope. Current source and authority checks gate validation. Only an exact private handle with matching actor and provider session can request local revocation after consent loss. This grants no token access or external logout.
 
 [ADR 0056](../architecture/decisions/0056-source-bound-lifecycle-reads.md) applies the current participant guard to disposable security lifecycle reads. The final snapshot checks operator, target, proposer and recorded independent reviewer. An original receipt confers no current command permission. No managed scope is enabled.
