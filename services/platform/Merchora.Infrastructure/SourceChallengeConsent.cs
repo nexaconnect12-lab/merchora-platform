@@ -89,7 +89,7 @@ public sealed partial class PostgresReviewStore
             {
                 ChallengeHash = hash, ConsentDigest = original.ConsentDigest, RecordedAt = now,
                 Ciphertext = key.Seal($"operation-claim/1/{schema}/{scopeId:D}/{hash}",
-                    new { original.ConsentDigest, row.BindingDigest, stamp.Digest, request.Command.OperationId, RecordedAt = now })
+                    new ClaimEvidence(original.ConsentDigest, row.BindingDigest, stamp.Digest, request.Command.OperationId, now))
             });
         }
         await db.SaveChangesAsync(ct);

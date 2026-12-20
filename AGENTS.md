@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+Owner progression, 2026-12-20. Implement read-only claimed-challenge eligibility against generated candidate MFA callback facts in disposable PostgreSQL. Preserve all other fences and leave managed scopes off. See ADR 0064.
+
 Owner progression, 2026-12-20. Implement operation-specific candidate consent and one-shot challenge claim with withdrawal-order and rollback tests in disposable resources. Keep other paths fenced and managed scopes off. See [ADR 0063](docs/architecture/decisions/0063-candidate-operation-consent.md).
 
 Owner progression, 2026-12-20. Implement candidate challenge reservation and deny-only cancellation with dependency locking, withdrawal-order and rollback tests in disposable resources. Keep other paths fenced and managed scopes off. See [ADR 0062](docs/architecture/decisions/0062-source-challenge-reservations.md).

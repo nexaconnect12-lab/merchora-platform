@@ -49,6 +49,7 @@ public sealed partial class PostgresReviewStore
 
     internal sealed class ChallengeCheck(CandidateChallengeRequest request, ChallengeStamp? original, CandidateChallengeBinding? binding, ReviewV2PrivateCodec key)
     {
+        internal ReviewV2CandidateAuthentication? Callback { get; init; }
         internal ReviewV2LifecycleCommand Command => request.Command;
         internal ReviewV2CandidateAuthentication Candidate => request.Candidate;
         internal string CandidateHandle => request.CandidateHandle;
@@ -58,9 +59,11 @@ public sealed partial class PostgresReviewStore
     }
 
     internal async Task<CandidateChallengeBinding?> PreviewChallengeAsync(CandidateChallengeRequest request,
-        CandidateChallengeBinding? original, ReviewV2PrivateCodec key, CancellationToken ct)
+        CandidateChallengeBinding? original, ReviewV2PrivateCodec key, CancellationToken ct,
+        ReviewV2CandidateAuthentication? callback = null)
     {
-        if (role != ReviewStorageRole.ChallengeReader || request?.Command is not { } command ||
+        if (role != (callback is null ? ReviewStorageRole.ChallengeReader : ReviewStorageRole.ClaimedReader) ||
+            callback is not null && original is null || request?.Command is not { } command ||
             command.Action is not (ReviewerLifecycleAction.ValidateMfa or ReviewerLifecycleAction.Review or ReviewerLifecycleAction.Activate) ||
             command.ReasonCode != "fixture_lifecycle" || command.MfaAttestation is not { IsInitialized: true } || command.IdentityAttestation is not null ||
             !ReviewV2Syntax.Digest(request.CandidateHandle) || !ReviewV2CandidateChecks.Authentication(request.Candidate, Now()) ||
@@ -69,7 +72,7 @@ public sealed partial class PostgresReviewStore
         var aad = $"candidate-eligibility/1/{schema}/{scopeId:D}";
         try
         {
-            var check = new ChallengeCheck(request, original is null ? null : key.Open<ChallengeStamp>(aad, original.Envelope), original, key);
+            var check = new ChallengeCheck(request, original is null ? null : key.Open<ChallengeStamp>(aad, original.Envelope), original, key) { Callback = callback };
             var read = await ReadLifecycleV2Async(route!, request.Operator, request.OperatorHandle, ct, check);
             if (read.Error is not null || read.Context is null || check.Stamp is not { } stamp ||
                 stamp.ValidUntil <= Now() || ct.IsCancellationRequested) return null;
@@ -96,7 +99,7 @@ public sealed partial class PostgresReviewStore
             await db.Set<ReviewOperationRow>().AnyAsync(x => x.OperationId == command.OperationId, ct)) return false;
 
         var reservationKey = ReservationKey(command.OperationId);
-        if (role != ReviewStorageRole.ChallengeClaim &&
+        if (role is not (ReviewStorageRole.ChallengeClaim or ReviewStorageRole.ClaimedReader) &&
             await db.Set<ReviewV2ChallengeClaimRow>().AnyAsync(x => x.ChallengeHash == reservationKey, ct)) return false;
         var reserved = await db.Set<ReviewV2ChallengeRow>().AsNoTracking().SingleOrDefaultAsync(x => x.ChallengeHash == reservationKey, ct);
         if (reserved is not null && (reserved.Withdrawn || check.ReservationDigest is null || reserved.ValidUntil <= Now())) return false;
@@ -131,6 +134,8 @@ public sealed partial class PostgresReviewStore
             candidate.AuthenticatedAt + VerificationDecisionPolicy.AuthenticationLifetime }.Min();
         check.Stamp ??= new(digest, now, until);
         return check.Stamp.Digest == digest && check.Stamp.CreatedAt <= now && now < check.Stamp.ValidUntil &&
-            check.Stamp.ValidUntil <= until;
+            check.Stamp.ValidUntil <= until &&
+            (role != ReviewStorageRole.ClaimedReader || reserved is not null &&
+                await ClaimedCallbackMatches(db, check, reserved, check.Stamp, ct));
     }
 }

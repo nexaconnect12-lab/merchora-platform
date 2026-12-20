@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+> Owner progression, 2026-12-20. Authorize only private read-only eligibility checks of claimed challenges against generated candidate MFA callback facts in disposable resources. Keep managed scopes disabled and other paths fenced.
+
 > Owner progression, 2026-12-20. Implement operation-specific candidate consent and one-shot challenge claim with withdrawal-order and rollback tests in disposable resources. Keep other paths fenced and managed scopes off. See [ADR 0063](architecture/decisions/0063-candidate-operation-consent.md).
 
 > Owner progression, 2026-12-20. Implement candidate challenge reservation and deny-only cancellation with dependency locking, withdrawal-order and rollback tests in disposable resources. Keep other paths fenced and managed scopes off. See [ADR 0062](architecture/decisions/0062-source-challenge-reservations.md).

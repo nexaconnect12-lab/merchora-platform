@@ -68,6 +68,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --source-challenge-reservations --no-build
       - name: Validate candidate operation consent and one-shot challenge claim
         run: node scripts/test-review-persistence.mjs --source-challenge-consent --no-build
+      - name: Validate claimed challenge callback eligibility
+        run: node scripts/test-review-persistence.mjs --source-claimed-callback --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

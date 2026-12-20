@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-21 — Claimed challenge callback eligibility
+
+[ADR 0064](architecture/decisions/0064-claimed-callback-eligibility.md) adds a private SELECT-only check against generated candidate MFA facts. Both snapshots verify current dependencies, sessions, reservation, consent and claim. Other paths remain fenced and managed scopes stay off.
+
+Release build passed with zero warnings or errors. All 620 deterministic tests and 90 disposable PostgreSQL cases passed without skips. Coverage included claimed callbacks (14), consent and claim (28), challenge eligibility (18), cutover (18) and base review persistence (12). All five fixtures confirmed cleanup. No genuine provider, browser, shared environment or hosted CI run.
+
+Next recommended work is disposable source-bound candidate MFA proof root persistence with atomic one-shot consumption, withdrawal ordering and rollback checks. Seller Phase 1 closeout stays separate.
+
 ## 2026-12-20 — Candidate operation consent and one-shot claim
 
 [ADR 0063](architecture/decisions/0063-candidate-operation-consent.md) adds private consent and claim roles, explicit operation-specific confirmation and immutable evidence in disposable PostgreSQL. Exact consent retries preserve the first record. Only one claim succeeds. Other paths remain fenced and managed scopes remain off.

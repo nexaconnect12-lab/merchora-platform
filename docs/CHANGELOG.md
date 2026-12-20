@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Claimed candidate challenge eligibility
+
+Added a SELECT-only projection and a 14-case disposable PostgreSQL CI gate for generated candidate MFA callbacks. No runtime registration, schema or provider changes.
+
 ## 2026-12-20 — Candidate operation consent and claim
 
 Added an unregistered consent recorder, a separate one-shot claim writer, immutable PostgreSQL history and a disposable CI gate covering withdrawal races, rollback and privilege isolation.

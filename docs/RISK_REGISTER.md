@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-20 — Post-claim callback freshness
+
+Synthetic facts assume trusted correlation to the exact opaque challenge and the same provider session. A real integration must independently verify provider responses, timing precision, session continuity and one-shot correlation. A read result can become stale immediately. Any future proof write must recheck under dependency locks and prevent duplicate use.
+
 ## 2026-12-20 — Candidate choice and one-shot claim
 
 [ADR 0063](architecture/decisions/0063-candidate-operation-consent.md) records a synthetic explicit choice, separate from ongoing admission. A lost claim acknowledgement cannot authorize a second claim. No external recovery or real ceremony is implemented. Treat a claim as history and recheck eligibility before any future callback or proof. Keep the adapter credentials private.

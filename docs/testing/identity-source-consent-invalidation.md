@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Claimed callback eligibility
+
+Run `node scripts/test-review-persistence.mjs --source-claimed-callback`. Require all 14 cases and owned cleanup. Exercise repeated reads across ValidateMfa, Review and Activate, missing and premature evidence, wrong purpose/profile, cross-operation and session substitutions, privilege drift, four dependency withdrawals, both session revocations, cancellation and exact callback expiry. Use generated facts only. No provider exchange or proof creation.
+
 ## Operation-specific consent and one-shot claim
 
 [ADR 0063](../architecture/decisions/0063-candidate-operation-consent.md) adds `--source-challenge-consent`. Require both withdrawal orders for each applicable participant at both writes. Verify one concurrent claim winner, exact consent retry, cancellation, expiry during insert, forced rollback, immutable history, migration round trip and separated privileges. Provider and proof gates remain open.
