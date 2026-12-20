@@ -11,6 +11,8 @@ namespace Merchora.Tests.Live;
 
 public sealed partial class ReviewPersistenceDatabaseTests
 {
+    private string operatorHandle = null!;
+    private string reviewerHandle = null!;
     private const ReviewStorageRole SlrRole = ReviewStorageRole.ManagedLifecycleReader;
     private const string ContextPath = "transition-context", ConfirmPath = "confirmation-context";
     private string OriginalPath => $"operations/{G(9901):D}";
@@ -36,7 +38,9 @@ public sealed partial class ReviewPersistenceDatabaseTests
             Assert.True((await LbiSend(await LbiRequest(ReviewerLifecycleAction.ValidateMfa))).Succeeded);
             Assert.True((await LbiSend(await LbiRequest(ReviewerLifecycleAction.Review))).Succeeded);
         }
-        await StageSecurityReader(SlrRole);
+        await StageSecurityReader(SlrRole, IssueRole, SessionRole);
+        operatorHandle = Assert.IsType<string>((await IssuerStore().IssueAsync(SecurityCaller())).Handle);
+        reviewerHandle = Assert.IsType<string>((await IssuerStore().IssueAsync(SecurityCaller(peer))).Handle);
         return (sponsor, target, reviewer);
     }
 
@@ -57,7 +61,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
         var reader = new SourceBoundLifecycleReads(sources[SlrRole], G(1),
             new(Issuer, PublicIssuer, profile.Audience, profile.Client), clock, key ?? sourceCodec, barrier);
         Assert.True(ReviewV2Wire.TryRoute("GET", $"/api/admin/v2/reviewer-enrollments/{candidate.Id:D}/{path}", out var route));
-        return reader.ReadAsync(route!, caller ?? SecurityCaller(actor), session ?? Local((actor ?? proposer).Actor));
+        return reader.ReadAsync(route!, caller ?? SecurityCaller(actor), session ?? (actor == peer ? reviewerHandle : operatorHandle));
     }
 
     private static void SlrClosed(ReviewV2LifecycleReadResult result)
@@ -142,6 +146,119 @@ public sealed partial class ReviewPersistenceDatabaseTests
         await LbiCounts(1, 1);
     }
 
+    private string[] LifecyclePaths => [ContextPath, ConfirmPath, OriginalPath];
+
+    [ReviewPersistenceDatabaseFact]
+    public async Task SlrRejectsLegacyAndStoredSessionDigestsOnEveryProjection()
+    {
+        var plans = await SlrSetup();
+        var digest = SourceBoundSecuritySessions.LocalDigest(plans.Sponsor.Bundle.Dependencies, operatorHandle);
+        foreach (var path in LifecyclePaths)
+        {
+            Assert.Null((await SlrRead(path)).Error);
+            foreach (var invalid in new[] { Local(proposer.Actor), digest, reviewerHandle, H("unknown"), "" })
+                SlrClosed(await SlrRead(path, session: invalid));
+        }
+    }
+
+    [ReviewPersistenceDatabaseFact]
+    public async Task SlrIssuedSessionsDoNotExposePrivateBindingsOrWriteHistory()
+    {
+        var plans = await SlrSetup(true);
+        var digest = SourceBoundSecuritySessions.LocalDigest(plans.Sponsor.Bundle.Dependencies, operatorHandle);
+        await using var db = Owner();
+        var before = await db.Set<ReviewV2SessionRow>().AsNoTracking().OrderBy(x => x.SessionHash).ToArrayAsync();
+        Assert.Equal(5, before.Length);
+        foreach (var path in LifecyclePaths)
+        {
+            var result = await SlrRead(path);
+            Assert.Null(result.Error);
+            var json = System.Text.Json.JsonSerializer.Serialize(result);
+            foreach (var value in new[] { operatorHandle, reviewerHandle, digest, SecurityCaller().SessionDigest,
+                plans.Sponsor.Bundle.Digest, plans.Target.Bundle.Digest, proposer.Actor.Subject, candidate.Actor.Subject })
+                Assert.False(json.Contains(value, StringComparison.Ordinal));
+        }
+        var after = await db.Set<ReviewV2SessionRow>().AsNoTracking().OrderBy(x => x.SessionHash).ToArrayAsync();
+        Assert.True(System.Text.Json.JsonSerializer.Serialize(before) == System.Text.Json.JsonSerializer.Serialize(after));
+        Assert.Equal(3, await db.Set<ReviewV2SessionSecretRow>().CountAsync());
+        await LbiCounts(3, 3);
+        await SourceCounts(3, 0);
+    }
+
+    private async Task SlrRevokeBeforeRelease(string path)
+    {
+        await SlrSetup();
+        var sibling = Assert.IsType<string>((await IssuerStore().IssueAsync(SecurityCaller())).Handle);
+        var calls = 0;
+        SlrClosed(await SlrRead(path, barrier: async ct =>
+        {
+            calls++;
+            Assert.Null(await Sessions().RevokeAsync(SecurityCaller(), operatorHandle, ct));
+        }));
+        Assert.Equal(1, calls);
+        foreach (var route in LifecyclePaths)
+        {
+            SlrClosed(await SlrRead(route));
+            Assert.Null((await SlrRead(route, session: sibling)).Error);
+        }
+        await LbiCounts(1, 1);
+    }
+
+    [ReviewPersistenceDatabaseFact] public Task SlrIssuedRevocationDuringContext() => SlrRevokeBeforeRelease(ContextPath);
+    [ReviewPersistenceDatabaseFact] public Task SlrIssuedRevocationDuringConfirmation() => SlrRevokeBeforeRelease(ConfirmPath);
+
+    [ReviewPersistenceDatabaseFact]
+    public async Task SlrIssuedDeadlineWinsOverFreshCaller()
+    {
+        await SlrSetup();
+        var fresh = SecurityCaller();
+        var shortCaller = fresh with { ExpiresAt = clock.GetUtcNow().AddSeconds(10) };
+        var handle = Assert.IsType<string>((await IssuerStore().IssueAsync(shortCaller)).Handle);
+        SlrClosed(await SlrRead(OriginalPath, session: handle, caller: fresh, barrier: _ =>
+        {
+            clock.Set(shortCaller.ExpiresAt);
+            return Task.CompletedTask;
+        }));
+        Assert.Equal(shortCaller.ExpiresAt, clock.GetUtcNow());
+        foreach (var path in LifecyclePaths)
+        {
+            SlrClosed(await SlrRead(path, session: handle));
+            Assert.Null((await SlrRead(path)).Error);
+        }
+    }
+
+    [ReviewPersistenceDatabaseFact]
+    public async Task SlrChangedSessionEpochWithoutRevocationDenies()
+    {
+        var plans = await SlrSetup();
+        var hash = SourceBoundSecuritySessions.LocalDigest(plans.Sponsor.Bundle.Dependencies, operatorHandle);
+        SlrClosed(await SlrRead(ContextPath, barrier: _ =>
+            Sql($"UPDATE \"ReviewV2Sessions\" SET \"Epoch\"=2 WHERE \"SessionHash\"='{hash}'")));
+        Assert.Equal(ReviewPersistenceError.Denied, await Sessions().ValidateAsync(SecurityCaller(), operatorHandle));
+        foreach (var path in LifecyclePaths) SlrClosed(await SlrRead(path));
+    }
+
+    [ReviewPersistenceDatabaseFact]
+    public async Task SlrAuthorityLossDuringIssuedConfirmation()
+    {
+        await SlrSetup();
+        SlrClosed(await SlrRead(ConfirmPath, barrier: _ =>
+            Sql($"UPDATE \"ReviewAuthorities\" SET \"Active\"=false WHERE \"Subject\"='{proposer.Actor.Subject}'")));
+        Assert.Equal(ReviewPersistenceError.Denied, await Sessions().ValidateAsync(SecurityCaller(), operatorHandle));
+        foreach (var path in LifecyclePaths) SlrClosed(await SlrRead(path));
+    }
+
+    [ReviewPersistenceDatabaseFact]
+    public async Task SlrIssuedCallerMustRemainFreshAndPurposeBound()
+    {
+        await SlrSetup();
+        var caller = SecurityCaller();
+        foreach (var invalid in new[] { caller with { Assurance = "weak" }, caller with { Roles = V2Caller().Roles },
+            caller with { ExpiresAt = clock.GetUtcNow() }, caller with { SessionDigest = H("wrong-provider") },
+            caller with { Client = "foreign" }, caller with { Audience = "foreign" } })
+            foreach (var path in LifecyclePaths) SlrClosed(await SlrRead(path, caller: invalid));
+    }
+
     private async Task SlrRace(string path, int participant)
     {
         var plans = await SlrSetup(true);
@@ -173,14 +290,16 @@ public sealed partial class ReviewPersistenceDatabaseTests
     {
         await SlrSetup();
         Assert.NotNull((await SlrRead(OriginalPath)).Receipt);
-        SlrClosed(await SlrRead(OriginalPath, barrier: _ => Sql($"UPDATE \"ReviewV2Sessions\" SET \"Revoked\"=true,\"Epoch\"=\"Epoch\"+1 WHERE \"SessionHash\"='{Local(proposer.Actor)}'")));
+        SlrClosed(await SlrRead(OriginalPath, barrier: async ct =>
+            Assert.Null(await Sessions().RevokeAsync(SecurityCaller(), operatorHandle, ct))));
+        Assert.Equal(ReviewPersistenceError.Denied, await Sessions().ValidateAsync(SecurityCaller(), operatorHandle));
     }
 
     [ReviewPersistenceDatabaseFact]
     public async Task SlrFencesAndSelectOnly()
     {
         await SlrSetup();
-        foreach (var connection in sources.Where(x => x.Key != SlrRole).Select(x => x.Value).Concat(privateSources.Values))
+        foreach (var connection in sources.Where(x => x.Key is not (SlrRole or IssueRole or SessionRole)).Select(x => x.Value).Concat(privateSources.Values))
         {
             await using var old = new NpgsqlConnection(connection);
             await Assert.ThrowsAnyAsync<NpgsqlException>(() => old.OpenAsync());

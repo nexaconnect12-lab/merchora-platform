@@ -17,7 +17,7 @@ const web = process.argv.includes('--security-web');
 const source = process.argv.includes('--sources');
 const acquisition = process.argv.includes('--source-acquisition');
 const sourceService = process.argv.includes('--source-service');
-const expected = issuance ? 14 : sessionSource ? 16 : lifecycleSource ? 14 : decisionSource ? 25 : completionSource ? 20 : cutover ? 18 : sourceService ? 20 : acquisition ? 20 : source ? 31 : web ? 10 : candidate ? 10 : security ? 20 : lifecycle ? 19 : v2 ? 10 : 12;
+const expected = issuance ? 14 : sessionSource ? 16 : lifecycleSource ? 22 : decisionSource ? 25 : completionSource ? 20 : cutover ? 18 : sourceService ? 20 : acquisition ? 20 : source ? 31 : web ? 10 : candidate ? 10 : security ? 20 : lifecycle ? 19 : v2 ? 10 : 12;
 let fixture, active, interrupted = false;
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { interrupted = true; active?.kill(); process.exitCode = 1; });
 try {
@@ -43,7 +43,7 @@ try {
     if (security || sourceService) for (const match of result.output.matchAll(/(?:Expected|Actual):\s+(OK|Unauthorized|Forbidden|BadRequest|NotFound|ServiceUnavailable|TooManyRequests)\b/g)) console.error('SECURITY_API_STATUS: ' + match[0].trim());
     throw Error();
   }
-  console.log(`Disposable ${issuance ? 'source-bound security session issuance' : sessionSource ? 'source-bound session validation/revocation' : lifecycleSource ? 'source-bound security lifecycle projections' : decisionSource ? 'source-bound decisions/independent dependency locking' : completionSource ? 'source-bound completion/dependency locking' : cutover ? 'staged source cutover/fences' : sourceService ? 'authenticated scoped source admission/deny-only withdrawal service' : acquisition ? 'generated source mTLS/assertion/provenance/acquisition' : source ? 'source admission/dependency/withdrawal/manifest' : web ? 'v2 security confirmation/session/intent' : candidate ? 'v2 candidate challenge/session/root/step' : security ? 'private v2 security API/TLS/session' : lifecycle ? 'v2 lifecycle/proof/session/outbox' : v2 ? 'v2 reference/receipt/binding' : 'policy/input/completion/lifecycle'} PostgreSQL gate: ${expected} passed, no skips.`);
+  console.log(`Disposable ${issuance ? 'source-bound security session issuance' : sessionSource ? 'source-bound session validation/revocation' : lifecycleSource ? 'issued security session lifecycle projections' : decisionSource ? 'source-bound decisions/independent dependency locking' : completionSource ? 'source-bound completion/dependency locking' : cutover ? 'staged source cutover/fences' : sourceService ? 'authenticated scoped source admission/deny-only withdrawal service' : acquisition ? 'generated source mTLS/assertion/provenance/acquisition' : source ? 'source admission/dependency/withdrawal/manifest' : web ? 'v2 security confirmation/session/intent' : candidate ? 'v2 candidate challenge/session/root/step' : security ? 'private v2 security API/TLS/session' : lifecycle ? 'v2 lifecycle/proof/session/outbox' : v2 ? 'v2 reference/receipt/binding' : 'policy/input/completion/lifecycle'} PostgreSQL gate: ${expected} passed, no skips.`);
 } catch { console.error('REVIEW_DATABASE_GATE_FAILED'); process.exitCode = 1; }
 finally {
   try { if (fixture) { await fixture.close(); console.log('Removed owned review PostgreSQL fixture.'); } }

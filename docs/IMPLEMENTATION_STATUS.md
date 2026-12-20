@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-20 — Issued security sessions for lifecycle reads
+
+[ADR 0059](architecture/decisions/0059-issued-security-session-lifecycle-reads.md) connects private issued handles to guarded lifecycle context, confirmation and known-operation receipts. Both read-only snapshots derive the scoped lookup independently. Stored digests and legacy hashes fail closed. Token release, lifecycle mutation, broker, BFF and workers stay fenced in this fixture. Managed scopes remain off.
+
+Release build passed without warnings or errors. All 620 deterministic tests and 100 disposable PostgreSQL cases passed without skips. The expanded 22-case lifecycle gate ran with issued handles. Separate regressions covered issuance (14), validation and revocation (16), private security API (20), security web (10) and staged cutover (18). All drivers confirmed cleanup. No genuine provider, browser or hosted CI execution is claimed.
+
+Next recommended slice is disposable source-bound candidate session issuance, validation and deny-only revocation with withdrawal-order tests. Seller Phase 1 closeout remains separate.
+
 ## 2026-12-20 — Source-bound security session issuance
 
 [ADR 0058](architecture/decisions/0058-source-bound-security-session-issuance.md) adds an unregistered private issuer for generated security callers. It holds admission and source locks through commit, serializes the live session limit and returns a local handle only after success. Withdrawal first prevents issuance. Issuance first permits subsequent denial and local revocation. Token release, lifecycle mutation, broker, BFF and workers remain fenced. Managed scopes remain off.

@@ -10,13 +10,13 @@ namespace Merchora.Infrastructure;
 
 // Disposable SELECT-only adapter. No HTTP registration or session creation.
 public sealed class SourceBoundLifecycleReads(string connection, Guid scope, OfflineReviewTrust trust, TimeProvider clock,
-    ReviewV2PrivateCodec codec, Func<CancellationToken, Task>? beforeFinal = null) : IReviewV2LifecycleReads
+    ReviewV2PrivateCodec codec, Func<CancellationToken, Task>? beforeFinal = null)
 {
     private readonly PostgresReviewStore reader = new(connection, ReviewStorageRole.ManagedLifecycleReader, scope,
         trust, TimeSpan.FromMinutes(20), clock, sourceCodec: codec, beforeSourceFinal: beforeFinal);
 
-    public Task<ReviewV2LifecycleReadResult> ReadAsync(ReviewV2Route route, ReviewV2CallerFacts caller, string sessionHash, CancellationToken ct = default) =>
-        reader.ReadLifecycleV2Async(route, caller, sessionHash, ct);
+    public Task<ReviewV2LifecycleReadResult> ReadAsync(ReviewV2Route route, ReviewV2CallerFacts caller, string handle, CancellationToken ct = default) =>
+        reader.ReadLifecycleV2Async(route, caller, handle, ct);
 }
 
 public sealed class PostgresReviewV2LifecycleReads(string connection, Guid scope, OfflineReviewTrust trust, TimeProvider clock) : IReviewV2LifecycleReads
@@ -61,12 +61,12 @@ public sealed partial class PostgresReviewStore
             current == ReviewV2ReconciliationState.Confirmed && ReviewV2Reconciliation.RecoveryFenced(subject, true, budget)) return ReviewV2ReconciliationState.Blocked;
         return current;
     }
-    internal async Task<ReviewV2LifecycleReadResult> ReadLifecycleV2Async(ReviewV2Route route, ReviewV2CallerFacts caller, string sessionHash, CancellationToken ct)
+    internal async Task<ReviewV2LifecycleReadResult> ReadLifecycleV2Async(ReviewV2Route route, ReviewV2CallerFacts caller, string sessionReference, CancellationToken ct)
     {
         static ReviewV2LifecycleReadResult FailRead(ReviewV2ReadError error) => new(error);
         var guarded = role == ReviewStorageRole.ManagedLifecycleReader;
         if ((!guarded && role != ReviewStorageRole.LifecycleReaderV2) || route.Kind is not (ReviewV2RouteKind.LifecycleContext or ReviewV2RouteKind.LifecycleReceipt or ReviewV2RouteKind.SecurityConfirmation) ||
-            !ReviewV2Syntax.Digest(sessionHash) || !ReviewV2PortChecks.AuthorityQuery(new(route, caller, Now(), null))) return FailRead(ReviewV2ReadError.Denied);
+            !ReviewV2Syntax.Digest(sessionReference) || !ReviewV2PortChecks.AuthorityQuery(new(route, caller, Now(), null))) return FailRead(ReviewV2ReadError.Denied);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(10)); ct = timeout.Token;
         try
         {
@@ -88,18 +88,40 @@ public sealed partial class PostgresReviewStore
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
             await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY; SET LOCAL statement_timeout='5s'", ct);
             var authority = await Authority(db, caller.Actor, false, false, ct);
+            if (authority is null) return FailRead(ReviewV2ReadError.Denied);
+            // Never query a managed session by caller-supplied digest. Resolve the admission
+            // and derive the lookup again inside each independent read-only snapshot.
+            string sessionHash;
+            SourceAdmissionBundle? admission = null;
+            ReviewScopeRow? scope = null;
+            if (guarded)
+            {
+                admission = await SourceManagedReadGuard.CurrentBundle(db, scopeId, authority, sourceCodec, Now(), ct);
+                scope = await Scope(db, false, ct);
+                if (admission is null || scope is null) return FailRead(ReviewV2ReadError.Denied);
+                sessionHash = SourceBoundSecuritySessions.LocalDigest(admission.Dependencies, sessionReference);
+            }
+            else sessionHash = sessionReference;
             var participant = new ReviewParticipant(new(caller.Actor, caller.Audience, caller.Client, caller.Assurance, caller.AuthenticatedAt, caller.IssuedAt, caller.ExpiresAt,
-                true, true, VerificationPermission.None), caller.Roles.Capabilities, authority!);
+                true, true, VerificationPermission.None), caller.Roles.Capabilities, authority);
             var session = await db.Set<ReviewV2SessionRow>().AsNoTracking().SingleOrDefaultAsync(x => x.SessionHash == sessionHash, ct);
-            if (authority is null || session is null || session.EnrollmentId != authority.EnrollmentId || session.Generation != authority.Generation || session.ValidUntil <= Now())
+            if (session is null || session.EnrollmentId != authority.EnrollmentId || session.Generation != authority.Generation || session.ValidUntil <= Now())
                 return FailRead(ReviewV2ReadError.Denied);
             var pin = SessionPin(session); var profile = ReviewV2Profile.For(ReviewV2Purpose.SecurityManagement);
             if (!ReviewV2LifecycleFacts.LiveSession(pin, Now()) || pin.Actor != caller.Actor || pin.Purpose != ReviewV2Purpose.SecurityManagement ||
                 pin.ProviderSessionDigest != caller.SessionDigest || caller.Client != profile.Client || caller.Audience != profile.Audience ||
                 !new[] { ReviewCapability.ManageEnrollment, ReviewCapability.ApproveEnrollment, ReviewCapability.SuspendAuthority }.Any(x => trust.Acting(participant, scopeId, x, Now())))
                 return FailRead(ReviewV2ReadError.Denied);
-            if (guarded && !await SourceManagedReadGuard.Current(db, scopeId, authority, sourceCodec, Now(), ct))
-                return FailRead(ReviewV2ReadError.Denied);
+            bool Eligible()
+            {
+                var at = Now();
+                return !guarded || (session.Epoch == 1 && pin.Client == caller.Client &&
+                    ReviewV2LifecycleFacts.LiveSession(pin, at) &&
+                    SecurityEligible(caller, authority, scope!, admission!.Dependencies, at));
+            }
+            if (!Eligible()) return FailRead(ReviewV2ReadError.Denied);
+            ReviewV2LifecycleReadResult Finish(ReviewV2LifecycleReadResult projection) =>
+                Eligible() ? projection : FailRead(ReviewV2ReadError.Denied);
             var row = await db.Set<ReviewEnrollmentRow>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == route.EnrollmentId && x.ScopeId == scopeId, ct);
             var managed = await db.Set<ReviewV2LifecycleStateRow>().AsNoTracking().SingleOrDefaultAsync(x => x.EnrollmentId == route.EnrollmentId, ct);
             if (row is null || managed is null || managed.Generation != row.Generation) return FailRead(ReviewV2ReadError.Missing);
@@ -116,7 +138,7 @@ public sealed partial class PostgresReviewStore
                     guarded && (receipt.Generation != row.Generation || receipt.Revision > row.Revision ||
                         !admitted.Contains((ReviewerLifecycleAction)receipt.Action)))
                     return FailRead(ReviewV2ReadError.Missing);
-                return new(null, Receipt: new(op.EventId, op.OperationId, row.Id, receipt.Generation, receipt.Revision, op.RecordedAt));
+                return Finish(new(null, Receipt: new(op.EventId, op.OperationId, row.Id, receipt.Generation, receipt.Revision, op.RecordedAt)));
             }
             var target = await Authority(db, new(row.Issuer, row.Subject), false, false, ct);
             var enrolled = ReviewSnapshotCodec.Read<ReviewerEnrollment>(row.Payload);
@@ -162,7 +184,7 @@ public sealed partial class PostgresReviewStore
                     .Where(x=>target.Capabilities.HasFlag(x.Item1)).Select(x=>x.Item2).ToList();
                 if(((ReviewV2CaseDecisionPermission)(grant?.Permissions??0)).HasFlag(ReviewV2CaseDecisionPermission.Suspend))codes.Add("review.decision.suspend");
                 if(((ReviewV2CaseDecisionPermission)(grant?.Permissions??0)).HasFlag(ReviewV2CaseDecisionPermission.Reopen))codes.Add("review.decision.reopen");
-                return new(null,Confirmation:new(row.Id,row.Generation,row.Revision,pins!.ContextDigest,codes.Order(StringComparer.Ordinal).ToImmutableArray()));
+                return Finish(new(null, Confirmation: new(row.Id, row.Generation, row.Revision, pins!.ContextDigest, codes.Order(StringComparer.Ordinal).ToImmutableArray())));
             }
             var reconciliation = await LifecycleReconciliation(db, enrolled, containment, ct); if (reconciliation is null) return FailRead(ReviewV2ReadError.Unavailable);
             var actions = ImmutableArray.CreateBuilder<ReviewerLifecycleAction>(); var now = Now();
@@ -201,7 +223,7 @@ public sealed partial class PostgresReviewStore
                 }
                 actions.Add(action);
             }
-            return new(null, new(row.Id, row.Generation, row.Revision, enrolled.State, pins!.ContextDigest, actions.ToImmutable(), reconciliation.Value));
+            return Finish(new(null, new(row.Id, row.Generation, row.Revision, enrolled.State, pins!.ContextDigest, actions.ToImmutable(), reconciliation.Value)));
         }
     }
 }

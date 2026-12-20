@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Issued-session lifecycle reads
+
+[ADR 0059](../architecture/decisions/0059-issued-security-session-lifecycle-reads.md) supersedes the original 14-case lifecycle projection gate below. The same `--source-lifecycle-reads` mode now requires 22 cases with issued sessions. Reject legacy hashes and stored digests, prove revocation before release on all three projections, preserve sibling sessions and verify exact history and private-field isolation.
+
 ## Disposable security session issuance
 
 [ADR 0058](../architecture/decisions/0058-source-bound-security-session-issuance.md) adds the 14-case `--source-session-issuance` gate. Require observed queues for both withdrawal orders, no handle on rollback, expiry during insert, bounded concurrent issuance, local validation and revocation, unchanged secret counts and retired nonparticipating credentials. This covers generated private sessions only.

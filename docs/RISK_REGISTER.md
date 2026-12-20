@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-20 — Session digest substitution and buffered reads
+
+[ADR 0059](architecture/decisions/0059-issued-security-session-lifecycle-reads.md) rejects stored digests and legacy session hashes on the managed reader. Revocation or withdrawal committed before the final snapshot denies the read. An overlapping later commit can follow the read. Never treat a returned projection as authorization for a future action. Private handles must stay out of logs and wire responses.
+
 ## 2026-12-20 — Local session issuance
 
 [ADR 0058](architecture/decisions/0058-source-bound-security-session-issuance.md) serializes issuance against withdrawal and limits live sessions. A lost commit acknowledgement can leave an unreachable session until expiry. No handle recovery or automatic retry is implemented. The issuer credential can insert session rows. Keep it private to the disposable adapter. Future consumers must validate current source eligibility at use.

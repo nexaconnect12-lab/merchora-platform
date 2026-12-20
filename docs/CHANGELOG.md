@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Issued security sessions for lifecycle reads
+
+The disposable lifecycle reader now derives the scoped session lookup from a private issued handle on both snapshots. The PostgreSQL gate now exercises all three projections with issued sessions in 22 cases.
+
 ## 2026-12-20 — Source-bound security session issuance
 
 Added private local session issuance with source locks, bounded expiry, an enrollment limit and a 14-case disposable PostgreSQL gate in CI.
