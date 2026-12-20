@@ -255,21 +255,41 @@ public sealed partial class ReviewPersistenceDatabaseTests
         await ReservationEffects(1);
     }
 
-    private async Task ReservationRollback(bool cancel)
+    [ReviewPersistenceDatabaseFact] public Task ScrReserveBeforeProposerWithdrawal() => ReservationOrder(false, 0, action: ReviewerLifecycleAction.Review);
+    [ReviewPersistenceDatabaseFact] public Task ScrIndependentReviewerWithdrawalFirst() => ReservationOrder(true, 2, action: ReviewerLifecycleAction.Activate);
+
+    private async Task ReservationRollback(bool cancel, bool queuedWithdrawal = false)
     {
-        var (q, b) = await ReservationSetup();
+        var (q, _, target, _) = await ChallengeSetup(reservations: true);
+        var b = Assert.IsType<CandidateChallengeBinding>(await Challenges().BindAsync(q));
         if (cancel) Assert.Null(await Reservations().ReserveAsync(q, b));
         var before = await ChallengeSnapshot();
         var verb = cancel ? "UPDATE" : "INSERT";
         await Sql($"CREATE FUNCTION fail_reservation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fixture'; END $$; REVOKE ALL ON FUNCTION fail_reservation() FROM PUBLIC; CREATE TRIGGER fail_reservation AFTER {verb} ON \"ReviewV2Challenges\" FOR EACH ROW EXECUTE FUNCTION fail_reservation()");
         Task<ReviewPersistenceError?> Run() => cancel ? CancelReservation(q, b) : Reservations().ReserveAsync(q, b);
-        Assert.Equal(ReviewPersistenceError.Unavailable, await Run());
+        if (queuedWithdrawal)
+        {
+            var withdraw = await PrepareManagedWithdrawal(target);
+            await using var blocker = await Hold("SELECT * FROM \"ReviewV2Sessions\" FOR UPDATE");
+            var operation = Run();
+            await WaitForLock(cancel ? CancelRole : ReserveRole);
+            var withdrawal = withdraw();
+            await SourceWait(SourceStorageRole.Withdrawal);
+            await End(blocker);
+            Assert.Equal(ReviewPersistenceError.Unavailable, await operation);
+            Assert.Null((await withdrawal).Error);
+        }
+        else Assert.Equal(ReviewPersistenceError.Unavailable, await Run());
         Assert.Equal(before, await ChallengeSnapshot());
         await Sql("DROP TRIGGER fail_reservation ON \"ReviewV2Challenges\"; DROP FUNCTION fail_reservation()");
-        Assert.Null(await Run());
-        await ReservationEffects(1, cancel ? 1 : 0);
+        // Withdrawal wins after rollback. Only the original candidate's denial may retry.
+        if (queuedWithdrawal && !cancel) Assert.Equal(ReviewPersistenceError.Denied, await Run());
+        else Assert.Null(await Run());
+        await ReservationEffects(queuedWithdrawal && !cancel ? 0 : 1, cancel ? 1 : 0, queuedWithdrawal ? 1 : 0);
     }
 
+    [ReviewPersistenceDatabaseFact] public Task ScrWithdrawalAfterReservationRollback() => ReservationRollback(false, true);
+    [ReviewPersistenceDatabaseFact] public Task ScrWithdrawalAfterCancellationRollback() => ReservationRollback(true, true);
     [ReviewPersistenceDatabaseFact] public Task ScrReservationRollback() => ReservationRollback(false);
     [ReviewPersistenceDatabaseFact] public Task ScrCancellationRollback() => ReservationRollback(true);
 

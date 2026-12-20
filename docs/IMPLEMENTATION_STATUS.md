@@ -1,5 +1,9 @@
 # Implementation status
 
+## 2026-12-20 — Reservation withdrawal and rollback coverage
+
+Extended [ADR 0062](architecture/decisions/0062-source-challenge-reservations.md) acceptance with the reverse proposer and independent reviewer lock orders and two queued withdrawals behind forced rollbacks. All 26 disposable reservation cases passed without skips. The Release build passed with zero warnings or errors and the driver removed its owned fixture. No runtime changes or managed activation. Other paths remain fenced. The next recommended slice remains operation-specific candidate consent and one-shot claim.
+
 ## 2026-12-20 — Candidate challenge reservations and deny-only cancellation
 
 [ADR 0062](architecture/decisions/0062-source-challenge-reservations.md) adds an unregistered reservation writer and separate local cancellation profile. Reservation holds the ordered union of participant dependency locks through commit. Exact retries require current eligibility. Cancellation survives withdrawal and only marks the original reservation withdrawn. Other paths remain fenced and managed scopes remain off.

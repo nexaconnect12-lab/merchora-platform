@@ -22,4 +22,6 @@ Serialize on the same operation, then lock the original candidate admission depe
 
 Run `node scripts/test-review-persistence.mjs --source-challenge-reservations` with Docker and the .NET SDK. The owned gate exercises observed lock queues, competing and identical retries, isolated cancellation, role fences, expiry, rate limits, interrupted requests, rollback and exact retry. It uses generated facts and no browser or provider.
 
+The expanded 26-case gate observes both orders between reservation and withdrawal for each operator, candidate, separate proposer and independent reviewer. It also queues candidate withdrawal behind a failing insert or cancellation. The withdrawal must complete after rollback with private history unchanged. A reservation retry then denies and an exact cancellation retry remains possible.
+
 Next recommended slice is disposable operation-specific candidate consent and one-shot challenge claim with withdrawal-order and rollback tests. Keep provider exchange, proof creation, token release, lifecycle writes, BFF, workers and managed activation off. Seller Phase 1 closeout stays separate.

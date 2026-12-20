@@ -2,7 +2,7 @@
 
 ## Candidate challenge reservation and cancellation
 
-[ADR 0062](../architecture/decisions/0062-source-challenge-reservations.md) adds `--source-challenge-reservations`. Observe both withdrawal orders, verify original-operation replay and irreversible cancellation, force insertion and cancellation failures and check exact retry. The challenge reader now sees reservation rows to enforce cancellation. Broker callback and proof paths remain fenced.
+[ADR 0062](../architecture/decisions/0062-source-challenge-reservations.md) adds `--source-challenge-reservations`. Require 26 passing cases. Observe both withdrawal orders for every reservation participant and for candidate cancellation. Verify original-operation replay and irreversible cancellation. Force insertion and cancellation failures with and without a queued withdrawal, then check the exact retry outcome. The challenge reader now sees reservation rows to enforce cancellation. Broker callback and proof paths remain fenced.
 
 ## Read-only candidate challenge eligibility
 

@@ -20,7 +20,7 @@ const web = process.argv.includes('--security-web');
 const source = process.argv.includes('--sources');
 const acquisition = process.argv.includes('--source-acquisition');
 const sourceService = process.argv.includes('--source-service');
-const expected = reservation ? 22 : challenge ? 18 : candidateSessions ? 21 : issuance ? 14 : sessionSource ? 16 : lifecycleSource ? 22 : decisionSource ? 25 : completionSource ? 20 : cutover ? 18 : sourceService ? 20 : acquisition ? 20 : source ? 31 : web ? 10 : candidate ? 10 : security ? 20 : lifecycle ? 19 : v2 ? 10 : 12;
+const expected = reservation ? 26 : challenge ? 18 : candidateSessions ? 21 : issuance ? 14 : sessionSource ? 16 : lifecycleSource ? 22 : decisionSource ? 25 : completionSource ? 20 : cutover ? 18 : sourceService ? 20 : acquisition ? 20 : source ? 31 : web ? 10 : candidate ? 10 : security ? 20 : lifecycle ? 19 : v2 ? 10 : 12;
 let fixture, active, interrupted = false;
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { interrupted = true; active?.kill(); process.exitCode = 1; });
 try {
