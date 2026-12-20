@@ -851,6 +851,9 @@ namespace Merchora.Infrastructure.Migrations
                     b.Property<Guid>("OperationId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ActorAdmissionId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("AuthorityDigest")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -869,6 +872,9 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.Property<int>("CommandFormat")
                         .HasColumnType("integer");
+
+                    b.Property<Guid?>("CompleterAdmissionId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("CompletionId")
                         .HasColumnType("uuid");
@@ -902,7 +908,18 @@ namespace Merchora.Infrastructure.Migrations
                     b.Property<Guid>("SellerId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("SourceBindingCiphertext")
+                        .HasMaxLength(24000)
+                        .HasColumnType("character varying(24000)");
+
+                    b.Property<int>("SourceFormat")
+                        .HasColumnType("integer");
+
                     b.HasKey("OperationId");
+
+                    b.HasIndex("ActorAdmissionId");
+
+                    b.HasIndex("CompleterAdmissionId");
 
                     b.HasIndex("CompletionId");
 
@@ -919,6 +936,8 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.ToTable("ReviewV2DecisionReceipts", null, t =>
                         {
+                            t.HasCheckConstraint("CK_DecisionSourceBinding", "(\"SourceFormat\"=0 AND \"ActorAdmissionId\" IS NULL AND \"CompleterAdmissionId\" IS NULL AND \"SourceBindingCiphertext\" IS NULL) OR (\"SourceFormat\"=1 AND \"ActorAdmissionId\" IS NOT NULL AND \"SourceBindingCiphertext\" IS NOT NULL AND length(\"SourceBindingCiphertext\") BETWEEN 40 AND 24000 AND ((\"CompletionId\" IS NULL AND \"CompleterAdmissionId\" IS NULL) OR (\"CompletionId\" IS NOT NULL AND \"CompleterAdmissionId\" IS NOT NULL)))");
+
                             t.HasCheckConstraint("CK_ReviewV2DecisionReceipt_Values", "\"ContractVersion\"=2 AND \"CommandFormat\"=1 AND \"ExpectedRevision\">=0 AND \"Revision\">0 AND \"Revision\"-1=\"ExpectedRevision\" AND \"Command\" BETWEEN 0 AND 3 AND \"PreviousStatus\" BETWEEN 0 AND 3 AND \"NextStatus\" BETWEEN 0 AND 3");
 
                             t.HasCheckConstraint("CK_ReviewV2Decision_AuthorityDigest", "\"AuthorityDigest\" ~ '^[a-f0-9]{64}$'");
@@ -2575,6 +2594,16 @@ namespace Merchora.Infrastructure.Migrations
 
             modelBuilder.Entity("Merchora.Infrastructure.ReviewV2DecisionReceiptRow", b =>
                 {
+                    b.HasOne("Merchora.Infrastructure.SourceAdmissionRow", null)
+                        .WithMany()
+                        .HasForeignKey("ActorAdmissionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Merchora.Infrastructure.SourceAdmissionRow", null)
+                        .WithMany()
+                        .HasForeignKey("CompleterAdmissionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Merchora.Infrastructure.ReviewCompletionRow", null)
                         .WithMany()
                         .HasForeignKey("CompletionId")

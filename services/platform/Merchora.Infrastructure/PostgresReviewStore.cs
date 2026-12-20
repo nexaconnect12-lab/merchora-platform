@@ -38,8 +38,9 @@ public sealed partial class PostgresReviewStore
     private readonly ReviewV2PrivateCodec? sourceCodec;
     private readonly Func<CancellationToken,Task>? beforeSourceFinal;
     private readonly bool sourceBoundReceipts;
+    private readonly bool sourceBoundDecisions;
     public PostgresReviewStore(string connection, ReviewStorageRole role, Guid scopeId, OfflineReviewTrust trust,
-        TimeSpan independentReviewLifetime, TimeProvider clock, IdentityKey? inputProducer = null,ReviewV2PrivateCodec? sourceCodec=null,Func<CancellationToken,Task>? beforeSourceFinal=null,bool sourceBoundReceipts=false)
+        TimeSpan independentReviewLifetime, TimeProvider clock, IdentityKey? inputProducer = null,ReviewV2PrivateCodec? sourceCodec=null,Func<CancellationToken,Task>? beforeSourceFinal=null,bool sourceBoundReceipts=false,bool sourceBoundDecisions=false)
     {
         ArgumentNullException.ThrowIfNull(trust); ArgumentNullException.ThrowIfNull(clock);
         var settings = new NpgsqlConnectionStringBuilder(connection); schema = settings.SearchPath ?? "";
@@ -54,6 +55,7 @@ public sealed partial class PostgresReviewStore
         source = settings.ConnectionString; this.role = role; this.scopeId = scopeId; this.trust = trust; this.clock = clock; this.inputProducer = inputProducer;
         this.sourceCodec=sourceCodec;this.beforeSourceFinal=beforeSourceFinal;
         this.sourceBoundReceipts=sourceBoundReceipts;
+        this.sourceBoundDecisions=sourceBoundDecisions;
         eligibility = new(trust); lifecycle = new(trust, independentReviewLifetime); lifecycleV2 = new(trust, independentReviewLifetime);
     }
     private PlatformDbContext Context() => new(new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(source)
@@ -96,7 +98,7 @@ public sealed partial class PostgresReviewStore
         // Candidate is not authority: recheck its identity/scope after seller -> case -> input locks.
         var candidate = await db.Set<ReviewInputRow>().AsNoTracking().SingleOrDefaultAsync(x => x.CaseId == caseId && x.ScopeId == scopeId, ct);
         if (candidate is null) return null;
-        var seller = locks && role == ReviewStorageRole.Decision ? await db.SellerProfiles.FromSqlInterpolated($"SELECT * FROM \"SellerProfiles\" WHERE \"Id\"={candidate.SellerId} FOR UPDATE").AsNoTracking().SingleOrDefaultAsync(ct)
+        var seller = locks && role is ReviewStorageRole.Decision or ReviewStorageRole.ManagedDecision ? await db.SellerProfiles.FromSqlInterpolated($"SELECT * FROM \"SellerProfiles\" WHERE \"Id\"={candidate.SellerId} FOR UPDATE").AsNoTracking().SingleOrDefaultAsync(ct)
             : locks ? await db.SellerProfiles.FromSqlInterpolated($"SELECT * FROM \"SellerProfiles\" WHERE \"Id\"={candidate.SellerId} FOR SHARE").AsNoTracking().SingleOrDefaultAsync(ct)
             : await db.SellerProfiles.AsNoTracking().SingleOrDefaultAsync(x => x.Id == candidate.SellerId, ct);
         var review = locks ? await db.Set<SellerVerificationCase>().FromSqlInterpolated($"SELECT * FROM \"SellerVerificationCases\" WHERE \"Id\"={caseId} FOR SHARE").AsNoTracking().SingleOrDefaultAsync(ct)
@@ -158,7 +160,7 @@ public sealed partial class PostgresReviewStore
         catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }) { return Fail(ReviewPersistenceError.OperationConflict); }
         catch (Exception error) when (error is NpgsqlException or DbUpdateException or OperationCanceledException) { return Fail(ReviewPersistenceError.Unavailable); }
         catch (InvalidOperationException error) when (error.InnerException is NpgsqlException) { return Fail(ReviewPersistenceError.Unavailable); }
-        catch (Exception error) when ((role is ReviewStorageRole.LifecycleV2 or ReviewStorageRole.ManagedCompletion) && error is System.Security.Cryptography.CryptographicException or
+        catch (Exception error) when ((role is ReviewStorageRole.LifecycleV2 or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision) && error is System.Security.Cryptography.CryptographicException or
             System.Text.Json.JsonException or FormatException or InvalidOperationException or ArgumentException) { return Fail(ReviewPersistenceError.Unavailable); }
     }
 
@@ -285,7 +287,7 @@ public sealed partial class PostgresReviewStore
 
     public async Task<ReviewPersistenceResult> ReceiptAsync(Guid operationId, Guid targetId, ReviewCaller caller, CancellationToken ct = default)
     {
-        if (role is ReviewStorageRole.Input or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedCompletion || operationId == Guid.Empty || targetId == Guid.Empty) return Fail(ReviewPersistenceError.Denied);
+        if (role is ReviewStorageRole.Input or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision || operationId == Guid.Empty || targetId == Guid.Empty) return Fail(ReviewPersistenceError.Denied);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(10)); ct = deadline.Token;
         try
         {

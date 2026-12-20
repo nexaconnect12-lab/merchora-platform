@@ -14,21 +14,25 @@ public sealed partial class PostgresReviewStore
 {
     public async Task<ReviewV2DecisionResult> DecideV2Async(ReviewV2DecisionCommand command, ReviewV2CallerFacts caller, CancellationToken ct = default)
     {
-        if (role != ReviewStorageRole.Decision || !ReviewV2Canonical.TryCommand(command, caller.Actor, out var digest) || !V2CallerValid(command.Route, caller, digest))
+        if (role is not(ReviewStorageRole.Decision or ReviewStorageRole.ManagedDecision) || !ReviewV2Canonical.TryCommand(command, caller.Actor, out var digest) || !V2CallerValid(command.Route, caller, digest))
             return new(ReviewPersistenceError.Denied, null);
         ReviewV2DecisionReceipt? receipt = null;
         var result = await Write(command.OperationId, async (db, token) =>
         {
+            SourceDecisionBinding? sources=null;
+            if(role==ReviewStorageRole.ManagedDecision){sources=await SourceDecisionLocks.Acquire(db,schema,scopeId,command,caller.Actor,sourceCodec,token);if(sources is null)return Fail(ReviewPersistenceError.Denied);}
             var scope = await Scope(db, true, token); if (scope is null) return Fail(ReviewPersistenceError.Unavailable);
             var replaying = await db.Set<ReviewOperationRow>().AsNoTracking().AnyAsync(x => x.OperationId == command.OperationId, token);
             // Completion rows are immutable to runtime. Resolve the lock participants before taking any authority lock.
-            var candidate = !replaying && command.CompletionId is { } id ? await db.Set<ReviewCompletionRow>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.ScopeId == scopeId &&
+            var candidate = (!replaying||role==ReviewStorageRole.ManagedDecision) && command.CompletionId is { } id ? await db.Set<ReviewCompletionRow>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.ScopeId == scopeId &&
                 x.SellerId == command.Route.SellerId && x.CaseId == command.Route.CaseId, token) : null;
             var actors = candidate is null ? new[] { caller.Actor } : new[] { caller.Actor, new IdentityKey(candidate.Issuer, candidate.Subject) };
             var authorities = await Authorities(db, actors, null, token); var authority = authorities[caller.Actor];
             var grant = replaying ? null : await db.Set<ReviewV2DecisionGrant>().FromSqlInterpolated($"SELECT * FROM \"ReviewV2DecisionGrants\" WHERE \"ScopeId\"={scopeId} AND \"Issuer\"={caller.Actor.Issuer} AND \"Subject\"={caller.Actor.Subject} FOR SHARE").AsNoTracking().SingleOrDefaultAsync(token);
             var input = await Inputs(db, command.Route.CaseId, true, false, token); var acting = V2Caller(caller);
             if (input is null || input.Target.SellerId != command.Route.SellerId || !V2CallerValid(command.Route, caller, digest) || !Read(acting, authority, input.Target, Now())) return Fail(ReviewPersistenceError.Denied);
+            var sourceCompleter=sources?.Completer is {} completingSource?authorities[completingSource.Target.Actor]:null;
+            if(sources is not null&&!await DecisionSourcesCurrent(db,sources,authority,sourceCompleter,input.Target,token))return Fail(ReviewPersistenceError.Denied);
             var managed = await db.Set<ReviewV2ManagedCase>().AsNoTracking().SingleOrDefaultAsync(x => x.SellerId == command.Route.SellerId, token);
             if (managed is null || managed.CaseId != command.Route.CaseId || managed.ScopeId != scopeId) return Fail(ReviewPersistenceError.Conflict);
             var existing = await db.Set<ReviewOperationRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == command.OperationId, token);
@@ -37,6 +41,8 @@ public sealed partial class PostgresReviewStore
                 var saved = await db.Set<ReviewV2DecisionReceiptRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == command.OperationId, token);
                 if (saved is null || existing.Kind != 4 || existing.ScopeId != scopeId || existing.TargetId != command.Route.CaseId || existing.Issuer != caller.Actor.Issuer ||
                     existing.Subject != caller.Actor.Subject || existing.BindingDigest != digest || saved.CommandDigest != digest) return Fail(ReviewPersistenceError.OperationConflict);
+                if(sources is not null&&!SourceDecisionLocks.Original(saved,sources,sourceCodec))return Fail(ReviewPersistenceError.OperationConflict);
+                if(sources is not null&&(!V2CallerValid(command.Route,caller,digest)||!await DecisionSourcesCurrent(db,sources,authority,sourceCompleter,input.Target,token)))return Fail(ReviewPersistenceError.Denied);
                 receipt = new(existing.EventId, existing.OperationId, saved.SellerId, saved.CaseId, saved.Revision, existing.RecordedAt);
                 return new(null, Receipt(existing), true);
             }
@@ -61,15 +67,19 @@ public sealed partial class PostgresReviewStore
             var enrollment = await db.Set<ReviewEnrollmentRow>().AsNoTracking().SingleAsync(x => x.Id == authority!.EnrollmentId, token);
             if (!ReviewV2Canonical.TryAuthority(ReviewSnapshotCodec.Read<ReviewerEnrollment>(enrollment.Payload), authority, permissions, out var pins)) return Fail(ReviewPersistenceError.Unavailable);
             var next = SellerVerificationTransitions.Target(input.Target.Status, command.Command)!.Value;
+            if(sources is not null&&(!V2CallerValid(command.Route,caller,digest)||!await DecisionSourcesCurrent(db,sources,authority,sourceCompleter,input.Target,token)))return Fail(ReviewPersistenceError.Denied);
+            var sealedSources=sources is null?null:SourceStorageCodec.Seal(sourceCodec!,"decision-source/"+command.OperationId.ToString("D"),sources);
             if (await db.SellerProfiles.Where(x => x.Id == input.Target.SellerId && x.VerificationRevision == input.Target.Revision && x.VerificationStatus == input.Target.Status)
                 .ExecuteUpdateAsync(x => x.SetProperty(s => s.VerificationStatus, next).SetProperty(s => s.VerificationRevision, input.Target.Revision + 1), token) != 1) return Fail(ReviewPersistenceError.Conflict);
             var original = Record(db, command.OperationId, 4, command.Route.CaseId, caller.Actor, digest!, input.Target.Revision + 1,
                 new { contractVersion = 2, commandFormat = 1, authorityFormat = 1, commandDigest = digest, pins, command.Command, command.ReasonCode,
                     command.CompletionId, binding = input.Binding(policy, selection), previous = input.Target.Status, next, authenticatedAt = caller.AuthenticatedAt,
-                    completion, completer }, now);
+                    completion, completer, sourceFormat=sources is null?0:1,sourceBinding=sealedSources }, now);
             db.Add(new ReviewV2DecisionReceiptRow { OperationId = command.OperationId, EventId = original.EventId, ScopeId = scopeId, SellerId = command.Route.SellerId,
                 CaseId = command.Route.CaseId, CompletionId = command.CompletionId, ExpectedRevision = input.Target.Revision, Revision = input.Target.Revision + 1,
-                Command = (int)command.Command, ReasonCode = command.ReasonCode, PreviousStatus = (int)input.Target.Status, NextStatus = (int)next, CommandDigest = digest!, AuthorityDigest = pins!.ContextDigest });
+                Command = (int)command.Command, ReasonCode = command.ReasonCode, PreviousStatus = (int)input.Target.Status, NextStatus = (int)next, CommandDigest = digest!, AuthorityDigest = pins!.ContextDigest,
+                SourceFormat=sources is null?0:1,SourceBindingCiphertext=sealedSources,ActorAdmissionId=sources?.Actor.Pins.Single(p=>p.Key.Kind==Merchora.Application.Sources.SourceDependencyKind.Admission).Key.Id,
+                CompleterAdmissionId=sources?.Completer?.Pins.Single(p=>p.Key.Kind==Merchora.Application.Sources.SourceDependencyKind.Admission).Key.Id });
             receipt = new(original.EventId, original.OperationId, command.Route.SellerId, command.Route.CaseId, original.Revision, now);
             return new(null, original);
         }, ct);

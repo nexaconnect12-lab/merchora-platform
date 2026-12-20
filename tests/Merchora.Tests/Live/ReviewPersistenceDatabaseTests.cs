@@ -28,7 +28,7 @@ public sealed partial class ReviewPersistenceDatabaseTests : IAsyncLifetime
     private readonly Dictionary<ReviewStorageRole, string> sources = [];
     private readonly List<string> roles = [];
     private readonly Clock clock = new();
-    private readonly OfflineReviewPolicy policy = Policy();
+    private OfflineReviewPolicy policy = Policy();
     private ReviewAuthority completer = Authority(), decider = Authority("decider", 51), proposer = Authority("fixture-operator", 60), peer = Authority("fixture-peer", 61);
     private readonly IdentityKey producer = Identity("fixture-input-projection");
     private ReviewerEnrollment candidate = null!;
@@ -336,7 +336,7 @@ public sealed partial class ReviewPersistenceDatabaseTests : IAsyncLifetime
                 "UPDATE \"ReviewAudit\" SET \"Payload\"='{}'", "UPDATE \"SellerProfiles\" SET \"VerificationStatus\"=1", "CREATE TABLE escape(id int)", "SELECT \"ReserveReviewOperation\"()" })
             {
                 // Decision now owns these two status columns; its managed-case atomicity is tested separately.
-                if (kind == ReviewStorageRole.Decision && sql == "UPDATE \"SellerProfiles\" SET \"VerificationStatus\"=1") continue;
+                if ((kind is ReviewStorageRole.Decision or ReviewStorageRole.ManagedDecision) && sql == "UPDATE \"SellerProfiles\" SET \"VerificationStatus\"=1") continue;
                 await using var command = new NpgsqlCommand(sql, connection);
                 var error = await Assert.ThrowsAsync<PostgresException>(async () => await command.ExecuteNonQueryAsync()); Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, error.SqlState);
             }

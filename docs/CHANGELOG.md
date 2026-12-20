@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 — Source-bound disposable decisions
+
+- Added independent actor/completer union dependency locking and current source/authority checks for decision writes and original replay.
+- Added encrypted immutable participant/admission/receipt linkage, raw commit obligations and guarded SELECT-only receipts across managed read probes.
+- Added 25 owned PostgreSQL cases covering all transition edges, both participants and withdrawal orderings, rollback/retry, privileges and migration fences. Other nonparticipating paths remain fenced and managed scopes remain off.
+
 ## 2026-12-20 — Source-bound disposable completions
 
 - Added unregistered completion writes with coordinated admission/dependency locks and current source/authority checks before exact replay.

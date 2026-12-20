@@ -41,6 +41,10 @@ public sealed class ReviewV2DecisionReceiptRow
     public string AuthorityDigest { get; set; } = "";
     public int ContractVersion { get; set; } = 2;
     public int CommandFormat { get; set; } = 1;
+    public int SourceFormat { get; set; }
+    public Guid? ActorAdmissionId { get; set; }
+    public Guid? CompleterAdmissionId { get; set; }
+    public string? SourceBindingCiphertext { get; set; }
 }
 internal static class ReviewV2DecisionModel
 {
@@ -55,6 +59,10 @@ internal static class ReviewV2DecisionModel
         grant.HasOne<ReviewAuthorityRow>().WithMany().HasForeignKey(x => new { x.ScopeId, x.Issuer, x.Subject }).OnDelete(DeleteBehavior.Restrict);
         grant.ToTable(t => t.HasCheckConstraint("CK_ReviewV2DecisionGrant_Values", "\"Permissions\" BETWEEN 0 AND 3 AND \"Generation\" > 0 AND \"GrantRevision\" >= 0"));
         var receipt = model.Entity<ReviewV2DecisionReceiptRow>(); receipt.ToTable("ReviewV2DecisionReceipts"); receipt.HasKey(x => x.OperationId);
+        receipt.Property(x=>x.SourceBindingCiphertext).HasMaxLength(24000);
+        receipt.HasOne<SourceAdmissionRow>().WithMany().HasForeignKey(x=>x.ActorAdmissionId).OnDelete(DeleteBehavior.Restrict);
+        receipt.HasOne<SourceAdmissionRow>().WithMany().HasForeignKey(x=>x.CompleterAdmissionId).OnDelete(DeleteBehavior.Restrict);
+        receipt.ToTable(t=>t.HasCheckConstraint("CK_DecisionSourceBinding","(\"SourceFormat\"=0 AND \"ActorAdmissionId\" IS NULL AND \"CompleterAdmissionId\" IS NULL AND \"SourceBindingCiphertext\" IS NULL) OR (\"SourceFormat\"=1 AND \"ActorAdmissionId\" IS NOT NULL AND \"SourceBindingCiphertext\" IS NOT NULL AND length(\"SourceBindingCiphertext\") BETWEEN 40 AND 24000 AND ((\"CompletionId\" IS NULL AND \"CompleterAdmissionId\" IS NULL) OR (\"CompletionId\" IS NOT NULL AND \"CompleterAdmissionId\" IS NOT NULL)))"));
         receipt.HasIndex(x => new { x.SellerId, x.Revision }).IsUnique();
         receipt.HasOne<ReviewOperationRow>().WithMany().HasForeignKey(x => new { x.OperationId, x.EventId }).HasPrincipalKey(x => new { x.OperationId, x.EventId }).OnDelete(DeleteBehavior.Restrict);
         receipt.HasOne<ReviewAuditRow>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Restrict);
