@@ -3,7 +3,7 @@ using Npgsql;
 
 namespace Merchora.Infrastructure;
 
-public enum ReviewStorageRole { Reader, Completion, Input, Lifecycle, Decision, LifecycleV2, LifecycleReaderV2, BrokerAcquisitionV2, SecurityWebV2, ManagedReader, ManagedCompletion, ManagedDecision, ManagedLifecycleReader, ManagedSession, ManagedSessionIssuer, CandidateIssuer, CandidateSession, ChallengeReader }
+public enum ReviewStorageRole { Reader, Completion, Input, Lifecycle, Decision, LifecycleV2, LifecycleReaderV2, BrokerAcquisitionV2, SecurityWebV2, ManagedReader, ManagedCompletion, ManagedDecision, ManagedLifecycleReader, ManagedSession, ManagedSessionIssuer, CandidateIssuer, CandidateSession, ChallengeReader, ChallengeReserve, ChallengeCancel }
 
 // Explicit disposable/operator provisioning only. Never called by a request or migration.
 public static class ReviewPersistencePrivileges
@@ -19,7 +19,8 @@ public static class ReviewPersistencePrivileges
         ReviewStorageRole.ManagedSessionIssuer => Selects(ReviewStorageRole.ManagedSession),
         ReviewStorageRole.ManagedSession => ["ReviewScopes", "ReviewAuthorities", "ReviewEnrollments", "ReviewV2Sessions",
             "SourceManagedScopes", "SourceParticipantBindings", "SourceGuards", "SourceAdmissions", "SourceAssertions", "SourceEventHeads"],
-        ReviewStorageRole.ChallengeReader => Selects(ReviewStorageRole.ManagedLifecycleReader),
+        ReviewStorageRole.ChallengeReader or ReviewStorageRole.ChallengeReserve => [..Selects(ReviewStorageRole.ManagedLifecycleReader), "ReviewV2Challenges"],
+        ReviewStorageRole.ChallengeCancel => ["SourceParticipantBindings", "SourceManagedScopes", "ReviewV2Challenges", "ReviewV2Sessions"],
         ReviewStorageRole.ManagedLifecycleReader=>[..Selects(ReviewStorageRole.LifecycleReaderV2),"SourceManagedScopes","SourceParticipantBindings","SourceGuards","SourceAdmissions","SourceAssertions","SourceEventHeads"],
         ReviewStorageRole.ManagedReader=>[..Selects(ReviewStorageRole.Reader),"SourceManagedScopes","SourceParticipantBindings","SourceGuards","SourceAdmissions","SourceAssertions","SourceEventHeads"],
         ReviewStorageRole.ManagedDecision=>Selects(ReviewStorageRole.ManagedReader),
@@ -38,7 +39,8 @@ public static class ReviewPersistencePrivileges
     };
     private static string[] Inserts(ReviewStorageRole kind) => kind switch
     {
-        ReviewStorageRole.CandidateSession => [],
+        ReviewStorageRole.ChallengeReserve => ["ReviewV2Challenges"],
+        ReviewStorageRole.ChallengeCancel or ReviewStorageRole.CandidateSession => [],
         ReviewStorageRole.CandidateIssuer or ReviewStorageRole.ManagedSessionIssuer => ["ReviewV2Sessions"],
         ReviewStorageRole.SecurityWebV2 => ["ReviewV2Sessions","ReviewV2SessionSecrets","ReviewV2SecurityWebRecords"],
         ReviewStorageRole.BrokerAcquisitionV2 => ["ReviewV2Sessions", "ReviewV2Challenges", "ReviewV2ProofRoots", "ReviewV2ProofSteps"],
@@ -56,6 +58,10 @@ public static class ReviewPersistencePrivileges
     }
     private static Dictionary<string, string[]> Updates(ReviewStorageRole kind) => kind switch
     {
+        ReviewStorageRole.ChallengeReserve => new() { ["ReviewScopes"] = ["LockMarker"], ["ReviewAuthorities"] = ["LockMarker"],
+            ["ReviewEnrollments"] = ["LockMarker"], ["ReviewV2SubjectFences"] = ["LockMarker"], ["ReviewV2Containments"] = ["LockMarker"],
+            ["ReviewV2LifecycleSources"] = ["LockMarker"], ["ReviewV2Sessions"] = ["LockMarker"] },
+        ReviewStorageRole.ChallengeCancel => new() { ["ReviewV2Challenges"] = ["Withdrawn"], ["ReviewV2Sessions"] = ["LockMarker"] },
         ReviewStorageRole.CandidateIssuer or ReviewStorageRole.CandidateSession => CandidateUpdates(kind),
         ReviewStorageRole.ManagedSessionIssuer => new() { ["ReviewScopes"] = ["LockMarker"], ["ReviewAuthorities"] = ["LockMarker"] },
         ReviewStorageRole.ManagedSession => new() { ["ReviewScopes"] = ["LockMarker"], ["ReviewAuthorities"] = ["LockMarker"],
@@ -103,7 +109,7 @@ public static class ReviewPersistencePrivileges
     }
     // Check actual privileges, including extra column/table authority and executable definer functions.
     public static async Task ValidateAsync(NpgsqlConnection connection, string schema, ReviewStorageRole kind, CancellationToken ct = default){
-        if(kind is not(ReviewStorageRole.ChallengeReader or ReviewStorageRole.CandidateIssuer or ReviewStorageRole.CandidateSession or ReviewStorageRole.ManagedSessionIssuer or ReviewStorageRole.ManagedSession or ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision)&&await SourceCutoverFence.Quarantined(connection,schema,ct))throw new InvalidOperationException("Unintegrated review profile is fenced.");
+        if(kind is not(ReviewStorageRole.ChallengeReserve or ReviewStorageRole.ChallengeCancel or ReviewStorageRole.ChallengeReader or ReviewStorageRole.CandidateIssuer or ReviewStorageRole.CandidateSession or ReviewStorageRole.ManagedSessionIssuer or ReviewStorageRole.ManagedSession or ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision)&&await SourceCutoverFence.Quarantined(connection,schema,ct))throw new InvalidOperationException("Unintegrated review profile is fenced.");
         await ValidateProfileAsync(connection,schema,Selects(kind),Inserts(kind),Updates(kind),ct);
     }
     internal static async Task ValidateProfileAsync(NpgsqlConnection connection, string schema, string[] selects, string[] inserts,

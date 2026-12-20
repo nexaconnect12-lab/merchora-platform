@@ -1,5 +1,7 @@
 # Identity-source/consent admission and withdrawal contract
 
+[ADR 0062](../architecture/decisions/0062-source-challenge-reservations.md) locks all applicable participant dependencies through reservation and checks current eligibility on retry. Cancellation needs the original candidate session and exact binding. It affects only one reservation and remains possible after eligibility loss. It never revokes source consent or releases a proof.
+
 [ADR 0061](../architecture/decisions/0061-source-bound-candidate-challenge.md) binds both issued local sessions, source admissions, candidate MFA and exact lifecycle intent in a private encrypted envelope. Read-only eligibility rechecks all applicable participants and the unused operation. No consent is recorded, proof issued or challenge reserved.
 
 [ADR 0060](../architecture/decisions/0060-source-bound-candidate-sessions.md) requires an admitted candidate, eligible enrollment state, exact identity provenance and fresh candidate MFA for local issuance and validation. Only the exact bound holder can revoke that local session after eligibility loss. The candidate receives no operator permission, challenge, proof or token.

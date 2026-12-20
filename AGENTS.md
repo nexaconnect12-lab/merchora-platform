@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+Owner progression, 2026-12-20. Implement candidate challenge reservation and deny-only cancellation with dependency locking, withdrawal-order and rollback tests in disposable resources. Keep other paths fenced and managed scopes off. See [ADR 0062](docs/architecture/decisions/0062-source-challenge-reservations.md).
+
 Owner progression, 2026-12-20. Implement candidate challenge binding and read-only eligibility checks with issued operator and candidate sessions in disposable resources. Keep other paths fenced and managed scopes off. See [ADR 0061](docs/architecture/decisions/0061-source-bound-candidate-challenge.md).
 
 Owner progression, 2026-12-20. Implement source-bound candidate session issuance, validation and deny-only revocation with withdrawal-order tests in disposable resources. Keep other paths fenced and managed scopes off. See [ADR 0060](docs/architecture/decisions/0060-source-bound-candidate-sessions.md).

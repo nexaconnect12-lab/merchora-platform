@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Candidate challenge reservation and cancellation
+
+[ADR 0062](../architecture/decisions/0062-source-challenge-reservations.md) adds `--source-challenge-reservations`. Observe both withdrawal orders, verify original-operation replay and irreversible cancellation, force insertion and cancellation failures and check exact retry. The challenge reader now sees reservation rows to enforce cancellation. Broker callback and proof paths remain fenced.
+
 ## Read-only candidate challenge eligibility
 
 [ADR 0061](../architecture/decisions/0061-source-bound-candidate-challenge.md) adds the 18-case `--source-candidate-challenge` gate. Verify both issued sessions inside the same fresh snapshot, reject substitution and stale or used commands, observe participant withdrawals and session revocation, and compare unchanged private history. This covers only the read-only part of DEP-06.

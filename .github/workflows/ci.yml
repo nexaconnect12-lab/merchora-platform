@@ -64,6 +64,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --source-candidate-sessions --no-build
       - name: Validate read-only candidate challenge bindings with issued sessions
         run: node scripts/test-review-persistence.mjs --source-candidate-challenge --no-build
+      - name: Validate candidate challenge reservation and deny-only cancellation
+        run: node scripts/test-review-persistence.mjs --source-challenge-reservations --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

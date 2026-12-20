@@ -61,17 +61,19 @@ public sealed partial class PostgresReviewStore
             current == ReviewV2ReconciliationState.Confirmed && ReviewV2Reconciliation.RecoveryFenced(subject, true, budget)) return ReviewV2ReconciliationState.Blocked;
         return current;
     }
-    internal async Task<ReviewV2LifecycleReadResult> ReadLifecycleV2Async(ReviewV2Route route, ReviewV2CallerFacts caller, string sessionReference, CancellationToken ct, ChallengeCheck? challenge = null)
+    internal async Task<ReviewV2LifecycleReadResult> ReadLifecycleV2Async(ReviewV2Route route, ReviewV2CallerFacts caller, string sessionReference, CancellationToken ct, ChallengeCheck? challenge = null, PlatformDbContext? locked = null)
     {
         static ReviewV2LifecycleReadResult FailRead(ReviewV2ReadError error) => new(error);
-        if ((role == ReviewStorageRole.ChallengeReader) != (challenge is not null) ||
+        var reserving = role == ReviewStorageRole.ChallengeReserve;
+        if (reserving != (locked is not null) || (reserving || role == ReviewStorageRole.ChallengeReader) != (challenge is not null) ||
             challenge is not null && route.Kind != ReviewV2RouteKind.LifecycleContext) return FailRead(ReviewV2ReadError.Denied);
-        var guarded = role is ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ChallengeReader;
+        var guarded = reserving || role is ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ChallengeReader;
         if ((!guarded && role != ReviewStorageRole.LifecycleReaderV2) || route.Kind is not (ReviewV2RouteKind.LifecycleContext or ReviewV2RouteKind.LifecycleReceipt or ReviewV2RouteKind.SecurityConfirmation) ||
             !ReviewV2Syntax.Digest(sessionReference) || !ReviewV2PortChecks.AuthorityQuery(new(route, caller, Now(), null))) return FailRead(ReviewV2ReadError.Denied);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(10)); ct = timeout.Token;
         try
         {
+            if (locked is not null) return await Project(locked);
             var initial = await Snapshot();
             if (!guarded || initial.Error is not null) return initial;
             // Release the first snapshot and connection before rebuilding the entire response.
@@ -89,6 +91,11 @@ public sealed partial class PostgresReviewStore
             await ReviewPersistencePrivileges.ValidateAsync((NpgsqlConnection)db.Database.GetDbConnection(), schema, role, ct);
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
             await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY; SET LOCAL statement_timeout='5s'", ct);
+            return await Project(db);
+        }
+
+        async Task<ReviewV2LifecycleReadResult> Project(PlatformDbContext db)
+        {
             var authority = await Authority(db, caller.Actor, false, false, ct);
             if (authority is null) return FailRead(ReviewV2ReadError.Denied);
             // Never query a managed session by caller-supplied digest. Resolve the admission

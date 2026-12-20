@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-20 — Challenge replay and loss of eligibility
+
+[ADR 0062](architecture/decisions/0062-source-challenge-reservations.md) serializes challenge reservations under a schema budget and scoped participant locks. The budget is a disposable concurrency control with no production throughput claim. Retry requires the original private envelope. There is no external recovery, consent capture, provider exchange or proof consumption. Keep database credentials private because the adapter enforces exact row selection.
+
 ## 2026-12-20 — Challenge checks and later mutations
 
 [ADR 0061](architecture/decisions/0061-source-bound-candidate-challenge.md) checks current eligibility on two snapshots. The binding is repeatable and stateless. It provides no one-shot reservation, operation consent or proof. Any future write must reauthorize under locks. A withdrawal after the last snapshot can precede that write.

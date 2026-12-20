@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-20 — Candidate challenge reservations and deny-only cancellation
+
+[ADR 0062](architecture/decisions/0062-source-challenge-reservations.md) adds an unregistered reservation writer and separate local cancellation profile. Reservation holds the ordered union of participant dependency locks through commit. Exact retries require current eligibility. Cancellation survives withdrawal and only marks the original reservation withdrawn. Other paths remain fenced and managed scopes remain off.
+
+Release build passed without warnings or errors. Passed 620 deterministic tests and 121 disposable PostgreSQL cases with no skips. The 22 new cases include eight withdrawal orderings and both rollback paths. Regressions covered challenge eligibility (18), issued lifecycle reads (22), broker (10), lifecycle (19), review persistence (12) and cutover (18). An initial issued lifecycle run failed during source fixture seeding with InvalidOperationException. All 22 passed unchanged on a fresh database. The cause was not isolated. All drivers confirmed cleanup. No real provider, browser or hosted CI execution is claimed.
+
+Next recommended work is disposable operation-specific candidate consent and one-shot challenge claim with withdrawal-order and rollback tests. Seller Phase 1 closeout stays separate.
+
 ## 2026-12-20 — Candidate challenge binding and eligibility
 
 [ADR 0061](architecture/decisions/0061-source-bound-candidate-challenge.md) adds an unregistered SELECT-only challenge adapter for issued operator and candidate sessions. It checks an opaque, short-lived binding on two snapshots. No operation reservation, consent recording, proof creation or token release occurs. Other paths stay fenced and managed scopes remain off.

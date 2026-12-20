@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Candidate challenge reservation and cancellation
+
+Added a private reservation writer and a separate deny-only cancellation adapter. Eligibility now rejects cancelled operations and competing bindings. Added a disposable PostgreSQL CI gate for withdrawal ordering, rollback and privilege separation.
+
 ## 2026-12-20 — Candidate challenge eligibility
 
 Added a short-lived encrypted binding for issued operator and candidate sessions, a SELECT-only PostgreSQL reader and a disposable CI gate covering substitution, expiry, revocation and withdrawal.

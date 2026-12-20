@@ -25,13 +25,14 @@ public sealed partial class ReviewPersistenceDatabaseTests
     }
 
     private async Task<(CandidateChallengeRequest Request, SourceAdmissionProposal Sponsor, SourceAdmissionProposal Target,
-        SourceAdmissionProposal Reviewer)> ChallengeSetup(ReviewerLifecycleAction action = ReviewerLifecycleAction.ValidateMfa)
+        SourceAdmissionProposal Reviewer)> ChallengeSetup(ReviewerLifecycleAction action = ReviewerLifecycleAction.ValidateMfa, bool reservations = false)
     {
         var plans = await SeedLifecycleHistory(reviewed: action == ReviewerLifecycleAction.Activate);
         if (action == ReviewerLifecycleAction.Review)
             Assert.True((await LbiSend(await LbiRequest(ReviewerLifecycleAction.ValidateMfa))).Succeeded);
         var command = await LbiRequest(action, addProof: false);
-        await StageSecurityReader(ChallengeRole, IssueRole, SessionRole, CandidateIssue, CandidateLocal);
+        ReviewStorageRole[] retained = [ChallengeRole, IssueRole, SessionRole, CandidateIssue, CandidateLocal];
+        await StageSecurityReader(reservations ? [..retained, ReviewStorageRole.ChallengeReserve, ReviewStorageRole.ChallengeCancel] : retained);
         var caller = SecurityCaller(action == ReviewerLifecycleAction.Review ? peer : proposer);
         var op = Assert.IsType<string>((await IssuerStore().IssueAsync(caller)).Handle);
         var user = CbiAuthentication();

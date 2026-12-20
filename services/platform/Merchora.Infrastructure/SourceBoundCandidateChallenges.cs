@@ -47,11 +47,13 @@ public sealed partial class PostgresReviewStore
         public override string ToString() => nameof(ChallengeStamp);
     }
 
-    internal sealed class ChallengeCheck(CandidateChallengeRequest request, ChallengeStamp? original)
+    internal sealed class ChallengeCheck(CandidateChallengeRequest request, ChallengeStamp? original, CandidateChallengeBinding? binding, ReviewV2PrivateCodec key)
     {
         internal ReviewV2LifecycleCommand Command => request.Command;
         internal ReviewV2CandidateAuthentication Candidate => request.Candidate;
         internal string CandidateHandle => request.CandidateHandle;
+        internal ReviewV2PrivateCodec Key => key;
+        internal string? ReservationDigest => binding is null ? null : SourceStorageCodec.Hash(binding.Envelope);
         internal ChallengeStamp? Stamp { get; set; } = original;
     }
 
@@ -67,7 +69,7 @@ public sealed partial class PostgresReviewStore
         var aad = $"candidate-eligibility/1/{schema}/{scopeId:D}";
         try
         {
-            var check = new ChallengeCheck(request, original is null ? null : key.Open<ChallengeStamp>(aad, original.Envelope));
+            var check = new ChallengeCheck(request, original is null ? null : key.Open<ChallengeStamp>(aad, original.Envelope), original, key);
             var read = await ReadLifecycleV2Async(route!, request.Operator, request.OperatorHandle, ct, check);
             if (read.Error is not null || read.Context is null || check.Stamp is not { } stamp ||
                 stamp.ValidUntil <= Now() || ct.IsCancellationRequested) return null;
@@ -93,7 +95,13 @@ public sealed partial class PostgresReviewStore
             !ReviewV2Canonical.TryCommand(command, caller.Actor, out var canonical) ||
             await db.Set<ReviewOperationRow>().AnyAsync(x => x.OperationId == command.OperationId, ct)) return false;
 
+        var reservationKey = ReservationKey(command.OperationId);
+        var reserved = await db.Set<ReviewV2ChallengeRow>().AsNoTracking().SingleOrDefaultAsync(x => x.ChallengeHash == reservationKey, ct);
+        if (reserved is not null && (reserved.Withdrawn || check.ReservationDigest is null || reserved.ValidUntil <= Now())) return false;
+
         var candidateHash = CandidateDigest(scopeId, target.Digest, check.CandidateHandle);
+        if (reserved is not null && !ReservationMatches(reserved, check.Key, check.ReservationDigest!, candidateHash,
+            session.LocalSessionDigest, enrollment.Id, enrollment.Generation)) return false;
         var row = await db.Set<ReviewV2SessionRow>().AsNoTracking().SingleOrDefaultAsync(x => x.SessionHash == candidateHash, ct);
         if (row is null || row.EnrollmentId != enrollment.Id || row.Generation != enrollment.Generation || row.Epoch != 1) return false;
         var candidatePin = SessionPin(row);
