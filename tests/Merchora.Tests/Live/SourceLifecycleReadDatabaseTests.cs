@@ -20,6 +20,16 @@ public sealed partial class ReviewPersistenceDatabaseTests
     private async Task<(SourceAdmissionProposal Sponsor, SourceAdmissionProposal Target, SourceAdmissionProposal Reviewer)>
         SlrSetup(bool reviewed = false, bool mismatch = false, bool limited = false)
     {
+        var plans = await SeedLifecycleHistory(reviewed, mismatch, limited);
+        await StageSecurityReader(SlrRole, IssueRole, SessionRole);
+        operatorHandle = Assert.IsType<string>((await IssuerStore().IssueAsync(SecurityCaller())).Handle);
+        reviewerHandle = Assert.IsType<string>((await IssuerStore().IssueAsync(SecurityCaller(peer))).Handle);
+        return plans;
+    }
+
+    private async Task<(SourceAdmissionProposal Sponsor, SourceAdmissionProposal Target, SourceAdmissionProposal Reviewer)>
+        SeedLifecycleHistory(bool reviewed = false, bool mismatch = false, bool limited = false)
+    {
         var sponsor = await ManagedParticipant(proposer, 10, true, true);
         var reviewer = await ManagedParticipant(peer, 11, false, true);
         await using var db = Owner();
@@ -38,9 +48,6 @@ public sealed partial class ReviewPersistenceDatabaseTests
             Assert.True((await LbiSend(await LbiRequest(ReviewerLifecycleAction.ValidateMfa))).Succeeded);
             Assert.True((await LbiSend(await LbiRequest(ReviewerLifecycleAction.Review))).Succeeded);
         }
-        await StageSecurityReader(SlrRole, IssueRole, SessionRole);
-        operatorHandle = Assert.IsType<string>((await IssuerStore().IssueAsync(SecurityCaller())).Handle);
-        reviewerHandle = Assert.IsType<string>((await IssuerStore().IssueAsync(SecurityCaller(peer))).Handle);
         return (sponsor, target, reviewer);
     }
 

@@ -1,5 +1,7 @@
 # Identity-source/consent admission and withdrawal contract
 
+[ADR 0060](../architecture/decisions/0060-source-bound-candidate-sessions.md) requires an admitted candidate, eligible enrollment state, exact identity provenance and fresh candidate MFA for local issuance and validation. Only the exact bound holder can revoke that local session after eligibility loss. The candidate receives no operator permission, challenge, proof or token.
+
 [ADR 0059](../architecture/decisions/0059-issued-security-session-lifecycle-reads.md) requires a private issued operator handle for managed lifecycle reads. Derive the session digest from the current scoped admission in each read-only snapshot. Recheck the live session and current authority before release. Known receipts remain actor-specific across current sessions. Token retrieval and runtime dispatch remain fenced.
 
 [ADR 0058](../architecture/decisions/0058-source-bound-security-session-issuance.md) requires shared admission and participant root locks through local session issuance. The private handle is released only after commit. Withdrawal denies subsequent validation even before local session cleanup. No provider token is supplied, persisted or returned.

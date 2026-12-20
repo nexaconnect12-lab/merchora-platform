@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-20 — Candidate session isolation
+
+[ADR 0060](architecture/decisions/0060-source-bound-candidate-sessions.md) accepts trusted generated candidate MFA facts. This does not prove a challenge, operation consent or independent operator authority. A private adapter enforces exact targeting over narrow SQL privileges. Keep these disposable credentials isolated. A lost commit acknowledgement can leave an unreachable session until expiry. Suspended recovery and provider logout remain separate.
+
 ## 2026-12-20 — Session digest substitution and buffered reads
 
 [ADR 0059](architecture/decisions/0059-issued-security-session-lifecycle-reads.md) rejects stored digests and legacy session hashes on the managed reader. Revocation or withdrawal committed before the final snapshot denies the read. An overlapping later commit can follow the read. Never treat a returned projection as authorization for a future action. Private handles must stay out of logs and wire responses.

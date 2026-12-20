@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Source-bound candidate sessions
+
+Added an unregistered candidate session adapter and dedicated PostgreSQL roles for issuance and validation with local revocation. Added both withdrawal orderings for all three operations to CI.
+
 ## 2026-12-20 — Issued security sessions for lifecycle reads
 
 The disposable lifecycle reader now derives the scoped session lookup from a private issued handle on both snapshots. The PostgreSQL gate now exercises all three projections with issued sessions in 22 cases.

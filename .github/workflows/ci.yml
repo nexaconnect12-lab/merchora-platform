@@ -60,6 +60,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --source-sessions --no-build
       - name: Validate source-bound security session issuance and withdrawal ordering
         run: node scripts/test-review-persistence.mjs --source-session-issuance --no-build
+      - name: Validate source-bound candidate sessions and withdrawal ordering
+        run: node scripts/test-review-persistence.mjs --source-candidate-sessions --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

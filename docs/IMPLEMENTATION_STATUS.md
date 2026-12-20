@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-20 — Source-bound candidate sessions
+
+[ADR 0060](architecture/decisions/0060-source-bound-candidate-sessions.md) adds an unregistered candidate issuer, validator and deny-only local revocation adapter. Both withdrawal orderings passed for all three operations. Only candidate session roles and audited withdrawal participate after staging. Managed scopes remain off.
+
+The Release build passed without warnings or errors. All 620 deterministic tests and 102 disposable PostgreSQL cases passed without skips. The 21 new cases ran with separate regressions for issued operator lifecycle projections (22), candidate broker (10), private lifecycle (19), review persistence (12) and staged cutover (18). All drivers confirmed cleanup. Authentication facts were synthetic. No genuine provider, browser, shared database or hosted CI validation was performed.
+
+Next recommended work is a disposable candidate challenge binding and read-only eligibility check using issued operator and candidate sessions. Keep proof creation, token release, lifecycle commands, BFF and workers fenced. Seller Phase 1 closeout remains separate.
+
 ## 2026-12-20 — Issued security sessions for lifecycle reads
 
 [ADR 0059](architecture/decisions/0059-issued-security-session-lifecycle-reads.md) connects private issued handles to guarded lifecycle context, confirmation and known-operation receipts. Both read-only snapshots derive the scoped lookup independently. Stored digests and legacy hashes fail closed. Token release, lifecycle mutation, broker, BFF and workers stay fenced in this fixture. Managed scopes remain off.

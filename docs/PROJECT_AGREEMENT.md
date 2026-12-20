@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+> Owner progression, 2026-12-20. Implement source-bound candidate session issuance, validation and deny-only revocation with withdrawal-order tests in disposable resources. Keep other paths fenced and managed scopes off. See [ADR 0060](architecture/decisions/0060-source-bound-candidate-sessions.md).
+
 > Owner progression, 2026-12-20. Integrate issued security sessions with guarded lifecycle context, confirmation and known-operation receipts in disposable resources. Keep token release, lifecycle mutation, broker, BFF and workers fenced and managed scopes off. See [ADR 0059](architecture/decisions/0059-issued-security-session-lifecycle-reads.md).
 
 > Owner progression, 2026-12-20. Implement source-bound security session issuance with withdrawal-order tests in disposable resources. Keep token release, lifecycle mutation, broker, BFF and worker paths fenced and managed scopes off. See [ADR 0058](architecture/decisions/0058-source-bound-security-session-issuance.md).

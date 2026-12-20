@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Candidate sessions
+
+[ADR 0060](../architecture/decisions/0060-source-bound-candidate-sessions.md) adds the 21-case `--source-candidate-sessions` gate. Observe both withdrawal orderings for issuance, validation and denial. Verify sibling and purpose isolation, rollback, expiry, concurrent revocation, admission limits and the absence of new proof or secret rows. Provider authentication and broker dispatch remain separate.
+
 ## Issued-session lifecycle reads
 
 [ADR 0059](../architecture/decisions/0059-issued-security-session-lifecycle-reads.md) supersedes the original 14-case lifecycle projection gate below. The same `--source-lifecycle-reads` mode now requires 22 cases with issued sessions. Reject legacy hashes and stored digests, prove revocation before release on all three projections, preserve sibling sessions and verify exact history and private-field isolation.
