@@ -35,8 +35,10 @@ public sealed partial class PostgresReviewStore
     private readonly Merchora.Application.ReviewV2.OfflineReviewV2Lifecycle lifecycleV2;
     private readonly TimeProvider clock;
     private readonly IdentityKey? inputProducer;
+    private readonly ReviewV2PrivateCodec? sourceCodec;
+    private readonly Func<CancellationToken,Task>? beforeSourceFinal;
     public PostgresReviewStore(string connection, ReviewStorageRole role, Guid scopeId, OfflineReviewTrust trust,
-        TimeSpan independentReviewLifetime, TimeProvider clock, IdentityKey? inputProducer = null)
+        TimeSpan independentReviewLifetime, TimeProvider clock, IdentityKey? inputProducer = null,ReviewV2PrivateCodec? sourceCodec=null,Func<CancellationToken,Task>? beforeSourceFinal=null)
     {
         ArgumentNullException.ThrowIfNull(trust); ArgumentNullException.ThrowIfNull(clock);
         var settings = new NpgsqlConnectionStringBuilder(connection); schema = settings.SearchPath ?? "";
@@ -49,6 +51,7 @@ public sealed partial class PostgresReviewStore
             throw new ArgumentException("Exact generated disposable review profile required.");
         settings.Pooling = false; settings.Timeout = 2; settings.CommandTimeout = 5;
         source = settings.ConnectionString; this.role = role; this.scopeId = scopeId; this.trust = trust; this.clock = clock; this.inputProducer = inputProducer;
+        this.sourceCodec=sourceCodec;this.beforeSourceFinal=beforeSourceFinal;
         eligibility = new(trust); lifecycle = new(trust, independentReviewLifetime); lifecycleV2 = new(trust, independentReviewLifetime);
     }
     private PlatformDbContext Context() => new(new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(source)

@@ -26,7 +26,7 @@ jobs:
       - run: dotnet build tests/Merchora.AdminReadGate -c Release -m:1
       - run: node --test apps/seller-web/tests/source-provider-contract.test.mjs
       - name: Validate genuine generated Keycloak source service credentials and MFA with scoped TLS
-        run: node apps/seller-web/tests/run-source-provider-network.mjs
+        run: node apps/seller-web/tests/run-source-provider-network.mjs --cutover
   source-persistence:
     needs: build-test
     runs-on: ubuntu-latest
@@ -48,6 +48,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --source-acquisition --no-build
       - name: Validate authenticated scoped source admission and deny-only withdrawal service
         run: node scripts/test-review-persistence.mjs --source-service --no-build
+      - name: Validate staged all-path source cutover and retained deny fences
+        run: node scripts/test-review-persistence.mjs --source-cutover --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

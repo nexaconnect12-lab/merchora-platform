@@ -19,10 +19,10 @@ public sealed class PostgresReviewV2Reads : IReviewV2Reads
 }
 public sealed partial class PostgresReviewStore
 {
-    internal async Task<ReviewV2ReadResult> ReadContextV2Async(ReviewV2Route route, ReviewV2CallerFacts caller, CancellationToken ct)
+    internal async Task<ReviewV2ReadResult> ReadContextV2Async(ReviewV2Route route, ReviewV2CallerFacts caller, CancellationToken ct,bool sourceFinalPass=false)
     {
         static ReviewV2ReadResult FailRead(ReviewV2ReadError error) => new(error);
-        if (role != ReviewStorageRole.Reader || route.Kind is not (ReviewV2RouteKind.ReviewContext or ReviewV2RouteKind.CompletionContext or ReviewV2RouteKind.CaseReceipt) ||
+        if (role is not(ReviewStorageRole.Reader or ReviewStorageRole.ManagedReader) || route.Kind is not (ReviewV2RouteKind.ReviewContext or ReviewV2RouteKind.CompletionContext or ReviewV2RouteKind.CaseReceipt) ||
             !V2CallerValid(route, caller)) return FailRead(ReviewV2ReadError.Denied);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(10)); ct = deadline.Token;
         try
@@ -32,6 +32,13 @@ public sealed partial class PostgresReviewStore
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
             await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY; SET LOCAL statement_timeout='5s'", ct);
             var authority = await Authority(db, caller.Actor, false, false, ct); var acting = V2Caller(caller);
+            if(role==ReviewStorageRole.ManagedReader&&!await SourceManagedReadGuard.Current(db,scopeId,authority,sourceCodec,Now(),ct))return FailRead(ReviewV2ReadError.Denied);
+            async Task<ReviewV2ReadResult> Finish(ReviewV2ReadResult result){
+                if(role!=ReviewStorageRole.ManagedReader||sourceFinalPass)return result;
+                // Discard the buffered projection and its snapshot before the final authorization pass.
+                await transaction.DisposeAsync();if(beforeSourceFinal is not null)await beforeSourceFinal(ct);
+                return await ReadContextV2Async(route,caller,ct,true);
+            }
             if (!trust.Acting(new(acting.Authentication, acting.SignedCapabilities, authority!), scopeId, ReviewCapability.Read, Now())) return FailRead(ReviewV2ReadError.Denied);
             var input = await Inputs(db, route.CaseId, false, false, ct);
             if (input is null || input.Target.SellerId != route.SellerId || !Read(acting, authority, input.Target, Now())) return FailRead(ReviewV2ReadError.Missing);
@@ -42,13 +49,13 @@ public sealed partial class PostgresReviewStore
                 if (decision is not null)
                 {
                     var saved = await db.Set<ReviewV2DecisionReceiptRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == decision.OperationId, ct);
-                    return saved is null ? FailRead(ReviewV2ReadError.Missing) : new(null, Decision: new(decision.EventId, decision.OperationId, saved.SellerId, saved.CaseId, saved.Revision, decision.RecordedAt));
+                    return saved is null ? FailRead(ReviewV2ReadError.Missing) : await Finish(new(null, Decision: new(decision.EventId, decision.OperationId, saved.SellerId, saved.CaseId, saved.Revision, decision.RecordedAt)));
                 }
                 var op = await db.Set<ReviewOperationRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == route.ReferenceId && x.Kind == 1 && x.ScopeId == scopeId &&
                     x.TargetId == route.CaseId && x.Issuer == caller.Actor.Issuer && x.Subject == caller.Actor.Subject, ct);
                 var receipt = await db.Set<ReviewV2CompletionReceiptRow>().AsNoTracking().SingleOrDefaultAsync(x => x.OperationId == route.ReferenceId, ct);
-                return op is null || receipt is null ? FailRead(ReviewV2ReadError.Missing) : new(null, Receipt: new(op.EventId, op.OperationId,
-                    receipt.SellerId, receipt.CaseId, receipt.CompletionId, receipt.InputRevision, op.RecordedAt));
+                return op is null || receipt is null ? FailRead(ReviewV2ReadError.Missing) : await Finish(new(null, Receipt: new(op.EventId, op.OperationId,
+                    receipt.SellerId, receipt.CaseId, receipt.CompletionId, receipt.InputRevision, op.RecordedAt)));
             }
             var scope = await Scope(db, false, ct); if (scope is null) return FailRead(ReviewV2ReadError.Missing);
             var (policy, selection) = await Policy(db, scope, ct); var now = Now(); var binding = input.Binding(policy, selection);
@@ -68,8 +75,8 @@ public sealed partial class PostgresReviewStore
                             (permissions & caller.Roles.DecisionPermissions & permission) != permission)) continue;
                     var reasons = policy.Reasons.CodesFor(command).Order(StringComparer.Ordinal).ToImmutableArray(); if (!reasons.IsEmpty) options.Add(new(command, reasons));
                 }
-                return new(null, new(route.SellerId, route.CaseId, null, input.Target.Status, null, binding,
-                    references.Select(x => new ReviewV2CriterionView(x.CriterionCode, x.ReferenceId)).ToImmutableArray(), options.ToImmutable()));
+                return await Finish(new(null, new(route.SellerId, route.CaseId, null, input.Target.Status, null, binding,
+                    references.Select(x => new ReviewV2CriterionView(x.CriterionCode, x.ReferenceId)).ToImmutableArray(), options.ToImmutable())));
             }
             var row = await db.Set<ReviewCompletionRow>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == route.ReferenceId && x.ScopeId == scopeId && x.CaseId == route.CaseId && x.SellerId == route.SellerId, ct);
             // Only completion records carrying the v2 projection can enter this versioned known-reference surface.
@@ -78,14 +85,15 @@ public sealed partial class PostgresReviewStore
             if (completion.Id != row.Id || completion.OperationId != row.OperationId || completion.Actor.Issuer != row.Issuer || completion.Actor.Subject != row.Subject ||
                 completion.Binding.SellerId != route.SellerId || completion.Binding.CaseId != route.CaseId) return FailRead(ReviewV2ReadError.Unavailable);
             var completingAuthority = await Authority(db, completion.Actor, false, false, ct); now = Now();
+            if(role==ReviewStorageRole.ManagedReader&&!await SourceManagedReadGuard.Current(db,scopeId,completingAuthority,sourceCodec,Now(),ct))return FailRead(ReviewV2ReadError.Denied);
             if (!V2CallerValid(route, caller) || !Read(acting, authority, input.Target, now)) return FailRead(ReviewV2ReadError.Denied);
             var state = eligibility.CompletionState(policy, selection, input, completion, completingAuthority, now);
             var approvalReasons = policy.Reasons.CodesFor(VerificationCommand.Approve).Where(reason => eligibility.Approve(policy, selection, input, binding, completion,
                 completingAuthority, new(acting.Authentication, acting.SignedCapabilities, authority!), reason, now) is null).Order(StringComparer.Ordinal).ToImmutableArray();
             ImmutableArray<ReviewV2DecisionOption> decisions = approvalReasons.IsEmpty ? [] : [new(VerificationCommand.Approve, approvalReasons)];
-            return new(null, new(route.SellerId, route.CaseId, row.Id, input.Target.Status, state, binding, [], decisions));
+            return await Finish(new(null, new(route.SellerId, route.CaseId, row.Id, input.Target.Status, state, binding, [], decisions)));
         }
-        catch (Exception error) when (error is NpgsqlException or DbUpdateException or OperationCanceledException or InvalidOperationException or System.Text.Json.JsonException or ArgumentException)
+        catch (Exception error) when (error is NpgsqlException or DbUpdateException or OperationCanceledException or InvalidOperationException or System.Text.Json.JsonException or ArgumentException or System.Security.Cryptography.CryptographicException)
         { return FailRead(ReviewV2ReadError.Unavailable); }
     }
 }

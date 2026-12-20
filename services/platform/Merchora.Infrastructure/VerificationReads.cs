@@ -41,6 +41,7 @@ public sealed class VerificationReads(PlatformDbContext db, VerificationDecision
     {
         await using var transaction = await db.Database.BeginTransactionAsync(db.Database.IsNpgsql() ? IsolationLevel.RepeatableRead : IsolationLevel.Serializable, ct);
         if (db.Database.IsNpgsql()) await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
+        if(await SourceCutoverFence.Quarantined(db,ct))return new(default,0,0,true);
         var actor = authentication.Actor;
         var grantRow = await db.Set<VerificationReviewerGrant>().AsNoTracking().SingleOrDefaultAsync(x => x.Issuer == actor.Issuer && x.Subject == actor.Subject, ct);
         var declarationRow = await db.Set<VerificationReviewerConflict>().AsNoTracking().SingleOrDefaultAsync(x => x.Issuer == actor.Issuer && x.Subject == actor.Subject, ct);

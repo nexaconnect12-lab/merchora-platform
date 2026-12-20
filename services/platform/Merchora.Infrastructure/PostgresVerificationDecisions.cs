@@ -19,6 +19,7 @@ public sealed class PostgresVerificationDecisions(DbContextOptions<PlatformDbCon
         await using var db = new PlatformDbContext(options);
         if (!db.Database.IsNpgsql()) throw new InvalidOperationException("Verification persistence requires PostgreSQL.");
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if(await SourceCutoverFence.Quarantined(db,ct))return Fail(VerificationPersistenceError.Denied);
         await db.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = '2s'; SET LOCAL statement_timeout = '5s'", ct);
         // All decisions take locks in this order: operation, grant, declaration, seller, case.
         // Hash collisions only serialize unrelated operations; UUID equality still binds the receipt.

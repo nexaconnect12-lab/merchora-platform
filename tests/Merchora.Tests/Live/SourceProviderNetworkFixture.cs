@@ -87,6 +87,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
             case "revoke-operator":await Sql($"UPDATE \"SourceServiceSessions\" SET \"Revoked\"=true,\"Revision\"=2 WHERE \"Id\"='{s.Host.Sessions[SourceServicePurpose.Operator].Id:D}'");break;
             case "audit-fail":await Sql("CREATE FUNCTION source_provider_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fixture'; END $$; REVOKE ALL ON FUNCTION source_provider_fail() FROM PUBLIC; CREATE TRIGGER source_provider_fail BEFORE INSERT ON \"SourceAudit\" FOR EACH ROW EXECUTE FUNCTION source_provider_fail()");break;
             case "audit-restore":await Sql("DROP TRIGGER source_provider_fail ON \"SourceAudit\"; DROP FUNCTION source_provider_fail()");break;
+            case "stage-cutover":await StageOwnedPaths(s);await SourceCounts(3,3);break;
             default:throw new ArgumentException("Unknown owned source control.");
         }return new{kind="ok"};
     }

@@ -48,6 +48,7 @@ public sealed partial class PostgresSourceStore
     private DateTimeOffset Now(){var n=clock.GetUtcNow();return new(n.UtcTicks-n.UtcTicks%10,TimeSpan.Zero);}
     private static bool Caller(SourceStoreCaller? c)=>c is not null&&c.Actor is not null&&UserProfile.IsValidIdentity(c.Actor.Issuer,c.Actor.Subject)&&c.Human is not null&&c.Human.NamespaceId!=Guid.Empty&&c.Human.Reference!=Guid.Empty&&SourceAdmissionRules.Digest(c.SessionDigest);
     private async Task Begin(PlatformDbContext db,Guid? operation,CancellationToken ct){await db.Database.OpenConnectionAsync(ct);await SourcePersistencePrivileges.ValidateAsync((NpgsqlConnection)db.Database.GetDbConnection(),schema,role,ct);
+        if(!requireServiceAuth&&await SourceCutoverFence.Quarantined((NpgsqlConnection)db.Database.GetDbConnection(),schema,ct))throw new InvalidOperationException("Trusted fixture paths are fenced in a source cutover schema.");
         await db.Database.BeginTransactionAsync(ct);await db.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout='2s'; SET LOCAL statement_timeout='5s'",ct);
         if(operation is {} id)await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({id.ToString("D")},0))",ct);}
     private async Task<T?> Trust<T>(PlatformDbContext db,string key,int kind,CancellationToken ct)where T:class{var row=await db.Set<SourceTrustRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.Key==key&&x.Kind==kind,ct);return row is null?null:SourceStorageCodec.Open<T>(codec,"trust/"+key,row.Ciphertext);}

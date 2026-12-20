@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 — Staged disposable source cutover
+
+- Added off-only immutable scope/participant/DEP evidence storage and serialized owner-only quarantine/credential retirement with exact replay, privilege revocation and connection drain.
+- Added unregistered SELECT-only actor/completer dependency guards with fresh final read snapshots, receipt checks and fail-closed encrypted binding handling.
+- Fenced nonparticipating generated review/private/legacy/supplier/outbox/recovery paths while retaining strict source admission/deny-only withdrawal; extended owned PostgreSQL and genuine provider gates. No shared rollout or scope activation.
+
 ## 2026-12-20 — Genuine source-provider credential acquisition
 
 - Added four owned Keycloak purpose realms with actual operator/candidate/incident browser MFA and dedicated source service credentials, scoped discovery/JWKS/TLS and no fixture token signing in genuine mode.

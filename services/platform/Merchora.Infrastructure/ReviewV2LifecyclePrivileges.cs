@@ -43,6 +43,8 @@ public static class ReviewV2LifecyclePrivileges
     };
     public static Task GrantAsync(NpgsqlConnection owner, string schema, string name, ReviewV2PrivateRole role, CancellationToken ct = default)
         => ReviewPersistencePrivileges.GrantProfileAsync(owner, schema, name, Selects(role), Inserts(role), Updates(role), ct);
-    public static Task ValidateAsync(NpgsqlConnection connection, string schema, ReviewV2PrivateRole role, CancellationToken ct = default)
-        => ReviewPersistencePrivileges.ValidateProfileAsync(connection, schema, Selects(role), Inserts(role), Updates(role), ct);
+    public static async Task ValidateAsync(NpgsqlConnection connection, string schema, ReviewV2PrivateRole role, CancellationToken ct = default){
+        if(await SourceCutoverFence.Quarantined(connection,schema,ct))throw new InvalidOperationException("Unintegrated private profile is fenced.");
+        await ReviewPersistencePrivileges.ValidateProfileAsync(connection, schema, Selects(role), Inserts(role), Updates(role), ct);
+    }
 }

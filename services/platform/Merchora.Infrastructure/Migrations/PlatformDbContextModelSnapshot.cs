@@ -1762,6 +1762,55 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.SourceCutoverEvidenceRow", b =>
+                {
+                    b.Property<Guid>("ScopeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Path")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Actions")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Disposition")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ScopeId", "Path");
+
+                    b.ToTable("SourceCutoverEvidence", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceCutoverEvidence", "\"Path\" BETWEEN 1 AND 15 AND \"Actions\">0 AND \"Disposition\" IN (1,2) AND length(\"Digest\")=64");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceCutoverRoleRow", b =>
+                {
+                    b.Property<Guid>("ScopeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RoleName")
+                        .HasMaxLength(63)
+                        .HasColumnType("character varying(63)");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("Drained")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("ScopeId", "RoleName");
+
+                    b.ToTable("SourceCutoverRoles", (string)null);
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.SourceDependencyRow", b =>
                 {
                     b.Property<Guid>("AdmissionId")
@@ -1877,6 +1926,40 @@ namespace Merchora.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_SourceGuardRow_Digest", "\"Digest\" ~ '^[a-f0-9]{64}$'");
 
                             t.HasCheckConstraint("CK_SourceWithdrawalParent", "\"Withdrawn\"=(\"WithdrawalOperation\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceManagedScopeRow", b =>
+                {
+                    b.Property<Guid>("ScopeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("Epoch")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ScopeId");
+
+                    b.HasIndex("RunId")
+                        .IsUnique();
+
+                    b.ToTable("SourceManagedScopes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceManagedOff", "NOT \"Enabled\" AND \"Epoch\"=1");
                         });
                 });
 
@@ -2006,6 +2089,39 @@ namespace Merchora.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_SourceOperation", "\"Kind\" IN (0,1)");
 
                             t.HasCheckConstraint("CK_SourceOperationRow_Digest", "\"Digest\" ~ '^[a-f0-9]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceParticipantBindingRow", b =>
+                {
+                    b.Property<Guid>("ScopeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("AdmissionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ScopeId", "ActorHash");
+
+                    b.HasIndex("AdmissionId");
+
+                    b.ToTable("SourceParticipantBindings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceParticipantBinding", "\"Generation\">0 AND length(\"ActorHash\")=64 AND length(\"Ciphertext\") BETWEEN 40 AND 40000");
                         });
                 });
 
@@ -2721,6 +2837,24 @@ namespace Merchora.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.SourceCutoverEvidenceRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceManagedScopeRow", null)
+                        .WithMany()
+                        .HasForeignKey("ScopeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceCutoverRoleRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceManagedScopeRow", null)
+                        .WithMany()
+                        .HasForeignKey("ScopeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.SourceDependencyRow", b =>
                 {
                     b.HasOne("Merchora.Infrastructure.SourceAdmissionRow", null)
@@ -2785,6 +2919,15 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("OperationId", "AdmissionId")
                         .HasPrincipalKey("OperationId", "AdmissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceParticipantBindingRow", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceAdmissionRow", null)
+                        .WithMany()
+                        .HasForeignKey("AdmissionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

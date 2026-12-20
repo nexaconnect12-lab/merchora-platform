@@ -18,6 +18,7 @@ import { sourcePurposes,sourceClient,sourceAudience,sourceRealmName,sourceProvid
 import { assurance,totp,uniqueTokenJson } from './admin-mfa-contract.mjs';
 
 const id=randomUUID().replaceAll('-',''),directory=join(root,'.artifacts/admin-mfa',id),label='merchora.source-provider-fixture',name='merchora-source-provider-'+id;
+const cutover=process.argv.includes('--cutover');
 const image='quay.io/keycloak/keycloak:26.4.7@sha256:9409c59bdfb65dbffa20b11e6f18b8abb9281d480c7ca402f51ed3d5977e6007';
 const password=randomBytes(32).toString('hex'),bootstrapPassword=randomBytes(32).toString('hex'),certificatePassword=randomBytes(32).toString('hex');
 const secrets=Object.fromEntries(sourcePurposes.map(p=>[p,randomBytes(32).toString('hex')])),seeds=Object.fromEntries(sourcePurposes.map(p=>[p,randomBytes(20).toString('hex')]));
@@ -125,7 +126,8 @@ try{
   await control('audit-fail');await check('withdraw',incidentBody,{purpose:'Incident'},503);await control('verify',1,0);await control('audit-restore');await check('withdraw',incidentBody,{purpose:'Incident'});assert.equal((await check('withdraw',incidentBody,{purpose:'Incident'})).Replayed,true);await control('verify',1,1);pass('genuine-incident-audit-rollback-exact-retry-and-replay');
   phase='candidate-and-source-self-denial';const candidateBody=withdrawal('Candidate',await check('withdrawal-preview',metadata.candidatePreview,{purpose:'Candidate'}));await check('withdraw',candidateBody,{purpose:'Candidate'});await check('withdraw',candidateBody,{purpose:'Candidate'},403);
   const sourceBody=withdrawal('Source',await check('withdrawal-preview',metadata.sourcePreview,{purpose:'Source'}));await check('withdraw',sourceBody,{purpose:'Source'});await check('withdraw',sourceBody,{purpose:'Source'},403);await check('withdraw',incidentBody,{purpose:'Incident'},403);await control('verify',1,3);pass('genuine-candidate-consent-and-source-generation-self-denial-without-replay-bypass');
-  assert.equal(unexpectedBrowser,0);assert.equal(privacyFailure,false);assert.equal(passed,8);console.log('SOURCE_PROVIDER_VERSIONS: Keycloak=26.4.7 PostgreSQL=17.7 Chromium='+browser.version());
+  if(cutover){phase='staged-all-path-cutover';await control('stage-cutover');await check('admit',metadata.acquire,{},403);await check('withdraw',sourceBody,{purpose:'Source'},403);await control('verify',1,3);pass('staged-all-dep-path-credential-route-fences-managed-scopes-off');}
+  assert.equal(unexpectedBrowser,0);assert.equal(privacyFailure,false);assert.equal(passed,cutover?9:8);console.log('SOURCE_PROVIDER_VERSIONS: Keycloak=26.4.7 PostgreSQL=17.7 Chromium='+browser.version());
 }catch(error){console.error('SOURCE_PROVIDER_FAILED_PHASE: '+phase);console.error('SOURCE_PROVIDER_FAILURE: '+(error?.code==='ERR_ASSERTION'?'assertion':error?.name==='TimeoutError'?'browser-timeout':'owned-operation'));process.exitCode=1;
 }finally{
   try{await browser?.close();}catch{console.error('SOURCE_PROVIDER_BROWSER_CLEANUP_FAILED');process.exitCode=1;}
@@ -136,5 +138,5 @@ try{
   if(providerAttempted)try{const owner=await docker(['inspect','--format',`{{index .Config.Labels "${label}"}}`,name]);if(owner.code===0){assert.equal(owner.text.trim(),id);assert.equal((await docker(['rm','--force',name])).code,0);}else assert.match(owner.text,/no such (object|container)/i);}catch{console.error('SOURCE_PROVIDER_CONTAINER_CLEANUP_FAILED');process.exitCode=1;}
   try{removeAdminArtifacts(root,directory,id);}catch{console.error('SOURCE_PROVIDER_ARTIFACT_CLEANUP_FAILED');process.exitCode=1;}
   if(privacyFailure){console.error('SOURCE_PROVIDER_DIAGNOSTIC_PRIVACY_FAILED');process.exitCode=1;}
-  if(process.exitCode!==1&&passed===8)console.log('SOURCE_PROVIDER_CLEANUP_PASS: owned browser hosts containers and private artifacts removed');
+  if(process.exitCode!==1&&passed===(cutover?9:8))console.log('SOURCE_PROVIDER_CLEANUP_PASS: owned browser hosts containers and private artifacts removed');
 }
