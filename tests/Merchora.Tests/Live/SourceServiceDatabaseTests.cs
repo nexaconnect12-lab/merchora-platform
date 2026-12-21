@@ -25,15 +25,17 @@ public sealed partial class ReviewPersistenceDatabaseTests
         internal SourceDependencyKey ConsentRoot = null!, SourceRoot = null!;
         public async ValueTask DisposeAsync() { try { await Host.DisposeAsync(); } finally { await Network.DisposeAsync(); } }
     }
-    private async Task<SourceApiState> SourceApiSetup(bool admitted = true)
+    private async Task<SourceApiState> SourceApiSetup(bool admitted = true, bool sweep = false)
     {
         string Issuer(SourceServicePurpose purpose) => sourceProviderNetwork?.Profiles.Single(p=>p.Purpose==purpose).Issuer??SourceServiceFactory.Issuer(id, purpose);
         var network = await GeneratedSourceFixture.StartAsync(f =>
         {
+            if (sweep) f.Rebase(Now);
             if(sourceProviderNetwork is not null)f.Rebase(sourceProviderNetwork.Epoch);
             var target = f.Request.Target with { Actor = new(Issuer(SourceServicePurpose.Candidate), f.Request.Target.Actor.Subject) };
             if(sourceProviderNetwork is not null)target=target with{Actor=sourceProviderCredentials[SourceServicePurpose.Candidate].Actor};
             var issuers = new[] { Issuer(SourceServicePurpose.Candidate), Issuer(SourceServicePurpose.Operator), Issuer(SourceServicePurpose.Incident), f.Request.Target.Actor.Issuer }.ToImmutableArray();
+            if (sweep) issuers = issuers.Add(OfflineReviewEligibilityTests.Issuer);
             SourceEnrollment Source(SourceEnrollment source) => source with { TargetIssuers = issuers, Approval = source.Approval with { TargetIssuers = issuers, Service = sourceProviderNetwork is not null&&source.Id==G(100)?sourceProviderCredentials[SourceServicePurpose.Source].Actor:new(Issuer(SourceServicePurpose.Source), source.Approval.Service.Subject) } };
             f.IdentitySource = Source(f.IdentitySource); f.ConsentSource = Source(f.ConsentSource);
             f.Acquisition = f.Acquisition with { Target = target }; f.Request = f.Request with { Target = target };
@@ -45,13 +47,20 @@ public sealed partial class ReviewPersistenceDatabaseTests
         {
             await SourceSetup(network.Facts, false); sourceCaller = sourceCaller with { Actor = sourceProviderNetwork is null?new(Issuer(SourceServicePurpose.Operator), sourceCaller.Actor.Subject):sourceProviderCredentials[SourceServicePurpose.Operator].Actor };
             if(sourceProviderNetwork is not null)sourceCaller=sourceCaller with{SessionDigest=SourceStorageCodec.Hash(sourceProviderCredentials[SourceServicePurpose.Operator].SessionId.ToString("D"))};
+            if (sweep) clock.Set(Now);
             var actor = sourceCaller;
-            async Task<SourceAdmissionProposal> Bootstrap(int number, IdentityKey who, SourceHuman human)
+            async Task<SourceAdmissionProposal> Bootstrap(int number, IdentityKey who, SourceHuman human, ReviewAuthority? authority = null)
             {
                 var f = new OfflineSourceAdmissionTests.Fixture(number);
                 if(sourceProviderNetwork is not null)f.Rebase(sourceProviderNetwork.Epoch);
+                if (sweep) f.Rebase(Now);
                 f.IdentitySource = sourceFixture.IdentitySource; f.ConsentSource = sourceFixture.ConsentSource;
                 var target = f.Request.Target with { Actor = who, Human = human };
+                if (authority is not null)
+                {
+                    target = target with { EnrollmentId = authority.EnrollmentId, Generation = authority.Generation };
+                    f.Request = f.Request with { Actions = f.Consent.Actions };
+                }
                 f.Acquisition = f.Acquisition with { Target = target, RequesterHuman = new(human.NamespaceId, G(80)) };
                 f.Request = f.Request with { Target = target };
                 f.Identity = f.Identity with { Target = target, Stamp = f.Identity.Stamp with { Service = f.IdentitySource.Approval.Service, KeyDigest = f.IdentitySource.Approval.KeyDigest } };
@@ -62,6 +71,18 @@ public sealed partial class ReviewPersistenceDatabaseTests
             var operatorAdmission = await Bootstrap(70, actor.Actor, actor.Human);
             var incidentCaller = new SourceStoreCaller(sourceProviderNetwork is null?new(Issuer(SourceServicePurpose.Incident), "generated-incident"):sourceProviderCredentials[SourceServicePurpose.Incident].Actor, new(actor.Human.NamespaceId, G(71)), new('8', 64));
             var incidentAdmission = await Bootstrap(71, incidentCaller.Actor, incidentCaller.Human);
+            if (sweep)
+            {
+                await using var ownerDb = Owner();
+                var targetAuthority = ReviewSnapshotCodec.Authority(await ownerDb.Set<ReviewAuthorityRow>().SingleAsync(x => x.EnrollmentId == candidate.Id));
+                var index = 80;
+                foreach (var authority in new[] { completer, decider, proposer, peer, targetAuthority })
+                {
+                    var plan = await Bootstrap(++index, authority.Actor, new(G(2), authority.HumanReference), authority);
+                    await Cutover().BindAsync(authority, plan, sourceCodec);
+                    sweepAdmissions.Add(authority.Actor, plan);
+                }
+            }
             acquisitionPermit = Guid.NewGuid();
             var permit = new SourceAcquisitionPermit(actor, sourceFixture.Request, sourceFixture.IdentitySource.Id, sourceFixture.IdentitySource.Generation,
                 sourceFixture.ConsentSource.Id, sourceFixture.ConsentSource.Generation, sourceFixture.Policy.Id, sourceFixture.Policy.Version, clock.GetUtcNow().AddSeconds(-1), clock.GetUtcNow().AddMinutes(3));
@@ -88,7 +109,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
                         credential?.AuthenticatedAt??now.AddSeconds(-1), credential?.AuthenticatedAt.AddSeconds(-1)??now.AddSeconds(-2), credential?.AuthenticatedAt.AddMinutes(4)??now.AddMinutes(3), purpose == SourceServicePurpose.Source ? [G(1), G(9)] : [G(1)],
                         purpose == SourceServicePurpose.Operator ? [acquisitionPermit] : [], purpose switch
                         { SourceServicePurpose.Candidate => [new(state.CandidatePermit, state.ConsentRoot)], SourceServicePurpose.Source => [new(state.SourcePermit, state.SourceRoot)],
-                            SourceServicePurpose.Incident => [new(state.IncidentPermit, sourceProviderNetwork is null?state.ConsentRoot:new(SourceDependencyKind.Admission,sourceFixture.Request.AdmissionId,sourceFixture.Request.Target.Generation))], _ => [] },
+                            SourceServicePurpose.Incident => [new(state.IncidentPermit, sweep ? SweepConsent : sourceProviderNetwork is null?state.ConsentRoot:new(SourceDependencyKind.Admission,sourceFixture.Request.AdmissionId,sourceFixture.Request.Target.Generation))], _ => [] },
                         purpose switch { SourceServicePurpose.Operator => [operatorAdmission.Bundle.Dependencies], SourceServicePurpose.Incident => [incidentAdmission.Bundle.Dependencies], _ => [] });
                     host.Sessions[purpose] = session; db.Add(PostgresSourceStore.ServiceSession(sourceCodec, session));
                 }
@@ -115,7 +136,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
     {
         using var client = state.Host.Client(purpose);
         var permit = purpose == SourceServicePurpose.Source ? state.SourcePermit : purpose == SourceServicePurpose.Candidate ? state.CandidatePermit : state.IncidentPermit;
-        var root = purpose == SourceServicePurpose.Source ? state.SourceRoot : state.ConsentRoot;
+        var root = purpose == SourceServicePurpose.Source ? state.SourceRoot : purpose == SourceServicePurpose.Incident && sweepAdmissions.Count > 0 ? SweepConsent : state.ConsentRoot;
         using var response = await SourcePost(client, "withdrawal-preview", new SourceWithdrawalPreviewCommand(permit, root)); Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var selection = SourceAcquisitionWire.Decode<SourceWithdrawalSelection>(await response.Content.ReadAsByteArrayAsync());
         return new(SourceAdmissionRules.WithdrawalFormat, Guid.NewGuid(), Guid.NewGuid(), root, selection.Revision, selection.Epoch,

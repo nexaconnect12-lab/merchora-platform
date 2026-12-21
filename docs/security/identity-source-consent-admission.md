@@ -1,5 +1,9 @@
 # Identity-source/consent admission and withdrawal contract
 
+## Admin S4-B withdrawal boundary
+
+The [combined test](../../tests/Merchora.Tests/Live/SourceWithdrawalSweepDatabaseTests.cs) binds generated participants before role retirement. A candidate can withdraw their own consent. An incident credential targets a separate completer’s consent. Source withdrawal targets the shared generation. The tests use authenticated loopback HTTPS and transaction-bound review adapters. Each successful withdrawal must advance the affected epoch once and preserve audit history. Cancellation and local revocation may only reduce access. No runtime wiring or ledger activation follows.
+
 Admin [S4-A](../deployment/admin-s4-closeout.md) adds a test-only variant inventory. It does not grant access, create ledger observations or enable scopes. The next authenticated withdrawal sweep must exercise the guarded variants. Remaining fences still require observed evidence.
 
 The [S4 coverage review](../deployment/admin-s4-closeout.md) records guarded and fenced variants separately. A path-level observation alone does not establish authorization readiness. Mixed paths require evidence for both sides. Managed scopes remain off.

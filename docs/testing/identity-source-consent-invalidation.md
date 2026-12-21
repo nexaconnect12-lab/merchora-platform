@@ -1,5 +1,15 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Admin S4-B authenticated withdrawal
+
+Run `node scripts/test-review-persistence.mjs --source-withdrawal-sweep` with Docker. Require seven passes, zero skips and removal of the owned PostgreSQL fixture. The combined scenario matches the independent S4-A guarded inventory for DEP-01 through DEP-07 and DEP-12. Each observation shares the fixture ID, assembly revision, compiled module version ID and successful scenario. Missing and foreign evidence fail. The full verifier still requires all fenced observations.
+
+- SwbCombined exercises eight admissions and three authenticated withdrawals. Expect 11 source operations, audits and receipts, three blocked manifests and three withdrawn guards. Review history retains ten operations and audits, one completion receipt, four lifecycle receipts and five decision receipts. Check unrelated business state and the retired role roster. Withdrawing the completer between read snapshots must suppress buffered results.
+- SwbCompleterWithdrawnBeforeApproval checks a still-authorized decision maker against a withdrawn completer. SwbUnfinishedChallenges stops at each proof stage, withdraws the source generation and compares private state before deny-only cleanup.
+- SwbWithdrawalFirst and SwbCompletionFirst observe both PostgreSQL queues. SwbExpiryDuringWait advances fixture time after observing the wait. SwbMissingGuard uses a disposable row visibility policy to hide one consent guard from non-owner roles. All withdrawals go through the service.
+
+Use generated signed requests and scoped certificates only. Genuine provider validation and the full revision-bound report remain S4-C work.
+
 ## Admin S4-A executable inventory
 
 Run `dotnet test tests/Merchora.Tests/Merchora.Tests.csproj -c Release --filter FullyQualifiedName~OfflineS4InventoryTests` and `node scripts/test-review-persistence.mjs --source-inventory` with Docker. Require ten deterministic cases and three disposable PostgreSQL cases. Missing, unknown, duplicated, stale, blocked, misclassified and unobserved variants, changed role or instance rosters, wrong producers, foreign runs and an enabled marker must fail verification. The database gate compares actual role names, login and schema access before and after retirement and validates retained grants. It leaves all 15 ledger paths unobserved.

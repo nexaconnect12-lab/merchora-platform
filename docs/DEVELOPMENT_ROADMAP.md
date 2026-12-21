@@ -1,5 +1,7 @@
 # Authoritative development roadmap
 
+2026-12-21 — Seller Phase 1 P1-C3 awaits owner closeout. Admin [S4-B](deployment/admin-s4-closeout.md) exercises authenticated withdrawal. One S4 slice remains, S4-C observed fences and revision-bound closeout. Managed scopes stay off.
+
 2026-12-21 — Seller Phase 1 P1-C3 awaits owner closeout. Admin [S4-A](deployment/admin-s4-closeout.md) inventory verification is implemented. Two slices remain in order, S4-B authenticated withdrawal sweep followed by S4-C observed fences and closeout.
 
 2026-12-21 — Phase 1 Seller P1-C3 awaits owner closeout. Separate Admin S4 remains open. The [fixed S4 plan](deployment/admin-s4-closeout.md) supersedes earlier next-slice recommendations. S4-A verifies the executable inventory, S4-B exercises authenticated withdrawal against participating paths and S4-C proves residual fences and records closeout. Keep managed scopes off.

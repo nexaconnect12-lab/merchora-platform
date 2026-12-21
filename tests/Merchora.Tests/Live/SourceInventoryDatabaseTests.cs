@@ -34,6 +34,11 @@ public sealed partial class ReviewPersistenceDatabaseTests
     {
         await SourceSetup();
         await CreatePrivateAndLegacyProfiles();
+        await StageDeclaredRoles();
+    }
+
+    private async Task StageDeclaredRoles()
+    {
         Assert.True(S4Coverage.Exact(Roles.Select(x => x with { Retained = true }), await CatalogInventory()));
         var retirement = Roles.Where(x => !x.Retained).Select(x => x.Name + "_" + id).ToArray();
         await Cutover().StageAsync(G(1), G(9800), retirement);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 — Admin S4-B
+
+Added a CI gate for authenticated candidate, incident and source withdrawals across guarded review, lifecycle, proof, session and admission operations. The disposable fixture checks both lock orders, expiry, missing dependencies and denial without extra effects.
+
 ## 2026-12-21 — Admin S4-A inventory verification
 
 Added a versioned test manifest, a run-bound verifier, negative coverage tests and a disposable generated-role census. Added the inventory gate to CI. No runtime or schema changes.

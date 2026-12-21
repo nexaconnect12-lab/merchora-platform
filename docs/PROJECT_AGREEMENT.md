@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-21 — The owner authorized Admin S4-B authenticated withdrawal tests across guarded dependencies in disposable resources. Generated identities and owned databases only. No runtime activation, broader path access or managed scopes.
+
 > Owner progression, 2026-12-21. Implement Admin S4-A executable dependency inventory and negative coverage tests in disposable resources. No managed activation, runtime registration or expansion of authorized paths.
 
 > Owner progression, 2026-12-21. Consolidate the Admin S4 dependency review and fix the remaining closeout sequence. The [review and plan](deployment/admin-s4-closeout.md) preserve the disposable guarded-or-fenced boundary. Managed activation remains a separate decision.

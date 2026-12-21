@@ -52,6 +52,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --source-cutover --no-build
       - name: Verify S4 generated role inventory and retirement drift
         run: node scripts/test-review-persistence.mjs --source-inventory --no-build
+      - name: Verify S4 authenticated withdrawals across guarded paths
+        run: node scripts/test-review-persistence.mjs --source-withdrawal-sweep --no-build
       - name: Validate source-bound completion locks replay and receipts
         run: node scripts/test-review-persistence.mjs --source-completions --no-build
       - name: Validate independent source-bound decision locks replay and receipts

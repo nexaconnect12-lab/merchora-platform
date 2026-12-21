@@ -1,5 +1,7 @@
 # Risk register
 
+2026-12-21 — Admin S4-B checks guarded adapters using generated service credentials and a private PostgreSQL fixture. A successful guarded subset cannot establish coverage for excluded hosts, legacy roles, workers or external identity providers. Keep managed scopes disabled through S4-C and require separate activation approval.
+
 ## 2026-12-21 — S4-A evidence boundary
 
 Synthetic verifier tests demonstrate rejection of incomplete or substituted evidence. Only generated role inventory and retirement are observed in the new PostgreSQL gate. The declared surface counts and trusted in-process probe results still require independent observations in S4-B/C. Neither a manifest fingerprint nor a synthetic pass establishes operational readiness.

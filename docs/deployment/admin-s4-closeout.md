@@ -1,6 +1,6 @@
 # Admin S4 dependency review and fixed closeout plan
 
-2026-12-21 · Reviewed through commit `2c5bcc6` · **S4 open, S4-A implemented, two implementation slices remaining**
+2026-12-21 · Reviewed through commit `2c5bcc6` · **S4 open, S4-A and S4-B implemented, one implementation slice remaining**
 
 Seller Phase 1 P1-C1/C2 evidence remains pinned. P1-C3 awaits owner closeout. Admin identity readiness proceeds independently. This review changes no runtime authority.
 
@@ -36,7 +36,7 @@ The actions column mirrors `SourceCutoverInventory.Required`. Evidence names bel
 
 - [The cutover fixture](../../tests/Merchora.Tests/Live/SourceCutoverDatabaseTests.cs) records all-fenced test observations or a source-only disposition with DEP-12 guarded. It probes 11 representative paths by GET and POST. The [lifecycle flow](../../tests/Merchora.Tests/Live/SourceLifecycleFlowDatabaseTests.cs) retains a different set of participating roles. Never reuse one fixture's dispositions to attest another.
 - [Inspection](../../services/platform/Merchora.Infrastructure/DisposableSourceCutover.cs) rechecks supplied retired roles and the companion marker. The inventory accepts one disposition and digest per path. It cannot discover an omitted host, distinguish all mixed action variants or independently verify an owner-supplied digest. A 404 on the source host alone cannot establish that another listener or SQLite store is absent.
-- [The lifecycle fixture](../../tests/Merchora.Tests/Live/SourceCutoverDatabaseTests.cs) uses generated service sessions and the audited store withdrawal command. The [provider gate](staged-source-cutover.md) exercises a separate owned host. Existing evidence does not connect authenticated service withdrawal to every retained adapter in one reviewed inventory. No shared deployment or external quiescence is inferred.
+- [The lifecycle fixture](../../tests/Merchora.Tests/Live/SourceCutoverDatabaseTests.cs) uses generated service sessions and the audited store withdrawal command. The [provider gate](staged-source-cutover.md) exercises a separate owned host. S4-B now connects authenticated withdrawal to the retained adapters in a combined disposable inventory. The separate provider gate still needs a release-candidate run in S4-C. No shared deployment or external quiescence is inferred.
 
 ## Fixed sequence
 
@@ -46,19 +46,21 @@ The actions column mirrors `SourceCutoverInventory.Required`. Evidence names bel
 
 The [verifier](../../tests/Merchora.Tests/S4Coverage.cs) requires the exact roster, an off marker and per-variant evidence issued by a successful probe in the same run and revision. Each mixed path requires both guarded and fenced observations. Probe implementations are trusted test code. The synthetic success case tests only verifier behavior. No serialized digest or path summary can substitute for issued evidence.
 
-The [PostgreSQL census](../../tests/Merchora.Tests/Live/SourceInventoryDatabaseTests.cs) checks all generated profiles with the owned suffix in both directions, then verifies the exact drained role list and retained profile privileges. It creates no path observations. Host, client, store and worker counts are expected values for S4-B/C, not observations of running processes. Run the [inventory gates](../testing/identity-source-consent-invalidation.md#admin-s4-a-executable-inventory).
+The [PostgreSQL census](../../tests/Merchora.Tests/Live/SourceInventoryDatabaseTests.cs) checks all generated profiles with the owned suffix in both directions, then verifies the exact drained role list and retained profile privileges. It creates no path observations. Host, client, store and worker counts are expected values for S4-C, not observations of running processes. Run the [inventory gates](../testing/identity-source-consent-invalidation.md#admin-s4-a-executable-inventory).
 
 **Original scope.** Enumerate every action and its direct, hosted, private, legacy and background variants. Name the owned fixture, allowed roles, retired roles, host/client/store inventory and expected evidence producer for each variant. Enumerate actual generated roles and compare both directions with the declared set. Require all variants to pass before summarizing a mixed path. Retain the existing off-only ledger and reject any summary that hides an unverified variant.
 
 **Exit** — CI fails on missing, extra, duplicate, stale, blocked, incorrectly classified or unobserved entries. Negative tests remove a role, instance, variant and evidence item and substitute another run's evidence. All 47 action requirements have an explicit disposition per variant. No self-declared digest alone can pass.
 
-### S4-B — Run the guarded withdrawal sweep (next)
+### S4-B — Run the guarded withdrawal sweep
+
+Implemented in the [seven-case disposable gate](../testing/identity-source-consent-invalidation.md#admin-s4-b-authenticated-withdrawal). The guarded subset covers 59 variants. The remaining 103 require fence evidence. No full-coverage claim or activation is issued.
 
 Use S4-A's inventory in owned PostgreSQL with the authenticated source service. Exercise candidate consent and source-generation withdrawal via the audited service, including a non-acting participant. Cover guarded functions of DEP-01–07 and DEP-12. Retain previously valid credentials, references and receipts. Verify allowed behavior first, then denial of fresh use, replay and disclosure after withdrawal. Verify unrelated authority still works, deny-only operations remain bounded, history stays intact and no extra effects occur. Include missing guard, stale epoch, expiry during waits, both actual lock orderings and a withdrawal between read snapshots. Reuse existing barrier and rollback cases where the manifest binds the same variant and build.
 
 **Exit** — Every guarded variant has an assertion-backed result tied to the tested revision and fixture. Record withdrawal audit, operation and manifest counts, unchanged unrelated business snapshots and cleanup. Missing evidence, raw SQL withdrawal substitutes, leaked private data or a surviving unauthorized action fail the gate.
 
-### S4-C — Prove fences and issue the closeout report
+### S4-C — Prove fences and issue the closeout report (next)
 
 Exercise every residual fence in DEP-01–07 and DEP-12 and every variant of DEP-08–11 and DEP-13–15. Compare process, route, client, store, job and role inventory before and after staging. For absent components capture explicit zero-instance and unreachable-store evidence. For present retired components prove drain, old-session and fresh-login rejection, no queued work or callback dispatch, and no surviving grants. Check missing companion, role reopening, omitted instance, partial retirement, exact resume and downgrade refusal. Do not start an active BFF or worker to satisfy an absence claim.
 

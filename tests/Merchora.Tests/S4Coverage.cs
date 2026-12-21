@@ -49,6 +49,16 @@ internal sealed class S4Coverage
         return supplied.Length == required.Count && required.SetEquals(supplied);
     }
 
+    internal bool VerifyGuarded(IEnumerable<Evidence> observations)
+    {
+        var expected = Variants.Where(v => v.Disposition == SourcePathDisposition.Guarded).ToArray();
+        var actual = observations.Take(expected.Length + 1).ToArray();
+        return !failed && expected.Length > 0 && issued.Count == expected.Length &&
+            Exact(expected, actual.Select(x => x.Variant)) && actual.All(x => x.Stamp == stamp &&
+                x.Observed == SourcePathDisposition.Guarded && issued.TryGetValue(x.Variant, out var original) &&
+                ReferenceEquals(original, x));
+    }
+
     internal Report Verify(IEnumerable<Variant> declared, IEnumerable<Role> roles, IEnumerable<Instance> instances,
         IEnumerable<Evidence> observations, bool managedEnabled)
     {

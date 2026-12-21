@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-21 — Phase 1 P1-C3 awaiting owner closeout · Admin S4-B complete
+
+The [authenticated withdrawal sweep](testing/identity-source-consent-invalidation.md#admin-s4-b-authenticated-withdrawal) verified 59 guarded variants across DEP-01–07 and DEP-12 in a combined disposable fixture. Eight admissions and three withdrawals yielded 11 source operations, 11 audits, 11 receipts and three recovery-blocked manifests. Review history and unrelated business data stayed intact. Managed scopes remained off.
+
+Release build passed with zero warnings or errors. All 630 deterministic and 90 disposable PostgreSQL tests passed without skips across the sweep (7), inventory (3), service (20), decisions (25), cutover (18), lifecycle flow (5) and base persistence (12). Each driver confirmed cleanup. PostgreSQL rejected an early missing-guard deletion attempt. The passing test hides a single guard from non-owner roles using fixture-only row security.
+
+Next is [S4-C](deployment/admin-s4-closeout.md), observed fences for 103 variants and revision-bound closeout. Generated credentials only. Hosted CI, genuine provider rerun and full host census remain unverified here. Seller closeout remains separate.
+
 ## 2026-12-21 — Phase 1 P1-C3 awaiting owner closeout · Admin S4-A complete
 
 [Executable S4 inventory](deployment/admin-s4-closeout.md) covers 15 paths, 47 action requirements and 162 variants with 25 expected surfaces. The disposable PostgreSQL census checked 41 generated roles (22 retained, 19 retired). The verifier rejects missing, extra, stale, unobserved and substituted evidence. Synthetic evidence is confined to tests. No path observations were added to the ledger. Other paths remain fenced and managed scopes disabled.

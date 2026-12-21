@@ -20,12 +20,18 @@ public sealed partial class ReviewPersistenceDatabaseTests
     private SourceBoundDecisions BoundDecisions(ReviewV2PrivateCodec? codec=null)=>new(sources[ReviewStorageRole.ManagedDecision],sources[ReviewStorageRole.ManagedReader],G(1),new(Issuer,PublicIssuer,"merchora-review-api-v2","fixture-review-web-v2"),clock,codec??sourceCodec);
     private ReviewV2CallerFacts DecisionCaller(bool readOnly=false,ReviewAuthority? actor=null){var caller=V2Caller(actor??decider,readOnly);Assert.True(ReviewV2RoleMapping.TryMap(ReviewV2Purpose.BusinessReview,readOnly?["review.read"]:["review.read","review.decide","review.decision.suspend","review.decision.reopen"],out var roles));return caller with{Roles=roles!};}
     private async Task<(SourceAdmissionProposal Actor,SourceAdmissionProposal Completer,Guid Completion)> DecisionSetup(){
-        policy=new(policy.Id,1,G(1),TimeSpan.FromHours(1),true,policy.Criteria,Enum.GetValues<VerificationCommand>().Select(c=>new VerificationReasonRule("fixture_"+c.ToString().ToLowerInvariant(),c)));
-        await using(var db=Owner()){var row=await db.Set<ReviewPolicyRow>().SingleAsync();row.Digest=policy.Digest;row.Payload=ReviewSnapshotCodec.Policy(policy);await db.SaveChangesAsync();}
+        await SetupDecisionPolicy();
         await MapV2();var completing=await ManagedParticipant(completer,10,true);var acting=await ManagedParticipant(decider,11,false);
-        await using(var db=Owner()){db.Add(new ReviewV2ManagedCase{SellerId=seller.Id,CaseId=review.Id,ScopeId=G(1),CutoverId=Guid.NewGuid(),LegacyRevision=0});db.Add(new ReviewV2DecisionGrant{ScopeId=G(1),Issuer=decider.Actor.Issuer,Subject=decider.Actor.Subject,EnrollmentId=decider.EnrollmentId,Generation=decider.Generation,GrantRevision=decider.GrantRevision,Permissions=3});await db.SaveChangesAsync();}
+        await SetupDecisionGrant();
         await Cutover().StageAsync(G(1),G(9800),RetireReviews().Where(r=>r!=new NpgsqlConnectionStringBuilder(sources[ReviewStorageRole.ManagedCompletion]).Username&&r!=new NpgsqlConnectionStringBuilder(sources[ReviewStorageRole.ManagedDecision]).Username));
         var q=await V2Request();Assert.True((await BoundCompletions().CompleteAsync(q,V2Caller())).Succeeded);decisionSnapshot=await DecisionProtectedSnapshot();return(acting,completing,q.CompletionId);
+    }
+    private async Task SetupDecisionPolicy(){
+        policy=new(policy.Id,1,G(1),TimeSpan.FromHours(1),true,policy.Criteria,Enum.GetValues<VerificationCommand>().Select(c=>new VerificationReasonRule("fixture_"+c.ToString().ToLowerInvariant(),c)));
+        await using(var db=Owner()){var row=await db.Set<ReviewPolicyRow>().SingleAsync();row.Digest=policy.Digest;row.Payload=ReviewSnapshotCodec.Policy(policy);await db.SaveChangesAsync();}
+    }
+    private async Task SetupDecisionGrant(){
+        await using(var db=Owner()){db.Add(new ReviewV2ManagedCase{SellerId=seller.Id,CaseId=review.Id,ScopeId=G(1),CutoverId=Guid.NewGuid(),LegacyRevision=0});db.Add(new ReviewV2DecisionGrant{ScopeId=G(1),Issuer=decider.Actor.Issuer,Subject=decider.Actor.Subject,EnrollmentId=decider.EnrollmentId,Generation=decider.Generation,GrantRevision=decider.GrantRevision,Permissions=3});await db.SaveChangesAsync();}
     }
     private async Task<ReviewV2DecisionCommand> DecisionRequest(Guid? completion,VerificationCommand action=VerificationCommand.Approve,Guid? operation=null,string? reason=null){
         var input=await Input();var b=input.Binding(policy,Selection(policy));string N(long n)=>n.ToString(CultureInfo.InvariantCulture);
