@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 — Admin S4-A inventory verification
+
+Added a versioned test manifest, a run-bound verifier, negative coverage tests and a disposable generated-role census. Added the inventory gate to CI. No runtime or schema changes.
+
 ## 2026-12-21 — Admin S4 coverage review
 
 Mapped all 15 dependency paths and 47 required actions to current evidence and remaining checks. Fixed three closeout slices in [the S4 plan](deployment/admin-s4-closeout.md). No runtime changes.

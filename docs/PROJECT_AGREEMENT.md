@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+> Owner progression, 2026-12-21. Implement Admin S4-A executable dependency inventory and negative coverage tests in disposable resources. No managed activation, runtime registration or expansion of authorized paths.
+
 > Owner progression, 2026-12-21. Consolidate the Admin S4 dependency review and fix the remaining closeout sequence. The [review and plan](deployment/admin-s4-closeout.md) preserve the disposable guarded-or-fenced boundary. Managed activation remains a separate decision.
 
 > Owner progression, 2026-12-21. Report the current phase and implementation stage from now on. Validate one disposable source-bound lifecycle from MFA through independent review and activation with fresh sessions, receipt recovery and withdrawal between actions. Preserve disabled managed scopes and all unrelated fences.

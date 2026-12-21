@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-21 — S4-A evidence boundary
+
+Synthetic verifier tests demonstrate rejection of incomplete or substituted evidence. Only generated role inventory and retirement are observed in the new PostgreSQL gate. The declared surface counts and trusted in-process probe results still require independent observations in S4-B/C. Neither a manifest fingerprint nor a synthetic pass establishes operational readiness.
+
 ## 2026-12-21 — Incomplete inventory can look complete
 
 A path-level digest and supplied retirement list can omit an instance, live credential or untested variant. Source-only route probes cannot certify another process. [S4-A through S4-C](deployment/admin-s4-closeout.md) require bidirectional inventory checks, authenticated withdrawal evidence and observed fence results on one revision. Keep all managed scopes off.

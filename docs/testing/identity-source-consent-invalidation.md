@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Admin S4-A executable inventory
+
+Run `dotnet test tests/Merchora.Tests/Merchora.Tests.csproj -c Release --filter FullyQualifiedName~OfflineS4InventoryTests` and `node scripts/test-review-persistence.mjs --source-inventory` with Docker. Require ten deterministic cases and three disposable PostgreSQL cases. Missing, unknown, duplicated, stale, blocked, misclassified and unobserved variants, changed role or instance rosters, wrong producers, foreign runs and an enabled marker must fail verification. The database gate compares actual role names, login and schema access before and after retirement and validates retained grants. It leaves all 15 ledger paths unobserved.
+
 The [2026-12-21 S4 review and fixed plan](../deployment/admin-s4-closeout.md) tracks all 15 paths and 47 action requirements against the inventory below. Its classifications describe disposable evidence only. Keep broader SAI/LBI/VRI rows open until independently satisfied.
 
 ## Consolidated disposable reviewer lifecycle

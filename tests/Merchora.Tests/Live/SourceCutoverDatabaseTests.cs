@@ -42,8 +42,8 @@ public sealed partial class ReviewPersistenceDatabaseTests
         return ()=>store.WithdrawAsync(caller,permit,request);
     }
     private DisposableSourceCutover Cutover()=>new(owner);
-    private async Task StageOwnedPaths(SourceApiState state){
-        var retire=RetireReviews().ToList();
+    private async Task<List<string>> CreatePrivateAndLegacyProfiles(){
+        var retire=new List<string>();
         foreach(var kind in Enum.GetValues<ReviewV2PrivateRole>()){
             var name="review_private_"+kind.ToString().ToLowerInvariant()+"_"+id;roles.Add(name);var password=Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));await Sql($"CREATE ROLE \"{name}\" LOGIN NOINHERIT PASSWORD '{password}'");
             await using var c=new NpgsqlConnection(owner);await c.OpenAsync();await ReviewV2LifecyclePrivileges.GrantAsync(c,schema,name,kind);retire.Add(name);
@@ -52,6 +52,11 @@ public sealed partial class ReviewPersistenceDatabaseTests
             var name="verification_"+kind+"_"+id;roles.Add(name);await Sql($"CREATE ROLE \"{name}\" LOGIN NOINHERIT");await using var c=new NpgsqlConnection(owner);await c.OpenAsync();
             if(kind=="reader")await VerificationRuntimePrivileges.GrantReadOnlyAsync(c,schema,name);else if(kind=="writer")await VerificationRuntimePrivileges.GrantAsync(c,schema,name);else await VerificationRuntimePrivileges.GrantReceiptReadOnlyAsync(c,schema,name);retire.Add(name);
         }
+        return retire;
+    }
+    private async Task StageOwnedPaths(SourceApiState state){
+        var retire=RetireReviews().ToList();
+        retire.AddRange(await CreatePrivateAndLegacyProfiles());
         retire.AddRange(new[]{SourceStorageRole.Reader,SourceStorageRole.Materializer,SourceStorageRole.AuditReader}.Select(k=>new NpgsqlConnectionStringBuilder(sourceConnections[k]).Username!));
         await Cutover().StageAsync(G(1),G(9800),retire);
         // No review/BFF/worker processes are started in this owned source-only stack.

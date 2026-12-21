@@ -23,7 +23,7 @@ Reviewed design only under [ADR 0047](../architecture/decisions/0047-reviewed-so
 | S5 | Genuine owned identity/consent workflow, informed confirmation and withdrawal browser acceptance | Real generated private source assertions plus genuine candidate/operator MFA and explicit policy/consent/selection, restart/uncertainty/current denial/privacy/cleanup. Add BindIdentity to BFF only if separately requested and all required guards pass; no automatic dispatch/activation. Generated source evidence is not actual human identity approval. |
 | S6 | Separate external consumer/acknowledgment/quiescence and operational/owner gates | Actual least-privileged provider and multi-instance postconditions, late effects/generation reuse fences, retention/key/restore/cutover/incident artifacts. No shared/real activation follows without a separate owner request and approved evidence. |
 
-The next S4 slice is the executable variant inventory and verifier in [S4-A](admin-s4-closeout.md). Full S3–S6 remain separately scoped; completion of generated acquisition/service/provider portions does not activate managed scopes or open external/human gates automatically. Retain normal coherent slice commits/pushes after relevant checks and documentation, with environment blockers stated accurately.
+The S4-A inventory is implemented. The next slice is the authenticated withdrawal sweep in [S4-B](admin-s4-closeout.md). Full S3–S6 remain separately scoped; completion of generated acquisition/service/provider portions does not activate managed scopes or open external/human gates automatically. Retain normal coherent slice commits/pushes after relevant checks and documentation, with environment blockers stated accurately.
 
 ## Cutover and permission boundaries
 

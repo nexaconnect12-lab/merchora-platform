@@ -77,17 +77,26 @@ public sealed partial class ReviewPersistenceDatabaseTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
         await SeedReview();
+        await ProvisionReviewRoles();
+        baseline = await BusinessSnapshot();
+    }
+
+    private async Task ProvisionReviewRoles()
+    {
+        // Keep one owner connection for this fixture's role census. Runtime roles still connect independently.
+        await using var connection = new NpgsqlConnection(owner);
+        await connection.OpenAsync();
         foreach (var kind in Enum.GetValues<ReviewStorageRole>())
         {
             var role = "review_" + kind.ToString().ToLowerInvariant() + "_" + id; roles.Add(role);
             var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-            await Sql($"CREATE ROLE \"{role}\" LOGIN NOINHERIT PASSWORD '{password}'");
-            await using var connection = new NpgsqlConnection(owner); await connection.OpenAsync();
+            await using var create = new NpgsqlCommand($"CREATE ROLE \"{role}\" LOGIN NOINHERIT PASSWORD '{password}'", connection);
+            await create.ExecuteNonQueryAsync();
             await ReviewPersistencePrivileges.GrantAsync(connection, schema, role, kind);
             sources[kind] = new NpgsqlConnectionStringBuilder(owner) { Username = role, Password = password }.ConnectionString;
         }
-        baseline = await BusinessSnapshot();
     }
+
     private async Task SeedReview()
     {
         await using var db = Owner();

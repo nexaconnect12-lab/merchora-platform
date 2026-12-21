@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-21 — Phase 1 P1-C3 awaiting owner closeout · Admin S4-A complete
+
+[Executable S4 inventory](deployment/admin-s4-closeout.md) covers 15 paths, 47 action requirements and 162 variants with 25 expected surfaces. The disposable PostgreSQL census checked 41 generated roles (22 retained, 19 retired). The verifier rejects missing, extra, stale, unobserved and substituted evidence. Synthetic evidence is confined to tests. No path observations were added to the ledger. Other paths remain fenced and managed scopes disabled.
+
+Release build passed with no warnings or errors. All 630 deterministic tests including ten inventory cases and 38 PostgreSQL cases passed without skips on the final run. Inventory (3), cutover (18), lifecycle flow (5) and base persistence (12) confirmed cleanup. One earlier cutover case failed opening an owner connection during fixture setup. Role provisioning now reuses one owner connection per fixture. No provider, hosted CI or actual host census was run.
+
+Two slices remain. Next is S4-B authenticated withdrawal validation across guarded variants. S4-C must verify remaining fences and issue the final closeout report.
+
 ## 2026-12-21 — Phase 1 P1-C3 awaiting owner closeout · Admin S4 review complete, acceptance open
 
 [Consolidated dependency review and fixed closeout plan](deployment/admin-s4-closeout.md). Four paths have guarded private operations, four mix guarded and fenced functions and seven depend on fences alone. The review reconciled 15 path names and 47 action requirements with the application contract and verified linked files and named CI modes. A source-only observation ledger cannot certify other fixture inventories. Managed scopes remain disabled.

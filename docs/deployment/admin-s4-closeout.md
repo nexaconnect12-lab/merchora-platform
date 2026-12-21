@@ -1,6 +1,6 @@
 # Admin S4 dependency review and fixed closeout plan
 
-2026-12-21 · Reviewed through commit `2c5bcc6` · **S4 open, three implementation slices remaining**
+2026-12-21 · Reviewed through commit `2c5bcc6` · **S4 open, S4-A implemented, two implementation slices remaining**
 
 Seller Phase 1 P1-C1/C2 evidence remains pinned. P1-C3 awaits owner closeout. Admin identity readiness proceeds independently. This review changes no runtime authority.
 
@@ -42,11 +42,17 @@ The actions column mirrors `SourceCutoverInventory.Required`. Evidence names bel
 
 ### S4-A — Freeze and verify the executable inventory
 
-**Next implementation slice.** Add a versioned, test-only manifest and verifier for the table above. Enumerate every action and its direct, hosted, private, legacy and background variants. Name the owned fixture, allowed roles, retired roles, host/client/store inventory and expected evidence producer for each variant. Enumerate actual generated roles and compare both directions with the declared set. Require all variants to pass before summarizing a mixed path. Retain the existing off-only ledger and reject any summary that hides an unverified variant.
+**Implemented.** The [test manifest](../../tests/Merchora.Tests/S4Inventory.cs) freezes version `s4-owned/1` for the combined-admin fixture. It expands 47 requirements into 162 variants, with 25 named surfaces and 41 generated role profiles (22 retained and 19 retired). Its [snapshot test](../../tests/Merchora.Tests/OfflineS4InventoryTests.cs) detects drift in the surface, producer, action, disposition or role declarations. Review any change against the DEP contract before updating the version and fingerprint.
+
+The [verifier](../../tests/Merchora.Tests/S4Coverage.cs) requires the exact roster, an off marker and per-variant evidence issued by a successful probe in the same run and revision. Each mixed path requires both guarded and fenced observations. Probe implementations are trusted test code. The synthetic success case tests only verifier behavior. No serialized digest or path summary can substitute for issued evidence.
+
+The [PostgreSQL census](../../tests/Merchora.Tests/Live/SourceInventoryDatabaseTests.cs) checks all generated profiles with the owned suffix in both directions, then verifies the exact drained role list and retained profile privileges. It creates no path observations. Host, client, store and worker counts are expected values for S4-B/C, not observations of running processes. Run the [inventory gates](../testing/identity-source-consent-invalidation.md#admin-s4-a-executable-inventory).
+
+**Original scope.** Enumerate every action and its direct, hosted, private, legacy and background variants. Name the owned fixture, allowed roles, retired roles, host/client/store inventory and expected evidence producer for each variant. Enumerate actual generated roles and compare both directions with the declared set. Require all variants to pass before summarizing a mixed path. Retain the existing off-only ledger and reject any summary that hides an unverified variant.
 
 **Exit** — CI fails on missing, extra, duplicate, stale, blocked, incorrectly classified or unobserved entries. Negative tests remove a role, instance, variant and evidence item and substitute another run's evidence. All 47 action requirements have an explicit disposition per variant. No self-declared digest alone can pass.
 
-### S4-B — Run the guarded withdrawal sweep
+### S4-B — Run the guarded withdrawal sweep (next)
 
 Use S4-A's inventory in owned PostgreSQL with the authenticated source service. Exercise candidate consent and source-generation withdrawal via the audited service, including a non-acting participant. Cover guarded functions of DEP-01–07 and DEP-12. Retain previously valid credentials, references and receipts. Verify allowed behavior first, then denial of fresh use, replay and disclosure after withdrawal. Verify unrelated authority still works, deny-only operations remain bounded, history stays intact and no extra effects occur. Include missing guard, stale epoch, expiry during waits, both actual lock orderings and a withdrawal between read snapshots. Reuse existing barrier and rollback cases where the manifest binds the same variant and build.
 

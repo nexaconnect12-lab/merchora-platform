@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+Owner progression, 2026-12-21. Admin S4-A authorizes the test-only executable inventory, automated coverage verifier, negative tests and disposable role census. Keep other paths fenced and managed scopes disabled. S4-B and S4-C remain separate.
+
 Owner progression, 2026-12-21. Review Admin S4 coverage and establish a fixed closeout plan. Use docs/deployment/admin-s4-closeout.md for the remaining sequence. This review alone does not enable managed scopes or authorize new runtime features.
 
 Include the current phase and implementation stage in every implementation update and final report. Use the current roadmap and status, distinguish separate workstreams from phase exit gates, and state any pending owner closeout.
