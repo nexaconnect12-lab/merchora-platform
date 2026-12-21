@@ -100,10 +100,19 @@ public sealed class LiveStack : IAsyncLifetime
 
             databaseRelay = new TcpRelay(settings.Port);
             var apiSettings = new NpgsqlConnectionStringBuilder(connectionString) { Port = databaseRelay.Port, Timeout = 2, CommandTimeout = 2 };
-            var api = await OwnedHost.Start(Required("MERCHORA_LIVE_API_DLL"), new()
+            var environment = new Dictionary<string,string>
             {
                 ["ConnectionStrings__Platform"] = apiSettings.ConnectionString, ["Identity__Authority"] = Issuer
-            });
+            };
+            if (Environment.GetEnvironmentVariable("MERCHORA_LIVE_MEDIA_ENDPOINT") is { } endpoint)
+            {
+                if (!Regex.IsMatch(endpoint, @"\Ahttp://127\.0\.0\.1:\d+\z")) throw new InvalidOperationException();
+                environment["StudioStorage__Endpoint"] = endpoint;
+                environment["StudioStorage__Bucket"] = Required("MERCHORA_LIVE_MEDIA_BUCKET");
+                environment["StudioStorage__AccessKey"] = Required("MERCHORA_LIVE_MEDIA_ACCESS");
+                environment["StudioStorage__SecretKey"] = Required("MERCHORA_LIVE_MEDIA_SECRET");
+            }
+            var api = await OwnedHost.Start(Required("MERCHORA_LIVE_API_DLL"), environment);
             hosts.Add(api);
             var gateway = await OwnedHost.Start(Required("MERCHORA_LIVE_GATEWAY_DLL"), new()
             {
@@ -411,6 +420,8 @@ public sealed class OwnedHost(Process process, string address) : IAsyncDisposabl
         start.Environment["DOTNET_ENVIRONMENT"] = "Development";
         start.Environment["Logging__LogLevel__Default"] = "Warning";
         start.Environment["Logging__LogLevel__Microsoft.Hosting.Lifetime"] = "Information";
+        foreach (var key in start.Environment.Keys.Where(k => k.StartsWith("StudioStorage__", StringComparison.OrdinalIgnoreCase)).ToArray())
+            start.Environment.Remove(key);
         foreach (var pair in environment) start.Environment[pair.Key] = pair.Value;
         // Bootstrap credentials are needed by the fixture only, never by its API/gateway child processes.
         foreach (var key in start.Environment.Keys.Where(key => key.StartsWith("MERCHORA_LIVE_", StringComparison.Ordinal)).ToArray())

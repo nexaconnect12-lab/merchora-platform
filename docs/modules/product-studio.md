@@ -4,7 +4,7 @@
 
 Open a private store in Seller web and choose **Open Product Studio**. Enter a product name (1–120 characters). Optionally take a photo with a supported browser or choose a JPEG, PNG or WebP up to 10 MB. The browser fits it onto a white square and shows the exact preview. Remove it before saving to keep a text-only draft. Only **Save private draft** writes. Navigating away loses unsaved input.
 
-The server stores an immutable 256 × 256 RGB preview (196,608 bytes) on creation. It accepts no file container, filename or metadata. Keep the original on the device. The deterministic mock reports the center pixel after save. It can sample the background and never establishes product identity or changes a fact. No paid provider, public asset URL, listing or approval operation is connected.
+The server stores an immutable 256 × 256 RGB preview (196,608 bytes) on creation. It accepts no file container, filename or metadata. Keep the original on the device until you verify the separate original upload. The deterministic mock reports the center pixel after save. It can sample the background and never establishes product identity or changes a fact. No paid provider, public asset URL, listing or approval operation is connected.
 
 A name starts as user-entered unless explicitly confirmed. A confirmed name is read-only until the seller allows replacement. Changing the text clears the confirmation choice. Saving the same confirmed text preserves its status. Stale saves fail even with replacement permission. On conflict or uncertain delivery, compare the saved version in another tab before retrying. The pending tab retains its draft ID and expected revision. A lost create response cannot produce a second row on retry.
 
@@ -15,4 +15,22 @@ A name starts as user-entered unless explicitly confirmed. A confirmed name is r
 - Apply the additive `20261221124107_PrivateStudioDrafts` migration through the approved environment migration process before starting the updated API. Readiness requires matching history, columns and scoped key. Downgrade drops private drafts. Preserve data and use a reviewed forward fix for populated stores.
 - Run the .NET Studio tests, Seller web checks and the isolated Seller web browser test in [the live suite](../../scripts/test-live.ps1). Use generated identities only.
 
-First slice limits include one name, one optional creation-time preview and an unpaginated store list. Native capture, private original storage, offline drafts, recognition and gallery search remain later work. Next recommended slice is private original capture storage and authorized retrieval with size, type, isolation and cleanup tests.
+## Phase 2 · Private originals
+
+Open a saved draft, choose **Original photo** and select **Save original**. This separate action transfers the full file including any location or device metadata. Confirm the file belongs to this product before saving. The preview and original are independent selections. The server does not infer a match or replace any seller fact. Use **Download original** to retrieve the exact file. Anyone with access to the downloaded copy can read its metadata.
+
+- The draft-specific `/original` endpoint permits authenticated GET and PUT only. The Seller web route keeps bearer tokens server-side, checks origin and a session and draft specific CSRF token on upload, and returns a non-cacheable attachment with a fixed filename.
+- PUT requires a known byte length, exact MIME type and current positive `X-Draft-Revision`. Still JPEG, PNG and WebP files are limited to 10,000,000 bytes, 8,192 pixels per side and 16 million pixels. The API checks container boundaries and codec format and decodes pixels before allocating storage. This validation does not sanitize embedded metadata or replace malware scanning.
+- The private binding has a separate identity from the editable facts. Reserving it leaves the draft revision and confirmed name unchanged. Under ownership locks, PostgreSQL reserves one random object ID, length, type and SHA-256 digest per tenant, store and draft. Updates, deletes and populated downgrade are rejected. The API uses conditional creation in S3. No public URL, object ID or storage key is issued to the browser.
+- If a response is lost, reopen the draft and try downloading. A binding alone does not guarantee delivery. Retry only with the identical original and current draft revision. A conflicting file is rejected even after storage loss. Missing or mismatched bytes fail closed. Never delete the binding to resolve an outage. Recover the exact object from a trusted backup or escalate. There is no background purge or seller deletion action.
+- Download requires current owner and product edit permission, exact scoped binding, matching length and digest and a final access check. Roles with access to the backing bucket must be controlled separately.
+
+### Configuration and verification
+
+Apply `20261221125416_PrivateStudioOriginals` after the draft migration through the reviewed migration process. Use a dedicated private S3-compatible bucket with anonymous access blocked, conditional write support and encryption at rest. Limit the application identity to reading and conditional creation under `studio/originals/`. Deny overwrite, delete and public ACL changes at the storage policy boundary. Require HTTPS and approved backup and retention controls before shared rollout.
+
+Configure only the API process with `StudioStorage__Endpoint`, `StudioStorage__Bucket`, `StudioStorage__AccessKey` and `StudioStorage__SecretKey` through private configuration. The client uses path-style requests and the us-east-1 signing region. Development permits HTTP only on 127.0.0.1. Leaving all four unset disables originals while preserving draft previews. No automatic bucket creation occurs in the application.
+
+Run [the original media live test](../../scripts/test-studio-originals.ps1) with PowerShell 7, Docker, the existing live suite prerequisites and the two pinned MinIO images. It starts an owned loopback server with temporary storage, exercises the Seller browser against disposable data, checks anonymous denial and database immutability, then stops the exact labeled container and checks removal even after test failure. The test uses generated storage credentials. Never point the fixture at shared storage.
+
+Next recommended work is a paginated private Studio Gallery with bounded preview reads. Native capture, offline drafts, recognition and derived images remain separate.

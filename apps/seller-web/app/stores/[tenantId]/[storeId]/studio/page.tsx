@@ -23,6 +23,8 @@ export default async function Studio({ params, searchParams }: {
   const auth = await formContext(path);
   if (!auth) redirect('/');
   const token = auth.csrf;
+  const originalAuth = await formContext(path + '/original');
+  if (!originalAuth) redirect('/');
   let rows: Pick<Draft, 'id'|'name'|'revision'>[];
   let current: Draft | null;
   try {
@@ -53,7 +55,7 @@ export default async function Studio({ params, searchParams }: {
     <header className="form-heading"><p className="eyebrow">PRIVATE · PRODUCT STUDIO</p>
       <h1>{current ? 'Edit draft' : 'New product draft'}</h1>
       <p>Only store editors can access these drafts. Saving never publishes a product.</p></header>
-    <Editor key={id} id={id} initial={current} save={save}/>
+    <Editor key={id} id={id} initial={current} save={save} originalToken={originalAuth.csrf}/>
     <section className="form-heading"><h2>Saved drafts ({rows.length})</h2>
       {current && <a className="text-link" href="?">+ New draft</a>}
       {rows.map(row => <p key={row.id}><a className="text-link" href={'?draft='+row.id}>{row.name} · v{row.revision}</a></p>)}

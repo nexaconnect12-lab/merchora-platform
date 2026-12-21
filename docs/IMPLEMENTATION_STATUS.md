@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-21 - Phase 2 in progress · private originals delivered
+
+Seller web supports explicit attachment and download of one [private original](modules/product-studio.md#phase-2--private-originals) per saved draft. The API validates images, checks current owner and edit grants, pins an immutable digest and uses conditional object creation. The initial preview and confirmed facts remain independent.
+
+Release build and EF model consistency passed. The .NET suite passed 634 tests with 513 opt-in skips. Coverage includes JPEG, PNG, WebP, invalid content and limits, lost replies, byte mismatch, scoped denial, revoked editing and recovery. Seller web type checks, 62 tests and production build passed. The separate live Chromium test passed with generated Keycloak identities, PostgreSQL and disposable MinIO. It checked explicit PNG upload, CSRF denial, byte-exact retrieval, identical retry, anonymous object denial, rejected database mutation and owned fixture cleanup.
+
+No shared migration, storage provisioning or physical device test was performed. Originals stay unavailable until the API has private storage settings. Shared bucket policy, backup and retention approval remain deployment work. Paid AI, publication and managed scopes remain disabled. Next recommended slice is a paginated private Studio Gallery.
+
 ## 2026-12-21 - Phase 2 in progress · first Studio slice delivered
 
 [Private Seller draft creation and capture](modules/product-studio.md) is available in Seller web after the additive migration. It includes explicit versioned saves, one optional immutable preview per new draft, seller-confirmed name protection and a deterministic center-pixel mock. Authority is checked against the current scoped owner and product editing grant. No paid AI, catalog write, publication, managed activation or shared database migration was performed.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 - Phase 2 private originals
+
+Added [immutable original uploads and authorized downloads](modules/product-studio.md) for saved Seller drafts, including private S3-compatible storage and disposable MinIO browser acceptance.
+
 ## 2026-12-21 - Phase 2 private Seller drafts
 
 Added [Product Studio](modules/product-studio.md) to Seller web with optional camera or library preview capture, confirmed names, revision checks, private storage and a deterministic color suggestion.

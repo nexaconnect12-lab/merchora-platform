@@ -15,7 +15,7 @@ public sealed class StudioDraft
     public byte[]? Capture { get; init; }
 }
 
-public sealed class Studio(PlatformDbContext db, IUserProfiles profiles, ICaptureSuggestions mock) : IStudio
+public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles, ICaptureSuggestions mock, IPrivateObjects objects) : IStudio, IOriginals
 {
     private IQueryable<StoreMember> Editors(IdentityKey actor, Guid tenant, Guid store)
         => StoreAuthorization.ScopedMembers(db, actor, tenant, store).Where(m => m.CanEditProducts);
@@ -36,20 +36,31 @@ public sealed class Studio(PlatformDbContext db, IUserProfiles profiles, ICaptur
     private DraftView View(StudioDraft d) => new(d.Id, d.Name, d.Confirmed, d.Revision, d.Capture, mock.Suggest(d.Capture));
 
     public async Task<DraftView?> Read(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct)
-        => await Scoped(actor, tenant, store).AsNoTracking().SingleOrDefaultAsync(d => d.Id == id, ct) is { } row ? View(row) : null;
+    {
+        var data = await Scoped(actor, tenant, store).AsNoTracking().Where(d => d.Id == id)
+            .Select(d => new { Draft = d, Bound = db.Set<StudioOriginal>().Any(o =>
+                o.TenantId == tenant && o.StoreId == store && o.DraftId == d.Id) }).SingleOrDefaultAsync(ct);
+        return data == null ? null : View(data.Draft) with { StorageEnabled = objects.Enabled, OriginalBound = data.Bound };
+    }
 
-    public async Task<(bool Allowed, DraftView? Saved)> Save(IdentityKey actor, Guid tenant, Guid store, Guid id, SaveDraft input, CancellationToken ct)
+    private async Task<bool> LockEditor(IdentityKey actor, Guid tenant, Guid store, CancellationToken ct)
     {
         var profile = await profiles.FindAsync(actor, ct);
-        if (profile == null || !input.Valid || id == Guid.Empty) return (false, null);
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (profile == null) return false;
         if (db.Database.IsNpgsql())
         {
             // Serialize with grant revocation and competing creates in the same ownership order as settings.
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"TenantMembers\" WHERE \"TenantId\" = {tenant} AND \"UserProfileId\" = {profile.Id} FOR UPDATE", ct);
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"StoreMembers\" WHERE \"TenantId\" = {tenant} AND \"StoreId\" = {store} AND \"UserProfileId\" = {profile.Id} FOR UPDATE", ct);
         }
-        if (!await Editors(actor, tenant, store).AnyAsync(ct)) return (false, null);
+        return await Editors(actor, tenant, store).AnyAsync(ct);
+    }
+
+    public async Task<(bool Allowed, DraftView? Saved)> Save(IdentityKey actor, Guid tenant, Guid store, Guid id, SaveDraft input, CancellationToken ct)
+    {
+        if (!input.Valid || id == Guid.Empty) return (false, null);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (!await LockEditor(actor, tenant, store, ct)) return (false, null);
         var row = await Scoped(actor, tenant, store).AsTracking().SingleOrDefaultAsync(d => d.Id == id, ct);
         if ((row?.Revision ?? 0) != input.ExpectedRevision) return (true, null);
         var draft = new ProductDraft(tenant, store);

@@ -2372,6 +2372,46 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.StudioOriginal", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Digest")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("Length")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ObjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId");
+
+                    b.HasIndex("ObjectId")
+                        .IsUnique();
+
+                    b.ToTable("StudioOriginals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Original_Digest", "length(\"Digest\") = 32");
+
+                            t.HasCheckConstraint("CK_Original_Length", "\"Length\" BETWEEN 1 AND 10000000");
+
+                            t.HasCheckConstraint("CK_Original_Type", "\"Type\" IN ('image/jpeg','image/png','image/webp')");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.VerificationReviewerConflict", b =>
                 {
                     b.Property<string>("Issuer")
@@ -3116,6 +3156,15 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "StoreId")
                         .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.StudioOriginal", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.StudioDraft", null)
+                        .WithOne()
+                        .HasForeignKey("Merchora.Infrastructure.StudioOriginal", "TenantId", "StoreId", "DraftId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

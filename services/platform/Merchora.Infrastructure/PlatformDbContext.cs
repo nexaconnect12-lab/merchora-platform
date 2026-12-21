@@ -94,6 +94,18 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             table.HasCheckConstraint("CK_Studio_Capture", "length(\"Capture\") = 196608");
         });
 
+        var original = model.Entity<StudioOriginal>();
+        original.HasKey(x => new { x.TenantId, x.StoreId, x.DraftId });
+        original.HasOne<StudioDraft>().WithOne().HasForeignKey<StudioOriginal>(x => new { x.TenantId, x.StoreId, x.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        original.HasIndex(x => x.ObjectId).IsUnique();
+        original.ToTable("StudioOriginals", table =>
+        {
+            table.HasCheckConstraint("CK_Original_Length", "\"Length\" BETWEEN 1 AND 10000000");
+            table.HasCheckConstraint("CK_Original_Digest", "length(\"Digest\") = 32");
+            table.HasCheckConstraint("CK_Original_Type", "\"Type\" IN ('image/jpeg','image/png','image/webp')");
+        });
+
         var configuration = model.Entity<StoreConfiguration>();
         configuration.HasKey(x => new { x.TenantId, x.StoreId });
         configuration.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })

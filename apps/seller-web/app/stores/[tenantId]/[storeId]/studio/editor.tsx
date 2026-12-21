@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 export type Draft = {
   id:string; name:string; revision:number; confirmed:boolean; capture:string|null;
-  suggestion:{value:string}|null;
+  suggestion:{value:string}|null; storageEnabled:boolean; originalBound:boolean;
 };
 export type Save = {
   expectedRevision:number; name:string; confirmName:boolean; replaceConfirmedName:boolean; capture:string|null;
@@ -29,7 +29,8 @@ async function preview(file: File) {
   } finally { bitmap.close(); }
 }
 
-export default function Editor({ id, initial, save }: {
+export default function Editor({ id, initial, save, originalToken }: {
+  originalToken:string;
   id:string; initial:Draft|null; save:(input:Save)=>Promise<number>;
 }) {
   const [name,setName] = useState(initial?.name ?? '');
@@ -100,7 +101,44 @@ export default function Editor({ id, initial, save }: {
       {!locked && <label><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/> Confirm this product name</label>}
       <button disabled={!name.trim()} onClick={submit}>Save private draft</button>
     </fieldset>
+    {initial && (initial.storageEnabled ?
+      <Original draft={initial} token={originalToken}/> :
+      <p>Original storage is unavailable. Keep the original on your device.</p>)}
     <p role="status">{busy ? 'Working…' : message}</p>
     {recover && <a className="text-link" href={link} target="_blank" rel="noopener">Check saved version in a new tab</a>}
+  </section>;
+}
+
+function Original({draft,token}:{draft:Draft; token:string}) {
+  const [bound,setBound] = useState(draft.originalBound);
+  const [file,setFile] = useState<File>();
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState('');
+  const url = 'studio/original?draft=' + draft.id;
+
+  async function attach() {
+    if (!file || busy) return;
+    if (file.size < 1 || file.size > 10_000_000) { setMessage('Choose a file up to 10 MB.'); return; }
+    setBusy(true);
+    const response = await fetch(url,{method:'PUT',body:file,redirect:'error',
+      headers:{'X-CSRF':token,'X-Draft-Revision':String(draft.revision),'Content-Type':file.type}}).catch(()=>null);
+    setBusy(false);
+    if (response?.status === 204) {
+      setBound(true);
+      setMessage('Private original saved.');
+    } else if (response && [401,403,404].includes(response.status)) window.location.replace('/');
+    else if (response?.status === 409) setMessage('Draft changed or another file is bound. Reopen this draft before retrying.');
+    else if (response && [400,413,415].includes(response.status)) setMessage('Use a valid still JPEG, PNG or WebP up to 10 MB and 16 megapixels.');
+    else setMessage('Save unconfirmed. Retry with exactly the same file.');
+  }
+  return <section>
+    <h2>Private original</h2>
+    {bound && <a className="text-link" download href={url}>Download original</a>}
+    <p>{bound ? 'Only the identical file can be retried if delivery was interrupted.' :
+      'Save one permanent original, including any embedded location data. This leaves the preview and product name unchanged.'}</p>
+    <label>Original photo<input type="file" disabled={busy} accept="image/jpeg,image/png,image/webp"
+      onChange={e=>{setFile(e.target.files?.[0]); setMessage('');}}/></label>
+    <button disabled={!file || busy} onClick={attach}>{busy ? 'Saving…' : bound ? 'Retry identical original' : 'Save original'}</button>
+    <p role="status">{message}</p>
   </section>;
 }

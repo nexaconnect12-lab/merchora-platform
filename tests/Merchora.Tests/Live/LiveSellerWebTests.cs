@@ -47,6 +47,8 @@ internal static class LiveSellerWebTests
         var directory = Path.Combine(root, ".artifacts", "seller-web-live", Guid.NewGuid().ToString("N"));
         var start = new ProcessStartInfo("node") { WorkingDirectory = web, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true };
         start.ArgumentList.Add("tests/live-browser.mjs");
+        var originals = Environment.GetEnvironmentVariable("MERCHORA_LIVE_MEDIA_ENDPOINT") != null;
+        start.Environment["WEB_TEST_ORIGINALS"] = originals ? "1" : "0";
         foreach (var key in start.Environment.Keys.Where(k => k.StartsWith("MERCHORA_LIVE_", StringComparison.Ordinal)).ToArray()) start.Environment.Remove(key);
         foreach (var pair in new Dictionary<string,string> {
             ["WEB_TEST_ORIGIN"] = origin, ["WEB_TEST_API"] = stack.Bases[1], ["WEB_TEST_ISSUER"] = stack.Issuer,
@@ -86,6 +88,19 @@ internal static class LiveSellerWebTests
                         Assert.Equal(2, draft.Revision);
                         Assert.False(draft.Confirmed);
                         Assert.Equal(196608, draft.Capture?.Length);
+                        if (originals)
+                        {
+                            var binding = await db.Set<StudioOriginal>().SingleAsync(o => o.DraftId == draft.Id);
+                            Assert.Equal(setupStore.TenantId, binding.TenantId);
+                            Assert.Equal(setupStore.Id, binding.StoreId);
+                            Assert.Equal("image/png", binding.Type);
+                            using var anonymous = new HttpClient();
+                            var address = LiveStack.Required("MERCHORA_LIVE_MEDIA_ENDPOINT") + "/" +
+                                LiveStack.Required("MERCHORA_LIVE_MEDIA_BUCKET") + $"/studio/originals/{binding.ObjectId:N}";
+                            Assert.Equal(HttpStatusCode.Forbidden, (await anonymous.GetAsync(address)).StatusCode);
+                            await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+                                $"UPDATE \"StudioOriginals\" SET \"Length\" = 1 WHERE \"DraftId\" = {draft.Id}"));
+                        }
                         var initialGrant = await db.StoreMembers.SingleAsync(m => m.StoreId == setupStore.Id);
                         Assert.True(initialGrant.CanEditProducts); Assert.True(initialGrant.CanApproveProducts);
                         var saved = await db.StoreConfigurations.AsNoTracking().SingleAsync(c => c.StoreId == setupStore.Id);

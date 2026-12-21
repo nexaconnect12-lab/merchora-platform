@@ -26,7 +26,7 @@ public sealed record SaveDraft(int? ExpectedRevision, string? Name, bool Confirm
 }
 
 public sealed record DraftSummary(Guid Id, string Name, int Revision);
-public sealed record DraftView(Guid Id, string Name, bool Confirmed, int Revision, byte[]? Capture, ProductFact? Suggestion);
+public sealed record DraftView(Guid Id, string Name, bool Confirmed, int Revision, byte[]? Capture, ProductFact? Suggestion, bool StorageEnabled = false, bool OriginalBound = false);
 public interface ICaptureSuggestions
 {
     ProductFact? Suggest(byte[]? rgb);

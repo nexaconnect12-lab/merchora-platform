@@ -2,7 +2,7 @@
 
 Planned delivery: Phase 3. See the authoritative [roadmap](../DEVELOPMENT_ROADMAP.md).
 
-Current state: Versioned media metadata and processing contracts exist; no image operations or object storage.
+[Phase 2 Studio](product-studio.md) stores immutable private originals and separate browser previews. Derived media processing remains planned for Phase 3.
 
 Requirements and next work: Preserve immutable originals. Add segmentation, white background, correction, centering, compression and channel sizes. Validate uploads and private access. Preserve logos/textures/colors and require review; do not remove copyright watermarks.
 

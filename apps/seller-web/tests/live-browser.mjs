@@ -151,6 +151,26 @@ try {
   await studio.reload();
   assert.equal(await studio.locator('#product-name').inputValue(),'Updated mug');
   await studio.getByText('Saved drafts (1)').waitFor();
+  if (process.env.WEB_TEST_ORIGINALS === '1') {
+    phase='private original save';
+    const original = {name:'sample.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')};
+    await studio.getByLabel('Original photo').setInputFiles(original);
+    const upload = studio.waitForResponse(r=>r.url().includes('/studio/original?') && r.request().method()==='PUT');
+    await studio.getByRole('button',{name:'Save original'}).click();
+    assert.equal((await upload).status(),204);
+    await studio.reload();
+    phase='private original recovery';
+    const link = await studio.getByRole('link',{name:'Download original'}).getAttribute('href');
+    const url = new URL(link,studio.url()).href;
+    assert.equal((await context.request.put(url,{headers:{origin,'Content-Type':'image/png'},data:original.buffer})).status(),403);
+    const result = await context.request.get(url);
+    assert.equal(result.status(),200);
+    assert.match(result.headers()['cache-control'],/no-store/);
+    assert.deepEqual(await result.body(),original.buffer);
+    await studio.getByLabel('Original photo').setInputFiles(original);
+    await studio.getByRole('button',{name:'Retry identical original'}).click();
+    await studio.getByText('Private original saved.').waitFor();
+  }
   await studio.close();
   phase='settings validation and stale revision';
   const stale = await context.newPage(); await stale.goto(settingsUrl);

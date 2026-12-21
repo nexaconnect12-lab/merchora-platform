@@ -14,6 +14,8 @@ internal static class StudioEndpoints
             context.HttpContext.Response.Headers.CacheControl = "no-store";
             return await next(context);
         });
+        group.MapMethods("/{id:guid}/original", ["GET", "PUT"], Original)
+            .WithMetadata(new RequestSizeLimitAttribute(OriginalLimits.Bytes));
         group.MapGet("", async (Guid tenantId, Guid storeId, HttpContext context, IStudio studio, CancellationToken ct) =>
         {
             if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
@@ -34,5 +36,51 @@ internal static class StudioEndpoints
             if (!result.Allowed) return Results.NotFound();
             return result.Saved == null ? Results.Conflict() : Results.Ok(result.Saved);
         }).WithMetadata(new RequestSizeLimitAttribute(270000));
+    }
+
+    private static async Task<IResult> Original(Guid tenantId, Guid storeId, Guid id, HttpContext context,
+        IOriginals originals, IStoreAuthorization authorization, CancellationToken ct)
+    {
+        if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+        if (!await authorization.AllowsAsync(actor, tenantId, storeId, StorePermission.EditProducts, ct)) return Results.NotFound();
+        var request = context.Request;
+        try
+        {
+            OriginalResult status;
+            if (HttpMethods.IsGet(request.Method))
+            {
+                var result = await originals.Download(actor, tenantId, storeId, id, ct);
+                if (result.File is { } file)
+                {
+                    context.Response.Headers.XContentTypeOptions = "nosniff";
+                    var extension = file.Type switch { "image/jpeg" => "jpg", "image/png" => "png", _ => "webp" };
+                    return Results.File(file.Bytes, file.Type, "original." + extension);
+                }
+                status = result.Status;
+            }
+            else
+            {
+                if (request.ContentLength is not long length || length <= 0) return Results.BadRequest();
+                if (length > OriginalLimits.Bytes) return Results.StatusCode(413);
+                if (request.ContentType is not ("image/png" or "image/jpeg" or "image/webp")) return Results.StatusCode(415);
+                if (!int.TryParse(request.Headers["X-Draft-Revision"], out var revision) || revision < 1) return Results.BadRequest();
+                var bytes = new byte[length];
+                await request.Body.ReadExactlyAsync(bytes, ct);
+                status = await originals.Attach(actor, tenantId, storeId, id, revision, request.ContentType, bytes, ct);
+            }
+            return status switch
+            {
+                OriginalResult.Saved => Results.NoContent(),
+                OriginalResult.Missing => Results.NotFound(),
+                OriginalResult.Invalid => Results.BadRequest(),
+                OriginalResult.Conflict => Results.Conflict(),
+                _ => Results.StatusCode(503)
+            };
+        }
+        catch (Exception e) when (e is Amazon.Runtime.AmazonClientException or Amazon.Runtime.AmazonServiceException
+            or IOException or HttpRequestException or OperationCanceledException)
+        {
+            return Results.StatusCode(503);
+        }
     }
 }

@@ -40,6 +40,10 @@ builder.Services.AddScoped<ISellerOnboarding, SellerOnboarding>();
 builder.Services.AddScoped<IStores, Stores>();
 builder.Services.AddScoped<IStoreConfigurations, StoreConfigurations>();
 builder.Services.AddScoped<IStudio, Studio>();
+builder.Services.AddScoped<IOriginals, Studio>();
+var media = builder.Configuration.GetSection("StudioStorage");
+builder.Services.AddSingleton<IPrivateObjects>(_ => new PrivateObjects(media["Endpoint"], media["Bucket"],
+    media["AccessKey"], media["SecretKey"], builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton<ICaptureSuggestions, MockCaptureSuggestions>();
 builder.Services.AddScoped<IStoreDiscovery, StoreDiscovery>();
 builder.Services.AddSingleton<IProductRecognitionProvider, MockRecognitionProvider>();

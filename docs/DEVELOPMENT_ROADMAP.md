@@ -2,7 +2,7 @@
 
 ## Current stage on 2026-12-21
 
-**Phase 2 Smart Product Studio is in progress.** [Private Seller draft capture](modules/product-studio.md) is delivered. Private original media storage is recommended next. [Phase 1](PHASE_1_ACCEPTANCE.md) remains complete. [Admin approvals](deployment/admin-s6-operations.md) remain open and managed scopes stay disabled.
+**Phase 2 Smart Product Studio is in progress.** [Private Seller draft capture](modules/product-studio.md) is delivered. [Private original storage and retrieval](modules/product-studio.md#phase-2--private-originals) are delivered. A paginated private Studio Gallery is recommended next. [Phase 1](PHASE_1_ACCEPTANCE.md) remains complete. [Admin approvals](deployment/admin-s6-operations.md) remain open and managed scopes stay disabled.
 
 ## Earlier progress records
 
