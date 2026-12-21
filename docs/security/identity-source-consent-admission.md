@@ -1,5 +1,7 @@
 # Identity-source/consent admission and withdrawal contract
 
+The [S4 coverage review](../deployment/admin-s4-closeout.md) records guarded and fenced variants separately. A path-level observation alone does not establish authorization readiness. Mixed paths require evidence for both sides. Managed scopes remain off.
+
 [ADR 0068](../architecture/decisions/0068-source-step-consumption.md) extends disposable DEP-06 enforcement to transactional consumption. Check the exact stored proof under participant and issued-session locks. Persist the lifecycle change, operation, audit, receipt and consumption together. Recheck current dependencies and receipt linkage before commit and on replay. Only the three MFA-backed fixture actions are admitted. Other paths stay fenced.
 
 [ADR 0067](../architecture/decisions/0067-stored-step-eligibility.md) extends disposable DEP-06 validation to stored steps. In two independent read-only snapshots, rebuild current participant and session bindings, verify the sealed reservation, consent, claim, root and exact step, and deny any consumed reference. Only the reference digest is selectable from consumption history. Managed scopes remain off.

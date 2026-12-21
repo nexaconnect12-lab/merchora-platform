@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-21 — Phase 1 P1-C3 awaiting owner closeout · Admin S4 review complete, acceptance open
+
+[Consolidated dependency review and fixed closeout plan](deployment/admin-s4-closeout.md). Four paths have guarded private operations, four mix guarded and fenced functions and seven depend on fences alone. The review reconciled 15 path names and 47 action requirements with the application contract and verified linked files and named CI modes. A source-only observation ledger cannot certify other fixture inventories. Managed scopes remain disabled.
+
+Release build passed with no warnings or errors. Reran 620 deterministic .NET tests, eight Node provider-contract tests, 18 disposable cutover cases and five consolidated lifecycle cases without skips. Both PostgreSQL drivers confirmed owned cleanup. Other evidence is from the cited prior work. No genuine provider, browser, hosted CI, shared deployment or complete all-path sweep was run for this review.
+
+Three slices remain. Start with S4-A executable inventory and negative coverage checks, then S4-B authenticated withdrawal sweep and S4-C observed fences and final evidence. No runtime or schema changes in this review.
+
 ## 2026-12-21 — Phase 1 P1-C3 pending owner closeout · Admin S4 consolidated lifecycle validation passed
 
 Seller P1-C1/C2 evidence remains pinned. The separate Admin S4 workstream now has [consolidated disposable lifecycle evidence](architecture/decisions/0069-source-lifecycle-flow.md). A single identity-bound enrollment progressed through MFA validation, independent review and activation with fresh sessions. Original receipts were recovered after simulated response loss and after activation. Four between-action withdrawals preserved earlier history and blocked further consumption. Managed scopes stayed disabled.

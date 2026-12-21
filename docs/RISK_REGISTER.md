@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-21 — Incomplete inventory can look complete
+
+A path-level digest and supplied retirement list can omit an instance, live credential or untested variant. Source-only route probes cannot certify another process. [S4-A through S4-C](deployment/admin-s4-closeout.md) require bidirectional inventory checks, authenticated withdrawal evidence and observed fence results on one revision. Keep all managed scopes off.
+
 ## 2026-12-21 — Scope of consolidated lifecycle evidence
 
 The PostgreSQL flow starts from a generated identity binding. It simulates a lost command response and uses generated MFA facts. It does not exercise an actual network interruption, provider authentication, browser recovery or runtime activation. Seller Phase 1 closeout and managed cutover remain separate.

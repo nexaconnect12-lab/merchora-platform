@@ -1,5 +1,7 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+The [2026-12-21 S4 review and fixed plan](../deployment/admin-s4-closeout.md) tracks all 15 paths and 47 action requirements against the inventory below. Its classifications describe disposable evidence only. Keep broader SAI/LBI/VRI rows open until independently satisfied.
+
 ## Consolidated disposable reviewer lifecycle
 
 Run `node scripts/test-review-persistence.mjs --source-lifecycle-flow`. Require five passes and owned cleanup. Use one identity-bound enrollment per case and only guarded operations for ValidateMfa, Review and Activate. Rotate operator and candidate sessions, discard command responses and recover original receipts under fresh same-actor sessions. Deny self-review and cross-actor recovery. Withdraw candidate or proposer before review and candidate or independent reviewer before activation. Verify prior history survives, protected reads close and the prepared step remains unconsumed.
