@@ -37,7 +37,8 @@ public sealed partial class PostgresReviewStore
 
     private async Task<bool> ClaimedCallbackMatches(PlatformDbContext db, ChallengeCheck check,
         ReviewV2ChallengeRow row, ChallengeStamp stamp, ReviewV2SourcePin source,
-        ReviewV2SessionPin session, CancellationToken ct)
+        ReviewV2SessionPin session, ReviewV2SessionPin operatorPin, ReviewV2ProofBinding binding,
+        DateTimeOffset? cutoff, CancellationToken ct)
     {
         var hash = row.ChallengeHash;
         if (role == ReviewStorageRole.ClaimedReader &&
@@ -45,22 +46,26 @@ public sealed partial class PostgresReviewStore
         var consent = await db.Set<ReviewV2OperationConsentRow>().AsNoTracking().SingleOrDefaultAsync(x => x.ChallengeHash == hash, ct);
         var claim = await db.Set<ReviewV2ChallengeClaimRow>().AsNoTracking().SingleOrDefaultAsync(x => x.ChallengeHash == hash, ct);
         if (consent is null || claim is null || claim.ConsentDigest != consent.ConsentDigest ||
-            check.Callback is not { } fact || !ReviewV2CandidateChecks.Authentication(fact, Now()) ||
-            fact.Actor != check.Candidate.Actor || fact.ProviderSessionDigest != check.Candidate.ProviderSessionDigest ||
-            fact.AuthenticatedAt <= claim.RecordedAt || fact.AuthenticatedAt <= check.Candidate.AuthenticatedAt ||
             claim.RecordedAt < consent.RecordedAt) return false;
 
         var reservation = check.Key.Open<ReservedChallenge>(ReservationAad(hash), row.Ciphertext);
         var choice = check.Key.Open<ConsentEvidence>($"operation-consent/1/{schema}/{scopeId:D}/{hash}", consent.Ciphertext);
         var evidence = check.Key.Open<ClaimEvidence>($"operation-claim/1/{schema}/{scopeId:D}/{hash}", claim.Ciphertext);
-        var valid = stamp.CreatedAt <= reservation.CreatedAt && reservation.CreatedAt <= consent.RecordedAt &&
-            choice.Choice.Matches(check.Command) &&
-            choice == new ConsentEvidence(choice.Choice, row.BindingDigest, stamp.Digest,
-                check.Candidate.ProviderSessionDigest, check.Candidate.AuthenticatedAt, consent.RecordedAt) &&
-            consent.ConsentDigest == SourceStorageCodec.Hash(JsonSerializer.Serialize(choice)) &&
-            evidence == new ClaimEvidence(consent.ConsentDigest, row.BindingDigest, stamp.Digest,
-                check.Command.OperationId, claim.RecordedAt) && ReviewV2CandidateChecks.Authentication(fact, Now());
-        if (valid && role == ReviewStorageRole.CandidateRoot) check.Inputs = new(source, session, consent.ConsentDigest);
-        return valid;
+        if (stamp.CreatedAt > reservation.CreatedAt || reservation.CreatedAt > consent.RecordedAt ||
+            !choice.Choice.Matches(check.Command) ||
+            choice != new ConsentEvidence(choice.Choice, row.BindingDigest, stamp.Digest,
+                check.Candidate.ProviderSessionDigest, check.Candidate.AuthenticatedAt, consent.RecordedAt) ||
+            consent.ConsentDigest != SourceStorageCodec.Hash(JsonSerializer.Serialize(choice)) ||
+            evidence != new ClaimEvidence(consent.ConsentDigest, row.BindingDigest, stamp.Digest,
+                check.Command.OperationId, claim.RecordedAt)) return false;
+
+        if (role == ReviewStorageRole.CandidateStep)
+            return await CheckCandidateStep(db, check, row, claim, source, session, operatorPin, binding, cutoff, ct);
+
+        if (check.Callback is not { } fact || !ReviewV2CandidateChecks.Authentication(fact, Now()) ||
+            fact.Actor != check.Candidate.Actor || fact.ProviderSessionDigest != check.Candidate.ProviderSessionDigest ||
+            fact.AuthenticatedAt <= claim.RecordedAt || fact.AuthenticatedAt <= check.Candidate.AuthenticatedAt) return false;
+        if (role == ReviewStorageRole.CandidateRoot) check.Inputs = new(source, session, consent.ConsentDigest);
+        return true;
     }
 }

@@ -50,6 +50,8 @@ public sealed partial class PostgresReviewStore
     internal sealed class ChallengeCheck(CandidateChallengeRequest request, ChallengeStamp? original, CandidateChallengeBinding? binding, ReviewV2PrivateCodec key)
     {
         internal ReviewV2CandidateAuthentication? Callback { get; init; }
+        internal ReviewV2PrivateCodec? StepKey { get; init; }
+        internal ReviewV2MfaStep? Step { get; set; }
         internal RootInputs? Inputs { get; set; }
         internal ReviewV2LifecycleCommand Command => request.Command;
         internal ReviewV2CandidateAuthentication Candidate => request.Candidate;
@@ -100,7 +102,7 @@ public sealed partial class PostgresReviewStore
             await db.Set<ReviewOperationRow>().AnyAsync(x => x.OperationId == command.OperationId, ct)) return false;
 
         var reservationKey = ReservationKey(command.OperationId);
-        if (role is not (ReviewStorageRole.ChallengeClaim or ReviewStorageRole.ClaimedReader or ReviewStorageRole.CandidateRoot) &&
+        if (role is not (ReviewStorageRole.ChallengeClaim or ReviewStorageRole.ClaimedReader or ReviewStorageRole.CandidateRoot or ReviewStorageRole.CandidateStep) &&
             await db.Set<ReviewV2ChallengeClaimRow>().AnyAsync(x => x.ChallengeHash == reservationKey, ct)) return false;
         var reserved = await db.Set<ReviewV2ChallengeRow>().AsNoTracking().SingleOrDefaultAsync(x => x.ChallengeHash == reservationKey, ct);
         if (reserved is not null && (reserved.Withdrawn || check.ReservationDigest is null || reserved.ValidUntil <= Now())) return false;
@@ -136,7 +138,7 @@ public sealed partial class PostgresReviewStore
         check.Stamp ??= new(digest, now, until);
         return check.Stamp.Digest == digest && check.Stamp.CreatedAt <= now && now < check.Stamp.ValidUntil &&
             check.Stamp.ValidUntil <= until &&
-            (role is not (ReviewStorageRole.ClaimedReader or ReviewStorageRole.CandidateRoot) || reserved is not null &&
-                await ClaimedCallbackMatches(db, check, reserved, check.Stamp, source, candidatePin, ct));
+            (role is not (ReviewStorageRole.ClaimedReader or ReviewStorageRole.CandidateRoot or ReviewStorageRole.CandidateStep) || reserved is not null &&
+                await ClaimedCallbackMatches(db, check, reserved, check.Stamp, source, candidatePin, session, binding, enrollment.ReauthenticateAfter, ct));
     }
 }

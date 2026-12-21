@@ -3,7 +3,7 @@ using Npgsql;
 
 namespace Merchora.Infrastructure;
 
-public enum ReviewStorageRole { Reader, Completion, Input, Lifecycle, Decision, LifecycleV2, LifecycleReaderV2, BrokerAcquisitionV2, SecurityWebV2, ManagedReader, ManagedCompletion, ManagedDecision, ManagedLifecycleReader, ManagedSession, ManagedSessionIssuer, CandidateIssuer, CandidateSession, ChallengeReader, ChallengeReserve, ChallengeCancel, ChallengeConsent, ChallengeClaim, ClaimedReader, CandidateRoot }
+public enum ReviewStorageRole { Reader, Completion, Input, Lifecycle, Decision, LifecycleV2, LifecycleReaderV2, BrokerAcquisitionV2, SecurityWebV2, ManagedReader, ManagedCompletion, ManagedDecision, ManagedLifecycleReader, ManagedSession, ManagedSessionIssuer, CandidateIssuer, CandidateSession, ChallengeReader, ChallengeReserve, ChallengeCancel, ChallengeConsent, ChallengeClaim, ClaimedReader, CandidateRoot, CandidateStep }
 
 // Explicit disposable/operator provisioning only. Never called by a request or migration.
 public static class ReviewPersistencePrivileges
@@ -19,6 +19,7 @@ public static class ReviewPersistencePrivileges
         ReviewStorageRole.ManagedSessionIssuer => Selects(ReviewStorageRole.ManagedSession),
         ReviewStorageRole.ManagedSession => ["ReviewScopes", "ReviewAuthorities", "ReviewEnrollments", "ReviewV2Sessions",
             "SourceManagedScopes", "SourceParticipantBindings", "SourceGuards", "SourceAdmissions", "SourceAssertions", "SourceEventHeads"],
+        ReviewStorageRole.CandidateStep => [..Selects(ReviewStorageRole.CandidateRoot), "ReviewV2ProofSteps"],
         ReviewStorageRole.CandidateRoot => [..Selects(ReviewStorageRole.ClaimedReader), "ReviewV2ProofRoots"],
         ReviewStorageRole.ClaimedReader or ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim =>
             [..Selects(ReviewStorageRole.ChallengeReserve), "ReviewV2OperationConsents"],
@@ -43,6 +44,7 @@ public static class ReviewPersistencePrivileges
     };
     private static string[] Inserts(ReviewStorageRole kind) => kind switch
     {
+        ReviewStorageRole.CandidateStep => ["ReviewV2ProofSteps"],
         ReviewStorageRole.CandidateRoot => ["ReviewV2ProofRoots"],
         ReviewStorageRole.ChallengeConsent => ["ReviewV2OperationConsents"],
         ReviewStorageRole.ChallengeClaim => ["ReviewV2ChallengeClaims"],
@@ -65,7 +67,7 @@ public static class ReviewPersistencePrivileges
     }
     private static Dictionary<string, string[]> Updates(ReviewStorageRole kind) => kind switch
     {
-        ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim or ReviewStorageRole.CandidateRoot => Updates(ReviewStorageRole.ChallengeReserve),
+        ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim or ReviewStorageRole.CandidateRoot or ReviewStorageRole.CandidateStep => Updates(ReviewStorageRole.ChallengeReserve),
         ReviewStorageRole.ChallengeReserve => new() { ["ReviewScopes"] = ["LockMarker"], ["ReviewAuthorities"] = ["LockMarker"],
             ["ReviewEnrollments"] = ["LockMarker"], ["ReviewV2SubjectFences"] = ["LockMarker"], ["ReviewV2Containments"] = ["LockMarker"],
             ["ReviewV2LifecycleSources"] = ["LockMarker"], ["ReviewV2Sessions"] = ["LockMarker"] },
@@ -118,7 +120,7 @@ public static class ReviewPersistencePrivileges
     }
     // Check actual privileges, including extra column/table authority and executable definer functions.
     public static async Task ValidateAsync(NpgsqlConnection connection, string schema, ReviewStorageRole kind, CancellationToken ct = default){
-        if(kind is not(ReviewStorageRole.CandidateRoot or ReviewStorageRole.ClaimedReader or ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim or ReviewStorageRole.ChallengeReserve or ReviewStorageRole.ChallengeCancel or ReviewStorageRole.ChallengeReader or ReviewStorageRole.CandidateIssuer or ReviewStorageRole.CandidateSession or ReviewStorageRole.ManagedSessionIssuer or ReviewStorageRole.ManagedSession or ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision)&&await SourceCutoverFence.Quarantined(connection,schema,ct))throw new InvalidOperationException("Unintegrated review profile is fenced.");
+        if(kind is not(ReviewStorageRole.CandidateStep or ReviewStorageRole.CandidateRoot or ReviewStorageRole.ClaimedReader or ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim or ReviewStorageRole.ChallengeReserve or ReviewStorageRole.ChallengeCancel or ReviewStorageRole.ChallengeReader or ReviewStorageRole.CandidateIssuer or ReviewStorageRole.CandidateSession or ReviewStorageRole.ManagedSessionIssuer or ReviewStorageRole.ManagedSession or ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision)&&await SourceCutoverFence.Quarantined(connection,schema,ct))throw new InvalidOperationException("Unintegrated review profile is fenced.");
         await ValidateProfileAsync(connection,schema,Selects(kind),Inserts(kind),Updates(kind),ct,kind == ReviewStorageRole.ClaimedReader);
     }
     internal static async Task ValidateProfileAsync(NpgsqlConnection connection, string schema, string[] selects, string[] inserts,

@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Candidate proof-step derivation
+
+Run `node scripts/test-review-persistence.mjs --source-candidate-steps`. Require 17 passes and owned cleanup. Exercise both withdrawal orders for four participant roles, concurrent derivation, exact decrypted operation and reference binding, substitution and cancellation, absent or expired roots, root withdrawal, both session revocations, privilege drift and rollback at insert and commit. Assert unchanged root, session and lifecycle counts and disabled managed scope.
+
 ## Source-bound candidate MFA root consumption
 
 Run `node scripts/test-review-persistence.mjs --source-candidate-roots`. Require 15 passes and owned cleanup. Observe both lock orders for the operator, candidate, separate proposer and independent reviewer. Verify concurrent single consumption, ciphertext isolation and exact bindings, suppression between callback snapshots, missing consent-chain completion, expiry, cancellation, invalid facts, privilege denial and retry after both immediate and deferred insert failures. Check unchanged session, step and lifecycle counts and disabled managed scope.

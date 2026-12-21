@@ -20,13 +20,15 @@ public sealed partial class ReviewPersistenceDatabaseTests
             clock, sourceCodec, challengeKey, key ?? proofCipher);
     }
 
-    private async Task RootOrder(bool withdrawalFirst, int participant,
+    private async Task ProofOrder(bool derive, bool withdrawalFirst, int participant,
         ReviewerLifecycleAction action = ReviewerLifecycleAction.ValidateMfa)
     {
-        var (q, facts, plans) = await CallbackSetup(action, roots: true);
+        var (q, facts, plans) = await CallbackSetup(action, roots: true, steps: derive);
+        if (derive) Assert.Null(await RootWriter().ConsumeAsync(q, facts));
+        var role = derive ? StepRole : RootRole;
         var plan = plans[participant];
         var withdraw = await PrepareManagedWithdrawal(plan);
-        Task<ReviewPersistenceError?> Run() => RootWriter().ConsumeAsync(q, facts);
+        Task<ReviewPersistenceError?> Run() => derive ? StepWriter().DeriveAsync(q, facts.Binding) : RootWriter().ConsumeAsync(q, facts);
         await using var blocker = await Hold(withdrawalFirst ?
             $"SELECT pg_advisory_xact_lock(hashtextextended('{ConsentLock(plan)}',0))" : "SELECT * FROM \"ReviewV2Sessions\" FOR UPDATE");
         Task<SourceStoreResult> withdrawal;
@@ -36,12 +38,12 @@ public sealed partial class ReviewPersistenceDatabaseTests
             withdrawal = withdraw();
             await SourceWait(SourceStorageRole.Withdrawal);
             operation = Run();
-            await WaitForLock(RootRole);
+            await WaitForLock(role);
         }
         else
         {
             operation = Run();
-            await WaitForLock(RootRole);
+            await WaitForLock(role);
             withdrawal = withdraw();
             await SourceWait(SourceStorageRole.Withdrawal);
         }
@@ -51,17 +53,17 @@ public sealed partial class ReviewPersistenceDatabaseTests
         Assert.False(await CallbackReader().EligibleAsync(q, facts));
         Assert.Equal(ReviewPersistenceError.Denied, await Run());
         var history = action == ReviewerLifecycleAction.ValidateMfa ? 1 : action == ReviewerLifecycleAction.Review ? 2 : 3;
-        await ConsentEffects(1, 1, 1, history, withdrawalFirst ? 0 : 1);
+        await ConsentEffects(1, 1, 1, history, derive || !withdrawalFirst ? 1 : 0, derive && !withdrawalFirst ? 1 : 0);
     }
 
-    [ReviewPersistenceDatabaseFact] public Task SprOperatorWithdrawalFirst() => RootOrder(true, 0);
-    [ReviewPersistenceDatabaseFact] public Task SprRootBeforeOperatorWithdrawal() => RootOrder(false, 0);
-    [ReviewPersistenceDatabaseFact] public Task SprCandidateWithdrawalFirst() => RootOrder(true, 1);
-    [ReviewPersistenceDatabaseFact] public Task SprRootBeforeCandidateWithdrawal() => RootOrder(false, 1);
-    [ReviewPersistenceDatabaseFact] public Task SprProposerWithdrawalFirst() => RootOrder(true, 0, ReviewerLifecycleAction.Review);
-    [ReviewPersistenceDatabaseFact] public Task SprRootBeforeProposerWithdrawal() => RootOrder(false, 0, ReviewerLifecycleAction.Review);
-    [ReviewPersistenceDatabaseFact] public Task SprReviewerWithdrawalFirst() => RootOrder(true, 2, ReviewerLifecycleAction.Activate);
-    [ReviewPersistenceDatabaseFact] public Task SprRootBeforeReviewerWithdrawal() => RootOrder(false, 2, ReviewerLifecycleAction.Activate);
+    [ReviewPersistenceDatabaseFact] public Task SprOperatorWithdrawalFirst() => ProofOrder(false, true, 0);
+    [ReviewPersistenceDatabaseFact] public Task SprRootBeforeOperatorWithdrawal() => ProofOrder(false, false, 0);
+    [ReviewPersistenceDatabaseFact] public Task SprCandidateWithdrawalFirst() => ProofOrder(false, true, 1);
+    [ReviewPersistenceDatabaseFact] public Task SprRootBeforeCandidateWithdrawal() => ProofOrder(false, false, 1);
+    [ReviewPersistenceDatabaseFact] public Task SprProposerWithdrawalFirst() => ProofOrder(false, true, 0, ReviewerLifecycleAction.Review);
+    [ReviewPersistenceDatabaseFact] public Task SprRootBeforeProposerWithdrawal() => ProofOrder(false, false, 0, ReviewerLifecycleAction.Review);
+    [ReviewPersistenceDatabaseFact] public Task SprReviewerWithdrawalFirst() => ProofOrder(false, true, 2, ReviewerLifecycleAction.Activate);
+    [ReviewPersistenceDatabaseFact] public Task SprRootBeforeReviewerWithdrawal() => ProofOrder(false, false, 2, ReviewerLifecycleAction.Activate);
 
     [ReviewPersistenceDatabaseFact]
     public async Task SprBoundRootAndConcurrentConsumption()

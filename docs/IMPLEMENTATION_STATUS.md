@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-21 — Source-bound candidate MFA proof steps
+
+[ADR 0066](architecture/decisions/0066-source-candidate-steps.md) adds private derivation from the sealed root for the original operation and reference. The writer revalidates dependencies before and after insertion. Managed scopes remain off and other paths fenced.
+
+Release build passed with no warnings or errors. All 620 deterministic tests and 114 disposable PostgreSQL cases passed without skips. Coverage included steps (17), roots (15), callback reads (14), consent and claims (28), cutover (18), candidate broker (10) and base persistence (12). All drivers confirmed cleanup. Generated fixtures only. No genuine provider, browser, hosted CI or shared database run.
+
+Next recommended work is disposable read-only eligibility for the exact stored proof step with fresh dependency, expiry, revocation and withdrawal checks. Keep consumption and lifecycle mutation separate. Seller Phase 1 closeout is unchanged.
+
 ## 2026-12-21 — Source-bound candidate MFA proof roots
 
 [ADR 0065](architecture/decisions/0065-source-candidate-roots.md) adds one encrypted root per claimed challenge, reusing issued sessions. The existing unique challenge index enforces consumption. Managed scopes remain disabled and other paths fenced.

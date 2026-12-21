@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 — Source-bound candidate MFA proof steps
+
+Added private derivation from the sealed source-bound root and a 17-case PostgreSQL gate. Reused the reserved MFA reference and existing step primary key. No schema or runtime registration changes.
+
 ## 2026-12-21 — Source-bound candidate MFA proof roots
 
 Added an unregistered root writer, consumed-claim filtering for callback reads and a 15-case PostgreSQL gate. Reused the unique challenge constraint without a migration.

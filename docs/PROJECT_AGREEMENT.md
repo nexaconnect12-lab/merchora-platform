@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+> Owner progression, 2026-12-21. Authorize source-bound candidate MFA proof-step derivation in disposable resources. Require the original operation and reference, current dependencies, withdrawal ordering and atomic rollback. Keep other paths fenced and managed scopes disabled.
+
 > Owner progression, 2026-12-21. Authorize private source-bound candidate MFA proof-root persistence in disposable resources using generated callback facts. Require one-shot claim consumption, withdrawal ordering and rollback validation. Keep other paths fenced and managed scopes off.
 
 > Owner progression, 2026-12-20. Authorize only private read-only eligibility checks of claimed challenges against generated candidate MFA callback facts in disposable resources. Keep managed scopes disabled and other paths fenced.

@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-21 — Derived proof use after withdrawal
+
+A stored step may outlive authorization. The fixture retains encrypted steps after withdrawal. Future consumption must authenticate the source-specific envelope, revalidate the original operation, root, sessions and all dependencies under lock, and atomically prevent reuse. No reference replacement or release is enabled.
+
 ## 2026-12-21 — Consumed claims and retained roots
 
 A committed root permanently consumes one challenge. Later withdrawal or cancellation leaves encrypted history intact. Future consumers must verify the source-specific envelope and independently guard every dependency, reservation, session, action and deadline under lock. Generated facts assume trusted callback correlation. Real provider replay protection and downstream proof use remain unvalidated.

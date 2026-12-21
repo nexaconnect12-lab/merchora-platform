@@ -72,6 +72,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --source-claimed-callback --no-build
       - name: Validate one-shot source-bound MFA root persistence
         run: node scripts/test-review-persistence.mjs --source-candidate-roots --no-build
+      - name: Validate source-bound MFA proof-step derivation
+        run: node scripts/test-review-persistence.mjs --source-candidate-steps --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

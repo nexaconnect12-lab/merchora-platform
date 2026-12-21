@@ -18,9 +18,9 @@ public sealed partial class ReviewPersistenceDatabaseTests
     }
 
     private async Task<(CandidateChallengeRequest Request, GeneratedCandidateCallback Callback,
-        SourceAdmissionProposal[] Plans)> CallbackSetup(ReviewerLifecycleAction action = ReviewerLifecycleAction.ValidateMfa, bool roots = false)
+        SourceAdmissionProposal[] Plans)> CallbackSetup(ReviewerLifecycleAction action = ReviewerLifecycleAction.ValidateMfa, bool roots = false, bool steps = false)
     {
-        var (q, sponsor, target, reviewer) = await ChallengeSetup(action, true, true, true, roots);
+        var (q, sponsor, target, reviewer) = await ChallengeSetup(action, true, true, true, roots, steps);
         var b = Assert.IsType<CandidateChallengeBinding>(await Challenges().BindAsync(q));
         Assert.Null(await Reservations().ReserveAsync(q, b));
         Assert.Null(await Consent(q, b));

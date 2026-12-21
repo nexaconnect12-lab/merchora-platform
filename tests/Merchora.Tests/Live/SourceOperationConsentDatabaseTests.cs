@@ -41,7 +41,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
         return (q, b);
     }
 
-    private async Task ConsentEffects(int consents, int claims, int withdrawals = 0, int history = 1, int extraRoots = 0)
+    private async Task ConsentEffects(int consents, int claims, int withdrawals = 0, int history = 1, int extraRoots = 0, int extraSteps = 0)
     {
         await using var db = Owner();
         Assert.Equal(consents, await db.Set<ReviewV2OperationConsentRow>().CountAsync());
@@ -49,7 +49,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
         Assert.Equal(5, await db.Set<ReviewV2SessionRow>().CountAsync());
         Assert.Equal(3, await db.Set<ReviewV2SessionSecretRow>().CountAsync());
         Assert.Equal(history - 1 + extraRoots, await db.Set<ReviewV2ProofRootRow>().CountAsync());
-        Assert.Equal(history, await db.Set<ReviewV2ProofStepRow>().CountAsync());
+        Assert.Equal(history + extraSteps, await db.Set<ReviewV2ProofStepRow>().CountAsync());
         Assert.False((await Cutover().InspectAsync(G(1))).ManagedEnabled);
         await LbiCounts(history, history);
         await SourceCounts(3, withdrawals);

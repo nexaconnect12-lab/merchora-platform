@@ -105,10 +105,11 @@ public sealed partial class PostgresReviewStore
         ReviewV2PrivateCodec? proofKey = null)
     {
         var rooting = role == ReviewStorageRole.CandidateRoot;
-        var advancing = role is ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim or ReviewStorageRole.CandidateRoot;
+        var deriving = role == ReviewStorageRole.CandidateStep;
+        var advancing = rooting || deriving || role is ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim;
         var cancel = request is null;
         var profile = ReviewV2Profile.For(ReviewV2Purpose.CandidateAttestation);
-        if (rooting != (callback is not null) || rooting != (proofKey is not null) ||
+        if (rooting != (callback is not null) || (rooting || deriving) != (proofKey is not null) ||
             (advancing ? cancel || (role == ReviewStorageRole.ChallengeConsent) != (consent is not null)
                 : role != (cancel ? ReviewStorageRole.ChallengeCancel : ReviewStorageRole.ChallengeReserve)) ||
             operation == Guid.Empty || binding is null || candidate?.Actor is null || candidate.Client != profile.Client ||
@@ -137,7 +138,7 @@ public sealed partial class PostgresReviewStore
             SourceDependencySet? set;
             if (request is not null)
             {
-                if (!advancing || rooting) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"candidate-budget/" + schema},0))", ct);
+                if (!advancing || rooting || deriving) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"candidate-budget/" + schema},0))", ct);
                 op = await LockChallengeParticipants(db, request, ct);
                 if (op is null) return ReviewPersistenceError.Denied;
                 set = await SourceCompletionLocks.Binding(db, scopeId, candidate.Actor, sourceCodec, ct);
@@ -173,7 +174,7 @@ public sealed partial class PostgresReviewStore
                 if (row?.Withdrawn == true || !ReviewV2Wire.TryRoute("GET",
                     $"/api/admin/v2/reviewer-enrollments/{request.Command.Route.EnrollmentId:D}/transition-context", out var route))
                     return ReviewPersistenceError.Denied;
-                var check = new ChallengeCheck(request, stamp, binding, key) { Callback = callback };
+                var check = new ChallengeCheck(request, stamp, binding, key) { Callback = callback, StepKey = deriving ? proofKey : null };
                 async Task<bool> Eligible()
                 {
                     var result = await ReadLifecycleV2Async(route!, request.Operator, request.OperatorHandle, ct,
@@ -185,9 +186,12 @@ public sealed partial class PostgresReviewStore
                 if (advancing)
                 {
                     if (row is null) return ReviewPersistenceError.Denied;
-                    var failure = rooting
-                        ? await InsertCandidateRoot(db, row, check, proofKey!, ct)
-                        : await AdvanceChallengeAsync(db, row, request, stamp, consent, key, ct);
+                    var failure = role switch
+                    {
+                        ReviewStorageRole.CandidateStep => await InsertCandidateStep(db, row, check, ct),
+                        ReviewStorageRole.CandidateRoot => await InsertCandidateRoot(db, row, check, proofKey!, ct),
+                        _ => await AdvanceChallengeAsync(db, row, request, stamp, consent, key, ct)
+                    };
                     if (failure is not null) return failure;
                     if (!await Eligible()) return ReviewPersistenceError.Denied;
                 }
