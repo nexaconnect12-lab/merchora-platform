@@ -82,6 +82,18 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         storeMember.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
+        var draft = model.Entity<StudioDraft>();
+        draft.HasKey(x => new { x.TenantId, x.StoreId, x.Id });
+        draft.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        draft.Property(x => x.Name).HasMaxLength(120);
+        draft.Property(x => x.Revision).IsConcurrencyToken();
+        draft.ToTable("StudioDrafts", table =>
+        {
+            table.HasCheckConstraint("CK_Studio_Revision", "\"Revision\" > 0");
+            table.HasCheckConstraint("CK_Studio_Capture", "length(\"Capture\") = 196608");
+        });
+
         var configuration = model.Entity<StoreConfiguration>();
         configuration.HasKey(x => new { x.TenantId, x.StoreId });
         configuration.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })

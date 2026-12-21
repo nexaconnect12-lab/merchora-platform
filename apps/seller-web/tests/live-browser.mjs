@@ -123,6 +123,35 @@ try {
   const settingsUrl = page.url().split('?')[0], action = await page.locator('form.form-panel').getAttribute('action');
   const retry = await submit('/actions/store',{_csrf:storeCsrf,name:'Browser setup store',slug:'browser-setup-store'});
   assert.equal(retry.status(),303); assert.equal(retry.headers().location.split('?')[0],settingsUrl);
+  phase='private Studio capture and explicit save';
+  const studio = await context.newPage();
+  await studio.goto(settingsUrl.replace(/\/settings$/, ''));
+  await studio.getByRole('link',{name:/Open Product Studio/}).click();
+  await studio.getByLabel('Product name',{exact:true}).fill('Browser mug');
+  const sample = await studio.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 8;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ff0000';
+    ctx.fillRect(0,0,8,8);
+    return canvas.toDataURL().split(',')[1];
+  });
+  await studio.getByLabel('Photo library').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')});
+  await studio.locator('canvas').waitFor();
+  await studio.getByLabel('Confirm this product name').check();
+  await studio.getByText('Saved drafts (0)').waitFor();
+  await studio.getByRole('button',{name:'Save private draft'}).click();
+  await studio.waitForURL(url=>url.searchParams.has('draft'));
+  await studio.getByText(/Mock color suggestion.*#FF0000/).waitFor();
+  assert.equal(await studio.locator('#product-name').isEditable(),false);
+  await studio.getByLabel(/Allow replacing/).check();
+  await studio.locator('#product-name').fill('Updated mug');
+  await studio.getByRole('button',{name:'Save private draft'}).click();
+  await studio.getByText('Saved revision 2').waitFor();
+  await studio.reload();
+  assert.equal(await studio.locator('#product-name').inputValue(),'Updated mug');
+  await studio.getByText('Saved drafts (1)').waitFor();
+  await studio.close();
   phase='settings validation and stale revision';
   const stale = await context.newPage(); await stale.goto(settingsUrl);
   async function fillSettings(target,description) {

@@ -80,6 +80,12 @@ internal static class LiveSellerWebTests
                         var setupStore = await db.Stores.SingleAsync(s => s.Slug == "browser-setup-store");
                         Assert.Equal(StorePublicationStatus.Unpublished, setupStore.PublicationStatus);
                         Assert.Single(await db.Stores.Where(s => s.TenantId == setupStore.TenantId).ToListAsync());
+                        var draft = await db.Set<StudioDraft>().AsNoTracking().SingleAsync(d => d.StoreId == setupStore.Id);
+                        Assert.Equal(setupStore.TenantId, draft.TenantId);
+                        Assert.Equal("Updated mug", draft.Name);
+                        Assert.Equal(2, draft.Revision);
+                        Assert.False(draft.Confirmed);
+                        Assert.Equal(196608, draft.Capture?.Length);
                         var initialGrant = await db.StoreMembers.SingleAsync(m => m.StoreId == setupStore.Id);
                         Assert.True(initialGrant.CanEditProducts); Assert.True(initialGrant.CanApproveProducts);
                         var saved = await db.StoreConfigurations.AsNoTracking().SingleAsync(c => c.StoreId == setupStore.Id);

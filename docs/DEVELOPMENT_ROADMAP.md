@@ -2,7 +2,7 @@
 
 ## Current stage on 2026-12-21
 
-**Phase 1 Seller development foundation complete.** [P1-C3 evidence and handover](PHASE_1_ACCEPTANCE.md) identify private Smart Product Studio draft capture as the first Phase 2 deliverable. [Admin approvals](deployment/admin-s6-operations.md) remain open. Managed scopes stay disabled.
+**Phase 2 Smart Product Studio is in progress.** [Private Seller draft capture](modules/product-studio.md) is delivered. Private original media storage is recommended next. [Phase 1](PHASE_1_ACCEPTANCE.md) remains complete. [Admin approvals](deployment/admin-s6-operations.md) remain open and managed scopes stay disabled.
 
 ## Earlier progress records
 
@@ -178,7 +178,7 @@ The [Seller development foundation](PHASE_1_ACCEPTANCE.md) closed on 2026-12-21.
 
 ### Phase 2 — Smart Product Studio
 
-First deliverable when requested is private Seller draft capture with explicit saves, deterministic mocks and preservation of confirmed facts. Publication and paid AI stay off.
+The [first Seller web slice](modules/product-studio.md) provides explicit saves, private draft capture, confirmed name protection and a deterministic preview mock. Publication and paid AI stay off.
 
 - Camera capture.
 - Gallery import.

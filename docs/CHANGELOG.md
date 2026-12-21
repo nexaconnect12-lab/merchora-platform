@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 - Phase 2 private Seller drafts
+
+Added [Product Studio](modules/product-studio.md) to Seller web with optional camera or library preview capture, confirmed names, revision checks, private storage and a deterministic color suggestion.
+
 ## 2026-12-21 - Seller foundation closeout
 
 Closed [Phase 1 P1-C3](PHASE_1_ACCEPTANCE.md) and reviewed [five open Admin approvals](deployment/admin-s6-operations.md). Managed scopes remain disabled.

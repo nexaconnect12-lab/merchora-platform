@@ -39,6 +39,8 @@ builder.Services.AddScoped<IUserProfiles, UserProfiles>();
 builder.Services.AddScoped<ISellerOnboarding, SellerOnboarding>();
 builder.Services.AddScoped<IStores, Stores>();
 builder.Services.AddScoped<IStoreConfigurations, StoreConfigurations>();
+builder.Services.AddScoped<IStudio, Studio>();
+builder.Services.AddSingleton<ICaptureSuggestions, MockCaptureSuggestions>();
 builder.Services.AddScoped<IStoreDiscovery, StoreDiscovery>();
 builder.Services.AddSingleton<IProductRecognitionProvider, MockRecognitionProvider>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
@@ -120,6 +122,7 @@ if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapSellerEndpoints();
 app.MapStoreEndpoints();
 app.MapStoreConfigurationEndpoints();
+app.MapStudio();
 app.MapStoreDiscoveryEndpoints();
 if (verificationAdmin is not null) app.MapVerificationReads();
 if (verificationCommands is not null) app.MapVerificationCommands();

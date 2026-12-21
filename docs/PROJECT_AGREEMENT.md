@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-21. The owner authorized the first Phase 2 [private Seller Studio slice](modules/product-studio.md) with explicit saves, deterministic mocks and protection of confirmed facts. Paid AI and publication remain disabled.
+
 2026-12-21. The owner directed [P1-C3 closeout](PHASE_1_ACCEPTANCE.md) within the approved Seller development boundary. Phase 1 is complete. No shared activation, recovery, release or publication is authorized. Managed scopes remain disabled.
 
 2026-12-21 — Admin S6 authorizes [external consumer acceptance and operational readiness](deployment/admin-s6-operations.md) in the disposable boundary. Preserve local denial independently of delivery. Verified scoped effects never authorize provider subject reuse or activation. No real recipient, infrastructure or identity enrollment is approved.

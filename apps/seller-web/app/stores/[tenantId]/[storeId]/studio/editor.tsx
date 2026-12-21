@@ -1,0 +1,106 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+
+export type Draft = {
+  id:string; name:string; revision:number; confirmed:boolean; capture:string|null;
+  suggestion:{value:string}|null;
+};
+export type Save = {
+  expectedRevision:number; name:string; confirmName:boolean; replaceConfirmedName:boolean; capture:string|null;
+};
+
+async function preview(file: File) {
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10_000_000) throw Error();
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0,0,256,256);
+    const scale = 256 / Math.max(bitmap.width,bitmap.height);
+    const w = bitmap.width * scale, h = bitmap.height * scale;
+    ctx.drawImage(bitmap,(256-w)/2,(256-h)/2,w,h);
+    const pixels = ctx.getImageData(0,0,256,256).data;
+    let bytes = '';
+    for (let i=0; i<pixels.length; i+=4) bytes += String.fromCharCode(pixels[i],pixels[i+1],pixels[i+2]);
+    return btoa(bytes);
+  } finally { bitmap.close(); }
+}
+
+export default function Editor({ id, initial, save }: {
+  id:string; initial:Draft|null; save:(input:Save)=>Promise<number>;
+}) {
+  const [name,setName] = useState(initial?.name ?? '');
+  const [capture,setCapture] = useState(initial?.capture ?? null);
+  const [confirm,setConfirm] = useState(false);
+  const [replace,setReplace] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState('');
+  const [recover,setRecover] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const locked = initial?.confirmed && !replace;
+  const link = '?draft=' + id;
+
+  useEffect(() => {
+    if (!canvas.current || !capture) return;
+    const ctx = canvas.current.getContext('2d')!;
+    const frame = ctx.createImageData(256,256);
+    const bytes = atob(capture);
+    for (let i=0,j=0; i<bytes.length; i+=3,j+=4) {
+      frame.data[j] = bytes.charCodeAt(i);
+      frame.data[j+1] = bytes.charCodeAt(i+1);
+      frame.data[j+2] = bytes.charCodeAt(i+2);
+      frame.data[j+3] = 255;
+    }
+    ctx.putImageData(frame,0,0);
+  },[capture]);
+
+  async function choose(file?:File) {
+    if (!file) return;
+    setBusy(true);
+    setMessage('');
+    try { setCapture(await preview(file)); }
+    catch { setCapture(null); setMessage('Choose a readable JPEG, PNG or WebP up to 10 MB.'); }
+    finally { setBusy(false); }
+  }
+
+  async function submit() {
+    setBusy(true);
+    setRecover(false);
+    const status = await save({name, expectedRevision:initial?.revision ?? 0, confirmName:confirm,
+      replaceConfirmedName:replace, capture:initial ? null : capture}).catch(() => 503);
+    if (status === 200) { window.location.assign(link); return; }
+    if ([401,403,404].includes(status)) { window.location.replace('/'); return; }
+    setBusy(false);
+    if (status === 400) { setMessage('Check the product name and photo.'); return; }
+    setRecover(true);
+    setMessage(status === 409 ? 'Save blocked. Compare your edits with the current draft.' :
+      'Save unconfirmed. Check this draft before retrying. Your edits are still here.');
+  }
+
+  return <section className="form-panel studio">
+    <fieldset disabled={busy}>
+      <legend>{initial ? 'Saved revision ' + initial.revision : 'Draft details'}</legend>
+      {!initial && <>
+        <p>Optional photo · Only a 256 × 256 preview is saved. Choose JPEG, PNG or WebP up to 10 MB.</p>
+        <label>Camera<input type="file" accept="image/*" capture="environment" onChange={e=>{void choose(e.target.files?.[0]); e.target.value='';}}/></label>
+        <label>Photo library<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{void choose(e.target.files?.[0]); e.target.value='';}}/></label>
+      </>}
+      {capture && <canvas width="256" height="256" ref={canvas} aria-label="Private capture preview"/>}
+      {capture && !initial && <button className="secondary" onClick={()=>setCapture(null)}>Remove preview</button>}
+      {initial?.suggestion && <p>Mock color suggestion · {initial.suggestion.value} (center pixel only)</p>}
+      <div className="field"><label htmlFor="product-name">Product name{locked ? ' · Confirmed' : ''}</label>
+        <input id="product-name" maxLength={120} value={name} readOnly={!!locked}
+          onChange={e=>{setName(e.target.value); setConfirm(false);}}/></div>
+      {initial?.confirmed && <label><input type="checkbox" checked={replace} onChange={e=>{
+        setReplace(e.target.checked); setName(initial.name); setConfirm(false);
+      }}/> Allow replacing my confirmed name on save</label>}
+      {!locked && <label><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/> Confirm this product name</label>}
+      <button disabled={!name.trim()} onClick={submit}>Save private draft</button>
+    </fieldset>
+    <p role="status">{busy ? 'Working…' : message}</p>
+    {recover && <a className="text-link" href={link} target="_blank" rel="noopener">Check saved version in a new tab</a>}
+  </section>;
+}

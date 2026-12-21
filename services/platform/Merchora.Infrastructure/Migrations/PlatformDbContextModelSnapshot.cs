@@ -2336,6 +2336,42 @@ namespace Merchora.Infrastructure.Migrations
                     b.ToTable("StoreMemberships");
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.StudioDraft", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Capture")
+                        .HasColumnType("bytea");
+
+                    b.Property<bool>("Confirmed")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "StoreId", "Id");
+
+                    b.ToTable("StudioDrafts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Studio_Capture", "length(\"Capture\") = 196608");
+
+                            t.HasCheckConstraint("CK_Studio_Revision", "\"Revision\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.VerificationReviewerConflict", b =>
                 {
                     b.Property<string>("Issuer")
@@ -3070,6 +3106,16 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("OperationId", "EventId")
                         .HasPrincipalKey("Id", "EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.StudioDraft", b =>
+                {
+                    b.HasOne("Merchora.Domain.Store", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

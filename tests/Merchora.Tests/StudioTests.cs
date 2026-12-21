@@ -1,0 +1,77 @@
+using System.Net;
+using System.Net.Http.Json;
+using Merchora.Application;
+using Merchora.Domain;
+using Merchora.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace Merchora.Tests;
+
+public sealed class StudioTests
+{
+    [Fact]
+    public async Task SaveIsExplicitScopedVersionedAndProtectsConfirmedFacts()
+    {
+        await using var factory = new ApiFactory { SeedStore = true };
+        using var client = factory.CreateClient();
+        var list = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts";
+        var path = $"{list}/{Guid.NewGuid()}";
+        var capture = new byte[256 * 256 * 3];
+        capture[(128 * 256 + 128) * 3] = 255;
+        var create = new SaveDraft(0, "  Red mug  ", true, false, capture);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PutAsJsonAsync(path, create)).StatusCode);
+        client.DefaultRequestHeaders.Add("X-Test-Identity", "member");
+        Assert.Empty((await client.GetFromJsonAsync<DraftSummary[]>(list))!);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path)).StatusCode);
+        foreach (var bad in new[] { create with { Capture = [1] }, create with { Name = " " },
+            create with { Name = new string('a', 121) }, create with { ExpectedRevision = null } })
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(path, bad)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(path, new { expectedRevision = 0, name = "test", publish = true })).StatusCode);
+        Assert.Empty((await client.GetFromJsonAsync<DraftSummary[]>(list))!);
+        var saved = await client.PutAsJsonAsync(path, create);
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.True(saved.Headers.CacheControl?.NoStore);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync(path, create)).StatusCode);
+        var edit = new SaveDraft(1, "Cup", false, false, null);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync(path, edit)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(path, edit with { Capture = capture })).StatusCode);
+        var row = (await client.GetFromJsonAsync<DraftView>(path))!;
+        Assert.Equal("Red mug", row.Name);
+        Assert.True(row.Confirmed);
+        Assert.Equal(capture, row.Capture);
+        Assert.Equal(new ProductFact("#FF0000", Provenance.AiSuggested, "mock-center-pixel-v1"), row.Suggestion);
+        Assert.Equal(1, Assert.Single((await client.GetFromJsonAsync<DraftSummary[]>(list))!).Revision);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(path, edit with { Name = row.Name })).StatusCode);
+        Assert.True((await client.GetFromJsonAsync<DraftView>(path))!.Confirmed);
+        var replace = edit with { ReplaceConfirmedName = true };
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync(path, replace)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(path, replace with { ExpectedRevision = 2 })).StatusCode);
+        var changed = (await client.GetFromJsonAsync<DraftView>(path))!;
+        Assert.False(changed.Confirmed);
+        Assert.Equal("Cup", changed.Name);
+        Assert.Equal(row.Suggestion, changed.Suggestion);
+        Assert.Equal(capture, changed.Capture);
+
+        async Task Denied(string url)
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(url)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.PutAsJsonAsync(url, create)).StatusCode);
+        }
+        await Denied(path.Replace(ApiFactory.Tenant.ToString(), Guid.NewGuid().ToString()));
+        await Denied(path.Replace(ApiFactory.Store.ToString(), Guid.NewGuid().ToString()));
+        client.DefaultRequestHeaders.Remove("X-Test-Identity");
+        client.DefaultRequestHeaders.Add("X-Test-Identity", "stranger");
+        await Denied(path);
+        client.DefaultRequestHeaders.Remove("X-Test-Identity");
+        client.DefaultRequestHeaders.Add("X-Test-Identity", "member");
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        (await db.StoreMembers.SingleAsync()).CanEditProducts = false;
+        await db.SaveChangesAsync();
+        await Denied(path);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(list)).StatusCode);
+        Assert.Equal(StorePublicationStatus.Unpublished, (await db.Stores.SingleAsync()).PublicationStatus);
+    }
+}

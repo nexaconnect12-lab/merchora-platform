@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-21 - Phase 2 in progress · first Studio slice delivered
+
+[Private Seller draft creation and capture](modules/product-studio.md) is available in Seller web after the additive migration. It includes explicit versioned saves, one optional immutable preview per new draft, seller-confirmed name protection and a deterministic center-pixel mock. Authority is checked against the current scoped owner and product editing grant. No paid AI, catalog write, publication, managed activation or shared database migration was performed.
+
+Release build and EF model consistency passed. The .NET suite passed 631 tests with 513 opt-in skips. Seller web type checks, 62 tests and production build passed. The separate live Chromium Seller test passed against generated Keycloak identities and disposable PostgreSQL, including preview upload, confirmation, explicit replacement, reload, exact row count and revision, tenant ownership and unpublished state. The test uses a synthetic PNG. Physical cameras and native apps were not exercised.
+
+Next recommended work is private original media storage and scoped retrieval. The current capture is a preview only. Phase 1 remains closed and [Admin operational approvals](deployment/admin-s6-operations.md) remain open.
+
 ## 2026-12-21 - Phase 1 Seller P1-C3 complete
 
 The owner directed foundation closeout. Rechecked the [pinned Seller report](PHASE_1_ACCEPTANCE.md) against GitHub run 50204747601 at a192992. Seven required jobs passed across attempts. The separate Admin job failed and the overall run remains failed. No new runtime, native or physical-device tests were executed for this documentation review.

@@ -4,3 +4,9 @@
 
 .form-panel .field label{margin:22px 0 8px}
 .form-heading{overflow-wrap:anywhere}
+.studio fieldset{display:grid;gap:18px;border:0;padding:0;min-width:0}
+.studio legend{font-weight:700;margin-bottom:14px}
+.studio input[type=file]{display:block;margin-top:8px;max-width:100%}
+.studio canvas{max-width:100%;border-radius:12px}
+.studio input[readonly]{background:#edf2ef}
+.studio button:disabled{opacity:.55;cursor:default}
