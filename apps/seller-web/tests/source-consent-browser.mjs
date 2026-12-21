@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export async function acceptConsent({id, directory, tokens, contexts, metadata, api, check, control, withdrawal,
+export async function acceptConsent({delivery,id, directory, tokens, contexts, metadata, api, check, control, withdrawal,
   children, stop, pass, phase, privateValues, allow}) {
   const random = () => randomBytes(32).toString('hex');
   const digest = s => createHash('sha256').update(s).digest('hex');
@@ -184,6 +184,7 @@ export async function acceptConsent({id, directory, tokens, contexts, metadata, 
     await visit('Candidate',/Admission recorded/);
     await control('verify',1,0);
     pass('lost-admission-response-process-restart-exact-recovery');
+    await delivery?.enroll(binding,sessions,url,contexts);
     phase('informed-withdrawal');
     await click('Candidate','Review withdrawal');
     await click('Candidate','Keep consent');

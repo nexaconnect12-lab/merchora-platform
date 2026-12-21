@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-21 — Phase 1 P1-C3 awaiting owner closeout · Admin S6 owned consumer acceptance passed
+
+The [S6 readiness record](testing/admin-s6-readiness.json) confirms only the scoped generated effects. Keycloak ended one candidate session and retained the operator session. Two independently keyed SQLite processes applied and retained denial, including an offline store and a dropped acknowledgment. The active store denied the stale candidate before materialization. Current PostgreSQL state, cohort, drain, quarantine and off-marker checks passed. Managed scopes stayed disabled and recovery stayed fenced.
+
+Local Release build passed without warnings or errors. The final build passed 630 deterministic .NET tests, 16 Node contracts and all 12 S6 phases with Keycloak 26.4.7, Chromium 159 and PostgreSQL 17.7. Existing cutover and consent browser modes passed nine phases each. The persistence, service and combined withdrawal regressions passed 31, 20 and 7 cases respectively before the final S6-only stale-session check. All live drivers confirmed owned cleanup. The initial provider probe found an inactive session after code replay. S6 now exercises code replay on the incident login and requires positive active candidate and operator controls before delivery. Hosted CI and a new full S4 release run were not executed.
+
+**Readiness decision** — shared operation and activation remain blocked. The [runbook](deployment/admin-s6-operations.md) records outstanding ownership, retention and key custody, independent restore, deployed inventory, cutover and incident evidence. Next is owner review of those artifacts. No shared deployment or real subject has been changed. Seller closeout remains independent.
+
 ## 2026-12-21 — Phase 1 P1-C3 awaiting owner closeout · Admin S5 disposable browser acceptance complete
 
 The [S5 browser gate](deployment/admin-s5-consent.md) passed all nine phases on Keycloak 26.4.7, Chromium 159 and PostgreSQL 17.7. It verified signed generated identity, decline and reconsideration, separate unchecked candidate and operator confirmations, original-operation admission recovery after response loss, withdrawal cancellation, audit rollback, wrong-key refusal, restart, exact retry and post-withdrawal denial. Managed scopes stayed off. Browser processes, hosts, containers and owned artifacts were removed.

@@ -1,5 +1,11 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## S6 external consumer acceptance
+
+Run the [S6 procedures](../deployment/admin-s6-operations.md). The [live coordinator](../../apps/seller-web/tests/source-consumers.mjs) covers the dedicated generated session subset of SAI-20–23 and SAI-26–28. Require a committed withdrawal with one instance offline, denial against a stale local index, one exact materialized member, signed instance receipts and no change to the independent operator. A dropped reply must survive coordinator and consumer restart without a second send. A mismatched generation, late insert or forged credential must fail. Both session indexes must retain the fence after restarting.
+
+The [negative cases](../../apps/seller-web/tests/source-delivery.test.mjs) independently exercise roster, scope, ticket, stale lease, missing evidence, wrong key, old backup, uncertain provider, bounded probe and audit failures. A synthetic postcondition cannot supply live evidence. A generated pass does not close shared SAI/LBI/VRI or operator approval rows.
+
 ## Admin S5 browser acceptance
 
 Run the [owned consent gate](../deployment/admin-s5-consent.md) and require nine phases plus confirmed cleanup. The [browser scenario](../../apps/seller-web/tests/source-consent-browser.mjs) supplements SAI-06/07/10 with generated identity and consent evidence. Test refusal before confirmation, decline, incorrect binding, another role, absent checkbox, injected field, cross-origin request and stale form. Require one committed admission despite response loss and one confirmed withdrawal despite audit rollback. Check exact operation replay, refusal of old recovery forms, blocked current use, no extra audit or business changes, an off marker and private artifact removal. Broader human and external acceptance stays open.

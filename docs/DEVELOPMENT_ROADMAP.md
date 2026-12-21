@@ -1,5 +1,7 @@
 # Authoritative development roadmap
 
+2026-12-21 — Phase 1 Seller P1-C3 awaits owner closeout. Admin [S6 owned consumer acceptance](deployment/admin-s6-operations.md) passed. Next is independent review of the outstanding operational artifacts before any shared integration decision. Recovery and managed activation stay blocked.
+
 2026-12-21 — Seller Phase 1 P1-C3 awaits owner closeout. Admin [S5 owned browser acceptance](deployment/admin-s5-consent.md) is complete. Next is S6 external consumer acknowledgment, quiescence and operational readiness. Keep managed scopes disabled and require separate authorization for external integration.
 
 2026-12-21 — Phase 1 Seller P1-C3 awaits owner closeout. Admin [S4 disposable guarded/fenced acceptance is complete](deployment/admin-s4-closeout.md). Next is S5 genuine owned identity and informed consent browser acceptance, including withdrawal and uncertainty recovery. Keep managed scopes disabled. S6 and shared activation remain separate.

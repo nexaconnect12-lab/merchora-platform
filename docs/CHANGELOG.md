@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 — Admin S6
+
+Added an isolated provider logout and two session consumers with durable receipts, bounded lost-reply recovery, stale-restore rejection and selective session denial. Added CI coverage, the [readiness report](testing/admin-s6-readiness.json) and [operational procedures](deployment/admin-s6-operations.md). Managed scopes remain off.
+
 ## 2026-12-21 — Admin S5
 
 Added a disposable informed-consent browser scenario and CI command using genuine provider MFA, generated signed source evidence, explicit admission and withdrawal, an encrypted pending-operation journal and browser-host restart tests. Managed scopes stay disabled.

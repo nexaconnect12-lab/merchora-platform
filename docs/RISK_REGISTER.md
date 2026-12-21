@@ -1,5 +1,7 @@
 # Risk register
 
+2026-12-21 — S6 establishes bounded denial of one generated provider session and two disposable session stores. It cannot authorize production custody, prove unrelated deployments are drained, or repair a missing external high-water record. The test supervisor retains separate keys and a checkpoint. Loss of that supervisor or unknown provider delivery requires blocked recovery and independent incident review. Preserve subject fences and audit history.
+
 2026-12-21 — S5 recovery evidence covers a restarted browser-facing child while its supervisor, session mapping, journal key, private sources and database survive. A supervisor loss requires separate recovery design. Real source suitability, durable key custody and cross-instance acknowledgments remain open. No external or shared activation follows from the owned gate.
 
 2026-12-21 — S4-C exposed a partial downgrade risk. EF could remove newer protections before reaching the staged marker refusal. The completion, decision and candidate consent Down paths now stop on a staged scope or schema quarantine. The gate verifies the refusal reason and compares the full applied migration sequence. Existing migration bundles built before this change lack this protection. Keep shared rollback and restore subject to separate review.

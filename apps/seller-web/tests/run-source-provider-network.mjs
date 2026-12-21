@@ -18,12 +18,13 @@ import { sourcePurposes,sourceClient,sourceAudience,sourceRealmName,sourceProvid
 import { assurance,totp,uniqueTokenJson } from './admin-mfa-contract.mjs';
 
 const id=randomUUID().replaceAll('-',''),directory=join(root,'.artifacts/admin-mfa',id),label='merchora.source-provider-fixture',name='merchora-source-provider-'+id;
-const informed=process.argv.includes('--consent');
+const consumers=process.argv.includes('--consumers');
+const informed=consumers||process.argv.includes('--consent');
 const contexts=new Map();
-let consentOrigin;
+let consentOrigin,consumerReport;
 const cutover=process.argv.includes('--cutover');
 assert.ok(!(informed && cutover));
-const expectedPhases=informed||cutover?9:8;
+const expectedPhases=consumers?12:informed||cutover?9:8;
 const image='quay.io/keycloak/keycloak:26.4.7@sha256:9409c59bdfb65dbffa20b11e6f18b8abb9281d480c7ca402f51ed3d5977e6007';
 const password=randomBytes(32).toString('hex'),bootstrapPassword=randomBytes(32).toString('hex'),certificatePassword=randomBytes(32).toString('hex');
 const secrets=Object.fromEntries(sourcePurposes.map(p=>[p,randomBytes(32).toString('hex')])),seeds=Object.fromEntries(sourcePurposes.map(p=>[p,randomBytes(20).toString('hex')]));
@@ -88,7 +89,7 @@ try{
     assert.equal(access.protectedHeader.typ,'JWT');assert.equal(access.payload.typ,'Bearer');assert.equal(access.payload.sub,subjects[purpose]);assert.equal(access.payload.azp,sourceClient(purpose));assert.deepEqual([access.payload.aud].flat(),[sourceAudience(purpose)]);
     assert.equal(access.payload.purpose,purpose);assert.equal(access.payload.role,'source.'+purpose.toLowerCase());assert.equal(access.payload.cnf['x5t#S256'],Buffer.from(pins[purpose],'hex').toString('base64url'));
     assert.deepEqual(access.payload.resource_access,{[sourceAudience(purpose)]:{roles:['source.'+purpose.toLowerCase()]}});assert.ok(access.payload.exp-access.payload.iat<=120);assert.equal(tokens.refresh_token,undefined);
-    if(purpose!=='Source'){const identity=await jwtVerify(tokens.id_token,keyset,{issuer,audience:sourceClient(purpose),algorithms:['RS256']});assert.equal(identity.payload.nonce,nonce);assert.equal(identity.payload.sub,access.payload.sub);assert.equal(identity.payload.typ,'ID');assert.equal(access.payload.acr,assurance);assert.equal(access.payload.gty,'authorization_code');}
+    if(purpose!=='Source'){const identity=await jwtVerify(tokens.id_token,keyset,{issuer,audience:sourceClient(purpose),algorithms:['RS256']});assert.equal(identity.payload.nonce,nonce);assert.equal(identity.payload.sub,access.payload.sub);assert.equal(identity.payload.typ,'ID');if(consumers&&purpose==='Candidate')assert.equal(identity.payload.sid,access.payload.sid);assert.equal(access.payload.acr,assurance);assert.equal(access.payload.gty,'authorization_code');}
     else{assert.equal(access.payload.acr,undefined);assert.equal(access.payload.gty,'client_credentials');assert.equal(tokens.id_token,undefined);}
     privateValues.push(tokens.access_token,...(tokens.id_token?[tokens.id_token]:[]));return {...tokens,claims:access.payload,kid:access.protectedHeader.kid};
   }
@@ -101,7 +102,9 @@ try{
       await page.waitForURL(u=>u.origin===origin&&u.pathname==='/callback');const returned=new URL(page.url());assert.equal(returned.searchParams.get('state'),state);assert.equal(returned.searchParams.get('iss'),discovery[purpose].issuer);assert.ok(returned.searchParams.get('code'));
       const body=new URLSearchParams({grant_type:'authorization_code',client_id:sourceClient(purpose),client_secret:secrets[purpose],redirect_uri:origin+'/callback',code_verifier:verifier,code:returned.searchParams.get('code')}).toString();
       const tokens=await json(discovery[purpose].token_endpoint,{ca,method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body});const result=await verified(purpose,tokens,nonce);assert.ok(result.claims.auth_time>=started);
-      assert.equal((await request(discovery[purpose].token_endpoint,{ca,method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body})).status,400);
+      // Keycloak can invalidate the authenticated session after a reused code.
+      // Keep the S6 target and independent control intact for live postcondition checks.
+      if (!consumers || purpose==='Incident') assert.equal((await request(discovery[purpose].token_endpoint,{ca,method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body})).status,400);
       const storage=await page.evaluate(()=>JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)]));assert.ok(!privateValues.some(v=>storage.includes(v)));assert.ok(!(await page.content()).includes(tokens.access_token));if(informed&&['Candidate','Operator'].includes(purpose))contexts.set(purpose,context);return result;
     }finally{if(contexts.get(purpose)!==context)await context.close();}}
   phase='genuine-human-mfa';const tokens={};for(const purpose of ['Operator','Candidate','Incident'])tokens[purpose]=await login(purpose,purpose==='Operator');pass('three-genuine-password-totp-pkce-nonce-and-code-replay-ceremonies');
@@ -113,7 +116,7 @@ try{
   phase='private-postgres-service';database=await startAdminPostgres();privateValues.push(database.connection,database.connection.match(/Password=([^;]+)/)[1]);
   host=spawn('dotnet',[join(root,'tests/Merchora.AdminReadGate/bin/Release/net10.0/Merchora.AdminReadGate.dll'),'--serve-source-provider'],{cwd:root,windowsHide:true,stdio:['pipe','pipe','pipe']});children.add(host);host.stderr.on('data',data=>{audit(data);for(const stage of ['buffer','metadata','signature','identifiers','times','provider-role-scope','grant'])if(String(data).includes('SOURCE_PROVIDER_HOST_AUTH_STAGE: '+stage))console.error('SOURCE_PROVIDER_HOST_AUTH_STAGE: '+stage);for(const auth of ['Operator','Candidate','Source','Incident'])if(String(data).includes('SOURCE_PROVIDER_HOST_AUTH_PURPOSE: '+auth))console.error('SOURCE_PROVIDER_HOST_AUTH_PURPOSE: '+auth);for(const m of String(data).matchAll(/SOURCE_PROVIDER_HOST_LINE: ([A-Za-z]+\.cs:[0-9]+)/g))console.error('SOURCE_PROVIDER_HOST_LINE: '+m[1]);for(const category of ['missing-host-artifact','host-io','argument','host-configuration','assertion','fixture-operation'])if(String(data).includes('ADMIN_READ_API_DIAGNOSTIC: '+category))console.error('SOURCE_PROVIDER_HOST_CATEGORY: '+category);});host.on('error',()=>{});host.once('exit',()=>{children.delete(host);hostEnded=true;while(waiters.length)waiters.shift()(null);});
   createInterface({input:host.stdout}).on('line',line=>{try{const value=JSON.parse(line);if(!['ready','ok'].includes(value.kind)){audit(line);return;}if(waiters.length)waiters.shift()(value);else queue.push(value);}catch{audit(line);}});
-  host.stdin.write(JSON.stringify({id,informed,origin,ca:ca.toString('base64'),database:database.connection,directory,certificatePassword,profiles,tokens:Object.fromEntries(sourcePurposes.map(p=>[p,tokens[p].access_token]))})+'\n');
+  host.stdin.write(JSON.stringify({id,informed,consumers,origin,ca:ca.toString('base64'),database:database.connection,directory,certificatePassword,profiles,tokens:Object.fromEntries(sourcePurposes.map(p=>[p,tokens[p].access_token]))})+'\n');
   const metadata=await receive();assert.equal(metadata.kind,'ready');const serverCa='-----BEGIN CERTIFICATE-----\n'+metadata.serverCertificate.match(/.{1,64}/g).join('\n')+'\n-----END CERTIFICATE-----\n';
   async function api(command,body,{purpose='Operator',token=tokens[purpose].access_token,certificate=purpose,trust=true}={}){
     return new Promise((resolve,reject)=>{const req=https.request(metadata.origin+'/private/source-service/'+command,{method:'POST',ca:trust?serverCa:undefined,pfx:certificate?peers[certificate]:undefined,passphrase:certificatePassword,timeout:15000,headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})}},response=>{let text='';response.on('data',chunk=>{text+=chunk;if(text.length>32768)req.destroy(Error());});response.on('error',reject);response.on('end',()=>{try{resolve({status:response.statusCode,headers:response.headers,text,body:text?JSON.parse(text):null});}catch{reject(Error());}});});req.on('error',reject);req.on('timeout',()=>req.destroy(Error()));req.end(body);});
@@ -124,8 +127,17 @@ try{
   for(const purpose of ['Candidate','Incident','Source'])await check('prepare',metadata.prepare,{purpose},403);await control('verify',0,0);pass('private-tls-genuine-signature-purpose-and-id-token-denials');
   if(informed){
     const {acceptConsent}=await import('./source-consent-browser.mjs');
-    await acceptConsent({id,directory,tokens,contexts,metadata,api,check,control,withdrawal,children,stop,pass,
+    const delivery=consumers ? (await import('./source-consumers.mjs')).ownedConsumers({
+      id,directory,origin,ca,control,pass,children,stop,phase:value=>{phase=value;},
+      tokens:{Candidate:tokens.Candidate,Operator:tokens.Operator},
+      secrets:{Candidate:secrets.Candidate,Operator:secrets.Operator},
+      discovery:{Candidate:discovery.Candidate,Operator:discovery.Operator}
+    }) : null;
+    try {
+    await acceptConsent({delivery,id,directory,tokens,contexts,metadata,api,check,control,withdrawal,children,stop,pass,
       phase:value=>{phase=value;},privateValues,allow:value=>{consentOrigin=value;}});
+    consumerReport=await delivery?.reconcile();
+    } finally { await delivery?.close(); }
   }else{
   phase='genuine-source-admission';await check('prepare',metadata.prepare);await check('acquire',metadata.acquire);await check('admit',metadata.acquire);const replay=await check('admit',metadata.acquire);assert.equal(replay.Replayed,true);await control('verify');pass('genuine-operator-admission-and-original-operation-replay');
   phase='provider-session-and-grant-replacement';const fresh=await login('Operator');assert.notEqual(fresh.claims.sid,tokens.Operator.claims.sid);await check('admit',metadata.acquire,{token:fresh.access_token},403);
@@ -142,6 +154,7 @@ try{
   }
   assert.equal(unexpectedBrowser,0);assert.equal(privacyFailure,false);assert.equal(passed,expectedPhases);console.log('SOURCE_PROVIDER_VERSIONS: Keycloak=26.4.7 PostgreSQL=17.7 Chromium='+browser.version());
  }catch(error){
+  if(consumers) for (const line of String(error?.stack).matchAll(/source-(consumers|delivery)\.mjs:(\d+):/g)) console.error('CONSUMER_CASE_LINE: '+line[1]+':'+line[2]);
   if(informed) for (const line of String(error?.stack).matchAll(/source-consent-browser\.mjs:(\d+):/g)) console.error('CONSENT_CASE_LINE: '+line[1]);
   console.error('SOURCE_PROVIDER_FAILED_PHASE: '+phase);console.error('SOURCE_PROVIDER_FAILURE: '+(error?.code==='ERR_ASSERTION'?'assertion':error?.name==='TimeoutError'?'browser-timeout':'owned-operation'));process.exitCode=1;
 }finally{
@@ -153,5 +166,7 @@ try{
   if(providerAttempted)try{const owner=await docker(['inspect','--format',`{{index .Config.Labels "${label}"}}`,name]);if(owner.code===0){assert.equal(owner.text.trim(),id);assert.equal((await docker(['rm','--force',name])).code,0);}else assert.match(owner.text,/no such (object|container)/i);}catch{console.error('SOURCE_PROVIDER_CONTAINER_CLEANUP_FAILED');process.exitCode=1;}
   try{removeAdminArtifacts(root,directory,id);}catch{console.error('SOURCE_PROVIDER_ARTIFACT_CLEANUP_FAILED');process.exitCode=1;}
   if(privacyFailure){console.error('SOURCE_PROVIDER_DIAGNOSTIC_PRIVACY_FAILED');process.exitCode=1;}
+  if(process.exitCode!==1&&passed===expectedPhases&&consumers)
+    console.log('SOURCE_CONSUMER_REPORT: '+JSON.stringify({...consumerReport,cleanup:'passed'}));
   if(process.exitCode!==1&&passed===expectedPhases)console.log('SOURCE_PROVIDER_CLEANUP_PASS: owned browser hosts containers and private artifacts removed');
 }

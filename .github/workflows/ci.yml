@@ -29,6 +29,9 @@ jobs:
         run: node apps/seller-web/tests/run-source-provider-network.mjs --cutover
       - name: Verify informed candidate consent, admission recovery and withdrawal in an owned browser
         run: node apps/seller-web/tests/run-source-provider-network.mjs --consent
+      - run: node --test apps/seller-web/tests/source-delivery.test.mjs
+      - name: Verify session logout, consumer acknowledgments and recovery fences
+        run: node apps/seller-web/tests/run-source-provider-network.mjs --consumers
   source-persistence:
     needs: build-test
     runs-on: ubuntu-latest

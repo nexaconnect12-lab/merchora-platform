@@ -1,5 +1,11 @@
 # Identity-source/consent admission and withdrawal contract
 
+## S6 external effects
+
+The [S6 gate](../deployment/admin-s6-operations.md) uses one dedicated candidate OIDC session and two independently keyed session stores. The database owns the target, committed withdrawal, exact cohort, generation, epoch and materialization state. Each effect is bound to that plan and one ticket. The coordinator claims outside provider I/O, then requires current bindings, an authenticated result, a verified postcondition and safe delivery before settling. Unknown sends cannot be reclaimed. The only recovery probe reads an instance's exact original durable receipt. Provider uncertainty blocks the plan.
+
+Candidate session restoration requires a fresh database check even before the consumer applies the local tombstone. Unavailable checks never authorize restoration. The consumer stores digest indexes for generated browser handles. Existing shared business sessions and the identities of real people are beyond this evidence. All manifests continue to block recovery.
+
 ## Admin S5 generated ceremony
 
 The [S5 fixture](../deployment/admin-s5-consent.md) pins the selected candidate by issuer and subject, the candidate session, prepared acquisition, source generations, exact policy text and signed identity digest. The generated consent source checks current candidate authority again before signing for that acquisition. Its evidence is restricted to MFA validation and independent review. Per-operation consent and the independent reviewer remain required. A decline never dispatches an admission.

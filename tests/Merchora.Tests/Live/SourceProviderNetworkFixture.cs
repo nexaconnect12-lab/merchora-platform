@@ -14,7 +14,7 @@ using Xunit;
 namespace Merchora.Tests.Live;
 
 public sealed record SourceProviderNetworkInput(string Id,string Origin,string Ca,string Database,string Directory,string CertificatePassword,
-    SourceServiceJwtProfile[] Profiles,Dictionary<string,string> Tokens, bool Informed = false)
+    SourceServiceJwtProfile[] Profiles,Dictionary<string,string> Tokens, bool Informed = false, bool Consumers = false)
 {
     public DateTimeOffset Epoch {get;}=new(DateTimeOffset.UtcNow.UtcTicks/10*10,TimeSpan.Zero);
     public override string ToString()=>nameof(SourceProviderNetworkInput);
@@ -81,8 +81,15 @@ public sealed partial class ReviewPersistenceDatabaseTests
         var s=sourceProviderState??throw new InvalidOperationException();
         switch(command){
             case "stage-informed" when sourceProviderNetwork!.Informed:
-                await StageOwnedPaths(s);
+                if (sourceProviderNetwork.Consumers) await PrepareConsumerFixture();
+                else await StageOwnedPaths(s);
                 break;
+            case "consumer-eligible" when sourceProviderNetwork is { Informed: true, Consumers: true }:
+                return new { kind = "ok", eligible = await ConsumerEligible() };
+            case "consumer-plan" when sourceProviderNetwork is { Informed: true, Consumers: true }:
+                return await ConsumerPlan(s, false);
+            case "consumer-current" when sourceProviderNetwork is { Informed: true, Consumers: true }:
+                return await ConsumerPlan(s, true);
             case "preview-informed" when sourceProviderNetwork!.Informed:
                 return new { kind = "ok", preview = await PreviewBrowserConsent() };
             case var confirm when sourceProviderNetwork!.Informed && confirm.StartsWith("confirm-", StringComparison.Ordinal):

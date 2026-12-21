@@ -1,0 +1,33 @@
+{
+  "inputSha256": "51742f289d45166b6443d934d36d1070a393f6dc53cd6442c60c246f7fa464d5",
+  "versions": "Keycloak=26.4.7 PostgreSQL=17.7 Chromium=159.0.8154.6",
+  "fixture": "generated-s6/1",
+  "reconciliation": "Confirmed",
+  "recoveryBlocked": true,
+  "managedEnabled": false,
+  "instances": 2,
+  "evidence": "f9da24cd5a32a9ee5982e4ca8cccb5726536c555cd49639b29f78a423dc34883",
+  "activation": "Blocked",
+  "outstanding": [
+    "human-approval",
+    "custody-retention",
+    "independent-restore",
+    "shared-cutover",
+    "incident-approval"
+  ],
+  "cleanup": "passed",
+  "phases": [
+    "owned-four-purpose-realms-discovery-jwks-and-scoped-ca",
+    "three-genuine-password-totp-pkce-nonce-and-code-replay-ceremonies",
+    "dedicated-service-grant-and-human-service-grant-isolation",
+    "private-tls-genuine-signature-purpose-and-id-token-denials",
+    "explicit-selection-policy-session-and-csrf-denials",
+    "candidate-confirmation-without-auto-admission",
+    "lost-admission-response-process-restart-exact-recovery",
+    "withdrawal-cancellation-rollback-restart-and-original-retry",
+    "withdrawn-consent-current-denial-and-off-marker",
+    "withdrawal-materialized-offline-instance-blocks-confirmation",
+    "dedicated-keycloak-session-logout-and-independent-postconditions",
+    "two-durable-session-stores-lost-ack-restart-and-late-effect-fences"
+  ]
+}
