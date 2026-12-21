@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-21 — Admin S5 authorizes the [owned consent browser gate](deployment/admin-s5-consent.md) with genuine provider authentication and generated source statements. The direct fixture control stays private. Human approval, shared credentials, BindIdentity, publication, outbound work and managed activation remain excluded.
+
 2026-12-21 — Admin S4-C covers the remaining 103 fenced variants, genuine generated provider validation and the revision-bound disposable report. Scope activation and shared infrastructure changes remain excluded. The [gate](deployment/admin-s4-closeout.md) requires both guarded and fenced evidence in the same combined fixture.
 
 2026-12-21 — The owner authorized Admin S4-B authenticated withdrawal tests across guarded dependencies in disposable resources. Generated identities and owned databases only. No runtime activation, broader path access or managed scopes.

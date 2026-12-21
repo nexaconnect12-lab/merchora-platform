@@ -1,5 +1,11 @@
 # Identity-source/consent admission and withdrawal contract
 
+## Admin S5 generated ceremony
+
+The [S5 fixture](../deployment/admin-s5-consent.md) pins the selected candidate by issuer and subject, the candidate session, prepared acquisition, source generations, exact policy text and signed identity digest. The generated consent source checks current candidate authority again before signing for that acquisition. Its evidence is restricted to MFA validation and independent review. Per-operation consent and the independent reviewer remain required. A decline never dispatches an admission.
+
+The loopback browser host accepts only a single exact session cookie, a same-origin form and the current action and CSRF value. Confirmations start unchecked. Only the runner can access private provider credentials. A restart may restore an encrypted pending intent for the same live session. It cannot extend authority, auto-submit or recover withdrawn receipts. Real consent collection, retention, trust approval and key custody remain separate.
+
 ## Admin S4-C evidence boundary
 
 The combined fixture registers a host observer before startup. It requires one source service and two mTLS assertion listeners, exact endpoint sets, four purpose profiles and sessions, no application worker or child, an exact owned file set, no SQLite module and one PostgreSQL store. The two assertion servers supply fixture evidence only. A route miss alone cannot establish a fence. The security web record table, denial queue and materialization table must stay empty. Recovery manifests stay blocked at cursor zero.

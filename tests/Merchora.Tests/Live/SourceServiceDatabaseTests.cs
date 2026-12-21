@@ -31,6 +31,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
         var network = await GeneratedSourceFixture.StartAsync(f =>
         {
             if (sweep) f.Rebase(Now);
+            if (sourceProviderNetwork?.Informed == true) ApplyConsentPolicy(f);
             if(sourceProviderNetwork is not null)f.Rebase(sourceProviderNetwork.Epoch);
             var target = f.Request.Target with { Actor = new(Issuer(SourceServicePurpose.Candidate), f.Request.Target.Actor.Subject) };
             if(sourceProviderNetwork is not null)target=target with{Actor=sourceProviderCredentials[SourceServicePurpose.Candidate].Actor};
@@ -52,6 +53,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
             async Task<SourceAdmissionProposal> Bootstrap(int number, IdentityKey who, SourceHuman human, ReviewAuthority? authority = null)
             {
                 var f = new OfflineSourceAdmissionTests.Fixture(number);
+                if (sourceProviderNetwork?.Informed == true) ApplyConsentPolicy(f);
                 if(sourceProviderNetwork is not null)f.Rebase(sourceProviderNetwork.Epoch);
                 if (sweep) f.Rebase(Now);
                 f.IdentitySource = sourceFixture.IdentitySource; f.ConsentSource = sourceFixture.ConsentSource;

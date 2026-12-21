@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-21 — Phase 1 P1-C3 awaiting owner closeout · Admin S5 disposable browser acceptance complete
+
+The [S5 browser gate](deployment/admin-s5-consent.md) passed all nine phases on Keycloak 26.4.7, Chromium 159 and PostgreSQL 17.7. It verified signed generated identity, decline and reconsideration, separate unchecked candidate and operator confirmations, original-operation admission recovery after response loss, withdrawal cancellation, audit rollback, wrong-key refusal, restart, exact retry and post-withdrawal denial. Managed scopes stayed off. Browser processes, hosts, containers and owned artifacts were removed.
+
+Release build passed with zero warnings or errors. All 630 deterministic tests, eight provider contracts, nine existing provider cutover phases and 47 PostgreSQL regressions passed with no skips. The three PostgreSQL modes were acquisition (20), service (20) and authenticated withdrawal sweep (7). An early same-origin form failed because the browser suppressed its origin under the initial referrer policy. The final host uses same-origin referrers and exact POST origin enforcement. The lost-response test verifies committed state and exact replay independently of browser error events.
+
+The test runner provisions opaque cookies in the contexts that completed genuine MFA. Only the browser-facing host restarts. Generated assertions do not establish real human suitability. Hosted CI and the full 21-mode S4 release runner were not rerun. The S4 report remains bound to its prior revision. Next is separately scoped S6 external acknowledgment and operational readiness. Seller closeout, real activation and publication remain separate.
+
 ## 2026-12-21 — Phase 1 P1-C3 awaiting owner closeout · Admin S4 disposable guarded/fenced acceptance complete
 
 The [S4-C report](testing/admin-s4-coverage.json) covers 15/15 dependency paths, 47/47 action requirements and 162/162 variants. The combined fixture observed 59 guarded and 103 fenced variants, including 19 retired credentials. Managed scopes stayed off before and after. No unknowns, failures or skips in the final run.

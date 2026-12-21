@@ -27,6 +27,8 @@ jobs:
       - run: node --test apps/seller-web/tests/source-provider-contract.test.mjs
       - name: Validate genuine generated Keycloak source service credentials and MFA with scoped TLS
         run: node apps/seller-web/tests/run-source-provider-network.mjs --cutover
+      - name: Verify informed candidate consent, admission recovery and withdrawal in an owned browser
+        run: node apps/seller-web/tests/run-source-provider-network.mjs --consent
   source-persistence:
     needs: build-test
     runs-on: ubuntu-latest

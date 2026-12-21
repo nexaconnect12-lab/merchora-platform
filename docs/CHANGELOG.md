@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 — Admin S5
+
+Added a disposable informed-consent browser scenario and CI command using genuine provider MFA, generated signed source evidence, explicit admission and withdrawal, an encrypted pending-operation journal and browser-host restart tests. Managed scopes stay disabled.
+
 ## 2026-12-21 — Admin S4-C
 
 Closed disposable S4 acceptance across all 162 variants. Added observed fences to the combined withdrawal fixture, an [all-mode release runner](../scripts/test-admin-s4-closeout.mjs) and a [revision-bound report](testing/admin-s4-coverage.json). Protected staged schemas against partial downgrade and reduced owner connection churn. No activation or runtime registration.

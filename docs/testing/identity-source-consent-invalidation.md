@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Admin S5 browser acceptance
+
+Run the [owned consent gate](../deployment/admin-s5-consent.md) and require nine phases plus confirmed cleanup. The [browser scenario](../../apps/seller-web/tests/source-consent-browser.mjs) supplements SAI-06/07/10 with generated identity and consent evidence. Test refusal before confirmation, decline, incorrect binding, another role, absent checkbox, injected field, cross-origin request and stale form. Require one committed admission despite response loss and one confirmed withdrawal despite audit rollback. Check exact operation replay, refusal of old recovery forms, blocked current use, no extra audit or business changes, an off marker and private artifact removal. Broader human and external acceptance stays open.
+
 ## Admin S4-C release candidate
 
 Use a clean or fully staged checkout on Windows or Linux with restored .NET packages and the [provider prerequisites](../deployment/staged-source-cutover.md). Run `node scripts/test-admin-s4-closeout.mjs` from the repository root. The runner builds the solution in Release, runs deterministic tests, verifies the provider contracts, runs the genuine provider with cutover and executes all 21 source PostgreSQL CI modes one driver at a time. Every driver needs its expected case count, no skips and positive cleanup. Failed runs leave any previous report unchanged.

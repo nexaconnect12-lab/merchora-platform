@@ -35,6 +35,7 @@ internal sealed class GeneratedSourceFixture : IAsyncDisposable
     internal SourceIdentityAssertion? LastIdentity;
     internal SourceConsentAssertion? LastConsent;
     internal Guid? KnownConsentId;
+    internal Func<SourceAcquisitionChallenge, Task<SourceConsentAssertion?>>? BrowserConsent;
     private GeneratedSourceFixture(Action<OfflineSourceAdmissionTests.Fixture>? configure=null)
     {
         configure?.Invoke(Facts);
@@ -83,7 +84,13 @@ internal sealed class GeneratedSourceFixture : IAsyncDisposable
                 { context.Response.StatusCode = 403; return; }
                 if (kind == SourceClaim.Identity) Interlocked.Increment(ref IdentityRequests);
                 else { Interlocked.Increment(ref ConsentRequests); if (BeforeConsent is not null) await BeforeConsent(); }
-                var fact = assertions.GetOrAdd((kind, challenge.Acquisition.Id), _ => Assertion(enrollment, kind, challenge));
+                SourceConsentAssertion? confirmation = null;
+                if (kind == SourceClaim.Consent && BrowserConsent is not null)
+                {
+                    confirmation = await BrowserConsent(challenge);
+                    if (confirmation is null) { context.Response.StatusCode = 403; return; }
+                }
+                var fact = assertions.GetOrAdd((kind, challenge.Acquisition.Id), _ => Assertion(enrollment, kind, challenge, confirmation));
                 if (fact is SourceIdentityAssertion i) LastIdentity = i; else LastConsent = (SourceConsentAssertion)fact;
                 var fault = Fault;
                 if (fault == "redirect") { context.Response.StatusCode = 307; context.Response.Headers.Location = "https://127.0.0.1:1/forbidden"; return; }
@@ -103,13 +110,14 @@ internal sealed class GeneratedSourceFixture : IAsyncDisposable
         return new(enrollment.Id, enrollment.Generation, address + "/private/source/assert", "generated-source-key",
             Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo()), certificate.GetCertHashString(HashAlgorithmName.SHA256).ToLowerInvariant());
     }
-    private SourceFact Assertion(SourceEnrollment enrollment, SourceClaim kind, SourceAcquisitionChallenge challenge)
+    private SourceFact Assertion(SourceEnrollment enrollment, SourceClaim kind, SourceAcquisitionChallenge challenge, SourceConsentAssertion? confirmation)
     {
         var q = challenge.Acquisition;
         var stamp = new SourceAssertionStamp(SourceAdmissionRules.AssertionFormat, enrollment.Id, enrollment.Generation, enrollment.Revision,
             enrollment.CredentialEpoch, enrollment.WithdrawalEpoch, Guid.NewGuid(), 1, enrollment.Approval.Service, enrollment.Approval.KeyDigest,
             q.Id, q.NonceDigest, q.RecipientDigest, q.CreatedAt, q.CreatedAt.AddMinutes(3));
         if (kind == SourceClaim.Identity) return Facts.Identity with { Stamp = stamp, ObservedAt = q.CreatedAt };
+        if (confirmation is not null) return confirmation with { Stamp = stamp with { IssuedAt = confirmation.RecordedAt }, IdentityDigest = challenge.IdentityDigest! };
         return Facts.Consent with { Stamp = stamp, IdentityDigest = challenge.IdentityDigest!, ConsentId = KnownConsentId ?? Guid.NewGuid(), CeremonyId = Guid.NewGuid(),
             AuthenticatedAt = q.CreatedAt, RecordedAt = q.CreatedAt };
     }

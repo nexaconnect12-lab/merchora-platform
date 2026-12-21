@@ -14,7 +14,7 @@ using Xunit;
 namespace Merchora.Tests.Live;
 
 public sealed record SourceProviderNetworkInput(string Id,string Origin,string Ca,string Database,string Directory,string CertificatePassword,
-    SourceServiceJwtProfile[] Profiles,Dictionary<string,string> Tokens)
+    SourceServiceJwtProfile[] Profiles,Dictionary<string,string> Tokens, bool Informed = false)
 {
     public DateTimeOffset Epoch {get;}=new(DateTimeOffset.UtcNow.UtcTicks/10*10,TimeSpan.Zero);
     public override string ToString()=>nameof(SourceProviderNetworkInput);
@@ -62,14 +62,16 @@ public sealed partial class ReviewPersistenceDatabaseTests
                 if(credential is null)Console.Error.WriteLine("SOURCE_PROVIDER_HOST_AUTH_PURPOSE: "+profile.Purpose);
                 Assert.NotNull(credential);fixture.sourceProviderCredentials[profile.Purpose]=credential;
             }
-            await fixture.InitializeAsync();fixture.sourceProviderState=await fixture.SourceApiSetup(false);return fixture;
+            await fixture.InitializeAsync();fixture.sourceProviderState=await fixture.SourceApiSetup(false);
+            if (input.Informed) fixture.sourceProviderState.Network.BrowserConsent = fixture.BrowserConsentAsync;
+            return fixture;
         }catch{await fixture.DisposeAsync();throw;}
     }
     public object SourceProviderReady{
         get{var s=sourceProviderState??throw new InvalidOperationException();
             string Body<T>(T value)=>System.Text.Encoding.UTF8.GetString(SourceAcquisitionWire.Encode(value));
             var incidentRoot=new SourceDependencyKey(SourceDependencyKind.Admission,sourceFixture.Request.AdmissionId,sourceFixture.Request.Target.Generation);
-            return new{kind="ready",origin=s.Host.Origin,serverCertificate=s.Host.ServerCertificate,
+            return new{kind="ready",policy=sourceProviderNetwork!.Informed ? ConsentText : null, binding=sourceProviderNetwork.Informed ? ConsentBinding() : null,origin=s.Host.Origin,serverCertificate=s.Host.ServerCertificate,
                 prepare=Body(new SourcePrepareCommand(acquisitionPermit,s.RequestId)),acquire=Body(new SourceAcquireCommand(s.RequestId)),
                 candidatePreview=Body(new SourceWithdrawalPreviewCommand(s.CandidatePermit,s.ConsentRoot)),sourcePreview=Body(new SourceWithdrawalPreviewCommand(s.SourcePermit,s.SourceRoot)),
                 incidentPreview=Body(new SourceWithdrawalPreviewCommand(s.IncidentPermit,incidentRoot)),candidatePermit=s.CandidatePermit,sourcePermit=s.SourcePermit,incidentPermit=s.IncidentPermit};
@@ -78,7 +80,30 @@ public sealed partial class ReviewPersistenceDatabaseTests
     public async Task<object> SourceProviderControlAsync(string command,int admissions=0,int withdrawals=0){
         var s=sourceProviderState??throw new InvalidOperationException();
         switch(command){
+            case "stage-informed" when sourceProviderNetwork!.Informed:
+                await StageOwnedPaths(s);
+                break;
+            case "preview-informed" when sourceProviderNetwork!.Informed:
+                return new { kind = "ok", preview = await PreviewBrowserConsent() };
+            case var confirm when sourceProviderNetwork!.Informed && confirm.StartsWith("confirm-", StringComparison.Ordinal):
+                return new { kind = "ok", accepted = await ConfirmBrowserConsent(confirm[8..]) };
             case "verify":await SourceCounts(admissions+2,withdrawals);await using(var db=Owner()){
+                if (sourceProviderNetwork!.Informed)
+                {
+                    Assert.False((await Cutover().InspectAsync(OfflineReviewEligibilityTests.G(1))).ManagedEnabled);
+                    Assert.False(await db.Set<SourceManagedScopeRow>().AnyAsync(x => x.Enabled));
+                    if (admissions == 1)
+                    {
+                        var consent = Assert.IsType<SourceConsentAssertion>(s.Network.LastConsent);
+                        Assert.Equal(browserConsent!.IdentityDigest, consent.IdentityDigest);
+                        Assert.Equal(browserConsent.CeremonyId, consent.CeremonyId);
+                        Assert.Equal(browserConsent.CandidateSessionDigest, consent.CandidateSessionDigest);
+                        Assert.Equal(SourceStorageCodec.Hash(ConsentText), consent.TextDigest);
+                        Assert.True(consent.Actions.SequenceEqual(sourceFixture.Request.Actions));
+                    }
+                    if (withdrawals == 1) Assert.True(await db.Set<SourceGuardRow>().AnyAsync(x =>
+                        x.Key == SourceStorageCodec.Key(s.ConsentRoot) && x.Withdrawn));
+                }
                 Assert.Equal(4,await db.Set<SourceServiceSessionRow>().CountAsync());Assert.All(await db.Set<SourceManifestRow>().ToArrayAsync(),m=>Assert.True(m.RecoveryBlocked));
                 foreach(var row in await db.Set<SourceServiceSessionRow>().ToArrayAsync()){Assert.DoesNotMatch(@"eyJ[A-Za-z0-9_-]+\.eyJ",row.Ciphertext);Assert.DoesNotContain("access_token",row.Ciphertext);}
             }break;
