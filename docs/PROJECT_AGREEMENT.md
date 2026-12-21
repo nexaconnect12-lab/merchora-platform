@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+> Owner progression, 2026-12-21. Authorize atomic consumption of stored source-bound MFA proof steps in disposable lifecycle operations. Require exact receipt replay, dependency locking, withdrawal ordering and rollback validation. Other paths remain fenced and managed scopes off.
+
 > Owner progression, 2026-12-21. Authorize SELECT-only validation of stored candidate MFA steps in disposable resources with fresh dependency, expiry, revocation and withdrawal checks. Other paths remain fenced and managed scopes disabled.
 
 > Owner progression, 2026-12-21. Authorize source-bound candidate MFA proof-step derivation in disposable resources. Require the original operation and reference, current dependencies, withdrawal ordering and atomic rollback. Keep other paths fenced and managed scopes disabled.

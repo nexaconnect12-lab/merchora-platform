@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-21 — Transactional source-bound MFA proof consumption
+
+[ADR 0068](architecture/decisions/0068-source-step-consumption.md) commits the disposable lifecycle transition, audit, operation, receipt and exact reference consumption together. Exact retries require current dependencies and the original live sessions. Other paths stay fenced and managed scopes disabled.
+
+Release build passed without warnings or errors. All 620 deterministic tests and 134 distinct disposable PostgreSQL cases passed without skips on completed gates. Coverage included consumption (19), step reads (17), derivation (17), lifecycle reads (22), lifecycle writes (19), cutover (18), broker (10) and base persistence (12). The existing four-stage lifecycle assertion failed once. Its cause is unknown. Two consecutive full lifecycle reruns passed. Drivers confirmed cleanup. Generated fixtures only. No hosted CI, browser, genuine provider or shared database validation.
+
+Next recommended work is a consolidated disposable end-to-end lifecycle test from source-bound ValidateMfa through independent Review and Activate, with fresh sessions, receipt recovery and withdrawal between actions. Keep runtime activation separate. Seller Phase 1 closeout remains unchanged.
+
 ## 2026-12-21 — Stored candidate MFA proof-step eligibility
 
 [ADR 0067](architecture/decisions/0067-stored-step-eligibility.md) adds a private SELECT-only reader. Both snapshots verify the exact stored step and current dependencies. Other paths remain fenced and managed scopes disabled.

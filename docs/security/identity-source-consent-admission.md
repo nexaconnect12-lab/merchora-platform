@@ -1,5 +1,7 @@
 # Identity-source/consent admission and withdrawal contract
 
+[ADR 0068](../architecture/decisions/0068-source-step-consumption.md) extends disposable DEP-06 enforcement to transactional consumption. Check the exact stored proof under participant and issued-session locks. Persist the lifecycle change, operation, audit, receipt and consumption together. Recheck current dependencies and receipt linkage before commit and on replay. Only the three MFA-backed fixture actions are admitted. Other paths stay fenced.
+
 [ADR 0067](../architecture/decisions/0067-stored-step-eligibility.md) extends disposable DEP-06 validation to stored steps. In two independent read-only snapshots, rebuild current participant and session bindings, verify the sealed reservation, consent, claim, root and exact step, and deny any consumed reference. Only the reference digest is selectable from consumption history. Managed scopes remain off.
 
 [ADR 0066](../architecture/decisions/0066-source-candidate-steps.md) adds a disposable DEP-06 step writer. The original challenge pins the exact operation and MFA reference. Rebuild the operator, candidate, proposer and reviewer dependencies, recheck both sessions and verify sealed consent, claim and root before insertion and again before commit. No step consumption or lifecycle action follows.

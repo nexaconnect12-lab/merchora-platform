@@ -19,7 +19,7 @@ public sealed class SourceCandidateStepReader(string connection, Guid scope, Off
 
 public sealed partial class PostgresReviewStore
 {
-    private async Task<bool> StoredStepMatches(PlatformDbContext db, ReviewV2PrivateCodec key, ReviewV2MfaRoot root,
+    private async Task<bool> StoredStepMatches(PlatformDbContext db, ChallengeCheck check, ReviewV2PrivateCodec key, ReviewV2MfaRoot root,
         ReviewV2SourcePin source, ReviewV2SessionPin session, ReviewV2ProofBinding binding,
         ReviewV2AttestationReference reference, DateTimeOffset? cutoff, CancellationToken ct)
     {
@@ -32,7 +32,13 @@ public sealed partial class PostgresReviewStore
             await db.Set<ReviewV2ConsumptionRow>().AnyAsync(x => x.ReferenceDigest == digest, ct)) return false;
 
         var step = key.Open<ReviewV2MfaStep>(CandidateStepBinding(scopeId, row), row.Ciphertext);
-        return step.Fact?.ValidUntil == row.ValidUntil &&
-            ReviewV2LifecycleFacts.MfaStep(step, root, source, session, new(reference, binding, Now(), cutoff), cutoff);
+        if (step.Fact?.ValidUntil != row.ValidUntil ||
+            !ReviewV2LifecycleFacts.MfaStep(step, root, source, session, new(reference, binding, Now(), cutoff), cutoff)) return false;
+        if (role == ReviewStorageRole.StepConsumer)
+        {
+            check.Step = step;
+            check.Root = root;
+        }
+        return true;
     }
 }

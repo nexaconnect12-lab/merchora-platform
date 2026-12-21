@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-21 — Lost responses and withdrawal after commit
+
+A lost response may follow a committed consumption. Retry only the same operation, binding and reference with current participant dependencies and original live sessions. Withdrawal can prevent receipt disclosure even when history exists. Never infer rollback from denial. Generated fixtures do not establish provider readiness or authorize managed cutover.
+
 ## 2026-12-21 — Stored step eligibility can become stale
 
 Withdrawal, revocation, expiry or consumption can follow a positive read. A fresh second snapshot narrows the window. Any future consumer must repeat all checks under locks and atomically bind consumption to the operation. No proof or credential is returned by this reader.

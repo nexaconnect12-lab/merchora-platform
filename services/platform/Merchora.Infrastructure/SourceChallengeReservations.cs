@@ -50,13 +50,13 @@ public sealed partial class PostgresReviewStore
     }
 
     private async Task<string?> LockChallengeParticipants(PlatformDbContext db, CandidateChallengeRequest request,
-        CancellationToken ct)
+        CancellationToken ct, bool replay = false)
     {
         var command = request.Command;
         var id = command.Route.EnrollmentId;
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock_shared(hashtextextended({"source-admission-budget/" + schema},0))", ct);
         var initial = await db.Set<ReviewEnrollmentRow>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.ScopeId == scopeId, ct);
-        if (initial is null || initial.Generation != command.Generation || initial.Revision != command.ExpectedRevision) return null;
+        if (initial is null || initial.Generation != command.Generation || !replay && initial.Revision != command.ExpectedRevision) return null;
         var target = ReviewSnapshotCodec.Read<ReviewerEnrollment>(initial.Payload);
         if (target.Actor != request.Candidate.Actor) return null;
         var actors = new HashSet<IdentityKey> { request.Operator.Actor, target.Actor, target.ProposedBy };
@@ -72,7 +72,7 @@ public sealed partial class PostgresReviewStore
         foreach (var key in sets.Values.SelectMany(x => x.Pins).Select(x => SourceStorageCodec.Key(x.Key)).Distinct().Order(StringComparer.Ordinal))
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock_shared(hashtextextended({"source-root/" + schema + "/" + key},0))", ct);
         if (await Scope(db, true, ct) is null) return null;
-        var authorities = await Authorities(db, actors, null, ct);
+        var authorities = await Authorities(db, actors, role == ReviewStorageRole.StepConsumer && !replay ? target.Actor : null, ct);
         if (authorities.Values.Any(x => x is null)) return null;
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"ReviewV2SubjectFences\" WHERE \"Issuer\"={target.Actor.Issuer} AND \"Subject\"={target.Actor.Subject} FOR SHARE", ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"ReviewV2Containments\" WHERE \"EnrollmentId\"={id} FOR SHARE", ct);

@@ -59,7 +59,7 @@ public sealed partial class PostgresReviewStore
             evidence != new ClaimEvidence(consent.ConsentDigest, row.BindingDigest, stamp.Digest,
                 check.Command.OperationId, claim.RecordedAt)) return false;
 
-        if (role is ReviewStorageRole.CandidateStep or ReviewStorageRole.StepReader)
+        if (role is ReviewStorageRole.CandidateStep or ReviewStorageRole.StepReader or ReviewStorageRole.StepConsumer)
             return await CheckCandidateStep(db, check, row, claim, source, session, operatorPin, binding, cutoff, ct);
 
         if (check.Callback is not { } fact || !ReviewV2CandidateChecks.Authentication(fact, Now()) ||

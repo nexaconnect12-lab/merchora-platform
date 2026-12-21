@@ -44,8 +44,8 @@ public sealed partial class PostgresReviewStore
             root.AuthenticatedAt <= claim.RecordedAt || root.AuthenticatedAt <= check.Candidate.AuthenticatedAt ||
             root.AllowedActions.Length != 1 || root.AllowedActions[0] != binding.Action) return false;
 
-        if (role == ReviewStorageRole.StepReader)
-            return await StoredStepMatches(db, key, root, source, session, binding, reference, cutoff, ct);
+        if (role is ReviewStorageRole.StepReader or ReviewStorageRole.StepConsumer)
+            return await StoredStepMatches(db, check, key, root, source, session, binding, reference, cutoff, ct);
 
         if (check.Step is null)
         {

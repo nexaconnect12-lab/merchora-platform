@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Transactional proof-step consumption
+
+Run `node scripts/test-review-persistence.mjs --source-step-consumption`. Exercise exact concurrent replay for all three actions, eight withdrawal orderings, reference and session isolation, denied missing, cancelled and expired proofs, revocation, least privilege and rollback at operation, audit, receipt and deferred consumption writes. Hold the consumption insert across expiry and verify no partial effects. Confirm owned cleanup and disabled managed scope.
+
 ## Stored candidate proof-step eligibility
 
 Run `node scripts/test-review-persistence.mjs --source-step-reads`. Require 17 passes and owned cleanup. Cover repeated reads of three actions, missing and substituted evidence, a foreign envelope, privilege drift, four participant withdrawals, both session revocations, cancellation, isolated step expiry, root and step withdrawal and a fixture consumption marker. Verify no proof derivation or lifecycle changes from the reader.

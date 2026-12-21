@@ -136,22 +136,10 @@ public sealed partial class PostgresReviewStore
             ReviewV2Consumption? consumption = null;
             if (query is not null && !(identity is not null ? ReviewV2ConsumptionContracts.TryPlanIdentity(unit, query, session, sourcePin, identity, out consumption) :
                 ReviewV2ConsumptionContracts.TryPlanMfa(unit, query, session, sourcePin, rootFact, mfa, enrolled.MfaValidatedAt, out consumption))) return Fail(ReviewPersistenceError.Conflict);
+            var staged = await StageLifecycle(db, row, managed, context, command, caller, actor, session,
+                evaluation, consumption, digest!, now, token);
+            if (staged.Receipt is not { } receipt) return staged;
             var proposal = evaluation.Proposal!;
-            if (command.Action == ReviewerLifecycleAction.Activate && !trust.Current(target with { State = ReviewerEnrollmentState.Active, Active = true,
-                LifecycleRevision = proposal.Next.Revision }, scopeId, target.Capabilities, now)) return Fail(ReviewPersistenceError.Denied);
-            var receipt = Record(db, command.OperationId, 3, row.Id, caller.Actor, digest!, proposal.Next.Revision,
-                new { format = 2, commandDigest = digest, evaluation.ReviewPin, consumption, proposal, assurance = caller.Assurance, authenticatedAt = caller.AuthenticatedAt,
-                    actorAuthority = new { actor.EnrollmentId, actor.Generation, actor.HumanReference, actor.GrantRevision, actor.LifecycleRevision,
-                        conflictRevision = actor.Conflicts.Revision, scopeId, signedCapabilities = caller.Roles.Capabilities } }, now);
-            row.Revision = proposal.Next.Revision; row.State = (int)proposal.Next.State; row.Payload = ReviewSnapshotCodec.Write(proposal.Next);
-            var authorityRow = await db.Set<ReviewAuthorityRow>().SingleAsync(x => x.ScopeId == scopeId && x.Issuer == enrolled.Actor.Issuer && x.Subject == enrolled.Actor.Subject, token);
-            authorityRow.State = row.State; authorityRow.LifecycleRevision = row.Revision; authorityRow.Active = proposal.Next.State == ReviewerEnrollmentState.Active;
-            managed.ReviewPinPayload = evaluation.ReviewPin is null ? null : ReviewSnapshotCodec.Write(evaluation.ReviewPin);
-            if (!ReviewV2LifecycleFacts.TryAuthority(context.Enrollment, target, sourcePin, pin, out var beforePins, context.DecisionPermissions)) return Fail(ReviewPersistenceError.Conflict);
-            db.Add(new ReviewV2LifecycleReceiptRow { OperationId = command.OperationId, EventId = receipt.EventId, ScopeId = scopeId, EnrollmentId = row.Id, Generation = row.Generation,
-                Revision = row.Revision, Action = (int)command.Action, CommandDigest = digest!, AuthorityDigest = beforePins!.ContextDigest,
-                ProspectiveDigest = beforePins.ProspectiveGrantDigest, SessionDigest = ReviewV2LifecycleFacts.SessionDigest(session)!, ReviewPinPayload = managed.ReviewPinPayload });
-            if (consumption is not null) db.Add(new ReviewV2ConsumptionRow { ReferenceDigest = consumption.ReferenceDigest, OperationId = command.OperationId, Payload = ReviewSnapshotCodec.Write(consumption) });
             if (proposal.DisableAuthority)
             {
                 if (containment.Version == long.MaxValue || fence.Epoch == long.MaxValue || sessions.Any(x => x.Epoch == long.MaxValue)) return Fail(ReviewPersistenceError.Conflict);
@@ -177,5 +165,30 @@ public sealed partial class PostgresReviewStore
             }
             return new(null, receipt);
         }, ct);
+    }
+
+    private async Task<ReviewPersistenceResult> StageLifecycle(PlatformDbContext db, ReviewEnrollmentRow row,
+        ReviewV2LifecycleStateRow managed, ReviewV2LifecycleContext context, ReviewV2LifecycleCommand command,
+        ReviewV2CallerFacts caller, ReviewAuthority actor, ReviewV2SessionPin session, ReviewV2LifecycleEvaluation evaluation,
+        ReviewV2Consumption? consumption, string digest, DateTimeOffset now, CancellationToken token)
+    {
+        var (enrolled, target, sourcePin, pin, _, _) = context;
+        var proposal = evaluation.Proposal!;
+        if (command.Action == ReviewerLifecycleAction.Activate && !trust.Current(target with { State = ReviewerEnrollmentState.Active, Active = true,
+            LifecycleRevision = proposal.Next.Revision }, scopeId, target.Capabilities, now)) return Fail(ReviewPersistenceError.Denied);
+        var receipt = Record(db, command.OperationId, 3, row.Id, caller.Actor, digest!, proposal.Next.Revision,
+            new { format = 2, commandDigest = digest, evaluation.ReviewPin, consumption, proposal, assurance = caller.Assurance, authenticatedAt = caller.AuthenticatedAt,
+                actorAuthority = new { actor.EnrollmentId, actor.Generation, actor.HumanReference, actor.GrantRevision, actor.LifecycleRevision,
+                    conflictRevision = actor.Conflicts.Revision, scopeId, signedCapabilities = caller.Roles.Capabilities } }, now);
+        row.Revision = proposal.Next.Revision; row.State = (int)proposal.Next.State; row.Payload = ReviewSnapshotCodec.Write(proposal.Next);
+        var authorityRow = await db.Set<ReviewAuthorityRow>().SingleAsync(x => x.ScopeId == scopeId && x.Issuer == enrolled.Actor.Issuer && x.Subject == enrolled.Actor.Subject, token);
+        authorityRow.State = row.State; authorityRow.LifecycleRevision = row.Revision; authorityRow.Active = proposal.Next.State == ReviewerEnrollmentState.Active;
+        managed.ReviewPinPayload = evaluation.ReviewPin is null ? null : ReviewSnapshotCodec.Write(evaluation.ReviewPin);
+        if (!ReviewV2LifecycleFacts.TryAuthority(context.Enrollment, target, sourcePin, pin, out var beforePins, context.DecisionPermissions)) return Fail(ReviewPersistenceError.Conflict);
+        db.Add(new ReviewV2LifecycleReceiptRow { OperationId = command.OperationId, EventId = receipt.EventId, ScopeId = scopeId, EnrollmentId = row.Id, Generation = row.Generation,
+            Revision = row.Revision, Action = (int)command.Action, CommandDigest = digest!, AuthorityDigest = beforePins!.ContextDigest,
+            ProspectiveDigest = beforePins.ProspectiveGrantDigest, SessionDigest = ReviewV2LifecycleFacts.SessionDigest(session)!, ReviewPinPayload = managed.ReviewPinPayload });
+        if (consumption is not null) db.Add(new ReviewV2ConsumptionRow { ReferenceDigest = consumption.ReferenceDigest, OperationId = command.OperationId, Payload = ReviewSnapshotCodec.Write(consumption) });
+        return new(null, receipt);
     }
 }

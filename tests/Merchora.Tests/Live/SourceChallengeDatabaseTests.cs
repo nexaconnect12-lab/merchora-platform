@@ -25,13 +25,14 @@ public sealed partial class ReviewPersistenceDatabaseTests
     }
 
     private async Task<(CandidateChallengeRequest Request, SourceAdmissionProposal Sponsor, SourceAdmissionProposal Target,
-        SourceAdmissionProposal Reviewer)> ChallengeSetup(ReviewerLifecycleAction action = ReviewerLifecycleAction.ValidateMfa, bool reservations = false, bool consent = false, bool callback = false, bool roots = false, bool steps = false, bool stepReads = false)
+        SourceAdmissionProposal Reviewer)> ChallengeSetup(ReviewerLifecycleAction action = ReviewerLifecycleAction.ValidateMfa, bool reservations = false, bool consent = false, bool callback = false, bool roots = false, bool steps = false, bool stepReads = false, bool consume = false)
     {
         var plans = await SeedLifecycleHistory(reviewed: action == ReviewerLifecycleAction.Activate);
         if (action == ReviewerLifecycleAction.Review)
             Assert.True((await LbiSend(await LbiRequest(ReviewerLifecycleAction.ValidateMfa))).Succeeded);
         var command = await LbiRequest(action, addProof: false);
         ReviewStorageRole[] retained = [ChallengeRole, IssueRole, SessionRole, CandidateIssue, CandidateLocal];
+        if (consume) retained = [..retained, ReviewStorageRole.StepConsumer];
         if (stepReads) retained = [..retained, ReviewStorageRole.StepReader];
         if (steps) retained = [..retained, ReviewStorageRole.CandidateStep];
         if (roots) retained = [..retained, ReviewStorageRole.CandidateRoot];

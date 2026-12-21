@@ -160,7 +160,7 @@ public sealed partial class PostgresReviewStore
         catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }) { return Fail(ReviewPersistenceError.OperationConflict); }
         catch (Exception error) when (error is NpgsqlException or DbUpdateException or OperationCanceledException) { return Fail(ReviewPersistenceError.Unavailable); }
         catch (InvalidOperationException error) when (error.InnerException is NpgsqlException) { return Fail(ReviewPersistenceError.Unavailable); }
-        catch (Exception error) when ((role is ReviewStorageRole.LifecycleV2 or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision) && error is System.Security.Cryptography.CryptographicException or
+        catch (Exception error) when ((role is ReviewStorageRole.StepConsumer or ReviewStorageRole.LifecycleV2 or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision) && error is System.Security.Cryptography.CryptographicException or
             System.Text.Json.JsonException or FormatException or InvalidOperationException or ArgumentException) { return Fail(ReviewPersistenceError.Unavailable); }
     }
 
@@ -287,7 +287,7 @@ public sealed partial class PostgresReviewStore
 
     public async Task<ReviewPersistenceResult> ReceiptAsync(Guid operationId, Guid targetId, ReviewCaller caller, CancellationToken ct = default)
     {
-        if (role is ReviewStorageRole.Input or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision or ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ManagedSession or ReviewStorageRole.ManagedSessionIssuer or ReviewStorageRole.CandidateIssuer or ReviewStorageRole.CandidateSession or ReviewStorageRole.ChallengeReader or ReviewStorageRole.ChallengeReserve or ReviewStorageRole.ChallengeCancel or ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim or ReviewStorageRole.ClaimedReader or ReviewStorageRole.CandidateRoot or ReviewStorageRole.CandidateStep or ReviewStorageRole.StepReader || operationId == Guid.Empty || targetId == Guid.Empty) return Fail(ReviewPersistenceError.Denied);
+        if (role is ReviewStorageRole.Input or ReviewStorageRole.ManagedReader or ReviewStorageRole.ManagedCompletion or ReviewStorageRole.ManagedDecision or ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ManagedSession or ReviewStorageRole.ManagedSessionIssuer or ReviewStorageRole.CandidateIssuer or ReviewStorageRole.CandidateSession or ReviewStorageRole.ChallengeReader or ReviewStorageRole.ChallengeReserve or ReviewStorageRole.ChallengeCancel or ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim or ReviewStorageRole.ClaimedReader or ReviewStorageRole.CandidateRoot or ReviewStorageRole.CandidateStep or ReviewStorageRole.StepReader or ReviewStorageRole.StepConsumer || operationId == Guid.Empty || targetId == Guid.Empty) return Fail(ReviewPersistenceError.Denied);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(10)); ct = deadline.Token;
         try
         {

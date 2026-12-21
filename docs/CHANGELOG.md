@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 — Transactional candidate proof consumption
+
+Added a private source-bound step consumer and disposable PostgreSQL gate. The consumer shares lifecycle state, audit and receipt staging with the isolated v2 store. Exact authorized retries return the original receipt. No migration or runtime registration.
+
 ## 2026-12-21 — Stored candidate MFA step eligibility
 
 Added a private SELECT-only reader and a 17-case disposable PostgreSQL gate. The reader reopens the stored step in both snapshots and denies consumed references. No migration or runtime registration.
