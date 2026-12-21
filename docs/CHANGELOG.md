@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 — Consolidated Admin S4 lifecycle validation
+
+Added five disposable flow cases spanning fresh sessions, independent review, activation, original receipt recovery and withdrawal between actions. Added phase and stage reporting to the project instructions. No runtime or schema changes.
+
 ## 2026-12-21 — Transactional candidate proof consumption
 
 Added a private source-bound step consumer and disposable PostgreSQL gate. The consumer shares lifecycle state, audit and receipt staging with the isolated v2 store. Exact authorized retries return the original receipt. No migration or runtime registration.

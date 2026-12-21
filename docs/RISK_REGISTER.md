@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-21 — Scope of consolidated lifecycle evidence
+
+The PostgreSQL flow starts from a generated identity binding. It simulates a lost command response and uses generated MFA facts. It does not exercise an actual network interruption, provider authentication, browser recovery or runtime activation. Seller Phase 1 closeout and managed cutover remain separate.
+
 ## 2026-12-21 — Lost responses and withdrawal after commit
 
 A lost response may follow a committed consumption. Retry only the same operation, binding and reference with current participant dependencies and original live sessions. Withdrawal can prevent receipt disclosure even when history exists. Never infer rollback from denial. Generated fixtures do not establish provider readiness or authorize managed cutover.

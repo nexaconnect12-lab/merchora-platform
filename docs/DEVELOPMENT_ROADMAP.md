@@ -1,5 +1,7 @@
 # Authoritative development roadmap
 
+2026-12-21 — Phase 1 Seller P1-C1/C2 evidence remains pinned. P1-C3 awaits owner closeout. Separate Admin S4 validation now covers a continuous generated reviewer lifecycle in disposable PostgreSQL. See [ADR 0069](architecture/decisions/0069-source-lifecycle-flow.md).
+
 2026-12-21 Admin S4 progression. [ADR 0068](architecture/decisions/0068-source-step-consumption.md) ties proof consumption to disposable ValidateMfa, Review and Activate operations. Runtime activation and other lifecycle paths remain separate. Seller Phase 1 closeout is unchanged.
 
 2026-12-21 Admin S4 progression. [ADR 0067](architecture/decisions/0067-stored-step-eligibility.md) covers disposable stored-step eligibility. Proof consumption, lifecycle mutation and managed activation remain separate. Seller Phase 1 closeout is unchanged.

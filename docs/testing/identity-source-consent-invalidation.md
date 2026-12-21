@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Consolidated disposable reviewer lifecycle
+
+Run `node scripts/test-review-persistence.mjs --source-lifecycle-flow`. Require five passes and owned cleanup. Use one identity-bound enrollment per case and only guarded operations for ValidateMfa, Review and Activate. Rotate operator and candidate sessions, discard command responses and recover original receipts under fresh same-actor sessions. Deny self-review and cross-actor recovery. Withdraw candidate or proposer before review and candidate or independent reviewer before activation. Verify prior history survives, protected reads close and the prepared step remains unconsumed.
+
 ## Transactional proof-step consumption
 
 Run `node scripts/test-review-persistence.mjs --source-step-consumption`. Exercise exact concurrent replay for all three actions, eight withdrawal orderings, reference and session isolation, denied missing, cancelled and expired proofs, revocation, least privilege and rollback at operation, audit, receipt and deferred consumption writes. Hold the consumption insert across expiry and verify no partial effects. Confirm owned cleanup and disabled managed scope.

@@ -78,6 +78,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --source-step-reads --no-build
       - name: Validate source-bound proof consumption and lifecycle receipts
         run: node scripts/test-review-persistence.mjs --source-step-consumption --no-build
+      - name: Validate consolidated source-bound reviewer lifecycle
+        run: node scripts/test-review-persistence.mjs --source-lifecycle-flow --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

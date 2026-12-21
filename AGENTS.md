@@ -1,5 +1,9 @@
 # Merchora implementation instructions
 
+Include the current phase and implementation stage in every implementation update and final report. Use the current roadmap and status, distinguish separate workstreams from phase exit gates, and state any pending owner closeout.
+
+Owner progression, 2026-12-21. Validate the consolidated disposable source-bound MFA, independent review and activation flow with fresh sessions, receipt recovery and withdrawals between actions. Preserve unrelated fences and disabled managed scopes.
+
 Owner progression, 2026-12-21. Implement transactional source-bound MFA proof-step consumption with exact lifecycle operation and receipt binding, replay, withdrawal-order and rollback tests in disposable resources. Keep other paths fenced and managed scopes disabled. See ADR 0068.
 
 Owner progression, 2026-12-21. Implement disposable read-only stored candidate MFA proof-step eligibility. Recheck current dependencies, expiry, session revocation and withdrawal. Keep remaining paths fenced and managed scopes off. See ADR 0067.
