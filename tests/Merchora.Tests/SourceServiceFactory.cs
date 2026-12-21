@@ -50,6 +50,8 @@ internal sealed class SourceServiceFactory : WebApplicationFactory<Program>
         }
         catch { Cleanup(); server.Dispose(); foreach (var k in keys.Values) k.Dispose(); foreach (var c in clients.Values) c.Dispose(); throw; }
     }
+    internal string OwnedRoot => root;
+    internal SourceServicePurpose[] ClientProfiles => clients.Keys.ToArray();
     internal string CertificateHash(SourceServicePurpose purpose) => clients[purpose].GetCertHashString(HashAlgorithmName.SHA256).ToLowerInvariant();
     internal string Token(SourceServicePurpose purpose, Dictionary<string, object?>? changes = null)
     {

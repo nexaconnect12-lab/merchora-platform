@@ -49,7 +49,12 @@ public sealed partial class ReviewPersistenceDatabaseTests
             await using var c=new NpgsqlConnection(owner);await c.OpenAsync();await ReviewV2LifecyclePrivileges.GrantAsync(c,schema,name,kind);retire.Add(name);
         }
         foreach(var kind in new[]{"reader","writer","receipt"}){
-            var name="verification_"+kind+"_"+id;roles.Add(name);await Sql($"CREATE ROLE \"{name}\" LOGIN NOINHERIT");await using var c=new NpgsqlConnection(owner);await c.OpenAsync();
+            var name="verification_"+kind+"_"+id;
+            roles.Add(name);
+            var password = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+            await Sql($"CREATE ROLE \"{name}\" LOGIN NOINHERIT PASSWORD '{password}'");
+            verificationProfiles.Add(new NpgsqlConnectionStringBuilder(owner) { Username = name, Password = password }.ConnectionString);
+            await using var c=new NpgsqlConnection(owner);await c.OpenAsync();
             if(kind=="reader")await VerificationRuntimePrivileges.GrantReadOnlyAsync(c,schema,name);else if(kind=="writer")await VerificationRuntimePrivileges.GrantAsync(c,schema,name);else await VerificationRuntimePrivileges.GrantReceiptReadOnlyAsync(c,schema,name);retire.Add(name);
         }
         return retire;

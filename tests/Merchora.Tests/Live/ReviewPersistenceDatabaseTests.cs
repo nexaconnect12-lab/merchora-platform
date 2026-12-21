@@ -164,7 +164,16 @@ public sealed partial class ReviewPersistenceDatabaseTests : IAsyncLifetime
         await CloseSecurityApiAsync();
         if (owner.Length == 0) return;
         if (schema != "review_it_" + id || roles.Any(r => !r.EndsWith("_" + id, StringComparison.Ordinal))) throw new InvalidOperationException("Fixture ownership mismatch.");
-        await Sql($"DROP SCHEMA \"{schema}\" CASCADE"); foreach (var role in roles) await Sql($"DROP ROLE \"{role}\"");
+        // One owner connection for teardown. Keep every reviewed runtime profile unpooled.
+        await using var cleanup = new NpgsqlConnection(owner);
+        await cleanup.OpenAsync();
+        await using var drop = new NpgsqlCommand($"DROP SCHEMA \"{schema}\" CASCADE", cleanup);
+        await drop.ExecuteNonQueryAsync();
+        foreach (var role in roles)
+        {
+            await using var retire = new NpgsqlCommand($"DROP ROLE \"{role}\"", cleanup);
+            await retire.ExecuteNonQueryAsync();
+        }
     }
 
     [ReviewPersistenceDatabaseFact]

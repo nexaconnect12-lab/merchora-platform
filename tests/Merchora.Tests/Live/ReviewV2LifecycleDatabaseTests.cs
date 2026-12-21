@@ -135,7 +135,8 @@ public sealed partial class ReviewPersistenceDatabaseTests
     }
     private async Task LbiCounts(int count, int consumed, int effects = 0)
     {
-        await using var db = Owner(); Assert.Equal(count, await db.Set<ReviewV2LifecycleReceiptRow>().CountAsync());
+        await using var db = Owner();
+        await db.Database.OpenConnectionAsync(); Assert.Equal(count, await db.Set<ReviewV2LifecycleReceiptRow>().CountAsync());
         Assert.Equal(count, await db.Set<ReviewOperationRow>().CountAsync()); Assert.Equal(count, await db.Set<ReviewAuditRow>().CountAsync());
         Assert.Equal(consumed, await db.Set<ReviewV2ConsumptionRow>().CountAsync()); Assert.Equal(effects, await db.Set<ReviewV2DenialEffectRow>().CountAsync());
         Assert.Equal(baseline, await BusinessSnapshot());

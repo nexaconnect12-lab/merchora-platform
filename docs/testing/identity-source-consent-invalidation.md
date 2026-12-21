@@ -1,5 +1,19 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Admin S4-C release candidate
+
+Use a clean or fully staged checkout on Windows or Linux with restored .NET packages and the [provider prerequisites](../deployment/staged-source-cutover.md). Run `node scripts/test-admin-s4-closeout.mjs` from the repository root. The runner builds the solution in Release, runs deterministic tests, verifies the provider contracts, runs the genuine provider with cutover and executes all 21 source PostgreSQL CI modes one driver at a time. Every driver needs its expected case count, no skips and positive cleanup. Failed runs leave any previous report unchanged.
+
+The runner writes [admin-s4-coverage.json](admin-s4-coverage.json) only after 162 distinct variant keys, 47 path/action pairs, 15 paths and the 59/103 split pass. Each row follows the report's column list. The shared fixture ID, build, inventory version and owner apply to every row. The scenario's test ID includes the fence producer for each excluded entry. Evidence digests cover the in-process observation including its stamp. Per-mode digests cover sorted test names. The genuine Keycloak fixture has separate ownership and cleanup. Its results do not supply combined-fixture observations.
+
+`inputSha256` covers the NUL-delimited Git index entries for all tracked inputs except documentation and AGENTS.md, avoiding a self-reference to the report. To check it from the tested checkout, run
+
+```sh
+node -e "const b=require('node:child_process').execFileSync('git',['ls-files','-s','-z','--','.',':(exclude)docs',':(exclude)AGENTS.md']);console.log(require('node:crypto').createHash('sha256').update(b).digest('hex'))"
+```
+
+Check for unstaged or untracked inputs too. The assembly SHA-256 and module version bind the run to its compiled tests. The informational version may name the base commit when testing staged changes. Use the input digest for revision comparison. Any input or inventory change requires fresh evidence. An enabled marker, unexpected process, missing companion, reopened role, partial retirement, failed cleanup or absent case prevents closeout. No report grants activation.
+
 ## Admin S4-B authenticated withdrawal
 
 Run `node scripts/test-review-persistence.mjs --source-withdrawal-sweep` with Docker. Require seven passes, zero skips and removal of the owned PostgreSQL fixture. The combined scenario matches the independent S4-A guarded inventory for DEP-01 through DEP-07 and DEP-12. Each observation shares the fixture ID, assembly revision, compiled module version ID and successful scenario. Missing and foreign evidence fail. The full verifier still requires all fenced observations.

@@ -19,7 +19,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
     private SourceDependencyKey SweepConsent => sweepAdmissions[completer.Actor].Bundle.Dependencies.Pins
         .Single(x => x.Key.Kind == SourceDependencyKind.Consent).Key;
 
-    private async Task<SourceApiState> SweepSetup()
+    private async Task<SourceApiState> SweepSetup(FenceCensus? census = null)
     {
         await SetupDecisionPolicy();
         await MapV2();
@@ -34,7 +34,8 @@ public sealed partial class ReviewPersistenceDatabaseTests
                 bundle.ValidFrom, bundle.ValidUntil, false));
             Assert.True((await LbiSend(await LbiRequest(ReviewerLifecycleAction.BindIdentity, G(9901)))).Succeeded);
             await CreatePrivateAndLegacyProfiles(includePrivate: false);
-            await StageDeclaredRoles();
+            if (census is null) await StageDeclaredRoles();
+            else await StageFences(state, census);
             await SourceApiAdmit(state);
             await SourceCounts(8, 0);
             return state;
@@ -87,7 +88,8 @@ public sealed partial class ReviewPersistenceDatabaseTests
     [ReviewPersistenceDatabaseFact]
     public async Task SwbCombined()
     {
-        await using var state = await SweepSetup();
+        using var census = new FenceCensus();
+        await using var state = await SweepSetup(census);
         var build = GetType().Assembly;
         var revision = build.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
         var run = new S4Coverage(Guid.ParseExact(id, "N"), $"{revision}/{build.ManifestModule.ModuleVersionId:N}");
@@ -132,6 +134,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
         Assert.True(run.VerifyGuarded(results));
         Assert.False(run.VerifyGuarded(results.Skip(1)));
         Assert.False(new S4Coverage(Guid.NewGuid(), "other").VerifyGuarded(results));
+        await VerifyFences(state, census, run, results);
     }
 
     private async Task ExerciseSweep(SourceApiState state)

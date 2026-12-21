@@ -85,6 +85,14 @@ namespace Merchora.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // EF may commit each Down independently. Refuse before dropping any staged protection.
+            migrationBuilder.Sql("""
+                DO $stage$ BEGIN
+                  IF EXISTS (SELECT 1 FROM "SourceManagedScopes") OR
+                     COALESCE(obj_description(current_schema()::regnamespace, 'pg_namespace'), '') LIKE 'merchora-source-quarantine/1/%'
+                  THEN RAISE EXCEPTION 'Staged source downgrade refused' USING ERRCODE='23514'; END IF;
+                END $stage$;
+                """);
             migrationBuilder.Sql("""
                 DO $$ BEGIN IF EXISTS(SELECT 1 FROM "ReviewV2DecisionReceipts" WHERE "SourceFormat"<>0) THEN RAISE EXCEPTION 'Source-bound decision downgrade refused' USING ERRCODE='23514'; END IF; END $$;
                 DROP TRIGGER "RequireSourceDecision" ON "ReviewOperations";

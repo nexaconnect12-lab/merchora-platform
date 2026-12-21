@@ -1,6 +1,6 @@
 # Admin S4 dependency review and fixed closeout plan
 
-2026-12-21 · Reviewed through commit `2c5bcc6` · **S4 open, S4-A and S4-B implemented, one implementation slice remaining**
+2026-12-21 · Reviewed through commit `2c5bcc6` · **S4 disposable guarded/fenced acceptance complete**
 
 Seller Phase 1 P1-C1/C2 evidence remains pinned. P1-C3 awaits owner closeout. Admin identity readiness proceeds independently. This review changes no runtime authority.
 
@@ -10,9 +10,9 @@ Finish the [S4 disposable cutover gate](identity-source-consent-admission.md) by
 
 Four paths have guarded private operations with hosted surfaces still excluded, four combine guarded and fenced functions, and seven require fence evidence only. These are review classifications, not pass counts. The [normative DEP and SAI matrix](../testing/identity-source-consent-invalidation.md) continues to govern broader acceptance.
 
-## Coverage ledger
+## Original coverage ledger
 
-The actions column mirrors `SourceCutoverInventory.Required`. Evidence names below are modes of [the PostgreSQL driver](../../scripts/test-review-persistence.mjs). The [CI workflow](../../.github/workflows/ci.yml) lists their commands. A passing fixture demonstrates its own boundary only. The last column identifies what the combined acceptance run must still prove.
+The actions column mirrors `SourceCutoverInventory.Required`. Evidence names below are modes of [the PostgreSQL driver](../../scripts/test-review-persistence.mjs). The [CI workflow](../../.github/workflows/ci.yml) lists their commands. A passing fixture demonstrates its own boundary only. The last column records the original acceptance requirements. See the S4-C report below for results.
 
 | ID | Contract path | Actions | Current evidence | Remaining fence or check |
 | --- | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ The actions column mirrors `SourceCutoverInventory.Required`. Evidence names bel
 
 - [The cutover fixture](../../tests/Merchora.Tests/Live/SourceCutoverDatabaseTests.cs) records all-fenced test observations or a source-only disposition with DEP-12 guarded. It probes 11 representative paths by GET and POST. The [lifecycle flow](../../tests/Merchora.Tests/Live/SourceLifecycleFlowDatabaseTests.cs) retains a different set of participating roles. Never reuse one fixture's dispositions to attest another.
 - [Inspection](../../services/platform/Merchora.Infrastructure/DisposableSourceCutover.cs) rechecks supplied retired roles and the companion marker. The inventory accepts one disposition and digest per path. It cannot discover an omitted host, distinguish all mixed action variants or independently verify an owner-supplied digest. A 404 on the source host alone cannot establish that another listener or SQLite store is absent.
-- [The lifecycle fixture](../../tests/Merchora.Tests/Live/SourceCutoverDatabaseTests.cs) uses generated service sessions and the audited store withdrawal command. The [provider gate](staged-source-cutover.md) exercises a separate owned host. S4-B now connects authenticated withdrawal to the retained adapters in a combined disposable inventory. The separate provider gate still needs a release-candidate run in S4-C. No shared deployment or external quiescence is inferred.
+- [The lifecycle fixture](../../tests/Merchora.Tests/Live/SourceCutoverDatabaseTests.cs) uses generated service sessions and the audited store withdrawal command. The [provider gate](staged-source-cutover.md) exercises a separate owned host. S4-B now connects authenticated withdrawal to the retained adapters in a combined disposable inventory. The separate provider gate passed in the S4-C release run. No shared deployment or external quiescence is inferred.
 
 ## Fixed sequence
 
@@ -60,7 +60,13 @@ Use S4-A's inventory in owned PostgreSQL with the authenticated source service. 
 
 **Exit** — Every guarded variant has an assertion-backed result tied to the tested revision and fixture. Record withdrawal audit, operation and manifest counts, unchanged unrelated business snapshots and cleanup. Missing evidence, raw SQL withdrawal substitutes, leaked private data or a surviving unauthorized action fail the gate.
 
-### S4-C — Prove fences and issue the closeout report (next)
+### S4-C — Prove fences and issue the closeout report
+
+**Complete for the disposable fixture.** The [report](../testing/admin-s4-coverage.json) contains 59 guarded and 103 fenced results across all 15 paths and 47 action requirements. The [combined gate](../../tests/Merchora.Tests/Live/SourceFenceDatabaseTests.cs) verifies the observed roster and retained history, then writes a digest for each complete path and rechecks privileges, quarantine and the off marker. Mixed path summaries retain per-variant dispositions in the report.
+
+The [release runner](../../scripts/test-admin-s4-closeout.mjs) passed the nine genuine provider phases and all 21 PostgreSQL modes. See the [execution record](../IMPLEMENTATION_STATUS.md) and [verification instructions](../testing/identity-source-consent-invalidation.md#admin-s4-c-release-candidate). The next separate gate is S5 informed identity and consent browser acceptance.
+
+**Original scope**
 
 Exercise every residual fence in DEP-01–07 and DEP-12 and every variant of DEP-08–11 and DEP-13–15. Compare process, route, client, store, job and role inventory before and after staging. For absent components capture explicit zero-instance and unreachable-store evidence. For present retired components prove drain, old-session and fresh-login rejection, no queued work or callback dispatch, and no surviving grants. Check missing companion, role reopening, omitted instance, partial retirement, exact resume and downgrade refusal. Do not start an active BFF or worker to satisfy an absence claim.
 

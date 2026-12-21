@@ -1,5 +1,15 @@
 # Implementation status
 
+## 2026-12-21 — Phase 1 P1-C3 awaiting owner closeout · Admin S4 disposable guarded/fenced acceptance complete
+
+The [S4-C report](testing/admin-s4-coverage.json) covers 15/15 dependency paths, 47/47 action requirements and 162/162 variants. The combined fixture observed 59 guarded and 103 fenced variants, including 19 retired credentials. Managed scopes stayed off before and after. No unknowns, failures or skips in the final run.
+
+Local Release validation passed 630 deterministic .NET tests, 8 provider contracts, 9 genuine Keycloak 26.4.7 / Chromium 159 provider phases and 376 PostgreSQL 17.7 cases in 21 source modes. All drivers confirmed cleanup. Input SHA-256 `2a0ce54cbd152f710b43c65055ddd83c3dfccfb94ea8939c44febf128f423d4d` covers the staged executable revision over base `b972965`. The test assembly and module are bound separately. See [reproduction and comparison](testing/identity-source-consent-invalidation.md#admin-s4-c-release-candidate).
+
+Earlier attempts exposed a partial downgrade and intermittent fixture failures during lifecycle setup and callback inspection. The staged downgrade now stops before any protection is removed. The final run used serial drivers and consolidated owner connections for provisioning, counts, inspection and teardown. No earlier failed attempt supplied final evidence.
+
+Hosted CI and shared deployment were not exercised. Next recommended Admin work is S5 genuine owned identity and consent browser acceptance. External operations, activation and Seller P1-C3 remain separate.
+
 ## 2026-12-21 — Phase 1 P1-C3 awaiting owner closeout · Admin S4-B complete
 
 The [authenticated withdrawal sweep](testing/identity-source-consent-invalidation.md#admin-s4-b-authenticated-withdrawal) verified 59 guarded variants across DEP-01–07 and DEP-12 in a combined disposable fixture. Eight admissions and three withdrawals yielded 11 source operations, 11 audits, 11 receipts and three recovery-blocked manifests. Review history and unrelated business data stayed intact. Managed scopes remained off.

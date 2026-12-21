@@ -22,12 +22,21 @@ public sealed partial class ReviewPersistenceDatabaseTests
     private PostgresSourceStore SourceStore(SourceStorageRole role,ReviewV2PrivateCodec? key=null,string? connection=null)=>new(connection??sourceConnections[role],role,[G(1),G(9)],key??sourceCodec,clock);
     private async Task SourceSetup(OfflineSourceAdmissionTests.Fixture? fixture=null,bool seedAcquisition=true){clock.Set(sourceProviderNetwork?.Epoch??OfflineSourceAdmissionTests.Now);sourceFixture=fixture??new();sourceCaller=new(new("https://identity.test/realms/source-admin","source-test-operator"),sourceFixture.Acquisition.RequesterHuman,sourceFixture.Acquisition.OperatorSessionDigest);
         await SourceSeed(sourceFixture,true,seedAcquisition);
-        foreach(var kind in Enum.GetValues<SourceStorageRole>()){
-            var name="source_"+kind.ToString().ToLowerInvariant()+"_"+id;roles.Add(name);var password=Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));await Sql($"CREATE ROLE \"{name}\" LOGIN NOINHERIT PASSWORD '{password}'");
-            await using var conn=new NpgsqlConnection(owner);await conn.OpenAsync();await SourcePersistencePrivileges.GrantAsync(conn,schema,name,kind);sourceConnections[kind]=new NpgsqlConnectionStringBuilder(owner){Username=name,Password=password}.ConnectionString;
+        await using var conn = new NpgsqlConnection(owner);
+        await conn.OpenAsync();
+        foreach (var kind in Enum.GetValues<SourceStorageRole>())
+        {
+            var name = "source_" + kind.ToString().ToLowerInvariant() + "_" + id;
+            roles.Add(name);
+            var password = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+            await using var create = new NpgsqlCommand($"CREATE ROLE \"{name}\" LOGIN NOINHERIT PASSWORD '{password}'", conn);
+            await create.ExecuteNonQueryAsync();
+            await SourcePersistencePrivileges.GrantAsync(conn, schema, name, kind);
+            sourceConnections[kind] = new NpgsqlConnectionStringBuilder(owner) { Username = name, Password = password }.ConnectionString;
         }
     }
     private async Task SourceSeed(OfflineSourceAdmissionTests.Fixture f,bool roots=false,bool seedAcquisition=true){var plan=f.Plan();await using var db=Owner();
+        await db.Database.OpenConnectionAsync();
         foreach(var s in new[]{f.IdentitySource,f.ConsentSource}){var key=SourceStorageCodec.EnrollmentKey(s.Id,s.Generation);if(!await db.Set<SourceTrustRow>().AnyAsync(x=>x.Key==key))db.Add(SourceStorageCodec.Trust(sourceCodec,key,0,s));}
         var policyKey=SourceStorageCodec.PolicyKey(f.Policy.Id,f.Policy.Version);if(!await db.Set<SourceTrustRow>().AnyAsync(x=>x.Key==policyKey))db.Add(SourceStorageCodec.Trust(sourceCodec,policyKey,1,f.Policy));
         if(seedAcquisition)db.Add(new SourceAcquisitionRow{Id=f.Acquisition.Id,ActorHash=SourceStorageCodec.ActorHash(sourceCaller.Actor),Ciphertext=SourceStorageCodec.Seal(sourceCodec,"acquisition/"+f.Acquisition.Id.ToString("D"),f.Acquisition)});
@@ -39,7 +48,8 @@ public sealed partial class ReviewPersistenceDatabaseTests
     private SourceStoreCaller SourcePrincipal(SourceWithdrawalPermit p)=>new(p.Actor,p.Human,new('a',64));
     private async Task<SourceWithdrawalRequest> SourceRequest(SourceAdmissionProposal plan,SourceWithdrawalPermit p,SourceDependencyKind kind=SourceDependencyKind.Consent,IEnumerable<SourceDependencySet>? callerDependencies=null){var pin=plan.Bundle.Dependencies.Pins.Single(x=>x.Key.Kind==kind&&(kind!=SourceDependencyKind.Source||x.Key.Id==sourceFixture.IdentitySource.Id));
         var manifest=await SourceStore(SourceStorageRole.Withdrawal).ManifestAsync(SourcePrincipal(p),p.ApprovalId,pin.Key,callerDependencies);Assert.Null(manifest.Error);return new(SourceAdmissionRules.WithdrawalFormat,Guid.NewGuid(),Guid.NewGuid(),pin.Key,pin.Revision,pin.Epoch,kind==SourceDependencyKind.Consent?"fixture_consent_withdrawal":"fixture_withdrawal",clock.GetUtcNow(),manifest.Proposal!);}
-    private async Task SourceCounts(int admissions,int withdrawals){await using var db=Owner();Assert.Equal(admissions+withdrawals,await db.Set<SourceOperationRow>().CountAsync());Assert.Equal(admissions+withdrawals,await db.Set<SourceAuditRow>().CountAsync());Assert.Equal(admissions+withdrawals,await db.Set<SourceReceiptRow>().CountAsync());Assert.Equal(admissions,await db.Set<SourceAdmissionRow>().CountAsync());Assert.Equal(admissions*2,await db.Set<SourceAssertionRow>().CountAsync());Assert.Equal(withdrawals,await db.Set<SourceManifestRow>().CountAsync());Assert.Equal(baseline,await BusinessSnapshot());}
+    private async Task SourceCounts(int admissions,int withdrawals){await using var db=Owner();
+        await db.Database.OpenConnectionAsync();Assert.Equal(admissions+withdrawals,await db.Set<SourceOperationRow>().CountAsync());Assert.Equal(admissions+withdrawals,await db.Set<SourceAuditRow>().CountAsync());Assert.Equal(admissions+withdrawals,await db.Set<SourceReceiptRow>().CountAsync());Assert.Equal(admissions,await db.Set<SourceAdmissionRow>().CountAsync());Assert.Equal(admissions*2,await db.Set<SourceAssertionRow>().CountAsync());Assert.Equal(withdrawals,await db.Set<SourceManifestRow>().CountAsync());Assert.Equal(baseline,await BusinessSnapshot());}
 
     [ReviewPersistenceDatabaseFact] public async Task SpiAdmissionEncryptsFactsAndCommitsExactParentedHistory(){await SourceSetup();var p=await SourceAdmitted();Assert.True((await SourceStore(SourceStorageRole.Reader).ReadGuardAsync([p.Bundle.Dependencies])).Allowed);await SourceCounts(1,0);
         await using var db=Owner();Assert.Equal(6,await db.Set<SourceDependencyRow>().CountAsync());foreach(var row in await db.Set<SourceAssertionRow>().ToArrayAsync()){Assert.DoesNotContain("generated-person",row.Ciphertext);Assert.DoesNotContain("identity.test",row.Ciphertext);}Assert.False(db.Database.HasPendingModelChanges());}

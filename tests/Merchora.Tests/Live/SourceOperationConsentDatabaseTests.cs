@@ -44,6 +44,7 @@ public sealed partial class ReviewPersistenceDatabaseTests
     private async Task ConsentEffects(int consents, int claims, int withdrawals = 0, int history = 1, int extraRoots = 0, int extraSteps = 0)
     {
         await using var db = Owner();
+        await db.Database.OpenConnectionAsync();
         Assert.Equal(consents, await db.Set<ReviewV2OperationConsentRow>().CountAsync());
         Assert.Equal(claims, await db.Set<ReviewV2ChallengeClaimRow>().CountAsync());
         Assert.Equal(5, await db.Set<ReviewV2SessionRow>().CountAsync());

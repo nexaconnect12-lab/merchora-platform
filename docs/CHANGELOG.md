@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 — Admin S4-C
+
+Closed disposable S4 acceptance across all 162 variants. Added observed fences to the combined withdrawal fixture, an [all-mode release runner](../scripts/test-admin-s4-closeout.mjs) and a [revision-bound report](testing/admin-s4-coverage.json). Protected staged schemas against partial downgrade and reduced owner connection churn. No activation or runtime registration.
+
 ## 2026-12-21 — Admin S4-B
 
 Added a CI gate for authenticated candidate, incident and source withdrawals across guarded review, lifecycle, proof, session and admission operations. The disposable fixture checks both lock orders, expiry, missing dependencies and denial without extra effects.

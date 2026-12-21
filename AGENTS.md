@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+Owner progression, 2026-12-21. Admin S4-C authorizes the owned disposable observed-fence inventory, generated genuine provider validation and revision-bound closeout gate. Keep managed scopes disabled. No shared activation, external dispatch, identity approval or real reviewer enrollment.
+
 Owner progression, 2026-12-21. Admin S4-B covers authenticated withdrawal validation against guarded paths in owned disposable fixtures only. Keep residual paths fenced and managed scopes disabled. S4-C fence observations and closeout remain separate.
 
 Owner progression, 2026-12-21. Admin S4-A authorizes the test-only executable inventory, automated coverage verifier, negative tests and disposable role census. Keep other paths fenced and managed scopes disabled. S4-B and S4-C remain separate.

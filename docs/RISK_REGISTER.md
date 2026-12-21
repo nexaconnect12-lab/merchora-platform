@@ -1,5 +1,7 @@
 # Risk register
 
+2026-12-21 — S4-C exposed a partial downgrade risk. EF could remove newer protections before reaching the staged marker refusal. The completion, decision and candidate consent Down paths now stop on a staged scope or schema quarantine. The gate verifies the refusal reason and compares the full applied migration sequence. Existing migration bundles built before this change lack this protection. Keep shared rollback and restore subject to separate review.
+
 2026-12-21 — Admin S4-B checks guarded adapters using generated service credentials and a private PostgreSQL fixture. A successful guarded subset cannot establish coverage for excluded hosts, legacy roles, workers or external identity providers. Keep managed scopes disabled through S4-C and require separate activation approval.
 
 ## 2026-12-21 — S4-A evidence boundary

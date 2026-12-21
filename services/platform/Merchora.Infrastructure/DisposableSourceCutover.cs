@@ -79,10 +79,13 @@ public sealed class DisposableSourceCutover
         db.Add(new SourceCutoverEvidenceRow{ScopeId=scope,Path=(int)observation.Path,Actions=(int)observation.Actions,Disposition=(int)observation.Disposition,Digest=observation.EvidenceDigest});await db.SaveChangesAsync(ct);
     }
     public async Task<SourceCutoverReadiness> InspectAsync(Guid scope,CancellationToken ct=default){
-        await using var db=Db();var marker=await db.Set<SourceManagedScopeRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.ScopeId==scope,ct);var rows=await db.Set<SourceCutoverEvidenceRow>().AsNoTracking().Where(x=>x.ScopeId==scope).ToArrayAsync(ct);
+        await using var db = Db();
+        await db.Database.OpenConnectionAsync(ct);
+        var connection = (NpgsqlConnection)db.Database.GetDbConnection();
+        var marker=await db.Set<SourceManagedScopeRow>().AsNoTracking().SingleOrDefaultAsync(x=>x.ScopeId==scope,ct);var rows=await db.Set<SourceCutoverEvidenceRow>().AsNoTracking().Where(x=>x.ScopeId==scope).ToArrayAsync(ct);
         var evaluated=SourceCutoverInventory.Evaluate(rows.Select(x=>new SourcePathObservation((SourceDepPath)x.Path,(SourcePathAction)x.Actions,(SourcePathDisposition)x.Disposition,x.Digest)));
         var roles=await db.Set<SourceCutoverRoleRow>().AsNoTracking().Where(x=>x.ScopeId==scope).ToArrayAsync(ct);var fenced=roles.Length>0&&roles.All(x=>x.Drained);
-        await using var connection=new NpgsqlConnection(this.connection);await connection.OpenAsync(ct);foreach(var role in roles)fenced&=await RoleFenced(connection,role.RoleName,ct);
+        foreach (var role in roles) fenced &= await RoleFenced(connection, role.RoleName, ct);
         fenced&=await SourceCutoverFence.Quarantined(connection,schema,ct);
         return evaluated with{Complete=marker is not null&&!marker.Enabled&&fenced&&evaluated.Complete};
     }

@@ -1,5 +1,7 @@
 # Authoritative development roadmap
 
+2026-12-21 — Phase 1 Seller P1-C3 awaits owner closeout. Admin [S4 disposable guarded/fenced acceptance is complete](deployment/admin-s4-closeout.md). Next is S5 genuine owned identity and informed consent browser acceptance, including withdrawal and uncertainty recovery. Keep managed scopes disabled. S6 and shared activation remain separate.
+
 2026-12-21 — Seller Phase 1 P1-C3 awaits owner closeout. Admin [S4-B](deployment/admin-s4-closeout.md) exercises authenticated withdrawal. One S4 slice remains, S4-C observed fences and revision-bound closeout. Managed scopes stay off.
 
 2026-12-21 — Seller Phase 1 P1-C3 awaits owner closeout. Admin [S4-A](deployment/admin-s4-closeout.md) inventory verification is implemented. Two slices remain in order, S4-B authenticated withdrawal sweep followed by S4-C observed fences and closeout.

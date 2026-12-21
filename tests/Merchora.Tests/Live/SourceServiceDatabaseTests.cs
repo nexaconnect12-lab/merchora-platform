@@ -66,7 +66,19 @@ public sealed partial class ReviewPersistenceDatabaseTests
                 f.Identity = f.Identity with { Target = target, Stamp = f.Identity.Stamp with { Service = f.IdentitySource.Approval.Service, KeyDigest = f.IdentitySource.Approval.KeyDigest } };
                 f.Consent = f.Consent with { Target = target, Stamp = f.Consent.Stamp with { Service = f.ConsentSource.Approval.Service, KeyDigest = f.ConsentSource.Approval.KeyDigest }, IdentityDigest = SourceAdmissionRules.IdentityDigest(f.Identity)! };
                 sourceCaller = new(new(Issuer(SourceServicePurpose.Operator), "owner-fixture-bootstrap"), f.Acquisition.RequesterHuman, f.Acquisition.OperatorSessionDigest);
-                try { await SourceSeed(f); return await SourceAdmitted(f); } finally { sourceCaller = actor; }
+                try
+                {
+                    await SourceSeed(f);
+                    var admitted = await SourceAdmitted(f);
+                    if (sweep && number == 70)
+                    {
+                        var bootstrap = sourceCaller;
+                        trustedRetry = () => SourceAdmit(f, bootstrap);
+                        Assert.Null((await trustedRetry()).Error);
+                    }
+                    return admitted;
+                }
+                finally { sourceCaller = actor; }
             }
             var operatorAdmission = await Bootstrap(70, actor.Actor, actor.Human);
             var incidentCaller = new SourceStoreCaller(sourceProviderNetwork is null?new(Issuer(SourceServicePurpose.Incident), "generated-incident"):sourceProviderCredentials[SourceServicePurpose.Incident].Actor, new(actor.Human.NamespaceId, G(71)), new('8', 64));

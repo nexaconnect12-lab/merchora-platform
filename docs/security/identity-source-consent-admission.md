@@ -1,10 +1,16 @@
 # Identity-source/consent admission and withdrawal contract
 
+## Admin S4-C evidence boundary
+
+The combined fixture registers a host observer before startup. It requires one source service and two mTLS assertion listeners, exact endpoint sets, four purpose profiles and sessions, no application worker or child, an exact owned file set, no SQLite module and one PostgreSQL store. The two assertion servers supply fixture evidence only. A route miss alone cannot establish a fence. The security web record table, denial queue and materialization table must stay empty. Recovery manifests stay blocked at cursor zero.
+
+All 19 retired database credentials must work before staging, lose their existing connection, fail a fresh login with SQLSTATE 28000 and pass final catalog privilege inspection. Direct bootstrap replay is tested before and after quarantine. The [report](../testing/identity-source-consent-invalidation.md#admin-s4-c-release-candidate) records the guarded and fenced variants separately. Its conclusions apply only to the owned test process and its resources. No external service or shared store is claimed to be drained.
+
 ## Admin S4-B withdrawal boundary
 
 The [combined test](../../tests/Merchora.Tests/Live/SourceWithdrawalSweepDatabaseTests.cs) binds generated participants before role retirement. A candidate can withdraw their own consent. An incident credential targets a separate completer’s consent. Source withdrawal targets the shared generation. The tests use authenticated loopback HTTPS and transaction-bound review adapters. Each successful withdrawal must advance the affected epoch once and preserve audit history. Cancellation and local revocation may only reduce access. No runtime wiring or ledger activation follows.
 
-Admin [S4-A](../deployment/admin-s4-closeout.md) adds a test-only variant inventory. It does not grant access, create ledger observations or enable scopes. The next authenticated withdrawal sweep must exercise the guarded variants. Remaining fences still require observed evidence.
+Admin [S4-A](../deployment/admin-s4-closeout.md) adds a test-only variant inventory. It does not grant access, create ledger observations or enable scopes. The subsequent S4-B/C combined fixture verifies guarded and fenced observations.
 
 The [S4 coverage review](../deployment/admin-s4-closeout.md) records guarded and fenced variants separately. A path-level observation alone does not establish authorization readiness. Mixed paths require evidence for both sides. Managed scopes remain off.
 
