@@ -63,10 +63,16 @@ public sealed partial class PostgresReviewStore
 
     internal async Task<CandidateChallengeBinding?> PreviewChallengeAsync(CandidateChallengeRequest request,
         CandidateChallengeBinding? original, ReviewV2PrivateCodec key, CancellationToken ct,
-        ReviewV2CandidateAuthentication? callback = null)
+        ReviewV2CandidateAuthentication? callback = null, ReviewV2PrivateCodec? stepKey = null)
     {
-        if (role != (callback is null ? ReviewStorageRole.ChallengeReader : ReviewStorageRole.ClaimedReader) ||
-            callback is not null && original is null || request?.Command is not { } command ||
+        var allowed = role switch
+        {
+            ReviewStorageRole.ChallengeReader => callback is null && stepKey is null,
+            ReviewStorageRole.ClaimedReader => original is not null && callback is not null && stepKey is null,
+            ReviewStorageRole.StepReader => original is not null && callback is null && stepKey is { IsProofKey: true } && !key.IsProofKey,
+            _ => false
+        };
+        if (!allowed || request?.Command is not { } command ||
             command.Action is not (ReviewerLifecycleAction.ValidateMfa or ReviewerLifecycleAction.Review or ReviewerLifecycleAction.Activate) ||
             command.ReasonCode != "fixture_lifecycle" || command.MfaAttestation is not { IsInitialized: true } || command.IdentityAttestation is not null ||
             !ReviewV2Syntax.Digest(request.CandidateHandle) || !ReviewV2CandidateChecks.Authentication(request.Candidate, Now()) ||
@@ -75,7 +81,7 @@ public sealed partial class PostgresReviewStore
         var aad = $"candidate-eligibility/1/{schema}/{scopeId:D}";
         try
         {
-            var check = new ChallengeCheck(request, original is null ? null : key.Open<ChallengeStamp>(aad, original.Envelope), original, key) { Callback = callback };
+            var check = new ChallengeCheck(request, original is null ? null : key.Open<ChallengeStamp>(aad, original.Envelope), original, key) { Callback = callback, StepKey = stepKey };
             var read = await ReadLifecycleV2Async(route!, request.Operator, request.OperatorHandle, ct, check);
             if (read.Error is not null || read.Context is null || check.Stamp is not { } stamp ||
                 stamp.ValidUntil <= Now() || ct.IsCancellationRequested) return null;
@@ -102,7 +108,7 @@ public sealed partial class PostgresReviewStore
             await db.Set<ReviewOperationRow>().AnyAsync(x => x.OperationId == command.OperationId, ct)) return false;
 
         var reservationKey = ReservationKey(command.OperationId);
-        if (role is not (ReviewStorageRole.ChallengeClaim or ReviewStorageRole.ClaimedReader or ReviewStorageRole.CandidateRoot or ReviewStorageRole.CandidateStep) &&
+        if (role is not (ReviewStorageRole.ChallengeClaim or ReviewStorageRole.ClaimedReader or ReviewStorageRole.CandidateRoot or ReviewStorageRole.CandidateStep or ReviewStorageRole.StepReader) &&
             await db.Set<ReviewV2ChallengeClaimRow>().AnyAsync(x => x.ChallengeHash == reservationKey, ct)) return false;
         var reserved = await db.Set<ReviewV2ChallengeRow>().AsNoTracking().SingleOrDefaultAsync(x => x.ChallengeHash == reservationKey, ct);
         if (reserved is not null && (reserved.Withdrawn || check.ReservationDigest is null || reserved.ValidUntil <= Now())) return false;
@@ -138,7 +144,7 @@ public sealed partial class PostgresReviewStore
         check.Stamp ??= new(digest, now, until);
         return check.Stamp.Digest == digest && check.Stamp.CreatedAt <= now && now < check.Stamp.ValidUntil &&
             check.Stamp.ValidUntil <= until &&
-            (role is not (ReviewStorageRole.ClaimedReader or ReviewStorageRole.CandidateRoot or ReviewStorageRole.CandidateStep) || reserved is not null &&
+            (role is not (ReviewStorageRole.ClaimedReader or ReviewStorageRole.CandidateRoot or ReviewStorageRole.CandidateStep or ReviewStorageRole.StepReader) || reserved is not null &&
                 await ClaimedCallbackMatches(db, check, reserved, check.Stamp, source, candidatePin, session, binding, enrollment.ReauthenticateAfter, ct));
     }
 }

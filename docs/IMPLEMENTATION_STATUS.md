@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-21 — Stored candidate MFA proof-step eligibility
+
+[ADR 0067](architecture/decisions/0067-stored-step-eligibility.md) adds a private SELECT-only reader. Both snapshots verify the exact stored step and current dependencies. Other paths remain fenced and managed scopes disabled.
+
+Release build passed without warnings or errors. All 620 deterministic tests and 125 disposable PostgreSQL cases passed without skips. Coverage included stored reads (17), derivation (17), roots (15), callback reads (14), lifecycle projections (22), cutover (18), broker (10) and base persistence (12). PostgreSQL rejected two initial fixture updates to protected proof history. The corrected fixtures insert a short-lived step and a foreign-scope envelope directly. The full gate passed on rerun. All drivers confirmed cleanup. Generated data only. No real provider, browser, shared database or hosted CI run.
+
+Next recommended work is disposable transactional proof-step consumption bound to the exact lifecycle operation and receipt, with replay, withdrawal ordering and rollback checks. Seller Phase 1 closeout remains separate.
+
 ## 2026-12-21 — Source-bound candidate MFA proof steps
 
 [ADR 0066](architecture/decisions/0066-source-candidate-steps.md) adds private derivation from the sealed root for the original operation and reference. The writer revalidates dependencies before and after insertion. Managed scopes remain off and other paths fenced.

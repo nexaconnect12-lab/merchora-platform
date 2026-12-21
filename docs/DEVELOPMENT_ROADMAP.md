@@ -1,5 +1,7 @@
 # Authoritative development roadmap
 
+2026-12-21 Admin S4 progression. [ADR 0067](architecture/decisions/0067-stored-step-eligibility.md) covers disposable stored-step eligibility. Proof consumption, lifecycle mutation and managed activation remain separate. Seller Phase 1 closeout is unchanged.
+
 2026-12-21 Admin S4 progression. [ADR 0066](architecture/decisions/0066-source-candidate-steps.md) adds private proof-step derivation for the reserved operation. Step consumption, lifecycle writes and activation remain separate from this work and Seller Phase 1 closeout.
 
 2026-12-21 Admin S4 progression. [ADR 0065](architecture/decisions/0065-source-candidate-roots.md) adds disposable source-bound candidate MFA proof roots. Proof-step issuance, lifecycle writes, genuine callbacks and activation remain separate. No change to Seller Phase 1 closeout.

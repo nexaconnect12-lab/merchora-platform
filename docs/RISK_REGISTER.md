@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-21 — Stored step eligibility can become stale
+
+Withdrawal, revocation, expiry or consumption can follow a positive read. A fresh second snapshot narrows the window. Any future consumer must repeat all checks under locks and atomically bind consumption to the operation. No proof or credential is returned by this reader.
+
 ## 2026-12-21 — Derived proof use after withdrawal
 
 A stored step may outlive authorization. The fixture retains encrypted steps after withdrawal. Future consumption must authenticate the source-specific envelope, revalidate the original operation, root, sessions and all dependencies under lock, and atomically prevent reuse. No reference replacement or release is enabled.

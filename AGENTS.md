@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+Owner progression, 2026-12-21. Implement disposable read-only stored candidate MFA proof-step eligibility. Recheck current dependencies, expiry, session revocation and withdrawal. Keep remaining paths fenced and managed scopes off. See ADR 0067.
+
 Owner progression, 2026-12-21. Implement disposable source-bound candidate MFA proof-step derivation with exact operation binding, dependency revalidation, withdrawal ordering and rollback tests. Keep remaining paths fenced and managed scopes off. See ADR 0066.
 
 Owner progression, 2026-12-21. Implement disposable source-bound candidate MFA proof-root persistence with atomic one-shot claim consumption, withdrawal ordering and rollback tests. Keep other paths fenced and managed scopes disabled. See ADR 0065.

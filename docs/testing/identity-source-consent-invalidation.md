@@ -1,5 +1,9 @@
 # Planned source/consent admission and all-path invalidation acceptance
 
+## Stored candidate proof-step eligibility
+
+Run `node scripts/test-review-persistence.mjs --source-step-reads`. Require 17 passes and owned cleanup. Cover repeated reads of three actions, missing and substituted evidence, a foreign envelope, privilege drift, four participant withdrawals, both session revocations, cancellation, isolated step expiry, root and step withdrawal and a fixture consumption marker. Verify no proof derivation or lifecycle changes from the reader.
+
 ## Candidate proof-step derivation
 
 Run `node scripts/test-review-persistence.mjs --source-candidate-steps`. Require 17 passes and owned cleanup. Exercise both withdrawal orders for four participant roles, concurrent derivation, exact decrypted operation and reference binding, substitution and cancellation, absent or expired roots, root withdrawal, both session revocations, privilege drift and rollback at insert and commit. Assert unchanged root, session and lifecycle counts and disabled managed scope.

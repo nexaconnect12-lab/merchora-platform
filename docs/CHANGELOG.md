@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 — Stored candidate MFA step eligibility
+
+Added a private SELECT-only reader and a 17-case disposable PostgreSQL gate. The reader reopens the stored step in both snapshots and denies consumed references. No migration or runtime registration.
+
 ## 2026-12-21 — Source-bound candidate MFA proof steps
 
 Added private derivation from the sealed source-bound root and a 17-case PostgreSQL gate. Reused the reserved MFA reference and existing step primary key. No schema or runtime registration changes.

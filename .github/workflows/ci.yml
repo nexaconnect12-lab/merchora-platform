@@ -74,6 +74,8 @@ jobs:
         run: node scripts/test-review-persistence.mjs --source-candidate-roots --no-build
       - name: Validate source-bound MFA proof-step derivation
         run: node scripts/test-review-persistence.mjs --source-candidate-steps --no-build
+      - name: Validate read-only stored candidate MFA step eligibility
+        run: node scripts/test-review-persistence.mjs --source-step-reads --no-build
   security-lifecycle-bff:
     needs: build-test
     runs-on: ubuntu-latest

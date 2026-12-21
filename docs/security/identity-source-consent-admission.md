@@ -1,5 +1,7 @@
 # Identity-source/consent admission and withdrawal contract
 
+[ADR 0067](../architecture/decisions/0067-stored-step-eligibility.md) extends disposable DEP-06 validation to stored steps. In two independent read-only snapshots, rebuild current participant and session bindings, verify the sealed reservation, consent, claim, root and exact step, and deny any consumed reference. Only the reference digest is selectable from consumption history. Managed scopes remain off.
+
 [ADR 0066](../architecture/decisions/0066-source-candidate-steps.md) adds a disposable DEP-06 step writer. The original challenge pins the exact operation and MFA reference. Rebuild the operator, candidate, proposer and reviewer dependencies, recheck both sessions and verify sealed consent, claim and root before insertion and again before commit. No step consumption or lifecycle action follows.
 
 [ADR 0065](../architecture/decisions/0065-source-candidate-roots.md) adds a disposable DEP-06 writer. It revalidates generated callback facts under participant and session locks, inserts one encrypted root for the claimed reservation and repeats eligibility before commit. A root permanently suppresses callback eligibility for its challenge. The reader can select only the challenge hash from the root table. No step, credential, lifecycle change or managed activation follows.

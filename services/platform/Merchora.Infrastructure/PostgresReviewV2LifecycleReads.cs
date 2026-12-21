@@ -65,9 +65,9 @@ public sealed partial class PostgresReviewStore
     {
         static ReviewV2LifecycleReadResult FailRead(ReviewV2ReadError error) => new(error);
         var reserving = role is ReviewStorageRole.ChallengeReserve or ReviewStorageRole.ChallengeConsent or ReviewStorageRole.ChallengeClaim or ReviewStorageRole.CandidateRoot or ReviewStorageRole.CandidateStep;
-        if (reserving != (locked is not null) || (reserving || role is ReviewStorageRole.ChallengeReader or ReviewStorageRole.ClaimedReader) != (challenge is not null) ||
+        if (reserving != (locked is not null) || (reserving || role is ReviewStorageRole.ChallengeReader or ReviewStorageRole.ClaimedReader or ReviewStorageRole.StepReader) != (challenge is not null) ||
             challenge is not null && route.Kind != ReviewV2RouteKind.LifecycleContext) return FailRead(ReviewV2ReadError.Denied);
-        var guarded = reserving || role is ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ChallengeReader or ReviewStorageRole.ClaimedReader;
+        var guarded = reserving || role is ReviewStorageRole.ManagedLifecycleReader or ReviewStorageRole.ChallengeReader or ReviewStorageRole.ClaimedReader or ReviewStorageRole.StepReader;
         if ((!guarded && role != ReviewStorageRole.LifecycleReaderV2) || route.Kind is not (ReviewV2RouteKind.LifecycleContext or ReviewV2RouteKind.LifecycleReceipt or ReviewV2RouteKind.SecurityConfirmation) ||
             !ReviewV2Syntax.Digest(sessionReference) || !ReviewV2PortChecks.AuthorityQuery(new(route, caller, Now(), null))) return FailRead(ReviewV2ReadError.Denied);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(10)); ct = timeout.Token;
