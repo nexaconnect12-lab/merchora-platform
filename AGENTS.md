@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+Owner direction, 2026-12-21. Phase 1 Seller development foundation closed under [P1-C3](docs/PHASE_1_ACCEPTANCE.md). Keep managed scopes disabled. Identity, Admin operations and device/release approvals remain separate.
+
 Owner progression, 2026-12-21. Admin S6 covers isolated deny-only provider logout, multi-instance acknowledgments, quiescence and operational readiness. Use generated dedicated identities and owned resources. Keep managed scopes disabled. No shared provider changes, real credentials, broad account actions, recovery authorization, publication or activation.
 
 Owner progression, 2026-12-21. Admin S5 covers genuine owned browser MFA and informed consent, explicit confirmation, withdrawal, restart and uncertainty recovery using generated subjects and disposable sources only. Keep managed scopes off. No production identity approval, BindIdentity BFF, activation or external dispatch.

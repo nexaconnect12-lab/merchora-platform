@@ -1,8 +1,8 @@
 # Phase 1 exit review and fixed completion plan
 
-Reviewed: 2026-12-18, against `d6b5421`. Status: owner approved the development-foundation boundary on 2026-12-18. P1-C1 and P1-C2 consolidated Seller acceptance are complete; P1-C3 awaits acceptance of the recorded report. Phase 1 stays open until acceptance and closeout. Identity readiness, Admin completion and device/release gates are separate workstreams; no shared activation follows.
+The owner approved the boundary on 2026-12-18 and directed closeout on 2026-12-21. [Seller acceptance and handover](PHASE_1_ACCEPTANCE.md) complete all three milestones. Managed scopes remain disabled.
 
-## Finding
+## Original finding at d6b5421 on 2026-12-18
 
 The [roadmap](DEVELOPMENT_ROADMAP.md#phase-1--shared-accounts-and-seller-stores) calls Phase 1 **Shared accounts and seller stores**. Its original capability list is shared authentication, profile provisioning, Seller onboarding, tenant/store creation, store membership/authorization, the Seller mobile foundation and a basic dashboard. These capabilities have recorded delivery evidence.
 
@@ -56,15 +56,11 @@ The owner explicitly approved this boundary on 2026-12-18 and instructed consoli
 | --- | --- | --- |
 | P1-C1 — Approve the boundary — COMPLETE 2026-12-18 | Owner accepts the development exit and the explicit deferred-work table; record the decision in the agreement/roadmap. Required approval is a scope decision, not permission for a routine commit | Owner approval is recorded. Later changes require an explicit checklist/scope decision; no unrelated workstream automatically adds a new exit gate. |
 | P1-C2 — Consolidated Seller acceptance — COMPLETE 2026-12-18 | Choose a source revision; run relevant .NET/web/Flutter checks plus the Seller web full setup and Android/iOS full-setup/read-only gates against owned real backend resources. Fix only defects preventing the approved checklist; record source/run/platform and exact effects, privacy, ownership, conflict recovery, restoration/logout and cleanup | Every required result passes at the recorded applicable source. Native runs need hosted macOS/emulator capacity; unavailable, cancelled or skipped execution stays blocked. New product capabilities and new Admin slices cannot be added to this milestone. No fresh identity/business/shared client seeding or release activation. |
-| P1-C3 — Close and hand over | Produce one Phase 1 acceptance report mapping every approved criterion to executed evidence; review limitations/deferred owners; get owner acceptance; mark Phase 1 development foundation complete and name the first Phase 2 Product Studio deliverable | No unresolved defect against the approved checklist; no concealed deferral; docs/commit/push complete. All unexecuted device/Admin/operator/release gates stay visibly open in their workstreams. Phase 1 is not production approval. |
+| P1-C3 — Close and hand over - COMPLETE 2026-12-21 | Produce one Phase 1 acceptance report mapping every approved criterion to executed evidence; review limitations/deferred owners; get owner acceptance; mark Phase 1 development foundation complete and name the first Phase 2 Product Studio deliverable | No unresolved defect against the approved checklist; no concealed deferral; docs/commit/push complete. All unexecuted device/Admin/operator/release gates stay visibly open in their workstreams. Phase 1 is not production approval. |
 
 No new candidate broker, BFF, provider worker, social integration, store feature or design-only slice is automatically appended to this completion plan. The latest ADR's “next recommended slice” is a candidate for its workstream, not an obligation to extend Phase 1. A necessary new scope item requires an explicit checklist change, impact review and owner decision.
 
-This is a deliverable-based plan, not a calendar promise. P1-C1 depends on the owner scope decision; P1-C2 depends on CI/macOS capacity and defects actually found; P1-C3 depends on acceptance. There is no evidence-based basis for a percentage-complete claim or guaranteed number of days. The already delivered core does not need speculative new architecture before consolidated acceptance.
-
-## If the expanded Admin scope remains a Phase 1 blocker
-
-Do not present three milestones as sufficient. The remaining bounded work packages are: (1) accountable real policy/operator/source/consent decisions and approved scope; (2) authenticated business-input supplier plus candidate/identity-source broker acquisition and all-path invalidation; (3) private security sessions, human-readable confirmation projection and deliberate BFF lifecycle/recovery; (4) scoped real provider and multi-instance session consumers with unknown-delivery/quiescence fences; (5) genuine integrated LBI/VRI acceptance, operational restore/key/retention/emergency/cutover evidence and separately approved activation; (6) the Seller/device acceptance required by the chosen release boundary. These packages include unresolved owner and external-provider dependencies. The next candidate-broker slice alone will not close Phase 1. No implementation or activation of these packages is authorized by this review.
+The [operational review](deployment/admin-s6-operations.md#operational-decision-record) keeps all five Admin approvals open independently of Seller closeout. Phase 2 begins with private Smart Product Studio draft capture when requested.
 
 ## Review validation
 

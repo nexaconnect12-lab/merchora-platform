@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 - Seller foundation closeout
+
+Closed [Phase 1 P1-C3](PHASE_1_ACCEPTANCE.md) and reviewed [five open Admin approvals](deployment/admin-s6-operations.md). Managed scopes remain disabled.
+
 ## 2026-12-21 — Admin S6
 
 Added an isolated provider logout and two session consumers with durable receipts, bounded lost-reply recovery, stale-restore rejection and selective session denial. Added CI coverage, the [readiness report](testing/admin-s6-readiness.json) and [operational procedures](deployment/admin-s6-operations.md). Managed scopes remain off.

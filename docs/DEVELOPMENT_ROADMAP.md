@@ -1,5 +1,11 @@
 # Authoritative development roadmap
 
+## Current stage on 2026-12-21
+
+**Phase 1 Seller development foundation complete.** [P1-C3 evidence and handover](PHASE_1_ACCEPTANCE.md) identify private Smart Product Studio draft capture as the first Phase 2 deliverable. [Admin approvals](deployment/admin-s6-operations.md) remain open. Managed scopes stay disabled.
+
+## Earlier progress records
+
 2026-12-21 — Phase 1 Seller P1-C3 awaits owner closeout. Admin [S6 owned consumer acceptance](deployment/admin-s6-operations.md) passed. Next is independent review of the outstanding operational artifacts before any shared integration decision. Recovery and managed activation stay blocked.
 
 2026-12-21 — Seller Phase 1 P1-C3 awaits owner closeout. Admin [S5 owned browser acceptance](deployment/admin-s5-consent.md) is complete. Next is S6 external consumer acknowledgment, quiescence and operational readiness. Keep managed scopes disabled and require separate authorization for external integration.
@@ -62,7 +68,7 @@ Latest separate Admin delivery: [ADR 0046](architecture/decisions/0046-isolated-
 
 Latest Admin workstream delivery: [ADR 0045](architecture/decisions/0045-isolated-candidate-mfa-broker-acquisition.md) adds default-off isolated candidate consent/MFA callback, encrypted challenge/session/root persistence and private bound step issuance/replacement. 455 deterministic .NET, 110 PostgreSQL, 44 Seller web/fixture Node and nine genuine acquisition/security phases pass locally with owned cleanup. This does not extend the approved Phase 1 checklist. Full source/worker/BFF/operator gates remain open in Admin; next is separately requested security confirmation/BFF integration. See the [Seller acceptance report](PHASE_1_ACCEPTANCE.md) for the independent P1-C2 state.
 
-Owner-approved boundary, 2026-12-18: [Phase 1 development foundation](PHASE_1_EXIT_REVIEW.md) is fixed. P1-C1 and consolidated Seller acceptance P1-C2 are complete at the recorded source; P1-C3 awaits owner acceptance of the evidence report. Identity readiness, Admin completion and device/release work remain separate. The candidate MFA broker is separately requested Admin work and does not extend Phase 1. Historical pending-approval/next-slice entries below retain their earlier scope.
+The [Seller development foundation](PHASE_1_ACCEPTANCE.md) closed on 2026-12-21. Identity, Admin and device/release gates remain separate.
 
 Phase 1 planning review, 2026-12-18: the [exit review and fixed completion plan](PHASE_1_EXIT_REVIEW.md) maps delivered Seller capabilities and open identity/Admin/device/operational work. It recommends a development-foundation exit with three remaining milestones: owner scope decision, consolidated Seller acceptance, and closeout/Phase 2 handover. **This rebaseline is proposed, not approved; Phase 1 stays open and no requirement or gate is waived.** The historical “next recommended slice” entries below do not themselves define an ever-growing exit checklist.
 
@@ -109,7 +115,7 @@ Status: development foundation completed on 2026-12-07. Local validation and hos
 
 ### Phase 1 — Shared accounts and seller stores
 
-Current exit: the owner approved the [development-foundation boundary](PHASE_1_EXIT_REVIEW.md) on 2026-12-18. P1-C1 and [consolidated Seller acceptance P1-C2](PHASE_1_ACCEPTANCE.md) are complete at recorded source a192992. Identity readiness, Admin completion and device/release gates are separate workstreams and cannot extend this checklist. P1-C3 awaits owner acceptance of the evidence report. The following progression notes retain their delivery-time scope.
+The [Seller development foundation](PHASE_1_ACCEPTANCE.md) closed on 2026-12-21. Identity, Admin and device/release gates remain separate.
 
 Latest v2 read BFF: [ADR 0036](architecture/decisions/0036-isolated-v2-review-bff.md) adds a separate default-disabled Review app with independent encrypted sessions, genuine MFA/logout and exact three-GET known-reference UI. All nine BFF/seven network phases, Review build/check/audit, 80 Node/349 deterministic .NET/46 PostgreSQL cases pass. No business/API writes or real activation. Next recommended slice: isolated v2 completion API and deliberate encrypted BFF intents with generated criteria, exact bindings, confirmation and receipt/conflict/uncertainty recovery. Real policy/evidence/human lifecycle, shared activation/publication and Phase 1 remain open; prior entries retain delivery-time scope.
 
@@ -131,7 +137,7 @@ Latest design slice: [ADR 0028](architecture/decisions/0028-review-policy-comple
 
 Latest validation slice: [ADR 0027](architecture/decisions/0027-real-admin-command-browser.md) adds the complete generated Keycloak/MFA/command-role → production Next/TLS/YARP/Kestrel → three-role PostgreSQL browser gate, with exact audit/business effects, concurrent revisions, explicit uncertainty recovery and revocation. Prior bullets describe their delivery-time boundaries; combined fixture validation no longer remains the next task. Next recommended slice: design real review criteria/evidence/current-revision completion and independent reviewer lifecycle/operator controls for owner review. No real activation follows from fixture results.
 
-Status, 2026-12-18: the owner-approved Seller development foundation has passed all seven required consolidated acceptance jobs at a192992; see [the report](PHASE_1_ACCEPTANCE.md). P1-C1/P1-C2 are complete and P1-C3 awaits owner acceptance. Identity readiness, Admin completion and device/release gates remain separate and do not reopen this checklist. Sign-in/GETs remain read-only and stores remain unpublished. Historical progression entries below are not additional current exit criteria.
+The [Seller development foundation](PHASE_1_ACCEPTANCE.md) closed on 2026-12-21. Identity, Admin and device/release gates remain separate.
 
 - Shared authentication.
 - User profile provisioning.
@@ -171,6 +177,8 @@ Status, 2026-12-18: the owner-approved Seller development foundation has passed 
 - Isolated Admin BFF decisions implemented 2026-12-16 under [ADR 0026](architecture/decisions/0026-isolated-admin-bff-decisions.md): deliberate preparation/confirmation, encrypted persistent intents/CAS, target/session cleanup and explicit receipt/uncertain-result recovery. Default read-only behavior remains. Controlled Next/Chromium and independent API/SQL evidence are separate; next execute real Keycloak command roles/MFA through BFF/YARP/Kestrel/PostgreSQL with exact effects and recovery. Real criteria/review completion/reviewers, production activation and publication remain closed.
 
 ### Phase 2 — Smart Product Studio
+
+First deliverable when requested is private Seller draft capture with explicit saves, deterministic mocks and preservation of confirmed facts. Publication and paid AI stay off.
 
 - Camera capture.
 - Gallery import.

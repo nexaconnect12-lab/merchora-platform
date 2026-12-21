@@ -27,14 +27,17 @@ The [recorded run](../testing/admin-s6-readiness.json) includes the sanitized re
 
 ## Operational decision record
 
-| Gate | Evidence required outside this fixture | Current decision |
-|---|---|---|
-| Identity and containment | Independent owner approval of source, policy text, lawful retention, dedicated subject or all affected scopes, client and session inventory | Open |
-| Key custody | Versioned custody, independent rotation and compromise drill, issuer pins and retained verification material | Open |
-| Restore | Independently retained checkpoint, complete audit and tombstone high-water, durable key history and restored instance inventory | Open |
-| Cutover | Matching release evidence for every deployed audience, worker, store and legacy credential, actual backlog drain and scoped rollback plan | Open |
-| Incident response | Named incident authority, independent reviewer, outage exercise and documented resolution of unknown effects | Open |
-| Managed activation | Separate explicit owner decision after all preceding evidence | Blocked |
+Review on 2026-12-21 found no signed approvals for the five outstanding items in the tracked project artifacts. The [S6 report](../testing/admin-s6-readiness.json) matches the implementation input digest. Its 12 phases cover a generated fixture with two session stores and scoped Keycloak logout. Confirmed reconciliation and successful cleanup apply only to that rehearsal. Recovery stays blocked and managed scopes stay disabled.
+
+| Open item | Available evidence | Artifact still needed and responsible function |
+| --- | --- | --- |
+| `human-approval` | Generated MFA, explicit consent and dedicated session logout | Identity and policy owners must approve the independent source, consent text and version, named operators, affected subjects, clients and session containment boundaries. |
+| `custody-retention` | Disposable keys and key mismatch checks | Security and privacy custodians must record independent custody, issuer pins, rotation and compromise rehearsal, historical verification material, retention, legal holds and deletion rules. |
+| `independent-restore` | Store restart and stale snapshot denial while the supervisor survives | Recovery operators must demonstrate full supervisor loss and forward recovery against an independently held checkpoint, audit and tombstone high-water marks, key history and instance roster. Verify old sessions remain denied. |
+| `shared-cutover` | Two isolated stores, restart checks and [revision-specific S4 coverage](admin-s4-closeout.md) | Release engineering must match every deployed audience, worker, store, role and legacy credential to a release, prove session and backlog drain and rehearse scoped rollback with denial preserved. |
+| `incident-approval` | Lost acknowledgments, late effects and the procedure below | Incident authority and an independent reviewer must sign off a timed outage and last-operator drill, including escalation and resolution of uncertain effects. |
+
+Keep signed records in protected storage. Record only sanitized references, accountable roles, approval date, covered revision and scope, outcome and expiry in the review index. Recheck any scope or revision mismatch before relying on evidence. Missing or expired evidence leaves the item open. Even after all five are accepted, managed activation requires a separate explicit owner decision. Seller closeout grants no operational authority.
 
 ## Failure and recovery procedure
 

@@ -1,5 +1,15 @@
 # Implementation status
 
+## 2026-12-21 - Phase 1 Seller P1-C3 complete
+
+The owner directed foundation closeout. Rechecked the [pinned Seller report](PHASE_1_ACCEPTANCE.md) against GitHub run 50204747601 at a192992. Seven required jobs passed across attempts. The separate Admin job failed and the overall run remains failed. No new runtime, native or physical-device tests were executed for this documentation review.
+
+The [S6 review](deployment/admin-s6-operations.md#operational-decision-record) matched the tracked implementation digest. Five approvals remain open. Managed scopes stay disabled and recovery stays blocked. Identity, Admin and device/release work continue separately. Next when requested is Phase 2 private Smart Product Studio draft capture.
+
+---
+
+Earlier entries describe status at delivery time.
+
 ## 2026-12-21 — Phase 1 P1-C3 awaiting owner closeout · Admin S6 owned consumer acceptance passed
 
 The [S6 readiness record](testing/admin-s6-readiness.json) confirms only the scoped generated effects. Keycloak ended one candidate session and retained the operator session. Two independently keyed SQLite processes applied and retained denial, including an offline store and a dropped acknowledgment. The active store denied the stale candidate before materialization. Current PostgreSQL state, cohort, drain, quarantine and off-marker checks passed. Managed scopes stayed disabled and recovery stayed fenced.
