@@ -1,11 +1,56 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
-import {targets,reviewedText,type Target} from '../../../../../lib/label-text.ts';
+import {labels,suggestFields,targets,reviewedText,type Target} from '../../../../../lib/label-text.ts';
 
-export default function LabelReader({current,allowed,stage}:{
+type ReviewProps={
   current:(key:Target)=>string; allowed:(key:Target)=>boolean; stage:(key:Target,value:string)=>void;
-}) {
+};
+
+function Suggestions({raw,current,allowed,stage,close}:ReviewProps & {raw:string;close:()=>void}) {
+  const [rows,setRows]=useState(()=>suggestFields(raw));
+  const [sku,setSku]=useState<''|'sellerSku'|'manufacturerSku'>('');
+  const choices=rows.map(row=>{
+    const field=row.key==='sku'?sku:row.key;
+    const checked=field && allowed(field) && reviewedText(field,row.text);
+    return {...row,field,checked};
+  });
+  const approved=choices.filter(item=>item.approved && item.checked);
+  if (!rows.length) return <p>No clear field suggestions. Review the text manually below.</p>;
+  return <section className="label-suggestions">
+    <h4>Suggested details</h4>
+    <p>Compare each value with the photo. Approve only the edits you want. Confirmation on save is separate.</p>
+    {choices.map(({field,key,text,approved,checked})=>{
+      const locked=field && !allowed(field);
+      function update(value:string,approve=false) {
+        setRows(previous=>previous.map(row=>row.key===key?{key,text:value,approved:approve}:row));
+      }
+      return <div key={key}>
+        {key==='sku' && <label>SKU type<select value={sku} onChange={e=>{
+          setSku(e.target.value as typeof sku);update(text);
+        }}>
+          <option value="">Choose whose SKU</option>
+          <option value="sellerSku" disabled={!allowed('sellerSku')}>Seller SKU</option>
+          <option value="manufacturerSku" disabled={!allowed('manufacturerSku')}>Manufacturer SKU</option>
+        </select></label>}
+        <label>Suggested {labels[key]}<input value={text} disabled={!!locked}
+          onChange={e=>update(e.target.value)}/></label>
+        {field && <small>Current value · {current(field)||'Empty'}</small>}
+        {locked ? <p>Confirmed · Locked</p> : <>
+          {field && !checked && <p>Check the format and length before approving.</p>}
+          <label className="fact-choice"><input type="checkbox" checked={approved} disabled={!checked}
+            onChange={e=>update(text,e.target.checked)}/> Approve {labels[key]}</label>
+        </>}
+      </div>;
+    })}
+    <button type="button" disabled={!approved.length} onClick={()=>{
+      for (const {field,checked} of approved) if (field && checked && allowed(field)) stage(field,checked);
+      close();
+    }}>Apply approved edits ({approved.length})</button>
+  </section>;
+}
+
+export default function LabelReader({current,allowed,stage}:ReviewProps) {
   const dialog=useRef<HTMLDialogElement>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
   const job=useRef<AbortController|null>(null);
@@ -94,14 +139,18 @@ export default function LabelReader({current,allowed,stage}:{
       {error && <p role="alert">{error}</p>}
       <canvas hidden={!raw} ref={canvas} aria-label="Product label preview"/>
       {raw && <>
+        <Suggestions raw={raw} current={current} allowed={allowed} stage={stage}
+          close={()=>{clear();dialog.current?.close();}}/>
+        <h4>Manual review</h4>
+        <p>Applying manual text discards any unapplied suggestions.</p>
         <p>Compare with the photo. Correct the text and keep only the part for one field. Confirmed details are locked.</p>
         <label>Extracted text<textarea rows={5} value={text} onChange={e=>setText(e.target.value)}/></label>
         <label>Destination<select value={target} onChange={e=>setTarget(e.target.value as Target|'')}>
           <option value="">Choose a field</option>
-          {targets.map(key=><option key={key} value={key} disabled={!allowed(key)}>{key==='name'?'Product name':key}</option>)}
+          {targets.map(key=><option key={key} value={key} disabled={!allowed(key)}>{labels[key]}</option>)}
         </select></label>
         {target && <p>Current value · {current(target)||'Empty'}</p>}
-        {target && !value && <p role="alert">{target==='description'?'Use 1–2000 printable characters.':'Use one line of 1–120 printable characters.'}</p>}
+        {target && !value && <p role="alert">{target==='sellerSku' || target==='manufacturerSku'?'Use a valid SKU up to 64 characters.':target==='description'?'Use 1–2000 printable characters.':'Use one line of 1–120 printable characters.'}</p>}
         <p>Apply to the editor only. Check confirmation separately before saving.</p>
         <button type="button" disabled={!value || !target || !allowed(target)} onClick={()=>{
           if (value && target && allowed(target)) {stage(target,value);clear();dialog.current?.close();}

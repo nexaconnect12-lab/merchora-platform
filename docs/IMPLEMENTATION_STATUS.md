@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 slice 12 - structured OCR suggestions delivered
+
+[Local label review](modules/product-studio.md#local-label-ocr) suggests product name, brand, model and SKUs. Each suggestion requires approval before staging. Pending and saved confirmations remain locked. Paid AI and publication remain disabled.
+
+Type checks, 77 Seller tests and production build passed. Isolated Chromium exercised actual English OCR on a generated four-line image, approval reset, SKU destination selection, simultaneous staging of two approved edits, preservation of unchecked and confirmed values, save and owned cleanup. Next test varied real labels and performance on iPhone Safari and Android Chrome alongside the outstanding physical barcode checks.
+
 ## 2026-12-22 - Phase 2 slice 11 - local English label OCR delivered
 
 [Seller-reviewed label extraction](modules/product-studio.md#local-label-ocr) stages one editable text field per reading. Saved and pending confirmations stay protected. No additional database writes, paid AI or publication were enabled.

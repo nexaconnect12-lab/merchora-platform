@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-22 - Product label ambiguity
+
+Headings and first-line titles may be mistaken for product facts. Suppress conflicting values, require an explicit destination for generic SKUs and reset approval after corrections. Validate diverse packaging on physical devices before release.
+
 ## 2026-12-22 - Label OCR accuracy and device capacity
 
 Stylized fonts, glare and unsupported scripts can produce plausible incorrect text. Review against the photo and keep confirmation separate. The browser decodes before checking the pixel limit. Test on lower-memory phones. Cancel discards results, though a worker still loading its model may finish initialization before termination.

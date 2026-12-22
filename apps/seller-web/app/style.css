@@ -49,6 +49,8 @@
 #gallery .batch li{border-radius:8px;margin-bottom:6px}
 
 .studio .barcode-scan{color:var(--ink);border:0;border-radius:18px;padding:24px;width:min(94%,520px);max-height:90dvh}
+.label-suggestions>div{padding:12px 0;border-top:1px solid #ccd9d4;overflow-wrap:anywhere}
+.label-suggestions small{display:block;margin:6px 0}
 .barcode-scan::backdrop{background:#10241ed1}
 .barcode-scan h3{margin:0}
 .barcode-scan video,.studio .barcode-scan canvas{max-height:36dvh;max-width:100%;object-fit:contain}

@@ -129,7 +129,7 @@ export default function Editor({ id, initial, save, originalToken }: {
         stage={(key,value)=>{
           if (!allowed(key)) return;
           if (key==='name') setName(value);
-          else setEdits({...edits,[key]:{value,confirm:false,replaceConfirmed:false}});
+          else setEdits(previous=>({...previous,[key]:{value,confirm:false,replaceConfirmed:false}}));
         }}/>
       <div className="draft-facts">
         <h2>Product details</h2>

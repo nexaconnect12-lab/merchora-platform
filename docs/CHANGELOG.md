@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Phase 2 structured label suggestions
+
+Review product name, brand, model and SKU suggestions together. Correct and approve individual values before applying them to the private editor. Saving and confirmation remain separate.
+
 ## 2026-12-22 - Phase 2 local label OCR
 
 Seller web reads English label photos locally. Sellers compare, correct and apply one field before choosing whether to confirm and save. Existing confirmed facts remain protected.

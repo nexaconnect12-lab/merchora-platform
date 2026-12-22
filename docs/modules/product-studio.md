@@ -110,10 +110,14 @@ Pixel 10a read-only emulator, Android 17, Chrome 145.0.7632.218. Dismissing the 
 
 ## Local label OCR
 
-Choose **Read product label** in a private Seller web draft. Use a clear English label photo (JPEG, PNG or WebP, up to 10 MB and 24 megapixels). Compare the extracted text with the preview, correct it and keep only the portion for one destination. Review the existing value before **Apply reviewed text**. Cancel discards this reading.
+Choose **Read product label** in a private Seller web draft. Use a clear English label photo (JPEG, PNG or WebP, up to 10 MB and 24 megapixels). Compare each suggestion with the preview and the current editor value. Correct each proposed value and approve it individually. **Apply approved edits** stages only the checked fields. Changing text or SKU type clears that approval. Cancelling or choosing another label discards the pending review.
 
-- Choose product name, brand, category, model or description. Use one line up to 120 characters or up to 2000 for description. SKU and GTIN continue through their dedicated controls.
+- Local rules recognize English headings such as `Product name: Cup`, `Brand: Demo`, `Model: A2`, `Seller SKU: S-01` and `Manufacturer SKU: M-01`. A short first line can suggest a missing product name. Conflicting values for one field are omitted. Check for mistaken headings, especially on multilingual labels.
+- A plain `SKU` requires choosing a destination. An explicit SKU heading takes precedence over an unqualified code. SKU syntax and store-scoped uniqueness rules still apply. Duplicates are checked on explicit save.
+- Alternatively, correct the extracted text for one destination and choose **Apply reviewed text**. This manual path discards unapplied suggestions.
+
+- Manual review supports product name, brand, category, model, description and both SKU types. Use one line up to 120 characters, up to 2000 for description or 64 for an SKU. GTIN retains its dedicated controls.
 - OCR cannot target saved confirmations, even while unlocked for manual edits, or fields with pending confirmation. Apply stages the reviewed value as an unconfirmed edit. Confirm separately if appropriate. Only **Save private draft** persists through normal authorization, revision and fact checks. The applied value uses the existing seller-entered or seller-confirmed provenance.
-- Recognition uses a local Tesseract.js worker. Only the reviewed field can be submitted. The label image, raw transcript and preview remain separate from capture and original storage. No paid service, external model host or catalog write is involved.
+- Recognition uses a local Tesseract.js worker. Only reviewed edits enter the draft. The label image, raw transcript and preview remain separate from capture and original storage. No paid service, external model host or catalog write is involved.
 - Run npm ci and npm run build in apps/seller-web. The prebuild and predev hooks copy the worker, portable LSTM core, license notices and English data into public/label-ocr. Include that generated directory when packaging the web app. The worker alone receives WebAssembly permission and same-origin network access. Loading assets requires access to the Seller host. No offline app guarantee.
 - Images are scaled to a 2000-pixel longest side. Unreadable images, transcripts over 8000 characters and a 45-second timeout fall back to retry or manual entry. Test real packaging and memory pressure on physical devices before release.

@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-22. The owner requested local structured product-name, brand, model and SKU suggestions with individual seller approval and confirmed-fact protection. Paid AI and publication remain disabled.
+
 2026-12-22. The owner requested local product-label OCR with seller review and protection of confirmed facts. Paid AI and publication remain disabled.
 
 2026-12-22. The owner requested physical Safari and Chrome barcode acceptance and identified Android Studio as available for emulator testing. Keep paid AI and publication disabled.
