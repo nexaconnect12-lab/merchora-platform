@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-22. The owner authorized the [private Studio Gallery](modules/product-studio.md) with paginated draft browsing, search, thumbnails, authorized preview retrieval and tenant isolation tests. Paid AI and publication stay disabled.
+
 2026-12-21. Owner authorized the Phase 2 [private original media slice](modules/product-studio.md) with image validation, immutable storage, authorized retrieval, tenant isolation and cleanup tests. Paid AI and publication remain disabled.
 
 2026-12-21. The owner authorized the first Phase 2 [private Seller Studio slice](modules/product-studio.md) with explicit saves, deterministic mocks and protection of confirmed facts. Paid AI and publication remain disabled.

@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+Owner progression, 2026-12-22. Phase 2 [private Studio Gallery](docs/modules/product-studio.md) allows paginated draft browsing, search and current-authority thumbnail and preview reads. Keep gallery requests read-only, scoped and independent of original files, paid AI and publication.
+
 Owner progression, 2026-12-21. Phase 2 [private originals](docs/modules/product-studio.md) use explicit attachment, validated image bytes, immutable scoped bindings and private S3-compatible storage. Never expose public media links or replace bound files. Keep paid AI and publication off.
 
 Owner progression, 2026-12-21. Phase 2 starts with private Seller web [Studio drafts](docs/modules/product-studio.md). Require explicit saves, scoped product editing rights, exact revisions and deliberate changes to confirmed facts. Keep paid AI, publication and managed scopes disabled.

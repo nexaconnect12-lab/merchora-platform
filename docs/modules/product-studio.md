@@ -11,7 +11,7 @@ A name starts as user-entered unless explicitly confirmed. A confirmed name is r
 ## Integration and rollout
 
 - The Seller BFF uses the existing server session, same-origin checks and a session and draft specific CSRF binding. Only the current issuer and subject with owner membership and product editing rights can list, read or save within that tenant and store.
-- Under `/api/tenants/{tenantId}/stores/{storeId}/studio/drafts`, GET lists name, ID and revision. GET by ID retrieves private details. PUT by ID requires expected revision zero for creation or the current positive revision for editing. Every accepted save advances the revision. There is no automatic upsert on stale writes.
+- Under `/api/tenants/{tenantId}/stores/{storeId}/studio/drafts`, GET returns the first 12 summaries for compatibility. Use the gallery operation for subsequent pages. GET by ID retrieves private details. PUT by ID requires expected revision zero for creation or the current positive revision for editing. Every accepted save advances the revision. There is no automatic upsert on stale writes.
 - Apply the additive `20261221124107_PrivateStudioDrafts` migration through the approved environment migration process before starting the updated API. Readiness requires matching history, columns and scoped key. Downgrade drops private drafts. Preserve data and use a reviewed forward fix for populated stores.
 - Run the .NET Studio tests, Seller web checks and the isolated Seller web browser test in [the live suite](../../scripts/test-live.ps1). Use generated identities only.
 
@@ -33,4 +33,13 @@ Configure only the API process with `StudioStorage__Endpoint`, `StudioStorage__B
 
 Run [the original media live test](../../scripts/test-studio-originals.ps1) with PowerShell 7, Docker, the existing live suite prerequisites and the two pinned MinIO images. It starts an owned loopback server with temporary storage, exercises the Seller browser against disposable data, checks anonymous denial and database immutability, then stops the exact labeled container and checks removal even after test failure. The test uses generated storage credentials. Never point the fixture at shared storage.
 
-Next recommended work is a paginated private Studio Gallery with bounded preview reads. Native capture, offline drafts, recognition and derived images remain separate.
+## Phase 2 · Private Studio Gallery
+
+Open **Browse Studio Gallery** from the private store editor. Search by part of the product name or clear the search to browse all saved drafts. Use Previous and Next to move between pages. Select a thumbnail to inspect the saved capture without leaving the editor. Selecting the draft name navigates to that draft, so save any current edits first.
+
+- The Seller web action uses the active session, same-origin checks and a session-bound token. It submits a read-only POST to `/api/tenants/{tenantId}/stores/{storeId}/studio/drafts/gallery` with a one-based integer `page` and a `search` string of up to 120 characters. Search text stays out of URLs. Blank text lists all drafts. Matching uses database lowercase and literal substring comparison. Unicode case behavior depends on database locale.
+- Each page returns the scoped total and up to 12 summaries ordered by name and draft ID. Each summary contains ID, name, revision, confirmation and preview availability. Counts and pages are live reads. Concurrent saves or renames may shift results between requests.
+- GET `/{id}/thumbnail` and `/{id}/preview` under the same drafts path encode the immutable RGB capture as 128 × 128 and 256 × 256 PNGs. Both require current store owner membership and product editing permission. They share an independent 60-request per minute limit per issuer and subject so thumbnail loading cannot exhaust the seller command allowance. Missing captures, absent drafts and forbidden stores return 404 to authenticated callers. The Seller proxy uses same-origin, no-store responses and keeps bearer tokens server-side. A draft without a preview shows a placeholder, even when an original exists.
+- Gallery operations never fetch originals, change facts, call paid AI or publish. No new migration or storage configuration is required. Run the Gallery tests and [live Seller browser suite](../../scripts/test-live.ps1) for isolation, preview, search and pagination checks.
+
+Next recommended slice is gallery filtering and sorting by draft name, confirmation and preview availability. Native capture, offline drafts, recognition and derived images remain separate.

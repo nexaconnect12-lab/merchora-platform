@@ -98,9 +98,11 @@ builder.Services.AddRateLimiter(options =>
         if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<VerificationCommandEndpoint>() is not null)
             await VerificationCommandEndpoints.Error(429, "rate_limited").ExecuteAsync(context.HttpContext);
     };
-    options.AddPolicy("api", context => RateLimitPartition.GetFixedWindowLimiter(
-        (Issuer: context.User.FindFirst("iss")?.Value ?? "anonymous", Subject: context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "anonymous"),
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    // A gallery page can request twelve images. Bound image reads independently of seller commands.
+    foreach (var policy in new[] { "api", "studio-images" })
+        options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
+            (Issuer: context.User.FindFirst("iss")?.Value ?? "anonymous", Subject: context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "anonymous"),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 var app = builder.Build();
 app.UseExceptionHandler();

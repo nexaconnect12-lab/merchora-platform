@@ -1,6 +1,7 @@
 using Merchora.Application;
 using Merchora.Domain;
 using Microsoft.EntityFrameworkCore;
+using SkiaSharp;
 
 namespace Merchora.Infrastructure;
 
@@ -26,11 +27,40 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         return db.Set<StudioDraft>().Where(d => d.TenantId == tenant && d.StoreId == store && editors.Any());
     }
 
-    public async Task<DraftSummary[]?> List(IdentityKey actor, Guid tenant, Guid store, CancellationToken ct)
+    public async Task<GalleryPage?> Browse(IdentityKey actor, Guid tenant, Guid store, GalleryQuery query, CancellationToken ct)
     {
+        if (!query.Valid) throw new ArgumentException("Invalid gallery query.");
         if (!await Editors(actor, tenant, store).AnyAsync(ct)) return null;
-        return await Scoped(actor, tenant, store).OrderBy(d => d.Name).ThenBy(d => d.Id)
-            .Select(d => new DraftSummary(d.Id, d.Name, d.Revision)).ToArrayAsync(ct);
+        var drafts = Scoped(actor, tenant, store);
+        var term = query.Search!.Trim().ToLowerInvariant();
+        if (term.Length > 0) drafts = drafts.Where(d => d.Name.ToLower().Contains(term));
+        var total = await drafts.CountAsync(ct);
+        var items = await drafts.OrderBy(d => d.Name).ThenBy(d => d.Id)
+            .Skip((query.Page - 1) * GalleryQuery.PageSize).Take(GalleryQuery.PageSize)
+            .Select(d => new DraftSummary(d.Id, d.Name, d.Revision, d.Capture != null, d.Confirmed))
+            .ToArrayAsync(ct);
+        return new(items, query.Page, total, GalleryQuery.PageSize);
+    }
+
+    public async Task<byte[]?> Preview(IdentityKey actor, Guid tenant, Guid store, Guid id, bool thumbnail, CancellationToken ct)
+    {
+        var rgb = await Scoped(actor, tenant, store).Where(d => d.Id == id)
+            .Select(d => d.Capture).SingleOrDefaultAsync(ct);
+        if (rgb is not { Length: 256 * 256 * 3 }) return null;
+
+        // Encode only the normalized RGB capture. Original metadata never enters the gallery.
+        using var bitmap = new SKBitmap(256, 256, SKColorType.Rgba8888, SKAlphaType.Opaque);
+        var pixels = bitmap.GetPixelSpan();
+        for (int i = 0, j = 0; i < rgb.Length; i += 3, j += 4)
+        {
+            pixels[j] = rgb[i];
+            pixels[j + 1] = rgb[i + 1];
+            pixels[j + 2] = rgb[i + 2];
+            pixels[j + 3] = 255;
+        }
+        using var small = thumbnail ? bitmap.Resize(new SKImageInfo(128, 128), new SKSamplingOptions(SKFilterMode.Linear)) : null;
+        using var png = (small ?? bitmap).Encode(SKEncodedImageFormat.Png, 100);
+        return png.ToArray();
     }
 
     private DraftView View(StudioDraft d) => new(d.Id, d.Name, d.Confirmed, d.Revision, d.Capture, mock.Suggest(d.Capture));

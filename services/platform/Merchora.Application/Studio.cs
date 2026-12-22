@@ -25,7 +25,17 @@ public sealed record SaveDraft(int? ExpectedRevision, string? Name, bool Confirm
     }
 }
 
-public sealed record DraftSummary(Guid Id, string Name, int Revision);
+public sealed record DraftSummary(Guid Id, string Name, int Revision, bool HasPreview, bool Confirmed);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record GalleryQuery(int Page, string? Search)
+{
+    public const int PageSize = 12;
+    public bool Valid => Page is >= 1 and <= int.MaxValue / PageSize &&
+        Search is { Length: <= 120 } && !Search.Any(char.IsControl);
+}
+
+public sealed record GalleryPage(DraftSummary[] Items, int Page, int Total, int PageSize);
 public sealed record DraftView(Guid Id, string Name, bool Confirmed, int Revision, byte[]? Capture, ProductFact? Suggestion, bool StorageEnabled = false, bool OriginalBound = false);
 public interface ICaptureSuggestions
 {
@@ -45,7 +55,8 @@ public sealed class MockCaptureSuggestions : ICaptureSuggestions
 
 public interface IStudio
 {
-    Task<DraftSummary[]?> List(IdentityKey actor, Guid tenant, Guid store, CancellationToken ct);
+    Task<GalleryPage?> Browse(IdentityKey actor, Guid tenant, Guid store, GalleryQuery query, CancellationToken ct);
+    Task<byte[]?> Preview(IdentityKey actor, Guid tenant, Guid store, Guid id, bool thumbnail, CancellationToken ct);
     Task<DraftView?> Read(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct);
     Task<(bool Allowed, DraftView? Saved)> Save(IdentityKey actor, Guid tenant, Guid store, Guid id, SaveDraft input, CancellationToken ct);
 }

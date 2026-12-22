@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 in progress · private Studio Gallery delivered
+
+[Studio Gallery](modules/product-studio.md#phase-2--private-studio-gallery) adds 12-item pages, literal name search, confirmation state and authorized PNG thumbnails and previews. No schema change, original media read, paid AI or publication is required. Managed scopes remain disabled.
+
+Release build and EF model consistency passed. The .NET suite passed 636 tests with 513 opt-in skips. Tests cover duplicate names across pages, literal search, store and tenant mismatches, wrong issuer, revoked access and image throttling. Seller web type checks, 62 tests and production build passed. Two early Chromium runs timed out in the settings flow. The final fixture separates gallery and setup sellers and the API budgets image traffic independently from seller commands. The complete Chromium rerun passed against generated Keycloak, PostgreSQL and disposable MinIO, including 13 drafts across two pages, no matches, unsaved edits, phone-width gallery layout, image dimensions, anonymous and revoked denial, original recovery, settings and cleanup.
+
+This is Seller web coverage only. Pages are live reads and can shift during concurrent edits. Next recommended slice is gallery filtering and sorting.
+
 ## 2026-12-21 - Phase 2 in progress · private originals delivered
 
 Seller web supports explicit attachment and download of one [private original](modules/product-studio.md#phase-2--private-originals) per saved draft. The API validates images, checks current owner and edit grants, pins an immutable digest and uses conditional object creation. The initial preview and confirmed facts remain independent.

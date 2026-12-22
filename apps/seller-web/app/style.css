@@ -10,3 +10,20 @@
 .studio canvas{max-width:100%;border-radius:12px}
 .studio input[readonly]{background:#edf2ef}
 .studio button:disabled{opacity:.55;cursor:default}
+
+#gallery{margin:56px 0;padding-top:28px;border-top:1px solid var(--line);scroll-margin-top:16px}
+#gallery h2{font-size:clamp(24px,4vw,34px);letter-spacing:-.04em;margin:6px 0 18px}
+#gallery form,#gallery nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#gallery input{font:inherit;color:inherit;background:white;padding:12px 16px;min-width:0;width:min(100%,370px);border:1px solid #9baaa4;border-radius:12px}
+#gallery ul{padding:0;list-style:none;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));margin:24px 0}
+#gallery li{padding:12px;background:white;border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere}
+#gallery li a{display:block;font-weight:700;margin-top:12px}
+#gallery li a:hover{text-decoration:underline}
+#gallery small{color:var(--muted)}
+#gallery .picture{width:100%;height:auto;aspect-ratio:1;display:grid;place-items:center;background:#f0f3ec;color:var(--muted);border:0;padding:0;border-radius:10px;overflow:hidden;font-size:14px}
+#gallery button.picture:hover{outline:2px solid var(--ink)}
+#gallery img{display:block;width:100%;height:auto}
+#gallery nav{justify-content:center}
+#gallery button:disabled{opacity:.5;cursor:default}
+#gallery dialog{border:0;border-radius:20px;color:inherit;width:min(92%,320px);padding:24px;overflow-wrap:anywhere}
+#gallery dialog::backdrop{background:#10241ed1}

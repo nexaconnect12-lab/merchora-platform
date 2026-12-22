@@ -19,9 +19,25 @@ internal static class StudioEndpoints
         group.MapGet("", async (Guid tenantId, Guid storeId, HttpContext context, IStudio studio, CancellationToken ct) =>
         {
             if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
-            var list = await studio.List(actor, tenantId, storeId, ct);
-            return list == null ? Results.NotFound() : Results.Ok(list);
+            var first = await studio.Browse(actor, tenantId, storeId, new(1, ""), ct);
+            return first == null ? Results.NotFound() : Results.Ok(first.Items);
         });
+        // Read-only POST keeps private search terms out of request URLs and access logs.
+        group.MapPost("/gallery", async (Guid tenantId, Guid storeId, GalleryQuery query, HttpContext context, IStudio studio, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            if (!query.Valid) return Results.BadRequest();
+            var page = await studio.Browse(actor, tenantId, storeId, query, ct);
+            return page == null ? Results.NotFound() : Results.Ok(page);
+        }).WithMetadata(new RequestSizeLimitAttribute(2048));
+        group.MapGet("/{id:guid}/{size:regex(^(thumbnail|preview)$)}", async (Guid tenantId, Guid storeId, Guid id, string size,
+            HttpContext context, IStudio studio, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            var png = await studio.Preview(actor, tenantId, storeId, id, size == "thumbnail", ct);
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            return png == null ? Results.NotFound() : Results.File(png, "image/png");
+        }).RequireRateLimiting("studio-images");
         group.MapGet("/{id:guid}", async (Guid tenantId, Guid storeId, Guid id, HttpContext context, IStudio studio, CancellationToken ct) =>
         {
             if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();

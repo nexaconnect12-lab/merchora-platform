@@ -5,6 +5,7 @@ import { ApiFailure, sellerApi, sellerCommand, settings } from '../../../../../l
 import { formContext } from '../../../../../lib/setup-server.ts';
 import { matchesToken } from '../../../../../lib/setup-validation.ts';
 import { allowedApiRequest } from '../../../../../lib/api-policy.ts';
+import Gallery, { type GalleryPage } from './gallery';
 import Editor, { type Draft, type Save } from './editor';
 
 export const dynamic = 'force-dynamic';
@@ -25,15 +26,32 @@ export default async function Studio({ params, searchParams }: {
   const token = auth.csrf;
   const originalAuth = await formContext(path + '/original');
   if (!originalAuth) redirect('/');
-  let rows: Pick<Draft, 'id'|'name'|'revision'>[];
+  const gallery = list + '/gallery';
+  let first: GalleryPage;
   let current: Draft | null;
   try {
-    rows = await sellerApi(list, auth.session);
+    first = await sellerCommand(gallery, auth.session, 'POST', {page:1, search:''});
     current = draft ? await sellerApi<Draft>(path, auth.session) : null;
   } catch (error) {
     if (error instanceof ApiFailure && error.status === 401) redirect('/');
     if (error instanceof ApiFailure && [403,404].includes(error.status)) notFound();
     return <main>Studio unavailable. <a href={store}>Back to store</a></main>;
+  }
+
+  async function browse(page:number, search:string):Promise<GalleryPage | null> {
+    'use server';
+    const request = await headers();
+    const active = await formContext(path);
+    if (request.get('origin') !== settings().origin || request.get('sec-fetch-site') === 'cross-site' ||
+        !active || !matchesToken(active.csrf, token)) return null;
+    if (!Number.isSafeInteger(page) || page < 1 || typeof search !== 'string' || search.length > 120)
+      throw new Error('Invalid search.');
+    try {
+      return await sellerCommand<GalleryPage>(gallery, active.session, 'POST', {page, search});
+    } catch (error) {
+      if (error instanceof ApiFailure && [401,403,404].includes(error.status)) return null;
+      throw new Error('Gallery unavailable.');
+    }
   }
 
   async function save(input: Save) {
@@ -52,13 +70,10 @@ export default async function Studio({ params, searchParams }: {
 
   return <main>
     <a className="text-link" href={store}>← Back to store</a>
-    <header className="form-heading"><p className="eyebrow">PRIVATE · PRODUCT STUDIO</p>
+    <div className="form-heading"><p className="eyebrow">PRIVATE · PRODUCT STUDIO</p>
       <h1>{current ? 'Edit draft' : 'New product draft'}</h1>
-      <p>Only store editors can access these drafts. Saving never publishes a product.</p></header>
+      <p>Only store editors can access these drafts. Saving never publishes a product.</p><a className="text-link" href="#gallery">Browse Studio Gallery ↓</a></div>
     <Editor key={id} id={id} initial={current} save={save} originalToken={originalAuth.csrf}/>
-    <section className="form-heading"><h2>Saved drafts ({rows.length})</h2>
-      {current && <a className="text-link" href="?">+ New draft</a>}
-      {rows.map(row => <p key={row.id}><a className="text-link" href={'?draft='+row.id}>{row.name} · v{row.revision}</a></p>)}
-    </section>
+    <Gallery first={first} browse={browse} editing={!!current}/>
   </main>;
 }

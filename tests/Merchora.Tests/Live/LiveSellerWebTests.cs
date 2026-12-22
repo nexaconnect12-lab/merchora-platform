@@ -42,6 +42,13 @@ internal static class LiveSellerWebTests
         var setupSubject = new JsonWebToken(await stack.Token(username: "web-setup")).Subject;
         var foreignSlug = (await db.Stores.SingleAsync(s => s.Id == foreign.StoreId)).Slug;
         var first = grants[0];
+        for (var index = 0; index < 13; index++)
+            db.Add(new StudioDraft
+            {
+                TenantId = first.TenantId, StoreId = first.StoreId, Id = Guid.NewGuid(), Revision = 1,
+                Name = $"Gallery mug {index:D2}", Capture = index == 0 ? new byte[196608] : null
+            });
+        await db.SaveChangesAsync();
         Assert.True(StoreConfigurationInput.TryCreate("private-description-web-marker", "SG", "SGD", "en", "private-policy-web-marker", null, null, out var input));
         Assert.Null((await new StoreConfigurations(db, new UserProfiles(db, TimeProvider.System), TimeProvider.System).ReplaceAsync(identity, first.TenantId, first.StoreId, 0, input, default)).Error);
         var directory = Path.Combine(root, ".artifacts", "seller-web-live", Guid.NewGuid().ToString("N"));

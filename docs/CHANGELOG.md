@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Phase 2 private Studio Gallery
+
+Added paginated name search, confirmation indicators, private thumbnails and larger capture previews in Seller web. Gallery browsing preserves unsaved editor input.
+
 ## 2026-12-21 - Phase 2 private originals
 
 Added [immutable original uploads and authorized downloads](modules/product-studio.md) for saved Seller drafts, including private S3-compatible storage and disposable MinIO browser acceptance.
