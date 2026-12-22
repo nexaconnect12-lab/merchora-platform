@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 slice 15 - Studio Gallery readiness delivered
+
+[Gallery readiness](modules/product-studio.md#gallery-readiness) filters saved identification status before counting and paging. Cards and read-only batch review show missing fields and pending confirmations without additional fact values. Paid AI, publication and managed scopes remain disabled.
+
+Release test build and 647 .NET tests passed with 513 opt-in skips. Seller type checks, 83 tests and production build passed. The separate PostgreSQL and Chromium run verified combined filters, cross-page review, unchanged facts and revisions, stale selection rejection, preservation of unsaved edits and owned cleanup. Next recommended work is consolidated Studio acceptance against the Phase 2 roadmap. Phase 2 remains open pending further work and owner closeout. Physical device and Admin operational approvals remain separate.
+
 ## 2026-12-22 - Phase 2 slice 14 - identification readiness delivered
 
 [Readiness summaries](modules/product-studio.md#identification-readiness) cover missing facts, identifier issues, validation and confirmation status. Review acknowledgement stays local. Paid AI, publication and managed scopes remain disabled.

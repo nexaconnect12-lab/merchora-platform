@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-22 - Gallery readiness snapshots
+
+Cards reflect the saved revision at browse time. Reopen batch review to verify current access and revisions. Keep the editor and gallery criteria aligned when adding identifiers or facts. Readiness filtering checks saved facts before pagination, so measure query cost on representative large stores before rollout.
+
 ## 2026-12-22 - Readiness scope
 
 Local checks reflect editor values and the loaded revision. Store uniqueness and permissions can change. Save remains authoritative. Summary acknowledgement is temporary and conveys no publication approval or verification of real product identity.

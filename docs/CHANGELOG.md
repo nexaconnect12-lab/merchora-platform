@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Phase 2 gallery readiness
+
+Filter saved drafts by identification status, inspect missing details and review readiness across selected pages without editing products.
+
 ## 2026-12-22 - Phase 2 identification readiness
 
 The private Seller editor shows missing facts, identifier issues, pending confirmations and server conflicts. Sellers can review the current summary without modifying the draft.

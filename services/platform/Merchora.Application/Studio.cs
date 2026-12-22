@@ -62,11 +62,25 @@ public sealed record SaveDraft(int? ExpectedRevision, string? Name, bool Confirm
     }
 }
 
-public sealed record DraftSummary(Guid Id, string Name, int Revision, bool HasPreview, bool Confirmed);
+public sealed record DraftSummary
+{
+    public required Guid Id { get; init; }
+    public required string Name { get; init; }
+    public required int Revision { get; init; }
+    public required bool HasPreview { get; init; }
+    public required bool Confirmed { get; init; }
+    public required bool Ready { get; init; }
+    public required bool MissingBrand { get; init; }
+    public required bool MissingCategory { get; init; }
+    public required bool MissingModel { get; init; }
+    public required bool MissingDescription { get; init; }
+    public required bool MissingIdentifier { get; init; }
+    public required int UnconfirmedCount { get; init; }
+}
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record GalleryQuery(int Page, string? Search, string Order = "nameAsc",
-    bool? Confirmed = null, bool? HasPreview = null)
+    bool? Confirmed = null, bool? HasPreview = null, bool? Ready = null)
 {
     public const int PageSize = 12;
     public bool Valid => Page is >= 1 and <= int.MaxValue / PageSize &&

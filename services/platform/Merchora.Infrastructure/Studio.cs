@@ -38,14 +38,33 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         return db.Set<StudioDraft>().Where(d => d.TenantId == tenant && d.StoreId == store && editors.Any());
     }
 
+    // Saved drafts require a name. Field uniqueness and identifier syntax are enforced on write.
+    // Project presence and confirmation only, never fact values or image bytes.
+    private static IQueryable<DraftSummary> Summaries(IQueryable<StudioDraft> drafts)
+        => drafts.Select(d => new
+        {
+            d.Id, d.Name, d.Revision, d.Confirmed, HasPreview = d.Capture != null,
+            Brand = d.Facts.Any(f => f.Field == "brand"),
+            Category = d.Facts.Any(f => f.Field == "category"),
+            Model = d.Facts.Any(f => f.Field == "model"),
+            Description = d.Facts.Any(f => f.Field == "description"),
+            Identifier = d.Facts.Any(f => f.Field == "sellerSku" || f.Field == "manufacturerSku" || f.Field == "gtin"),
+            Unconfirmed = d.Facts.Count(f => f.Source != Provenance.UserConfirmed) + (d.Confirmed ? 0 : 1)
+        }).Select(d => new DraftSummary
+        {
+            Id = d.Id, Name = d.Name, Revision = d.Revision, Confirmed = d.Confirmed, HasPreview = d.HasPreview,
+            MissingBrand = !d.Brand, MissingCategory = !d.Category, MissingModel = !d.Model,
+            MissingDescription = !d.Description, MissingIdentifier = !d.Identifier, UnconfirmedCount = d.Unconfirmed,
+            Ready = d.Brand && d.Category && d.Model && d.Description && d.Identifier && d.Unconfirmed == 0
+        });
+
     public async Task<DraftSummary[]?> ReviewSelection(IdentityKey actor, Guid tenant, Guid store, GallerySelection selection, CancellationToken ct)
     {
         if (!selection.Valid) throw new ArgumentException("Invalid draft selection.");
         var requested = selection.Items!;
         var ids = requested.Select(x => x.Id).ToArray();
         // One scoped statement checks membership and projects current facts at the same snapshot.
-        var rows = await Scoped(actor, tenant, store).AsNoTracking().Where(d => ids.Contains(d.Id))
-            .Select(d => new DraftSummary(d.Id, d.Name, d.Revision, d.Capture != null, d.Confirmed))
+        var rows = await Summaries(Scoped(actor, tenant, store).AsNoTracking().Where(d => ids.Contains(d.Id)))
             .ToDictionaryAsync(d => d.Id, ct);
         if (rows.Count != ids.Length) return null;
         if (requested.Any(x => rows[x.Id].Revision != x.Revision)) return [];
@@ -61,13 +80,14 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         if (term.Length > 0) drafts = drafts.Where(d => d.Name.ToLower().Contains(term));
         if (query.Confirmed is bool confirmed) drafts = drafts.Where(d => d.Confirmed == confirmed);
         if (query.HasPreview is bool preview) drafts = drafts.Where(d => (d.Capture != null) == preview);
-        var total = await drafts.CountAsync(ct);
+        var summaries = Summaries(drafts);
+        if (query.Ready is bool ready) summaries = summaries.Where(d => d.Ready == ready);
+        var total = await summaries.CountAsync(ct);
         var ordered = query.Order == "nameDesc"
-            ? drafts.OrderByDescending(d => d.Name)
-            : drafts.OrderBy(d => d.Name);
+            ? summaries.OrderByDescending(d => d.Name)
+            : summaries.OrderBy(d => d.Name);
         var items = await ordered.ThenBy(d => d.Id)
             .Skip((query.Page - 1) * GalleryQuery.PageSize).Take(GalleryQuery.PageSize)
-            .Select(d => new DraftSummary(d.Id, d.Name, d.Revision, d.Capture != null, d.Confirmed))
             .ToArrayAsync(ct);
         return new(items, query.Page, total, GalleryQuery.PageSize);
     }

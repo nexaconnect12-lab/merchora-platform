@@ -82,11 +82,20 @@ internal static class LiveSellerWebTests
         Assert.Equal("CK_StudioFacts_Gtin", await InvalidInsert("036000291453"));
         Assert.Equal("UX_StudioFacts_StoreGtin", await InvalidInsert("0036000291452"));
         for (var index = 0; index < 13; index++)
-            db.Add(new StudioDraft
+        {
+            var galleryDraft = new StudioDraft
             {
                 TenantId = first.TenantId, StoreId = first.StoreId, Id = Guid.NewGuid(), Revision = 1,
                 Name = $"Gallery mug {index:D2}", Confirmed = index % 2 == 0, Capture = index == 0 ? new byte[196608] : null
-            });
+            };
+            if (index == 12)
+                foreach (var field in new[] { "brand", "category", "model", "description", "sellerSku" })
+                    galleryDraft.Facts.Add(new StudioFact
+                    {
+                        Field = field, Value = "private-gallery-value", Source = Provenance.UserConfirmed
+                    });
+            db.Add(galleryDraft);
+        }
         await db.SaveChangesAsync();
         Assert.True(StoreConfigurationInput.TryCreate("private-description-web-marker", "SG", "SGD", "en", "private-policy-web-marker", null, null, out var input));
         Assert.Null((await new StoreConfigurations(db, new UserProfiles(db, TimeProvider.System), TimeProvider.System).ReplaceAsync(identity, first.TenantId, first.StoreId, 0, input, default)).Error);
@@ -116,6 +125,12 @@ internal static class LiveSellerWebTests
                         var selection = await db.Set<StudioDraft>().AsNoTracking().Where(d => d.StoreId == first.StoreId)
                             .OrderBy(d => d.Name).ToArrayAsync();
                         Assert.Equal(13, selection.Length);
+                        var reviewedFacts = await db.Set<StudioFact>().AsNoTracking().Where(f => f.StoreId == first.StoreId).ToListAsync();
+                        Assert.Equal(5, reviewedFacts.Count);
+                        Assert.All(reviewedFacts, f => {
+                            Assert.Equal(Provenance.UserConfirmed, f.Source);
+                            Assert.Equal("private-gallery-value", f.Value);
+                        });
                         for (var index = 0; index < selection.Length; index++)
                         {
                             Assert.Equal($"Gallery mug {index:D2}", selection[index].Name);

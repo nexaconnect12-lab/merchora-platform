@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Merchora.Application;
 using Merchora.Infrastructure;
+using Merchora.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
@@ -76,6 +77,60 @@ public sealed class GalleryTests
     }
 
     [Fact]
+    public async Task ReadinessFiltersBeforePagingAndReviewReturnsOnlyScopedSavedIndicators()
+    {
+        await using var factory = new ApiFactory { SeedStore = true };
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var sibling = await StoreTestData.Seed(db, new("test-issuer", "member"));
+        var root = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts/gallery";
+        var ids = Enumerable.Range(0, 17).Select(_ => Guid.NewGuid()).ToArray();
+        for (var i = 0; i < ids.Length; i++)
+        {
+            var draft = new StudioDraft { TenantId = ApiFactory.Tenant, StoreId = ApiFactory.Store, Id = ids[i],
+                Name = $"Cup {i:D2}", Revision = 1, Confirmed = i != 13 };
+            foreach (var key in new[] { "brand", "category", "model", "description", "manufacturerSku" })
+            {
+                if (i == 14 && key == "model" || i == 15 && key == "manufacturerSku") continue;
+                draft.Facts.Add(new StudioFact { Field = key, Value = $"private-{i}", Source = Provenance.UserConfirmed });
+            }
+            if (i == 16) draft.Facts.Add(new StudioFact { Field = "gtin", Value = "96385074", Source = Provenance.UserEntered });
+            db.Add(draft);
+        }
+        var outside = new StudioDraft { TenantId = sibling.TenantId, StoreId = sibling.StoreId, Id = ids[14],
+            Revision = 1, Name = "Other", Confirmed = true };
+        outside.Facts.Add(new StudioFact { Field = "model", Value = "private-other", Source = Provenance.UserConfirmed });
+        db.Add(outside);
+        await db.SaveChangesAsync();
+
+        async Task<GalleryPage> Browse(bool ready, int page)
+        {
+            using var result = await client.PostAsJsonAsync(root,new GalleryQuery(page,"cup",Ready:ready));
+            result.EnsureSuccessStatusCode();
+            Assert.DoesNotContain("private-",await result.Content.ReadAsStringAsync());
+            return (await result.Content.ReadFromJsonAsync<GalleryPage>())!;
+        }
+        var ready = await Browse(true,2);
+        Assert.Equal(13,ready.Total);
+        Assert.Equal(ids[12],Assert.Single(ready.Items).Id);
+        Assert.True(ready.Items[0].Ready);
+        var incomplete = await Browse(false,1);
+        Assert.Equal(4,incomplete.Total);
+        Assert.Equal(1,incomplete.Items[0].UnconfirmedCount);
+        Assert.True(incomplete.Items[1].MissingModel);
+        Assert.True(incomplete.Items[2].MissingIdentifier);
+        Assert.Equal(1,incomplete.Items[3].UnconfirmedCount);
+        using var batch = await client.PostAsJsonAsync(root + "/review",
+            new GallerySelection(incomplete.Items.Select(d=>new DraftReference(d.Id,d.Revision)).ToArray()));
+        var json = await batch.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("private-",json);
+        Assert.DoesNotContain("96385074",json);
+        Assert.Equal(incomplete.Items,await batch.Content.ReadFromJsonAsync<DraftSummary[]>());
+    }
+
+    [Fact]
     public async Task ImagesAreRateLimitedSeparatelyFromSellerCommands()
     {
         await using var factory = new ApiFactory { SeedStore = true };
@@ -140,7 +195,7 @@ public sealed class GalleryTests
             Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync(root+"/gallery",bad)).StatusCode);
         foreach (var bad in new object[] {
             new {page=1, search="", order="revision"}, new {page=1, search="", order=(string?)null},
-            new {page=1, search="", confirmed="false"}, new {page=1, search="", hasPreview=1},
+            new {page=1, search="", ready="false"}, new {page=1, search="", confirmed="false"}, new {page=1, search="", hasPreview=1},
             new {page=1, search="", storeId=foreign.StoreId} })
             Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync(root+"/gallery",bad)).StatusCode);
         var first = await Browse(1," mUG ");

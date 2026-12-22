@@ -3,7 +3,19 @@
 import { selectionLimit, type DraftReference, defaults, type GalleryFilters } from '../../../../../lib/gallery.ts';
 import { useRef, useState } from 'react';
 
-type Item = {id:string; name:string; revision:number; confirmed:boolean; hasPreview:boolean};
+type Item = {id:string; name:string; revision:number; confirmed:boolean; hasPreview:boolean;
+  ready:boolean; missingBrand:boolean; missingCategory:boolean; missingModel:boolean;
+  missingDescription:boolean; missingIdentifier:boolean; unconfirmedCount:number};
+
+function ReadinessBadge({item}:{item:Item}) {
+  const missing=[item.missingBrand && 'brand',item.missingCategory && 'category',
+    item.missingModel && 'model',item.missingDescription && 'description',item.missingIdentifier && 'SKU or GTIN'].filter(Boolean);
+  return <div className="gallery-readiness">
+    <span className={item.ready?'ready':'incomplete'}>{item.ready?'Ready':'Incomplete'}</span>
+    {missing.length>0 && <small>Missing · {missing.join(', ')}</small>}
+    {item.unconfirmedCount>0 && <small>Awaiting confirmation · {item.unconfirmedCount}</small>}
+  </div>;
+}
 export type ReviewResult = Item[] | 'denied' | 'stale';
 export type GalleryPage = {items:Item[]; total:number; page:number; pageSize:number};
 
@@ -15,7 +27,7 @@ function Picture({item, size}:{item:Item; size:'preview'|'thumbnail'}) {
 }
 
 function differs(a:GalleryFilters,b:GalleryFilters) {
-  return a.search !== b.search || a.order !== b.order || a.confirmed !== b.confirmed || a.hasPreview !== b.hasPreview;
+  return a.search !== b.search || a.order !== b.order || a.confirmed !== b.confirmed || a.hasPreview !== b.hasPreview || a.ready !== b.ready;
 }
 
 function choice(value:string) {
@@ -38,6 +50,7 @@ export default function Gallery({first,browse,review,editing}:{
   const [reviewed,setReviewed] = useState<Item[]>([]);
   const [notice,setNotice] = useState('');
   const batch = useRef<HTMLDialogElement>(null);
+  const readyCount=reviewed.filter(item=>item.ready).length;
   const ids = new Set(chosen.map(item=>item.id));
   const remaining = data.items.filter(item=>!ids.has(item.id));
   const visible = data.items.length - remaining.length;
@@ -110,13 +123,20 @@ export default function Gallery({first,browse,review,editing}:{
           <option value="all">All drafts</option><option value="yes">With preview</option><option value="no">Without preview</option>
         </select>
       </label>
+      <label>Identification status
+        <select disabled={busy} value={input.ready===null?'all':input.ready?'yes':'no'}
+          onChange={event=>setInput({...input,ready:choice(event.target.value)})}>
+          <option value="all">All statuses</option><option value="yes">Ready</option><option value="no">Incomplete</option>
+        </select>
+      </label>
       <button disabled={busy}>Search</button>
       {(dirty || differs(applied,defaults)) && <button type="button" className="secondary" disabled={busy} onClick={()=>load(1,defaults)}>Clear</button>}
       {editing && <a className="text-link" href="?">+ New draft</a>}
     </form>
+    <p className="help">Ready means the saved name, brand, category, model, description and all supplied identifiers are confirmed, with at least one SKU or GTIN.</p>
     {dirty && !busy && <p>Choose Search to apply your changes.</p>}
     {failed && <p role="alert">Gallery unavailable. Try again to refresh these results.</p>}
-    {!data.items.length && <p>{(applied.search || applied.confirmed !== null || applied.hasPreview !== null) ? 'No matching drafts.' : data.page > 1 ? 'No more drafts.' : 'Save your first draft to see it here.'}</p>}
+    {!data.items.length && <p>{(applied.search || applied.confirmed !== null || applied.hasPreview !== null || applied.ready !== null) ? 'No matching drafts.' : data.page > 1 ? 'No more drafts.' : 'Save your first draft to see it here.'}</p>}
     <div className="selection">
       <div aria-live="polite">
         <strong>{chosen.length} of {selectionLimit} selected</strong>
@@ -142,6 +162,7 @@ export default function Gallery({first,browse,review,editing}:{
       </button> : <div className="picture">No preview</div>}
       <a href={'?draft='+item.id}>{item.name}</a>
       <small>{item.confirmed ? 'Name confirmed' : 'Draft'} · v{item.revision}</small>
+      <ReadinessBadge item={item}/>
     </li>)}</ul>
     {(pages > 1 || data.page > 1) && <nav aria-label="Gallery pages">
       <button className="secondary" disabled={busy || dirty || data.page === 1} onClick={()=>load(data.page-1,applied)}>Previous</button>
@@ -151,9 +172,11 @@ export default function Gallery({first,browse,review,editing}:{
     <dialog ref={batch} className="batch" aria-label="Selected draft review" onClose={()=>setReviewed([])}>
       <h3>Review selected drafts</h3>
       <p>Read only · {reviewed.length} selected · {reviewed.filter(item=>item.confirmed).length} confirmed · {reviewed.filter(item=>item.hasPreview).length} with preview</p>
+      <p>{readyCount} ready · {reviewed.length-readyCount} incomplete · {reviewed.filter(item=>item.missingIdentifier).length} missing an identifier</p>
       <ol>{reviewed.map(item=><li key={item.id}>
         <strong>{item.name}</strong>
         <small>v{item.revision} · {item.confirmed ? 'Name confirmed' : 'Unconfirmed'} · {item.hasPreview ? 'With preview' : 'No preview'}</small>
+        <ReadinessBadge item={item}/>
       </li>)}</ol>
       <button onClick={()=>batch.current?.close()}>Close review</button>
     </dialog>
