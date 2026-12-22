@@ -1,5 +1,9 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 slice 10 - phone acceptance in progress
+
+[Android emulator checks](modules/product-studio.md#phone-acceptance) covered Chrome permission recovery, live rotation, cancellation and gallery review. Type checks, 73 Seller tests, production build and isolated Chromium integration passed, including simulated permission denial and rejected continuous-focus constraints. Next run the physical matrix on iPhone Safari and Android Chrome, including real-label autofocus. Neither phone was connected. Paid AI and publication remain disabled.
+
 ## 2026-12-22 - Phase 2 in progress - local barcode scanning delivered
 
 [Seller web scanning](modules/product-studio.md#phase-2---local-barcode-scanning) reads camera frames and local photos. Explicit review stages a validated GTIN. Only a separate save checks store duplicates and persists facts. Paid AI, publication and managed scopes remain disabled.

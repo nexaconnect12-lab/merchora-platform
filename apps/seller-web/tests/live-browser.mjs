@@ -20,6 +20,11 @@ async function barcodePhoto(page,code,camera=false) {
       if (options.audio!==false) throw Error();
       const stream = canvas.captureStream(10);
       window.testTrack = stream.getVideoTracks()[0];
+      window.testTrack.getCapabilities = ()=>({focusMode:['continuous']});
+      window.testTrack.applyConstraints = async constraints=>{
+        window.requestedFocus=constraints.advanced[0].focusMode;
+        throw new DOMException('Unsupported','OverconstrainedError');
+      };
       const repaint = setInterval(()=>{
         if (window.testTrack.readyState==='ended') clearInterval(repaint);
         else ctx.fillRect(64,10,4,180);
@@ -300,14 +305,20 @@ try {
   await studio.getByLabel('Barcode (GTIN)').fill('0036000291452');
   assert.equal(await studio.getByLabel('Confirm GTIN on save').isChecked(),false);
   phase='camera scan and explicit review';
-  await barcodePhoto(studio,'036000291452',true);
+  await studio.evaluate(()=>{
+    navigator.mediaDevices.getUserMedia = async ()=>{throw new DOMException('Denied','NotAllowedError');};
+  });
   await studio.getByRole('button',{name:'Scan barcode'}).click();
   const camera = studio.getByRole('dialog',{name:'Scan barcode'});
+  await camera.getByText('Start camera').click();
+  await camera.getByText(/Camera permission denied/).waitFor({timeout:5000});
+  await barcodePhoto(studio,'036000291452',true);
   await camera.getByText('Start camera').click();
   phase='camera playback';
   await camera.getByText('Read frame').click({timeout:5000});
   phase='camera decode';
   await camera.getByText('036000291452',{exact:true}).waitFor({timeout:5000});
+  assert.equal(await studio.evaluate(()=>window.requestedFocus),'continuous');
   assert.equal(await studio.evaluate(()=>window.testTrack.readyState),'ended');
   assert.equal(await studio.getByLabel('Barcode (GTIN)').inputValue(),'0036000291452');
   await camera.getByText('Confirm and use GTIN').click();

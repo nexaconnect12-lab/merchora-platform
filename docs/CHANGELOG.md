@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Phase 2 scanner phone checks
+
+Added a synthetic loopback phone fixture, permission recovery guidance, inline preview during startup, optional continuous focus and camera interruption handling. Recorded Android Chrome emulator results and pending physical checks.
+
 ## 2026-12-22 - Phase 2 local barcode scanning
 
 Seller web can read EAN-8, UPC-A, EAN-13 and ITF-14 from a camera frame or gallery photo locally. Sellers review a preview and explicitly apply the digits before a separate private draft save. Store duplicate protection and confirmed-field locks remain in force.

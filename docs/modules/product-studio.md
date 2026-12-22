@@ -89,4 +89,21 @@ Bundled ZXing reads EAN-8, UPC-A, EAN-13 and ITF-14 locally. The browser samples
 
 **Confirm and use GTIN** stages the value and checks pending confirmation. Cancel leaves the editor unchanged. Confirmed GTINs require explicit replacement permission first. **Save private draft** performs the existing authorized, store-scoped duplicate check and persists the seller's choice. Scan images never accompany that request.
 
-Next recommended slice is physical-device acceptance for camera permission, focus, rotation, image selection and cancellation on iOS and Android.
+## Phone acceptance
+
+Run `npm run test:phone` from apps/seller-web with development dependencies installed. The loopback-only fixture bundles the actual scanner, styles and decoder with a synthetic editor. It has no account, backend, upload or save endpoint. Open http://127.0.0.1:42821/ on the host to display or print the test label. Use only generated labels.
+
+- On an authorized Android device with USB debugging, use `adb -s SERIAL reverse tcp:42821 tcp:42821` and open that same URL in Chrome. Remove the mapping with `adb -s SERIAL reverse --remove tcp:42821` when done.
+- For Safari use an approved private HTTPS relay to that loopback server with upstream Host set to 127.0.0.1:42821 and a certificate already trusted by the phone. Do not expose the development server publicly or bypass certificate checks. Stop the relay and fixture after testing.
+
+Record the revision, device model, OS, browser version, date and outcomes below for each physical phone. Keep identifiers, images and private browser logs out of evidence.
+
+1. Start with fresh site permissions. Opening the dialog should not prompt. Start camera, deny access and check recovery guidance and photo fallback. Reset site permissions, retry and grant access. Check inline rear preview without microphone use.
+2. Move a printed test label from close range to normal reading distance. Verify optical focus recovers and **Read frame** returns 036000291452. Repeat after rotating portrait to landscape and back. Check the preview is upright and buttons remain reachable by scrolling.
+3. Cancel live preview and check the camera indicator turns off. Repeat by backgrounding the browser. Return and verify the editor still shows 96385074.
+4. Open the gallery, dismiss it, then select a saved PNG of the test label. Check the preview and leading zero. Cancel review and check the editor is unchanged. Repeat and confirm. Only confirmation should change the editor to 036000291452. Reload to reset.
+5. Remove synthetic photos and temporary permissions. Record failures separately. Both physical browsers must pass before closing the device gate.
+
+### Evidence on 2026-12-22
+
+Pixel 10a read-only emulator, Android 17, Chrome 145.0.7632.218. Dismissing the site prompt showed permission guidance. One-time site and OS grants opened inline video. Portrait 720 x 1280 rotated to 1280 x 720 with a live track. Cancel ended that track and preserved 96385074. Native picker cancellation returned to the dialog. Selecting the generated PNG decoded UPC-A 036000291452, confirmation staged it and reload reset it. The emulator reported continuous focus in settings but did not advertise continuous focus in capabilities. No optical focus or real-label capture claim. Physical iPhone Safari and Android Chrome remain pending.

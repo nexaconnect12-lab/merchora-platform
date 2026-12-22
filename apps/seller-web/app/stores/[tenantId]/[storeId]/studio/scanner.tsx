@@ -12,7 +12,7 @@ export default function Scanner({current,locked,onUse}:{
   const stream = useRef<MediaStream|null>(null);
   const request = useRef(0);
   const [candidate,setCandidate] = useState<Candidate|null>(null);
-  const [state,setState] = useState<'idle'|'busy'|'camera'|'review'>('idle');
+  const [state,setState] = useState<'idle'|'busy'|'starting'|'camera'|'review'>('idle');
   const [message,setMessage] = useState('');
 
   function stop() {
@@ -60,13 +60,30 @@ export default function Scanner({current,locked,onUse}:{
         return;
       }
       stream.current = active;
+      const track = active.getVideoTracks()[0];
+      track.addEventListener('ended',()=>{
+        if (stream.current !== active) return;
+        reset();
+        setMessage('Camera interrupted. Start again or choose a photo.');
+      },{once:true});
+      setState('starting');
       video.current!.srcObject = active;
       await video.current!.play();
-      if (ticket === request.current) setState('camera');
-    } catch {
+      if (ticket !== request.current) return;
+      setState('camera');
+      // Continuous focus is optional. Keep the native default when unsupported.
+      try {
+        const caps = track.getCapabilities?.() as MediaTrackCapabilities & {focusMode?: string[]};
+        if (caps?.focusMode?.includes('continuous')) {
+          await track.applyConstraints({advanced:[{focusMode:'continuous'} as MediaTrackConstraintSet]});
+        }
+      } catch { /* A rejected focus preference must not block capture. */ }
+    } catch (error) {
       if (ticket !== request.current) return;
       reset();
-      setMessage('Camera unavailable. Allow camera access or choose a photo.');
+      setMessage(error instanceof DOMException && error.name==='NotAllowedError'
+        ? 'Camera permission denied. Allow access in site settings and try again, or choose a photo.'
+        : 'Camera unavailable. Use a secure connection or choose a photo.');
     }
   }
 
@@ -118,10 +135,13 @@ export default function Scanner({current,locked,onUse}:{
     <dialog ref={dialog} className="barcode-scan" aria-label="Scan barcode" onClose={reset}>
       <h3>Scan barcode</h3>
       <p>Center one EAN-8, UPC-A, EAN-13 or ITF-14 barcode. The image stays on this device.</p>
-      <video ref={video} muted playsInline hidden={state!=='camera'}/>
+      <video ref={video} muted playsInline hidden={state!=='camera' && state!=='starting'}/>
       <canvas ref={canvas} hidden={state!=='review'} aria-label="Scanned barcode image"/>
       {state==='busy' && <p role="status">Preparing scan…</p>}
-      {state==='camera' && <button type="button" onClick={()=>scan()}>Read frame</button>}
+      {state==='camera' && <>
+        <p>Hold steady until the bars look sharp. Move farther away if needed.</p>
+        <button type="button" onClick={()=>scan()}>Read frame</button>
+      </>}
       {candidate && <>
         <p>Barcode detected · {candidate.format}</p>
         <strong>{candidate.digits}</strong>

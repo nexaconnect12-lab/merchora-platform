@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-22 - Physical scanner gate open
+
+Virtual cameras cannot establish optical autofocus or label readability. Browser capability reporting varies. Request continuous focus only when offered and retain native defaults on rejection. Require separate physical iPhone and Android results.
+
 ## 2026-12-22 - Phase 2 barcode recognition
 
 A valid check digit cannot identify the intended product. Sampling may miss adjacent codes, and glare or poor focus may prevent decoding. Require visual comparison, reject conflicting reads and retain manual entry. Test camera permissions and real labels on physical devices before release. The 24 MP check occurs after browser image decoding, so large compressed photos can still put pressure on device memory.

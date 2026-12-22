@@ -52,6 +52,7 @@
 .barcode-scan::backdrop{background:#10241ed1}
 .barcode-scan h3{margin:0}
 .barcode-scan video,.studio .barcode-scan canvas{max-height:36dvh;max-width:100%;object-fit:contain}
+.studio .barcode-scan video{width:100%;background:#10241e}
 .barcode-scan [hidden]{display:none}
 .barcode-scan strong{font:600 22px monospace;letter-spacing:1px}
 .barcode-scan button,.studio #gtin-help{margin:8px 8px 8px 0}
