@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-22 - Label OCR accuracy and device capacity
+
+Stylized fonts, glare and unsupported scripts can produce plausible incorrect text. Review against the photo and keep confirmation separate. The browser decodes before checking the pixel limit. Test on lower-memory phones. Cancel discards results, though a worker still loading its model may finish initialization before termination.
+
 ## 2026-12-22 - Physical scanner gate open
 
 Virtual cameras cannot establish optical autofocus or label readability. Browser capability reporting varies. Request continuous focus only when offered and retain native defaults on rejection. Require separate physical iPhone and Android results.

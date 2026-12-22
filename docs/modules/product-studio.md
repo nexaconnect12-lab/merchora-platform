@@ -107,3 +107,13 @@ Record the revision, device model, OS, browser version, date and outcomes below 
 ### Evidence on 2026-12-22
 
 Pixel 10a read-only emulator, Android 17, Chrome 145.0.7632.218. Dismissing the site prompt showed permission guidance. One-time site and OS grants opened inline video. Portrait 720 x 1280 rotated to 1280 x 720 with a live track. Cancel ended that track and preserved 96385074. Native picker cancellation returned to the dialog. Selecting the generated PNG decoded UPC-A 036000291452, confirmation staged it and reload reset it. The emulator reported continuous focus in settings but did not advertise continuous focus in capabilities. No optical focus or real-label capture claim. Physical iPhone Safari and Android Chrome remain pending.
+
+## Local label OCR
+
+Choose **Read product label** in a private Seller web draft. Use a clear English label photo (JPEG, PNG or WebP, up to 10 MB and 24 megapixels). Compare the extracted text with the preview, correct it and keep only the portion for one destination. Review the existing value before **Apply reviewed text**. Cancel discards this reading.
+
+- Choose product name, brand, category, model or description. Use one line up to 120 characters or up to 2000 for description. SKU and GTIN continue through their dedicated controls.
+- OCR cannot target saved confirmations, even while unlocked for manual edits, or fields with pending confirmation. Apply stages the reviewed value as an unconfirmed edit. Confirm separately if appropriate. Only **Save private draft** persists through normal authorization, revision and fact checks. The applied value uses the existing seller-entered or seller-confirmed provenance.
+- Recognition uses a local Tesseract.js worker. Only the reviewed field can be submitted. The label image, raw transcript and preview remain separate from capture and original storage. No paid service, external model host or catalog write is involved.
+- Run npm ci and npm run build in apps/seller-web. The prebuild and predev hooks copy the worker, portable LSTM core, license notices and English data into public/label-ocr. Include that generated directory when packaging the web app. The worker alone receives WebAssembly permission and same-origin network access. Loading assets requires access to the Seller host. No offline app guarantee.
+- Images are scaled to a 2000-pixel longest side. Unreadable images, transcripts over 8000 characters and a 45-second timeout fall back to retry or manual entry. Test real packaging and memory pressure on physical devices before release.

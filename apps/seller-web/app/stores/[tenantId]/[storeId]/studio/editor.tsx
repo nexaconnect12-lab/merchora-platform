@@ -1,5 +1,7 @@
 'use client';
 
+import LabelReader from './label-reader';
+import {canStage,type Target} from '../../../../../lib/label-text.ts';
 import Scanner from './scanner';
 import { useEffect, useRef, useState } from 'react';
 
@@ -49,6 +51,7 @@ export default function Editor({ id, initial, save, originalToken }: {
   const [recover,setRecover] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const locked = initial?.confirmed && !replace;
+  const allowed=(key:Target)=>canStage(key,facts,edits,!!initial?.confirmed || confirm);
   const link = '?draft=' + id;
 
   useEffect(() => {
@@ -122,6 +125,12 @@ export default function Editor({ id, initial, save, originalToken }: {
         setReplace(e.target.checked); setName(initial.name); setConfirm(false);
       }}/> Allow replacing my confirmed name on save</label>}
       {!locked && <label><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/> Confirm this product name</label>}
+      <LabelReader allowed={allowed} current={key=>key==='name'?name:edits[key]?.value ?? facts[key]?.value ?? ''}
+        stage={(key,value)=>{
+          if (!allowed(key)) return;
+          if (key==='name') setName(value);
+          else setEdits({...edits,[key]:{value,confirm:false,replaceConfirmed:false}});
+        }}/>
       <div className="draft-facts">
         <h2>Product details</h2>
         <p>Optional · Confirm only details you have checked. Clearing a field removes its saved value on save.</p>

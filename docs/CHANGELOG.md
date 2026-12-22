@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Phase 2 local label OCR
+
+Seller web reads English label photos locally. Sellers compare, correct and apply one field before choosing whether to confirm and save. Existing confirmed facts remain protected.
+
 ## 2026-12-22 - Phase 2 scanner phone checks
 
 Added a synthetic loopback phone fixture, permission recovery guidance, inline preview during startup, optional continuous focus and camera interruption handling. Recorded Android Chrome emulator results and pending physical checks.

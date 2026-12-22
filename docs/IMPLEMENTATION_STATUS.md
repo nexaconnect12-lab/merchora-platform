@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 slice 11 - local English label OCR delivered
+
+[Seller-reviewed label extraction](modules/product-studio.md#local-label-ocr) stages one editable text field per reading. Saved and pending confirmations stay protected. No additional database writes, paid AI or publication were enabled.
+
+Type checks, 75 Seller web tests and production build passed. Isolated Chromium with generated identities and disposable storage exercised actual Tesseract recognition of a generated English PNG, cancellation, same-origin requests, manual correction, staging and confirmation locks. Owned cleanup passed. Next validate real labels, memory and recognition performance on iPhone Safari and Android Chrome alongside the open slice 10 scanner gate.
+
 ## 2026-12-22 - Phase 2 slice 10 - phone acceptance in progress
 
 [Android emulator checks](modules/product-studio.md#phone-acceptance) covered Chrome permission recovery, live rotation, cancellation and gallery review. Type checks, 73 Seller tests, production build and isolated Chromium integration passed, including simulated permission denial and rejected continuous-focus constraints. Next run the physical matrix on iPhone Safari and Android Chrome, including real-label autofocus. Neither phone was connected. Paid AI and publication remain disabled.

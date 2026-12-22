@@ -15,3 +15,5 @@ TestResults/
 **/test-results/
 **/tsconfig.tsbuildinfo
 **/next-env.d.ts
+
+/apps/seller-web/public/label-ocr/
