@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Private Studio SKU management
+
+Added seller and manufacturer SKU fields, explicit confirmation and duplicate feedback that retains unsaved edits. A scoped unique index protects competing saves.
+
 ## 2026-12-22 - Structured product facts
 
 Added four optional private draft fields with server-derived provenance, individual confirmation and protected replacement or clearing. Existing draft saves can omit these details.

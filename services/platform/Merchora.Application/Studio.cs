@@ -6,10 +6,17 @@ namespace Merchora.Application;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FactEdit(string Field, string Value, bool Confirm = false, bool ReplaceConfirmed = false)
 {
-    internal bool Valid => Field is "brand" or "category" or "model" or "description" &&
+    internal bool Valid => Field is "brand" or "category" or "model" or "description" or "sellerSku" or "manufacturerSku" &&
         Value != null && Value.Length <= (Field == "description" ? 2000 : 120) &&
         !Value.Any(c => char.IsControl(c) && !(Field == "description" && c is '\r' or '\n')) &&
+        (!IsSku() || ValidSku(Value.Trim())) &&
         (!Confirm || !string.IsNullOrWhiteSpace(Value));
+
+    public bool IsSku() => Field is "sellerSku" or "manufacturerSku";
+
+    private static bool ValidSku(string value) => value.Length == 0 ||
+        (value.Length <= 64 && char.IsAsciiLetterOrDigit(value[0]) &&
+         value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' or '/'));
 
     private string Normalized => Value.ReplaceLineEndings("\n").Trim();
 
@@ -26,6 +33,8 @@ public sealed record FactEdit(string Field, string Value, bool Confirm = false, 
     }
 }
 
+public sealed record DraftSaveResult(bool Allowed, DraftView? Saved, string? DuplicateField = null);
+
 public sealed record SavedFact(string Value, string Source);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -34,7 +43,7 @@ public sealed record SaveDraft(int? ExpectedRevision, string? Name, bool Confirm
 {
     public bool Valid => ExpectedRevision is >= 0 and < int.MaxValue &&
         Name is { Length: <= 120 } && !string.IsNullOrWhiteSpace(Name) && !Name.Any(char.IsControl) &&
-        (Changes == null || (Changes.Length <= 4 && Changes.All(edit => edit != null && edit.Valid) &&
+        (Changes == null || (Changes.Length <= 6 && Changes.All(edit => edit != null && edit.Valid) &&
             Changes.DistinctBy(edit => edit.Field).Count() == Changes.Length)) &&
         (Capture == null || ExpectedRevision == 0 && Capture.Length == 256 * 256 * 3);
 
@@ -100,5 +109,5 @@ public interface IStudio
     Task<GalleryPage?> Browse(IdentityKey actor, Guid tenant, Guid store, GalleryQuery query, CancellationToken ct);
     Task<byte[]?> Preview(IdentityKey actor, Guid tenant, Guid store, Guid id, bool thumbnail, CancellationToken ct);
     Task<DraftView?> Read(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct);
-    Task<(bool Allowed, DraftView? Saved)> Save(IdentityKey actor, Guid tenant, Guid store, Guid id, SaveDraft input, CancellationToken ct);
+    Task<DraftSaveResult> Save(IdentityKey actor, Guid tenant, Guid store, Guid id, SaveDraft input, CancellationToken ct);
 }

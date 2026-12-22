@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 in progress · SKU management delivered
+
+[Product identification](modules/product-studio.md#phase-2--product-identification) adds seller and manufacturer SKUs to private Seller web drafts. Each type reserves its own trimmed, case-insensitive identifier per store. Independent confirmation, explicit replacement and clearing use the existing revision and permission checks. The API and UI preserve leading zeros and spelling.
+
+Release build and EF consistency passed. The .NET suite passed 641 tests with 513 opt-in skips. Seller web type checks, 67 tests and production build passed. Live PostgreSQL checks verified competing connections produced a single winner and the unique index rejected a direct duplicate. Chromium with generated Keycloak and disposable MinIO verified duplicate feedback, retained input, confirmation, replacement, persisted provenance, reload and owned cleanup.
+
+Migration 20261222013023_StoreScopedStudioSkus ran only in disposable resources. Shared deployment and physical device checks remain open. Paid AI, publication and managed scopes remain disabled. Next recommended slice is barcode and GTIN entry with check-digit validation.
+
 ## 2026-12-22 - Phase 2 in progress · structured draft facts delivered
 
 Seller web and the scoped draft API support [brand, category, model and description](modules/product-studio.md#phase-2--structured-draft-facts) with independent seller-entered and seller-confirmed provenance. Explicit changes, clearing and the name save share one revision and transaction. Gallery and review summaries omit these private details.

@@ -100,9 +100,16 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             .HasForeignKey(x => new { x.TenantId, x.StoreId, x.DraftId }).OnDelete(DeleteBehavior.Restrict);
         fact.Property(x => x.Source).HasConversion<string>().HasMaxLength(32);
         fact.Property(x => x.Value).HasMaxLength(2000);
+        var skuValue = Database.IsNpgsql() ? "upper(\"Value\" COLLATE \"C\")" : "upper(\"Value\")";
+        fact.Property<string>("SkuKey").HasMaxLength(64)
+            .HasComputedColumnSql($"CASE WHEN \"Field\" IN ('sellerSku','manufacturerSku') THEN {skuValue} END", stored: true);
+        fact.HasIndex("TenantId", "StoreId", "Field", "SkuKey").IsUnique().HasDatabaseName("UX_StudioFacts_StoreSku");
         fact.ToTable("StudioFacts", table =>
         {
-            table.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description')");
+            table.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description','sellerSku','manufacturerSku')");
+            table.HasCheckConstraint("CK_StudioFacts_Sku", Database.IsNpgsql()
+                ? """ "SkuKey" IS NULL OR "Value" COLLATE "C" ~ '^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$' """
+                : """ "SkuKey" IS NULL OR (length("Value") <= 64 AND "Value" GLOB '[A-Za-z0-9]*' AND "Value" NOT GLOB '*[^A-Za-z0-9._/-]*') """);
             table.HasCheckConstraint("CK_StudioFacts_Source", "\"Source\" IN ('UserEntered','UserConfirmed')");
             table.HasCheckConstraint("CK_StudioFacts_Value", "length(trim(\"Value\")) BETWEEN 1 AND 2000 AND (\"Field\" = 'description' OR length(\"Value\") <= 120)");
         });

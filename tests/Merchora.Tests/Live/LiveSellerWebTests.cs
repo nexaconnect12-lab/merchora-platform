@@ -42,6 +42,30 @@ internal static class LiveSellerWebTests
         var setupSubject = new JsonWebToken(await stack.Token(username: "web-setup")).Subject;
         var foreignSlug = (await db.Stores.SingleAsync(s => s.Id == foreign.StoreId)).Slug;
         var first = grants[0];
+        // Race independent connections against a separate owned store. The loser must leave no draft.
+        var raceStore = grants[1];
+        async Task<DraftSaveResult> CreateSku(string code)
+        {
+            await using var connection = stack.NewDb();
+            using var disabled = new PrivateObjects(null,null,null,null,true);
+            var studio = new Studio(connection, new UserProfiles(connection, TimeProvider.System), new MockCaptureSuggestions(), disabled);
+            return await studio.Save(identity, raceStore.TenantId, raceStore.StoreId, Guid.NewGuid(),
+                new SaveDraft(0, "Race mug", false, false, null, [new("sellerSku",code)]), default);
+        }
+        var results = await Task.WhenAll(CreateSku("0007-Test"), CreateSku("0007-TEST"));
+        Assert.Single(results, x => x.Saved != null);
+        Assert.Single(results, x => x.DuplicateField == "sellerSku");
+        Assert.Single(await db.Set<StudioDraft>().Where(d => d.StoreId == raceStore.StoreId).ToListAsync());
+        var occupied = await db.Set<StudioFact>().SingleAsync(f => f.StoreId == raceStore.StoreId);
+        var rejected = await Assert.ThrowsAsync<Npgsql.PostgresException>(() =>
+            db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO "StudioDrafts" ("TenantId","StoreId","Id","Name","Revision","Confirmed")
+                VALUES ({raceStore.TenantId},{raceStore.StoreId},{Guid.Empty},'Test',1,false);
+                INSERT INTO "StudioFacts" ("TenantId","StoreId","DraftId","Field","Value","Source")
+                VALUES ({raceStore.TenantId},{raceStore.StoreId},{Guid.Empty},'sellerSku','0007-test','UserEntered');
+                """));
+        Assert.Equal("UX_StudioFacts_StoreSku",rejected.ConstraintName);
+        Assert.Equal("0007-TEST",occupied.Value.ToUpperInvariant());
         for (var index = 0; index < 13; index++)
             db.Add(new StudioDraft
             {
@@ -60,7 +84,7 @@ internal static class LiveSellerWebTests
         foreach (var pair in new Dictionary<string,string> {
             ["WEB_TEST_ORIGIN"] = origin, ["WEB_TEST_API"] = stack.Bases[1], ["WEB_TEST_ISSUER"] = stack.Issuer,
             ["WEB_TEST_CLIENT"] = "seller-web-integration", ["WEB_TEST_SECRET"] = secret, ["WEB_TEST_PASSWORD"] = stack.FixturePassword,
-            ["WEB_TEST_DIRECTORY"] = directory, ["WEB_TEST_STORE"] = JsonSerializer.Serialize(new { tenantId = first.TenantId, storeId = first.StoreId, foreignTenantId = foreign.TenantId, foreignStoreId = foreign.StoreId, foreignSlug }) }) start.Environment[pair.Key] = pair.Value;
+            ["WEB_TEST_DIRECTORY"] = directory, ["WEB_TEST_STORE"] = JsonSerializer.Serialize(new { tenantId = first.TenantId, storeId = first.StoreId, skuStoreId = raceStore.StoreId, foreignTenantId = foreign.TenantId, foreignStoreId = foreign.StoreId, foreignSlug }) }) start.Environment[pair.Key] = pair.Value;
         using var process = Process.Start(start)!;
         var errors = process.StandardError.ReadToEndAsync();
         var passed = false;
@@ -110,7 +134,9 @@ internal static class LiveSellerWebTests
                         Assert.Equal(196608, draft.Capture?.Length);
                         var facts = await db.Set<StudioFact>().AsNoTracking().Where(f => f.TenantId == setupStore.TenantId &&
                             f.StoreId == setupStore.Id && f.DraftId == draft.Id).ToDictionaryAsync(f => f.Field);
-                        Assert.Equal(4, facts.Count);
+                        Assert.Equal(6, facts.Count);
+                        Assert.Equal(("001-Cup", Provenance.UserConfirmed), (facts["sellerSku"].Value, facts["sellerSku"].Source));
+                        Assert.Equal(("M-002", Provenance.UserEntered), (facts["manufacturerSku"].Value, facts["manufacturerSku"].Source));
                         Assert.Equal(("Revised brand", Provenance.UserEntered), (facts["brand"].Value, facts["brand"].Source));
                         Assert.Equal(("Kitchen", Provenance.UserConfirmed), (facts["category"].Value, facts["category"].Source));
                         Assert.Equal(("M02", Provenance.UserEntered), (facts["model"].Value, facts["model"].Source));

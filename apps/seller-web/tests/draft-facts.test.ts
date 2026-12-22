@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { factChanges, type Facts } from '../lib/draft-facts.ts';
+import { validSku, factChanges, type Facts } from '../lib/draft-facts.ts';
+
+test('SKU edits preserve codes and require individual confirmation and replacement',()=>{
+  for (const value of ['',' 001-B_2.a/X ','x'.repeat(64)]) assert.ok(validSku(value));
+  for (const value of ['-X','x y','x'.repeat(65),'#']) assert.ok(!validSku(value));
+  const change = {value:' 001-B ',confirm:true,replaceConfirmed:false};
+  assert.deepEqual(factChanges({sellerSku:{value:'old',source:'UserConfirmed'}},
+    {sellerSku:change,manufacturerSku:change}),[{...change,field:'manufacturerSku',value:'001-B'}]);
+});
 
 const facts:Facts = {brand:{value:'Example',source:'UserConfirmed'},model:{value:'M01',source:'UserEntered'}};
 const edit = {value:'Other',confirm:false,replaceConfirmed:false};

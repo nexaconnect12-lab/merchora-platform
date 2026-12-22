@@ -58,6 +58,7 @@ public sealed class DatabaseReadinessCheck(PlatformDbContext db) : IHealthCheck
                     ("\"Stores\"", new[] { "Slug" }, false),
                     ("\"Stores\"", new[] { "TenantId", "Id" }, false),
                     ("\"StoreMembers\"", new[] { "TenantId", "StoreId", "UserProfileId" }, false),
+                    ("\"StudioFacts\"", new[] { "TenantId", "StoreId", "Field", "SkuKey" }, false),
                     ("\"StudioFacts\"", new[] { "TenantId", "StoreId", "DraftId", "Field" }, false),
                     ("\"StudioOriginals\"", new[] { "TenantId", "StoreId", "DraftId" }, false),
                     ("\"StudioOriginals\"", new[] { "ObjectId" }, false),

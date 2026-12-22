@@ -158,6 +158,17 @@ try {
   await gallery.getByRole('checkbox',{name:'Select Gallery mug 00'}).check();
   await gallery.getByRole('button',{name:'Clear selection'}).click();
   await gallery.getByRole('checkbox',{name:'Select Gallery mug 00'}).check();
+  phase='duplicate SKU feedback retains edits';
+  const skuPage = await context.newPage();
+  await skuPage.goto(origin+'/stores/'+ids.tenantId+'/'+ids.skuStoreId+'/studio');
+  await skuPage.locator('#product-name').fill('Unsaved SKU mug');
+  await skuPage.getByLabel('Seller SKU',{exact:true}).fill('0007-test');
+  await skuPage.getByLabel('Confirm Seller SKU on save').check();
+  await skuPage.getByRole('button',{name:'Save private draft'}).click();
+  await skuPage.getByText(/Seller SKU is already used/).waitFor();
+  assert.equal(await skuPage.locator('#product-name').inputValue(),'Unsaved SKU mug');
+  assert.ok(await skuPage.getByLabel('Confirm Seller SKU on save').isChecked());
+  await skuPage.close();
   phase='responsive layout';
   await page.screenshot({path:join(directory,'dashboard-desktop.png'),fullPage:true});
   await page.setViewportSize({width:390,height:844}); await page.screenshot({path:join(directory,'dashboard-mobile.png'),fullPage:true});
@@ -227,6 +238,10 @@ try {
   phase='structured draft facts';
   await studio.getByLabel('Brand',{exact:true}).fill('Demo brand');
   await studio.getByLabel('Confirm brand on save').check();
+  await studio.getByLabel('Seller SKU',{exact:true}).fill('001-Cup');
+  await studio.getByLabel('Confirm Seller SKU on save').check();
+  await studio.getByLabel('Manufacturer SKU',{exact:true}).fill('M-001');
+  await studio.getByLabel('Confirm Manufacturer SKU on save').check();
   await studio.getByLabel('Category',{exact:true}).fill('Kitchen');
   await studio.getByLabel('Model',{exact:true}).fill('M01');
   await studio.getByLabel('Confirm model on save').check();
@@ -257,6 +272,10 @@ try {
   await studio.getByLabel('Confirm category on save').check();
   await studio.getByLabel('Allow replacing my confirmed name on save').check();
   await studio.locator('#product-name').fill('Updated mug');
+  assert.equal(await studio.getByLabel('Seller SKU',{exact:true}).isEditable(),false);
+  assert.equal(await studio.getByLabel('Manufacturer SKU',{exact:true}).isEditable(),false);
+  await studio.getByLabel('Allow replacing or clearing confirmed Manufacturer SKU').check();
+  await studio.getByLabel('Manufacturer SKU',{exact:true}).fill('M-002');
   await studio.getByRole('button',{name:'Save private draft'}).click();
   await studio.getByText('Saved revision 2').waitFor();
   await studio.reload();
@@ -268,8 +287,12 @@ try {
   assert.equal(await studio.getByLabel('Model',{exact:true}).inputValue(),'M02');
   assert.equal(await studio.getByLabel('Description',{exact:true}).inputValue(),'First line\nSecond line');
   assert.equal(await studio.getByLabel('Description',{exact:true}).isEditable(),false);
-  assert.equal(await studio.getByText('Saved · Seller confirmed',{exact:true}).count(),2);
-  assert.equal(await studio.getByText('Saved · Seller entered',{exact:true}).count(),2);
+  assert.equal(await studio.getByText('Saved · Seller confirmed',{exact:true}).count(),3);
+  assert.equal(await studio.getByText('Saved · Seller entered',{exact:true}).count(),3);
+  assert.equal(await studio.getByLabel('Seller SKU',{exact:true}).inputValue(),'001-Cup');
+  assert.equal(await studio.getByLabel('Seller SKU',{exact:true}).isEditable(),false);
+  assert.equal(await studio.getByLabel('Manufacturer SKU',{exact:true}).inputValue(),'M-002');
+  assert.ok(await studio.getByLabel('Manufacturer SKU',{exact:true}).isEditable());
   assert.equal((await studio.locator('#gallery').innerText()).includes('Revised brand'),false);
   if (process.env.WEB_TEST_ORIGINALS === '1') {
     phase='private original save';

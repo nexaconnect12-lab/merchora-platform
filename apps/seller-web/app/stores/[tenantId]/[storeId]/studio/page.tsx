@@ -79,7 +79,7 @@ export default async function Studio({ params, searchParams }: {
       await sellerCommand(path, active.session, 'PUT', input);
       return 200;
     } catch (error) {
-      return error instanceof ApiFailure ? error.status : 503;
+      return error instanceof ApiFailure ? error.duplicateSku ?? error.status : 503;
     }
   }
 

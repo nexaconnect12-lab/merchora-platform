@@ -121,20 +121,29 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         return await Editors(actor, tenant, store).AnyAsync(ct);
     }
 
-    public async Task<(bool Allowed, DraftView? Saved)> Save(IdentityKey actor, Guid tenant, Guid store, Guid id, SaveDraft input, CancellationToken ct)
+    public async Task<DraftSaveResult> Save(IdentityKey actor, Guid tenant, Guid store, Guid id, SaveDraft input, CancellationToken ct)
     {
-        if (!input.Valid || id == Guid.Empty) return (false, null);
+        if (!input.Valid || id == Guid.Empty) return new(false, null);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        if (!await LockEditor(actor, tenant, store, ct)) return (false, null);
+        if (!await LockEditor(actor, tenant, store, ct)) return new(false, null);
         var row = await Scoped(actor, tenant, store).Include(d => d.Facts).AsTracking().SingleOrDefaultAsync(d => d.Id == id, ct);
-        if ((row?.Revision ?? 0) != input.ExpectedRevision) return (true, null);
+        if ((row?.Revision ?? 0) != input.ExpectedRevision) return new(true, null);
         var draft = new ProductDraft(tenant, store);
         if (row != null)
         {
             draft.SetFact("name", new(row.Name, row.Confirmed ? Provenance.UserConfirmed : Provenance.UserEntered));
             foreach (var saved in row.Facts) draft.SetFact(saved.Field, new(saved.Value, saved.Source));
         }
-        if (input.Apply(draft) is not { } fact) return (true, null);
+        if (input.Apply(draft) is not { } fact) return new(true, null);
+        // Check after authorization and revision validation, under the same store grant lock as other saves.
+        foreach (var edit in input.Changes ?? [])
+        {
+            if (!edit.IsSku() || !draft.Facts.TryGetValue(edit.Field, out var sku)) continue;
+            var key = sku.Value.ToUpperInvariant();
+            if (await db.Set<StudioFact>().AnyAsync(f => f.TenantId == tenant && f.StoreId == store &&
+                f.Field == edit.Field && f.DraftId != id && EF.Property<string>(f, "SkuKey") == key, ct))
+                return new(true, null, edit.Field);
+        }
         if (row == null)
         {
             row = new() { TenantId = tenant, StoreId = store, Id = id, Capture = input.Capture };
@@ -163,8 +172,14 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         row.Name = fact.Value;
         row.Confirmed = fact.Source == Provenance.UserConfirmed;
         row.Revision++;
-        await db.SaveChangesAsync(ct);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException error) when (error.InnerException is Npgsql.PostgresException
+            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "UX_StudioFacts_StoreSku" })
+        {
+            // The unique index also protects against writers outside this transaction's lock protocol.
+            return new(true, null, "sku");
+        }
         await transaction.CommitAsync(ct);
-        return (true, View(row));
+        return new(true, View(row));
     }
 }

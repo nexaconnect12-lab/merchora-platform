@@ -59,6 +59,8 @@ internal static class StudioEndpoints
             if (!input.Valid || id == Guid.Empty) return Results.BadRequest();
             var result = await studio.Save(actor, tenantId, storeId, id, input, ct);
             if (!result.Allowed) return Results.NotFound();
+            if (result.DuplicateField != null)
+                return Results.Conflict(new { error = "duplicate_sku", field = result.DuplicateField });
             return result.Saved == null ? Results.Conflict() : Results.Ok(result.Saved);
         }).WithMetadata(new RequestSizeLimitAttribute(290000));
     }

@@ -26,7 +26,7 @@ export function identityProvider() {
 export async function currentSession() {
   return sessions().get<Session>((await cookies()).get(cookieNames(settings()).session)?.value, 'session');
 }
-export class ApiFailure extends Error { constructor(public status: number) { super('Seller data is unavailable.'); } }
+export class ApiFailure extends Error { constructor(public status: number, public duplicateSku?:'sellerSku'|'manufacturerSku'|'sku') { super('Seller data is unavailable.'); } }
 export async function sellerApi<T>(path: string, session: Session): Promise<T> {
   return apiRequest(path, session, 'GET');
 }
@@ -38,6 +38,11 @@ async function apiRequest<T>(path: string, session: Session, method: string, bod
   const response = await fetch(settings().api + path, { method, body: body === undefined ? undefined : JSON.stringify(body),
     headers: { Authorization: `Bearer ${session.accessToken}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
     cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000) });
+  if (response.status === 409 && method === 'PUT' && path.includes('/studio/drafts/')) {
+    const conflict = await response.json().catch(()=>null);
+    if (conflict?.error === 'duplicate_sku' && ['sellerSku','manufacturerSku','sku'].includes(conflict.field))
+      throw new ApiFailure(409,conflict.field);
+  }
   if (!response.ok) throw new ApiFailure(response.status);
   return await response.json() as T;
 }

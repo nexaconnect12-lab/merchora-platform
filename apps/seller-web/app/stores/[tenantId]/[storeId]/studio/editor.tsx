@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { fields, factChanges, type Changes, type Facts } from '../../../../../lib/draft-facts.ts';
+import { skuLabels, validSku, type DuplicateSku, fields, factChanges, type Changes, type Facts } from '../../../../../lib/draft-facts.ts';
 
 export type Draft = {
   facts:Facts;
@@ -35,7 +35,7 @@ async function preview(file: File) {
 
 export default function Editor({ id, initial, save, originalToken }: {
   originalToken:string;
-  id:string; initial:Draft|null; save:(input:Save)=>Promise<number>;
+  id:string; initial:Draft|null; save:(input:Save)=>Promise<number|DuplicateSku>;
 }) {
   const facts = initial?.facts ?? {};
   const [edits,setEdits] = useState<Changes>({});
@@ -74,10 +74,21 @@ export default function Editor({ id, initial, save, originalToken }: {
   }
 
   async function submit() {
-    setBusy(true);
     setRecover(false);
+    for (const key of ['sellerSku','manufacturerSku'] as const) {
+      if (!validSku(edits[key]?.value ?? '')) {
+        setMessage(skuLabels[key]+' must begin with a letter or digit. Use up to 64 letters A–Z, digits, dots, hyphens, underscores or slashes.');
+        return;
+      }
+    }
+    setBusy(true);
     const status = await save({name, changes:factChanges(facts,edits), expectedRevision:initial?.revision ?? 0, confirmName:confirm,
       replaceConfirmedName:replace, capture:initial ? null : capture}).catch(() => 503);
+    if (typeof status === 'string') {
+      setBusy(false);
+      setMessage(skuLabels[status]+' is already used by another draft in this store. Your edits are still here.');
+      return;
+    }
     if (status === 200) { window.location.assign(link); return; }
     if ([401,403,404].includes(status)) { window.location.replace('/'); return; }
     setBusy(false);
@@ -109,30 +120,36 @@ export default function Editor({ id, initial, save, originalToken }: {
         <h2>Product details</h2>
         <p>Optional · Confirm only details you have checked. Clearing a field removes its saved value on save.</p>
         {fields.map(field=>{
-          const title = field[0].toUpperCase()+field.slice(1);
+          const sku = field === 'sellerSku' || field === 'manufacturerSku';
+          const title = sku ? skuLabels[field] : field[0].toUpperCase()+field.slice(1);
+          const label = sku ? title : field;
           const saved = facts[field];
           const confirmed = saved?.source === 'UserConfirmed';
           const original = {value:saved?.value ?? '', confirm:false, replaceConfirmed:false};
           const edit = edits[field] ?? original;
           const readOnly = confirmed && !edit.replaceConfirmed;
           const props = {
-            id:'fact-'+field, value:edit.value, readOnly, maxLength:field === 'description' ? 2000 : 120,
+            id:'fact-'+field, value:edit.value, readOnly, maxLength:sku ? 64 : field === 'description' ? 2000 : 120,
             onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>
               setEdits({...edits,[field]:{...edit,value:event.target.value,confirm:false}})
           };
           return <div className="field" key={field}>
+            {field === 'sellerSku' && <>
+              <h3>Product identification</h3>
+              <p>Each SKU must be unique within its type in this store, even before confirmation. Case is ignored. Use up to 64 letters A–Z, digits, dots, hyphens, underscores or slashes. Start with a letter or digit.</p>
+            </>}
             <label htmlFor={props.id}>{title}</label>
             {field === 'description' ? <textarea {...props} rows={5}/> : <input {...props}/>}
             <small>{confirmed ? 'Saved · Seller confirmed' : saved ? 'Saved · Seller entered' : 'Not saved'}</small>
             {confirmed && <label className="fact-choice">
               <input type="checkbox" checked={edit.replaceConfirmed}
                 onChange={event=>setEdits({...edits,[field]:{...original,replaceConfirmed:event.target.checked}})}/>
-              Allow replacing or clearing confirmed {field}
+              Allow replacing or clearing confirmed {label}
             </label>}
             {!readOnly && <label className="fact-choice">
               <input type="checkbox" checked={edit.confirm} disabled={!edit.value.trim()}
                 onChange={event=>setEdits({...edits,[field]:{...edit,confirm:event.target.checked}})}/>
-              Confirm {field} on save
+              Confirm {label} on save
             </label>}
           </div>;
         })}

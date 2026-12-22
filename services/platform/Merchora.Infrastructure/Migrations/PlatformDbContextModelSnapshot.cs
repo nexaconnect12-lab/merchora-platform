@@ -2386,6 +2386,12 @@ namespace Merchora.Infrastructure.Migrations
                     b.Property<string>("Field")
                         .HasColumnType("text");
 
+                    b.Property<string>("SkuKey")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasComputedColumnSql("CASE WHEN \"Field\" IN ('sellerSku','manufacturerSku') THEN upper(\"Value\" COLLATE \"C\") END", true);
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -2398,9 +2404,15 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.HasKey("TenantId", "StoreId", "DraftId", "Field");
 
+                    b.HasIndex("TenantId", "StoreId", "Field", "SkuKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_StudioFacts_StoreSku");
+
                     b.ToTable("StudioFacts", null, t =>
                         {
-                            t.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description')");
+                            t.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description','sellerSku','manufacturerSku')");
+
+                            t.HasCheckConstraint("CK_StudioFacts_Sku", " \"SkuKey\" IS NULL OR \"Value\" COLLATE \"C\" ~ '^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$' ");
 
                             t.HasCheckConstraint("CK_StudioFacts_Source", "\"Source\" IN ('UserEntered','UserConfirmed')");
 

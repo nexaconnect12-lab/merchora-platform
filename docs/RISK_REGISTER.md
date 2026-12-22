@@ -1,5 +1,7 @@
 # Risk register
 
+2026-12-22. The [SKU rules](modules/product-studio.md#phase-2--product-identification) reserve unconfirmed codes and enforce manufacturer uniqueness across brands in each store. Review coverage for suppliers using overlapping codes, non-ASCII identifiers or internal spaces before importing catalogs. Preserve leading zeros and avoid automatic code rewriting.
+
 2026-12-22. [Structured facts](modules/product-studio.md#phase-2--structured-draft-facts) record a seller statement. Confirmation alone establishes neither independent verification nor catalog eligibility. Keep source labels server-controlled and preserve confirmed fields when future suggestion providers or older clients omit them. Maintain backups before migration. Populated downgrade is blocked.
 
 2026-12-21 — S6 establishes bounded denial of one generated provider session and two disposable session stores. It cannot authorize production custody, prove unrelated deployments are drained, or repair a missing external high-water record. The test supervisor retains separate keys and a checkpoint. Loss of that supervisor or unknown provider delivery requires blocked recovery and independent incident review. Preserve subject fences and audit history.
