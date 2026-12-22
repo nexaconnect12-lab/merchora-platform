@@ -123,9 +123,10 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
     public async Task<DraftView?> Read(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct)
     {
         var data = await Scoped(actor, tenant, store).Include(d => d.Facts).AsNoTracking().Where(d => d.Id == id)
-            .Select(d => new { Draft = d, Bound = db.Set<StudioOriginal>().Any(o =>
+            .Select(d => new { Draft = d, Count = db.Set<StudioAngle>().Count(a =>
+                a.TenantId == tenant && a.StoreId == store && a.DraftId == d.Id), Bound = db.Set<StudioOriginal>().Any(o =>
                 o.TenantId == tenant && o.StoreId == store && o.DraftId == d.Id) }).SingleOrDefaultAsync(ct);
-        return data == null ? null : View(data.Draft) with { StorageEnabled = objects.Enabled, OriginalBound = data.Bound };
+        return data == null ? null : View(data.Draft) with { StorageEnabled = objects.Enabled, OriginalBound = data.Bound, AngleCount = data.Count };
     }
 
     private async Task<bool> LockEditor(IdentityKey actor, Guid tenant, Guid store, CancellationToken ct)

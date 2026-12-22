@@ -25,18 +25,19 @@
 </fieldset>
 </section>
 <section id="workspace" hidden>
-<p>Only on this device · No upload or sync. Save each product before leaving. Locks after 5 minutes of inactivity.</p>
+<p>Save locally first. Sync sends the name and original photos with metadata to this private store only when requested. Locks after 5 minutes of inactivity.</p>
 <fieldset id="editor">
 <label>Product name<input id="name" maxlength="120" autocomplete="off" placeholder="Optional for quick capture"></label>
 <div class="actions">
 <label class="pick">Take photo<input id="camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
 <label class="pick">Choose photos<input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
 </div>
-<p>Up to 6 angles per product · JPEG, PNG or WebP · 10 MB and 24 MP each. Originals include metadata.</p>
+<p>Up to 6 angles per product · JPEG, PNG or WebP · 10 MB and 24 MP each locally. Sync accepts up to 16 MP and 8192 pixels per side. Originals include metadata.</p>
 <div id="angles"></div>
 <div class="actions"><button id="save">Save locally &amp; next</button><button id="cancel" class="quiet">Cancel entry</button></div>
 <h2>Local drafts</h2>
 <p id="usage"></p>
+<p>Sync requires a name and a current online session. Synced angles cannot be removed. Discard and erase affect only this device.</p>
 <ol id="list"></ol>
 <button id="erase" class="quiet">Erase local vault</button>
 </fieldset>

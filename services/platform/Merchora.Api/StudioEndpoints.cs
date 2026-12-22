@@ -16,6 +16,40 @@ internal static class StudioEndpoints
         });
         group.MapMethods("/{id:guid}/original", ["GET", "PUT"], Original)
             .WithMetadata(new RequestSizeLimitAttribute(OriginalLimits.Bytes));
+        group.MapPost("/{id:guid}/sync", async (Guid tenantId, Guid storeId, Guid id, SyncRequest input,
+            HttpContext context, IQuickSync sync, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            try
+            {
+                var result = await sync.Transfer(actor, tenantId, storeId, id, input, ct);
+                return result.State switch
+                {
+                    "missing" => Results.NotFound(),
+                    "invalid" => Results.BadRequest(),
+                    "unavailable" => Results.StatusCode(503),
+                    "saved" or "resume" or "discarded" => Results.Ok(result),
+                    _ => Results.Conflict(result)
+                };
+            }
+            catch (Exception ex) when (ex is Amazon.Runtime.AmazonClientException or Amazon.Runtime.AmazonServiceException
+                or IOException or HttpRequestException or OperationCanceledException)
+            { return Results.StatusCode(503); }
+        }).WithMetadata(new RequestSizeLimitAttribute(1_410_000));
+        group.MapGet("/{id:guid}/angles/{slot:int:min(0):max(5)}", async (Guid tenantId, Guid storeId, Guid id,
+            int slot, HttpContext context, IQuickSync sync, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            try
+            {
+                var file = await sync.Photo(actor, tenantId, storeId, id, slot,ct);
+                context.Response.Headers.XContentTypeOptions = "nosniff";
+                return file == null ? Results.NotFound() : Results.File(file.Bytes,file.Type,"angle-" + (slot+1));
+            }
+            catch (Exception ex) when (ex is Amazon.Runtime.AmazonClientException or Amazon.Runtime.AmazonServiceException
+                or IOException or HttpRequestException or OperationCanceledException)
+            { return Results.StatusCode(503); }
+        });
         group.MapGet("", async (Guid tenantId, Guid storeId, HttpContext context, IStudio studio, CancellationToken ct) =>
         {
             if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();

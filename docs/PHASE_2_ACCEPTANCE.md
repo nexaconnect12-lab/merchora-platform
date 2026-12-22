@@ -1,5 +1,9 @@
 # Phase 2 Smart Product Studio acceptance and finish plan
 
+## Slice 18 update on 2026-12-22
+
+[Resumable sync](modules/product-studio.md#resumable-sync) acceptance covers 648 non-live .NET tests, 86 Seller tests, type checks, production build, offline Chromium and one isolated live Seller flow. Chromium loses the first block reply and the commit reply in turn, reloads the vault after each, resumes at 1 MiB and downloads the second angle byte-for-byte. PostgreSQL checks verify one draft revision, one receipt, two delivered angles and no partial blocks. API tests exercise corrupt bytes, duplicate photos, changed permission, stale revisions, confirmed names, cancellation and lost object-storage replies. Physical-device acceptance remains separate. Next is Slice 19.
+
 ## Slice 17 update on 2026-12-22
 
 [Offline quick capture](modules/product-studio.md#offline-quick-capture) passed the Slice 17 exit test in Chromium. The updated runner passed 647 non-live .NET tests, 86 Seller tests, type checks, the production build, a persistent-profile offline test and one isolated live Seller test. The persistent test stopped its fixture server, saved two products with two photos each, restarted Chromium offline and verified ordered recovery, cancellation, discard, quota failure, stale-tab protection, namespace change and erasure. The live test verified authenticated enrollment, offline reload and sign-out locking. Physical devices remain separate. Next is Slice 18. The Slice 16 baseline below remains historical.
@@ -55,14 +59,14 @@ The [browser scenario](../apps/seller-web/tests/live-browser.mjs) and [server as
 | --- | --- | --- |
 | Camera capture | Browser image selection and scanner preview exist. Product framing, retake, quality feedback, multiple angles and rapid shop capture remain. | 17–19 |
 | Gallery import | Single image works. Extend import to the same queued multi-photo workflow. | 17–19 |
-| Product drafts | Online persistence and immutable originals work. Add owner-scoped local recovery and resumable transfer. | 17–18 |
+| Product drafts | Online persistence, immutable originals, scoped local recovery and resumable transfer delivered. | 17–18 |
 | OCR | English extraction works. Preserve field origin through review and save. | 20–21 |
 | Barcode scanning | Supported linear formats work. Add safe QR interpretation and request another label when evidence is insufficient. | 20 |
 | AI product recognition | Center color and label heuristics do not identify products. Add provider-independent deterministic recognition and mock reference evidence, uncertainty and failure handling. Actual multimodal/provider accuracy remains unproven. | 20 |
 | Structured product information | Eight editor fields exist. Extend attributes and persist evidence distinct from seller confirmation. | 21 |
 | Verification and editing | Current seller review protects confirmations. Add photo ordering, primary selection, explicit discard and evidence correction. | 19, 21 |
 | Persistent Studio Gallery | Draft and readiness browsing work. Add private capture, transfer and recognition states, retry and review. | 22 |
-| Offline and quick capture workflows | Protected offline drafts and quick capture delivered in Slice 17. Explicit resumable sync remains. | 18 |
+| Offline and quick capture workflows | Protected offline drafts and quick capture delivered in Slice 17. Explicit resumable sync delivered in Slice 18. | 18 |
 
 ## Fixed finish sequence
 

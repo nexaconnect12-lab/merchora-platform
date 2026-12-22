@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 slice 18 - resumable private sync
+
+[Quick capture sync](modules/product-studio.md#resumable-sync) adds explicit resumable transfer, private ordered photos, current permission checks, exact replay and revision conflict handling. Migration tested on disposable resources only. Paid AI, publication and managed scopes remain disabled.
+
+Next is Slice 19, guided capture and photo editing. The Phase 2 development boundary and final owner closeout remain pending. Physical devices, identity, Admin operations and release remain separate.
+
 ## 2026-12-22 - Phase 2 slice 17 - offline quick capture delivered
 
 [Seller web quick capture](modules/product-studio.md#offline-quick-capture) supports multiple local products and photos, encrypted storage, manual cleanup and offline restart. The consolidated run passed 647 .NET tests, 86 Seller tests, type checks, Release and production builds, the persistent Chromium restart test and isolated live browser acceptance. No physical-device claim. Paid AI, publication and managed scopes remain disabled.

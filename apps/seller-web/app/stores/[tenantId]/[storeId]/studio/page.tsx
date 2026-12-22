@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { redirect, notFound } from 'next/navigation';
-import {quickCookie,quickScope} from '../../../../../lib/quick-scope.ts';
+import {quickCookie,quickScope,syncCookie} from '../../../../../lib/quick-scope.ts';
 import { cookies, headers } from 'next/headers';
 import { ApiFailure, sellerApi, sellerCommand, settings } from '../../../../../lib/server.ts';
 import { formContext } from '../../../../../lib/setup-server.ts';
@@ -54,6 +54,9 @@ export default async function Studio({ params, searchParams }: {
       redirect('/');
     }
     const scope=quickScope(config.issuer,active.session.subject,tenantId,storeId);
+    const transfer=await formContext(gallery+'/quick');
+    if (!transfer || transfer.session.subject!==active.session.subject) redirect('/');
+    (await cookies()).set(syncCookie(config,[tenantId,storeId,transfer.csrf].join('.')));
     (await cookies()).set(quickCookie(config,scope));
     redirect('/quick/index.html');
   }
@@ -109,7 +112,7 @@ export default async function Studio({ params, searchParams }: {
       <p>Only store editors can access these drafts. Saving never publishes a product.</p><a className="text-link" href="#gallery">Browse Studio Gallery ↓</a></div>
     <form action={openQuickCapture}>
       <button className="secondary">Open offline quick capture</button>
-      <p className="help">Store workspace · {quickScope(settings().issuer,auth.session.subject,tenantId,storeId).slice(0,8)}. Private device only. Prepare online for this store, then capture locally for 24 hours. No uploads or automatic sync.</p>
+      <p className="help">Store workspace · {quickScope(settings().issuer,auth.session.subject,tenantId,storeId).slice(0,8)}. Private device only. Prepare online for this store, then capture locally for 24 hours. Sync only when you choose.</p>
     </form>
     <Editor key={id} id={id} initial={current} save={save} originalToken={originalAuth.csrf}/>
     <Gallery first={first} browse={browse} review={review} editing={!!current}/>

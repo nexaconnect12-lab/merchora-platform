@@ -101,7 +101,7 @@ public sealed record GallerySelection(DraftReference[]? Items)
 
 public sealed record GalleryPage(DraftSummary[] Items, int Page, int Total, int PageSize);
 public sealed record DraftView(Guid Id, string Name, bool Confirmed, int Revision, byte[]? Capture, ProductFact? Suggestion,
-    Dictionary<string, SavedFact> Facts, bool StorageEnabled = false, bool OriginalBound = false);
+    Dictionary<string, SavedFact> Facts, bool StorageEnabled = false, bool OriginalBound = false, int AngleCount = 0);
 public interface ICaptureSuggestions
 {
     ProductFact? Suggest(byte[]? rgb);

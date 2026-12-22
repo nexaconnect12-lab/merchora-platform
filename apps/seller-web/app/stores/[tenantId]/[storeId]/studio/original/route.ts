@@ -12,7 +12,9 @@ async function original(request:Request, context:Context) {
   const { tenantId, storeId } = await context.params;
   const draft = new URL(request.url).searchParams.get('draft') ?? '';
   if (![tenantId,storeId,draft].every(isId)) return empty(404);
-  const path = `/api/tenants/${tenantId}/stores/${storeId}/studio/drafts/${draft}/original`;
+  const angle=new URL(request.url).searchParams.get('angle');
+  if (angle!==null && (request.method!=='GET' || !/^[0-5]$/.test(angle))) return empty(400);
+  const path = `/api/tenants/${tenantId}/stores/${storeId}/studio/drafts/${draft}/`+(angle===null?'original':'angles/'+angle);
   const auth = await formContext(path);
   if (!auth) return empty(401);
   const config = settings();

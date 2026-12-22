@@ -82,6 +82,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         storeMember.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
+        SyncStorage.Configure(model);
         var draft = model.Entity<StudioDraft>();
         draft.HasKey(x => new { x.TenantId, x.StoreId, x.Id });
         draft.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })

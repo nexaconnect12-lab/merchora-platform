@@ -8,7 +8,7 @@ export function proxy(request: NextRequest) {
     response.headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'");
     return response;
   }
-  if (/^\/quick\/(index\.html|capture\.js|vault\.js|style\.css|sw\.js)$/.test(request.nextUrl.pathname)) {
+  if (/^\/quick\/(index\.html|capture\.js|transfer\.js|vault\.js|style\.css|sw\.js)$/.test(request.nextUrl.pathname)) {
     const response=NextResponse.next();
     response.headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; worker-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'");
     return response;

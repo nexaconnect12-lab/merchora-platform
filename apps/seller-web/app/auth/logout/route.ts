@@ -1,4 +1,4 @@
-import {quickCookie} from '../../../lib/quick-scope.ts';
+import {quickCookie,syncCookie} from '../../../lib/quick-scope.ts';
 import { NextRequest, NextResponse } from 'next/server';
 import * as oidc from 'openid-client';
 import { cookieNames, cookieOptions, sameOrigin } from '../../../lib/config.ts';
@@ -13,6 +13,7 @@ export async function POST(request: NextRequest) {
   try { location = oidc.buildEndSessionUrl(await identityProvider(), { client_id: config.clientId, post_logout_redirect_uri: config.origin + '/?signedout=1' }); } catch { /* Local logout still succeeds during provider outage. */ }
   const response = NextResponse.redirect(location, 303);
   response.cookies.set(quickCookie(config));
+  response.cookies.set(syncCookie(config));
   response.cookies.set(names.session, '', cookieOptions(config, 0)); response.cookies.set(names.transaction, '', cookieOptions(config, 0));
   return response;
 }

@@ -292,6 +292,26 @@ try {
   await offline.locator('#workspace').waitFor();
   await context.setOffline(true);
   await offline.locator('#name').fill('Offline test cup');
+  const syncPhotos=process.env.WEB_TEST_ORIGINALS === '1';
+  let second;
+  if (syncPhotos) {
+    const png=await offline.evaluate(()=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=850;
+      canvas.height=560;
+      const ctx=canvas.getContext('2d');
+      const row=ctx.createImageData(canvas.width,1);
+      for(let y=0;y<canvas.height;y++) {
+        crypto.getRandomValues(row.data);
+        for(let i=3;i<row.data.length;i+=4) row.data[i]=255;
+        ctx.putImageData(row,0,y);
+      }
+      return canvas.toDataURL().split(',')[1];
+    });
+    second=await barcodePhoto(offline,'96385074');
+    await offline.locator('#photos').setInputFiles([{name:'cup.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')},second]);
+    await offline.locator('#angles img').nth(1).waitFor();
+  }
   await offline.locator('#save').click();
   await offline.getByText(/Offline test cup/).waitFor();
   await offline.reload();
@@ -299,6 +319,52 @@ try {
   await offline.locator('#unlock').click();
   await offline.getByText(/Offline test cup/).waitFor();
   await context.setOffline(false);
+  if (syncPhotos) {
+    phase='interrupt quick sync';
+    const loseResponse=action=>offline.evaluate(action=>{
+      const send=window.fetch.bind(window);
+      window.fetch=async (url,options)=>{
+        const response=await send(url,options);
+        if(url==='/quick/sync' && JSON.parse(options.body).action===action && response.ok) {
+          await response.arrayBuffer();
+          throw Error('Lost reply');
+        }
+        return response;
+      };
+    },action);
+    await loseResponse('append');
+    offline.on('response',r=>{if(r.url().endsWith('/quick/sync')) phase='quick sync HTTP '+r.status();});
+    await offline.getByText('Sync now',{exact:true}).click();
+    await offline.getByText(/Sync interrupted/).waitFor();
+    await offline.reload();
+    await offline.locator('#password').fill(localPassword);
+    await offline.locator('#unlock').click();
+    const offsets=[];
+    offline.on('request',req=>{
+      if(req.url().endsWith('/quick/sync') && req.method()==='POST') {
+        const input=req.postDataJSON();
+        if(input.action==='append') offsets.push(input.offset);
+      }
+    });
+    await loseResponse('commit');
+    await offline.getByText('Resume sync',{exact:true}).click();
+    await offline.getByText(/Sync interrupted/).waitFor({timeout:15000});
+    await offline.reload();
+    await offline.locator('#password').fill(localPassword);
+    await offline.locator('#unlock').click();
+    await offline.getByText('Resume sync',{exact:true}).click();
+    await offline.getByText(/Sync complete/).waitFor({timeout:15000});
+    check(offsets.length===1 && offsets[0]===1048576,'Unexpected resume offset');
+    phase='read synced photo';
+    const synced=await context.newPage();
+    synced.setDefaultTimeout(8000);
+    await synced.goto(origin+'/stores/'+ids.tenantId+'/'+ids.skuStoreId+'/studio');
+    await synced.getByRole('link',{name:/Offline test cup/}).click();
+    const link=await synced.getByText('Download angle 2').getAttribute('href');
+    const image=await context.request.get(new URL(link,synced.url()).href);
+    check(image.status()===200 && (await image.body()).equals(second.buffer),'Angle mismatch');
+    await synced.close();
+  }
   phase='logout';
   await page.goto(origin+'/dashboard'); await page.getByRole('button',{name:'Sign out',exact:true}).click();
   // Keycloak asks for confirmation when no ID token hint is sent. Tokens stay off browser URLs.

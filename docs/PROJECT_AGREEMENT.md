@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-22. The owner requested Phase 2 Slice 18 resumable sync and private multi-photo storage with interrupted upload recovery, duplicate prevention, current permission checks and revision conflict handling. Paid AI and publication stay disabled.
+
 2026-12-22. The owner requested Phase 2 Slice 17 offline drafts and quick capture with multiple products, protected local storage and restart recovery. Server sync remains separate. Paid AI and publication stay disabled.
 
 2026-12-22. The owner requested consolidated Smart Product Studio acceptance, gap review and a fixed finish plan. The [proposed development boundary](PHASE_2_ACCEPTANCE.md) awaits owner approval. Paid AI and publication stay disabled.

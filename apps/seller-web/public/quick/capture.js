@@ -1,5 +1,7 @@
 import {openVault,maxBytes} from './vault.js';
 
+import {transfer} from './transfer.js';
+
 const el=id=>document.getElementById(id);
 const status=text=>{el('status').textContent=text;};
 const scopeCookie=()=>document.cookie.match(/(?:^|; )studio-local=([0-9a-f]{64})(?:;|$)/)?.[1];
@@ -53,14 +55,20 @@ function render() {
     const img=document.createElement('img');
     img.src=URL.createObjectURL(photo);urls.push(img.src);
     img.alt='Angle '+(i+1);
-    box.append(img,button('Remove '+(i+1),()=>{photos.splice(i,1);render();}));
+    box.append(img);
+    if (i>=(drafts.find(d=>d.id===editing)?.bound??0))
+      box.append(button('Remove '+(i+1),()=>{photos.splice(i,1);render();}));
     el('angles').append(box);
   });
   drafts.forEach((draft,i)=>{
     const row=document.createElement('li');
     const text=document.createElement('span');
     text.textContent=(i+1)+'. '+(draft.name||'Untitled product')+' · Photos '+draft.photos.length;
-    row.append(text,button('Edit',()=>{
+    row.append(text);
+    if (draft.synced) row.append('Saved online · revision '+draft.revision+' ');
+    if (!draft.synced) row.append(button(draft.pending?'Resume sync':'Sync now',()=>sync(draft)));
+    if (draft.pending) row.append(button('Cancel transfer',()=>sync(draft,true)));
+    else row.append(button('Edit',()=>{
       if ((photos.length || el('name').value || editing) && !confirm('Discard unsaved entry changes?')) return;
       editing=draft.id;photos=[...draft.photos];el('name').value=draft.name;
       render();el('name').focus();
@@ -92,15 +100,63 @@ async function persist(next,clear) {
 el('save').onclick=()=>{
   const name=el('name').value.trim();
   if (!photos.length && !name) return status('Add a photo or product name.');
-  const draft={id:editing||crypto.randomUUID(),name,photos};
+  const draft={...drafts.find(d=>d.id===editing),id:editing||crypto.randomUUID(),name,photos,synced:false};
   void persist(editing?drafts.map(d=>d.id===editing?draft:d):[...drafts,draft],true);
 };
 el('cancel').onclick=()=>{reset();render();status('Unsaved entry cancelled.');};
 el('erase').onclick=async()=>{
+  if (drafts.some(d=>d.pending)) return status('Resume or cancel pending transfers first.');
   if (!active() || !confirm('Permanently erase every local draft for this store on this device?')) return;
   try { await session.erase(active);lock();location.reload(); }
   catch { status('Unable to erase. Reload and unlock again.'); }
 };
+
+async function sync(draft,discard=false) {
+  if (!active()) return lock();
+  if (editing || photos.length || el('name').value) return status('Save or cancel your current entry before syncing.');
+  if (!draft.name) return status('Edit this draft and add a product name before syncing.');
+  if (discard && !confirm('Remove any incomplete upload? Already committed drafts stay online.')) return;
+  el('editor').disabled=true;
+  const progress=message=>{if(active()) status(message);};
+  async function update(changes) {
+    const next=drafts.map(item=>item.id===draft.id?{...item,...changes}:item);
+    await session.save(next,active);
+    if (!active()) throw Error();
+    drafts=next;
+    render();
+  }
+  try {
+    // Persist intent before the first request. Retries reconstruct the identical manifest.
+    await update({pending:true});
+    progress('Checking saved revision…');
+    const result=await transfer(draft,scope,active,progress,discard);
+    if (!active()) return;
+    if (result.state==='saved' && Number.isSafeInteger(result.revision) && result.revision>0) {
+      await update({pending:false,synced:true,revision:result.revision,bound:draft.photos.length});
+      progress('Sync complete · Private draft revision '+result.revision);
+    } else if (result.state==='discarded') {
+      await update({pending:false});
+      progress('Transfer cancelled. Local draft retained.');
+    } else if (result.state==='conflict' || result.state==='confirmed') {
+      const compare='Online revision '+result.revision+' · '+result.currentName+'\nLocal · '+draft.name;
+      if (draft.revision && result.revision>0 && confirm(compare+'\nUse the online name and revision locally? Review before syncing again.')) {
+        await update({pending:false,name:result.currentName,revision:result.revision});
+        progress('Online name selected. Review photos and sync again when ready.');
+      } else {
+        progress('Revision conflict. Local draft retained. Compare in Studio before retrying.');
+      }
+    } else if (['invalid','duplicate','immutable'].includes(result.state)) {
+      await update({pending:false});
+      progress(result.state==='duplicate'?'Remove duplicate photos.':result.state==='immutable'?
+        'Stored angles cannot be replaced. Compare the saved draft.':'Check image format, size and integrity. Sync supports up to 16 MP and 8192 pixels per side.');
+    } else if (result.state==='access') {
+      progress('Access expired or denied. Reopen quick capture from the authorized store online.');
+    } else if (result.state==='quota') {
+      progress('Upload space full. Cancel another incomplete transfer and retry.');
+    } else progress('Transfer changed. Check other tabs and resume.');
+  } catch { progress('Sync interrupted or unconfirmed. Check your connection and local storage, then retry.'); }
+  finally { el('editor').disabled=false; }
+}
 
 async function add(event) {
   const files=[...event.target.files];

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Phase 2 resumable Studio sync
+
+Sync one local product with up to six private angles. Resume interrupted transfers, recover committed results after lost replies, and compare stale revisions before retrying. Requires the PrivateStudioSync migration.
+
 ## 2026-12-22 - Phase 2 offline quick capture
 
 Prepare a private store online, capture multiple products and angles offline, and reopen encrypted local drafts after a browser restart. Local saves are separate from online drafts. No automatic uploads.

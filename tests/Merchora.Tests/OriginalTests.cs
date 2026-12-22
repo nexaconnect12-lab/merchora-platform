@@ -42,6 +42,77 @@ public sealed class OriginalTests
         return data.ToArray();
     }
 
+    [Fact]
+    public async Task SyncResumesReplaysAndRechecksScopeWithoutReplacingPhotos()
+    {
+        var storage = new Objects();
+        await using var factory = new ApiFactory { SeedStore = true };
+        await using var host = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IPrivateObjects>(storage)));
+        using var client = host.CreateClient();
+        var id = Guid.NewGuid();
+        var root = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts/{id}";
+        static Angle Describe(byte[] bytes) => new("image/png",bytes.Length,Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)));
+        using var bitmap = new SKBitmap(900,600);
+        new Random(17).NextBytes(bitmap.GetPixelSpan());
+        using var encoded = bitmap.Encode(SKEncodedImageFormat.Png,90);
+        var first=encoded.ToArray();
+        var second=Image(SKEncodedImageFormat.Png);
+        byte[] bytes=[..first,..second];
+        Assert.InRange(bytes.Length,SyncRequest.Block+1,SyncRequest.Block*2);
+        var plan=new SyncRequest("probe",0,"Cup",[Describe(first),Describe(second)]);
+        async Task<SyncReply?> Send(SyncRequest input,HttpStatusCode status=HttpStatusCode.OK)
+        {
+            using var reply=await client.PostAsJsonAsync(root+"/sync",input);
+            Assert.Equal(status,reply.StatusCode);
+            return status==HttpStatusCode.OK ? await reply.Content.ReadFromJsonAsync<SyncReply>() : null;
+        }
+        await Send(plan,HttpStatusCode.Unauthorized);
+        client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+        await Send(plan with { Photos=[Describe(second),Describe(second)] },HttpStatusCode.BadRequest);
+        var append=plan with { Action="append", Chunk=bytes[..SyncRequest.Block] };
+        var commit=plan with { Action="commit" };
+        await Send(append);
+        await Send(append,HttpStatusCode.Conflict);
+        await Send(commit,HttpStatusCode.Conflict);
+        Assert.Equal(SyncRequest.Block,(await Send(plan))!.Offset);
+        await Send(plan with { Name="Different" },HttpStatusCode.Conflict);
+        Assert.Equal(HttpStatusCode.NotFound,(await client.GetAsync(root)).StatusCode);
+        await Send(plan with { Action="discard" });
+        Assert.Equal(0,(await Send(plan))!.Offset);
+        await Send(append);
+        var tail=append with { Offset=SyncRequest.Block,Chunk=bytes[SyncRequest.Block..] };
+        tail.Chunk![^1]^=1;
+        await Send(tail);
+        await Send(commit,HttpStatusCode.BadRequest);
+        Assert.Empty(storage.Data);
+        await Send(append);
+        await Send(tail with { Chunk=bytes[SyncRequest.Block..] });
+        storage.LoseReply=true;
+        await Send(commit,HttpStatusCode.ServiceUnavailable);
+        storage.LoseReply=false;
+        Assert.Equal(1,(await Send(plan))!.Revision);
+        Assert.Equal(1,(await Send(commit))!.Revision);
+        Assert.Equal(2,storage.Data.Count);
+        Assert.Equal(first,await client.GetByteArrayAsync(root+"/angles/0"));
+        Assert.Equal(second,await client.GetByteArrayAsync(root+"/angles/1"));
+        Assert.Equal(2,(await client.GetFromJsonAsync<DraftView>(root))!.AngleCount);
+        await Send(plan with { ExpectedRevision=1,Photos=[Describe(second)] },HttpStatusCode.Conflict);
+        Assert.Equal(HttpStatusCode.OK,(await client.PutAsJsonAsync(root,new SaveDraft(1,"Verified",true,false,null))).StatusCode);
+        await Send(commit with { ExpectedRevision=1 },HttpStatusCode.Conflict);
+        await Send(commit with { ExpectedRevision=2 },HttpStatusCode.Conflict);
+        Assert.Equal(1,(await Send(commit))!.Revision);
+        Assert.Equal("Verified",(await client.GetFromJsonAsync<DraftView>(root))!.Name);
+        using var scope=host.Services.CreateScope();
+        var db=scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Empty(await db.Set<StudioBlock>().ToListAsync());
+        Assert.All(await db.Set<StudioAngle>().ToListAsync(),a=>Assert.Null(a.Pending));
+        Assert.Single(await db.Set<StudioReceipt>().ToListAsync());
+        (await db.StoreMembers.SingleAsync(m=>m.StoreId==ApiFactory.Store)).CanEditProducts=false;
+        await db.SaveChangesAsync();
+        await Send(commit,HttpStatusCode.NotFound);
+        Assert.Equal(HttpStatusCode.NotFound,(await client.GetAsync(root+"/angles/0")).StatusCode);
+    }
+
     [Theory]
     [InlineData(SKEncodedImageFormat.Png, "image/png")]
     [InlineData(SKEncodedImageFormat.Jpeg, "image/jpeg")]

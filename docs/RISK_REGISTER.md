@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-22 - Private sync retention
+
+Protect PostgreSQL and its backups like original storage. Blocks and pending deliveries contain private bytes, including metadata. Expiry prevents reuse after 24 hours. Physical reclamation requires subsequent authorized staging or operational cleanup. Pending committed bytes remain until successful delivery on retry. Before rollout, monitor abandoned bytes, set retention and exercise independent cleanup and delivery recovery. A revoked seller cannot resume transfers. Keep local originals until verified.
+
 ## 2026-12-22 - Offline quick capture
 
 Use a private device and profile. Browser storage can be evicted, passphrases cannot be recovered, and photo metadata can contain location information. The offline selector cannot enforce remote revocation while disconnected. An unlocked browser or compromised same-origin code can access open drafts. Require current store permission and byte validation before future upload. Validate mobile storage pressure and camera return after backgrounding before release.

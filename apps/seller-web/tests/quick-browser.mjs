@@ -9,7 +9,7 @@ import {randomBytes} from 'node:crypto';
 const profile=mkdtempSync(join(tmpdir(),'merchora-quick-'));
 const server=createServer((req,res)=>{
   const name=req.url.split('/').at(-1);
-  if (!['index.html','vault.js','capture.js','style.css','sw.js'].includes(name) || req.method!=='GET')
+  if (!['index.html','vault.js','capture.js','transfer.js','style.css','sw.js'].includes(name) || req.method!=='GET')
     return res.writeHead(404).end();
   res.writeHead(200,{'Content-Type':name.endsWith('js')?'text/javascript':name.endsWith('css')?'text/css':'text/html'});
   res.end(readFileSync('public/quick/'+name));
@@ -37,9 +37,9 @@ try {
   await unlock();
   await page.locator('#workspace').waitFor();
   assert.deepEqual(await page.evaluate(async()=>{
-    const cache=await caches.open('merchora-quick-v1');
+    const cache=await caches.open('merchora-quick-v2');
     return (await cache.keys()).map(r=>new URL(r.url).pathname).sort();
-  }),['/quick/capture.js','/quick/index.html','/quick/style.css','/quick/vault.js']);
+  }),['/quick/capture.js','/quick/index.html','/quick/style.css','/quick/transfer.js','/quick/vault.js']);
   const png=await page.evaluate(()=>document.createElement('canvas').toDataURL().split(',')[1]);
   const photo={name:'test.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')};
   server.close(); server.closeAllConnections();

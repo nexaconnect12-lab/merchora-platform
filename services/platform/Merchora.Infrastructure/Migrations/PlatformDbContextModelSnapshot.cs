@@ -2336,6 +2336,89 @@ namespace Merchora.Infrastructure.Migrations
                     b.ToTable("StoreMemberships");
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.StudioAngle", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Slot")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Length")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ObjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Pending")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId", "Slot");
+
+                    b.HasIndex("ObjectId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "StoreId", "DraftId", "Digest")
+                        .IsUnique();
+
+                    b.ToTable("StudioAngles", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Angle", " \"Slot\" BETWEEN 0 AND 5 AND length(\"Digest\") = 64 AND \"Length\" BETWEEN 12 AND 10000000 AND (\"Pending\" IS NULL OR length(\"Pending\") = \"Length\") ");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.StudioBlock", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Offset")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<long>("Expires")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Manifest")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("TenantId", "StoreId", "ProfileId", "DraftId", "Offset");
+
+                    b.HasIndex("TenantId", "StoreId", "ProfileId", "Expires");
+
+                    b.ToTable("StudioBlocks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Block_Size", " \"Offset\" >= 0 AND \"Offset\" + length(\"Bytes\") <= 33554432 AND length(\"Bytes\") BETWEEN 1 AND 1048576 ");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.StudioDraft", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -2470,6 +2553,32 @@ namespace Merchora.Infrastructure.Migrations
 
                             t.HasCheckConstraint("CK_Original_Type", "\"Type\" IN ('image/jpeg','image/png','image/webp')");
                         });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.StudioReceipt", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Manifest")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ProfileId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId", "Revision");
+
+                    b.ToTable("StudioReceipts", (string)null);
                 });
 
             modelBuilder.Entity("Merchora.Infrastructure.VerificationReviewerConflict", b =>
@@ -3210,6 +3319,25 @@ namespace Merchora.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.StudioAngle", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.StudioDraft", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.StudioBlock", b =>
+                {
+                    b.HasOne("Merchora.Domain.Store", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.StudioDraft", b =>
                 {
                     b.HasOne("Merchora.Domain.Store", null)
@@ -3234,6 +3362,15 @@ namespace Merchora.Infrastructure.Migrations
                     b.HasOne("Merchora.Infrastructure.StudioDraft", null)
                         .WithOne()
                         .HasForeignKey("Merchora.Infrastructure.StudioOriginal", "TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.StudioReceipt", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.StudioDraft", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

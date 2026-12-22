@@ -41,6 +41,7 @@ builder.Services.AddScoped<IStores, Stores>();
 builder.Services.AddScoped<IStoreConfigurations, StoreConfigurations>();
 builder.Services.AddScoped<IStudio, Studio>();
 builder.Services.AddScoped<IOriginals, Studio>();
+builder.Services.AddScoped<IQuickSync, Studio>();
 var media = builder.Configuration.GetSection("StudioStorage");
 builder.Services.AddSingleton<IPrivateObjects>(_ => new PrivateObjects(media["Endpoint"], media["Bucket"],
     media["AccessKey"], media["SecretKey"], builder.Environment.IsDevelopment()));

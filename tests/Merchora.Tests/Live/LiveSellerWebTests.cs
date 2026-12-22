@@ -174,6 +174,12 @@ internal static class LiveSellerWebTests
                         Assert.Equal(("First line\nSecond line", Provenance.UserConfirmed), (facts["description"].Value, facts["description"].Source));
                         if (originals)
                         {
+                            var synced = await db.Set<StudioDraft>().AsNoTracking()
+                                .SingleAsync(d => d.StoreId == raceStore.StoreId && d.Name == "Offline test cup");
+                            Assert.Equal(1, synced.Revision);
+                            Assert.Equal(2, await db.Set<StudioAngle>().CountAsync(a => a.DraftId == synced.Id && a.Pending == null));
+                            Assert.False(await db.Set<StudioBlock>().AnyAsync(b => b.DraftId == synced.Id));
+                            Assert.Single(await db.Set<StudioReceipt>().Where(r => r.DraftId == synced.Id).ToArrayAsync());
                             var binding = await db.Set<StudioOriginal>().SingleAsync(o => o.DraftId == draft.Id);
                             Assert.Equal(setupStore.TenantId, binding.TenantId);
                             Assert.Equal(setupStore.Id, binding.StoreId);

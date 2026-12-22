@@ -13,7 +13,7 @@ import { validGtin, identifierLabels, validSku, type DuplicateIdentifier, fields
 export type Draft = {
   facts:Facts;
   id:string; name:string; revision:number; confirmed:boolean; capture:string|null;
-  suggestion:{value:string}|null; storageEnabled:boolean; originalBound:boolean;
+  suggestion:{value:string}|null; storageEnabled:boolean; originalBound:boolean; angleCount:number;
 };
 export type Save = {
   changes:ReturnType<typeof factChanges>;
@@ -199,6 +199,13 @@ export default function Editor({ id, initial, save, originalToken }: {
       <Readiness initial={initial} name={name} edits={edits} confirm={confirm} conflicts={conflicts} saveWarning={saveWarning}/>
       <button disabled={!name.trim()} onClick={submit}>Save private draft</button>
     </fieldset>
+    {initial && initial.angleCount>0 && <section>
+      <h3>Private quick capture photos</h3>
+      <p>Download original files with their metadata.</p>
+      <ol>{Array.from({length:initial.angleCount},(_,i)=><li key={i}>
+        <a className="text-link" href={'studio/original?draft='+id+'&angle='+i}>Download angle {i+1}</a>
+      </li>)}</ol>
+    </section>}
     {initial && (initial.storageEnabled ?
       <Original draft={initial} token={originalToken}/> :
       <p>Original storage is unavailable. Keep the original on your device.</p>)}
