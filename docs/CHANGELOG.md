@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Phase 2 identification readiness
+
+The private Seller editor shows missing facts, identifier issues, pending confirmations and server conflicts. Sellers can review the current summary without modifying the draft.
+
 ## 2026-12-22 - Phase 2 unified identification review
 
 Combine local barcode and label readings with saved facts and unsaved edits. Resolve each difference before applying selected values together.

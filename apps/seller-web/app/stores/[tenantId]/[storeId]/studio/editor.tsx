@@ -1,5 +1,7 @@
 'use client';
 
+import Readiness from './readiness';
+import {identifierKey,type Conflicts} from '../../../../../lib/readiness.ts';
 import Identification from './identification';
 import LabelReader from './label-reader';
 import {canStage,type Target} from '../../../../../lib/label-text.ts';
@@ -49,6 +51,8 @@ export default function Editor({ id, initial, save, originalToken }: {
   const [replace,setReplace] = useState(false);
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
+  const [conflicts,setConflicts]=useState<Conflicts>({});
+  const [saveWarning,setSaveWarning]=useState('');
   const [recover,setRecover] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const locked = initial?.confirmed && !replace;
@@ -96,12 +100,15 @@ export default function Editor({ id, initial, save, originalToken }: {
       replaceConfirmedName:replace, capture:initial ? null : capture}).catch(() => 503);
     if (typeof status === 'string') {
       setBusy(false);
+      setConflicts(previous=>({...previous,[status]:identifierKey({initial,edits},status)}));
       setMessage(identifierLabels[status]+' is already used by another draft in this store. Your edits are still here.');
       return;
     }
     if (status === 200) { window.location.assign(link); return; }
     if ([401,403,404].includes(status)) { window.location.replace('/'); return; }
     setBusy(false);
+    setSaveWarning(status===400?'Server validation failed. Check your entries before retrying.':
+      status===409?'Revision conflict. Compare with the saved version.':'Save outcome unknown. Check the saved version.');
     if (status === 400) { setMessage('Check the product details and photo.'); return; }
     setRecover(true);
     setMessage(status === 409 ? 'Save blocked. Compare your edits with the current draft.' :
@@ -189,6 +196,7 @@ export default function Editor({ id, initial, save, originalToken }: {
           </div>;
         })}
       </div>
+      <Readiness initial={initial} name={name} edits={edits} confirm={confirm} conflicts={conflicts} saveWarning={saveWarning}/>
       <button disabled={!name.trim()} onClick={submit}>Save private draft</button>
     </fieldset>
     {initial && (initial.storageEnabled ?

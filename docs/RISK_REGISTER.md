@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-22 - Readiness scope
+
+Local checks reflect editor values and the loaded revision. Store uniqueness and permissions can change. Save remains authoritative. Summary acknowledgement is temporary and conveys no publication approval or verification of real product identity.
+
 ## 2026-12-22 - Mixed product readings
 
 Multiple labels can belong to different products. Review each source and compare against the physical item. Matching fields do not establish product identity. The editor revision can become stale while reviewing. Existing save checks remain authoritative.

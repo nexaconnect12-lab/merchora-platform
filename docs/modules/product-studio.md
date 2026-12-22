@@ -130,3 +130,12 @@ In a new or saved private draft, choose **Review product identification**. The r
 - Choose **Keep editor value** or one reading for each difference. Confirmed and pending-confirmation fields stay locked throughout this workflow, including when unlocked for manual editing. Cancel discards the whole review and preserves existing edits.
 - **Apply identification** transfers the selected values together as unconfirmed edits. Confirm separately, then **Save private draft** to run store permissions, exact revision and duplicate checks. The review compares the loaded revision and does not query other drafts.
 - Review choices and recognition sources are temporary. No image or transcript is uploaded by review. The separate barcode and label shortcuts retain their existing behavior.
+
+## Identification readiness
+
+Choose **Review readiness** above **Save private draft**. Follow a field link to correct an entry. The summary uses the current editor values, loaded revision and recent save responses. No additional gallery, media or product queries are made.
+
+- The advisory target counts product name, brand, category, model and description. Supply at least one seller SKU, manufacturer SKU or GTIN. Other identifiers may stay empty. This target does not change the draft save contract.
+- **Identification ready** means all five facts and every supplied identifier are valid and confirmed in the loaded saved draft with no outstanding identification edits or known conflicts. Pending confirmations need a successful save. A locally valid identifier can still conflict at save time.
+- Warnings cover text limits and control characters, SKU format, GTIN length and check digit, known store duplicates and failed or uncertain saves. Duplicate comparisons preserve SKU case equivalence and GTIN zero padding. Save to recheck uniqueness, permissions and revision. Compare the saved version after a conflict or uncertain save.
+- **Mark summary reviewed** acknowledges this view locally, including any remaining gaps. It cannot confirm facts, change readiness, save or publish. Changing the identification details, leaving or reloading clears the marker. Recognition candidates affect the summary only after they enter the editor.

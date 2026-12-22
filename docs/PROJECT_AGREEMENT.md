@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-22. The owner requested private identification completeness checks, unresolved identifier and validation warnings, and seller-reviewed readiness summaries. Keep paid AI and publication disabled.
+
 2026-12-22. The owner requested a unified Seller review of barcode and OCR readings against existing draft facts with explicit conflict resolution. Paid AI, publication and managed scopes remain disabled.
 
 2026-12-22. The owner requested local structured product-name, brand, model and SKU suggestions with individual seller approval and confirmed-fact protection. Paid AI and publication remain disabled.
