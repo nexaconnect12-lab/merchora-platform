@@ -81,4 +81,12 @@ The editor, API and database validate the [GS1 check digit](https://ref.gs1.org/
 - Every saved code, including an unconfirmed one, is reserved in its tenant and store. A duplicate returns HTTP 409 with `duplicate_gtin` and no other product details. The failed save leaves the prior revision intact. Correct the retained input before saving again. A successful replacement or clear releases the old reservation.
 - Apply migration `20261222013756_StoreScopedStudioGtin` after the SKU migration. Plan for a stored generated column and unique index build on the facts table. Downgrade is blocked while GTINs exist. No external lookup, product registry, paid AI or publication is involved.
 
-Next recommended slice is local barcode scanning with explicit preview, review and save. Offline drafts, recognition and derived images remain separate.
+## Phase 2 - Local barcode scanning
+
+Choose **Scan barcode** in the private Seller web editor. Use **Start camera** on a secure origin, center one barcode and choose **Read frame**, or select a JPEG, PNG or WebP photo (10 MB, 24 megapixels maximum). Camera access requests video only. Capture, cancellation and leaving the page release the stream. The scan stays separate from the draft's original media.
+
+Bundled ZXing reads EAN-8, UPC-A, EAN-13 and ITF-14 locally. The browser samples horizontal and vertical lines at up to 1920 pixels per side. Different detected codes, missing codes and invalid GTINs require retry or manual entry. Sampling can miss additional labels. Compare the displayed digits against the intended product, including any leading zeros.
+
+**Confirm and use GTIN** stages the value and checks pending confirmation. Cancel leaves the editor unchanged. Confirmed GTINs require explicit replacement permission first. **Save private draft** performs the existing authorized, store-scoped duplicate check and persists the seller's choice. Scan images never accompany that request.
+
+Next recommended slice is physical-device acceptance for camera permission, focus, rotation, image selection and cancellation on iOS and Android.

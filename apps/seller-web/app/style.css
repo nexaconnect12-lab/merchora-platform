@@ -47,3 +47,11 @@
 #gallery .batch h3{margin:0;font-size:22px}
 #gallery .batch ol{padding:0;list-style:none;max-height:48vh;overflow:auto}
 #gallery .batch li{border-radius:8px;margin-bottom:6px}
+
+.studio .barcode-scan{color:var(--ink);border:0;border-radius:18px;padding:24px;width:min(94%,520px);max-height:90dvh}
+.barcode-scan::backdrop{background:#10241ed1}
+.barcode-scan h3{margin:0}
+.barcode-scan video,.studio .barcode-scan canvas{max-height:36dvh;max-width:100%;object-fit:contain}
+.barcode-scan [hidden]{display:none}
+.barcode-scan strong{font:600 22px monospace;letter-spacing:1px}
+.barcode-scan button,.studio #gtin-help{margin:8px 8px 8px 0}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Phase 2 local barcode scanning
+
+Seller web can read EAN-8, UPC-A, EAN-13 and ITF-14 from a camera frame or gallery photo locally. Sellers review a preview and explicitly apply the digits before a separate private draft save. Store duplicate protection and confirmed-field locks remain in force.
+
 ## 2026-12-22 - Manual barcode and GTIN management
 
 Added optional GTIN entry, check-digit feedback, individual confirmation and duplicate detection across equivalent zero-padded formats within each store.

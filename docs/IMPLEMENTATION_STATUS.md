@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 in progress - local barcode scanning delivered
+
+[Seller web scanning](modules/product-studio.md#phase-2---local-barcode-scanning) reads camera frames and local photos. Explicit review stages a validated GTIN. Only a separate save checks store duplicates and persists facts. Paid AI, publication and managed scopes remain disabled.
+
+Seller type checks, 73 tests and production build passed. The isolated Chromium run with generated Keycloak identities, PostgreSQL and temporary MinIO passed after changing the simulated camera to emit continuous frames. It covered track shutdown, preview, cancellation, invalid photos, equivalent GTIN conflicts, confirmation, reload and cleanup. Next recommended work is physical iOS and Android browser acceptance with real labels.
+
 ## 2026-12-22 - Phase 2 in progress · manual GTIN management delivered
 
 [Manual barcode entry](modules/product-studio.md#phase-2--manual-barcode-entry) supports GTIN-8, GTIN-12, GTIN-13 and GTIN-14. Entered digits and individual seller confirmation are preserved. Store-scoped duplicate checks use a 14-digit comparison key. No external lookup, scanning, paid AI, publication or managed activation was introduced.

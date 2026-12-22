@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-22 - Phase 2 barcode recognition
+
+A valid check digit cannot identify the intended product. Sampling may miss adjacent codes, and glare or poor focus may prevent decoding. Require visual comparison, reject conflicting reads and retain manual entry. Test camera permissions and real labels on physical devices before release. The 24 MP check occurs after browser image decoding, so large compressed photos can still put pressure on device memory.
+
 2026-12-22. A [GTIN check digit](modules/product-studio.md#phase-2--manual-barcode-entry) cannot establish assignment or product identity. Keep manual input distinct from scans and reference verification. Preserve the entered digits and compare the padded key only within the authorized store.
 
 2026-12-22. The [SKU rules](modules/product-studio.md#phase-2--product-identification) reserve unconfirmed codes and enforce manufacturer uniqueness across brands in each store. Review coverage for suppliers using overlapping codes, non-ASCII identifiers or internal spaces before importing catalogs. Preserve leading zeros and avoid automatic code rewriting.

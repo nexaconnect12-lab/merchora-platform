@@ -1,5 +1,6 @@
 'use client';
 
+import Scanner from './scanner';
 import { useEffect, useRef, useState } from 'react';
 
 import { validGtin, identifierLabels, validSku, type DuplicateIdentifier, fields, factChanges, type Changes, type Facts } from '../../../../../lib/draft-facts.ts';
@@ -150,6 +151,8 @@ export default function Editor({ id, initial, save, originalToken }: {
                 validGtin(edit.value.trim()) ? `GTIN-${edit.value.trim().length} · Check digit matches. Verify the product before confirming.` :
                 'Invalid GTIN. Check the length, digits and final check digit.'}
             </small>}
+            {field === 'gtin' && <Scanner current={edit.value} locked={readOnly}
+              onUse={value=>setEdits({...edits,gtin:{...edit,value,confirm:true}})}/>}
             <small>{confirmed ? 'Saved · Seller confirmed' : saved ? 'Saved · Seller entered' : 'Not saved'}</small>
             {confirmed && <label className="fact-choice">
               <input type="checkbox" checked={edit.replaceConfirmed}

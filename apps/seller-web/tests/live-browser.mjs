@@ -1,9 +1,35 @@
+import { bars } from './barcode-fixture.mjs';
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, rmSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { createInterface } from 'node:readline';
+
+async function barcodePhoto(page,code,camera=false) {
+  const png = await page.evaluate(({bits,camera})=>{
+    const canvas = document.createElement('canvas');
+    canvas.width = (bits.length+32)*4;
+    canvas.height = 200;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle='white';
+    ctx.fillRect(0,0,canvas.width,200);
+    ctx.fillStyle='black';
+    [...bits].forEach((bit,x)=>{ if (bit==='1') ctx.fillRect((x+16)*4,10,4,180); });
+    if (camera) navigator.mediaDevices.getUserMedia = async options=>{
+      if (options.audio!==false) throw Error();
+      const stream = canvas.captureStream(10);
+      window.testTrack = stream.getVideoTracks()[0];
+      const repaint = setInterval(()=>{
+        if (window.testTrack.readyState==='ended') clearInterval(repaint);
+        else ctx.fillRect(64,10,4,180);
+      },100);
+      return stream;
+    };
+    return canvas.toDataURL().split(',')[1];
+  },{bits:bars(code),camera});
+  return {name:'barcode.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')};
+}
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 
@@ -174,10 +200,29 @@ try {
   assert.ok(await skuPage.getByLabel('Confirm GTIN on save').isDisabled());
   await skuPage.getByRole('button',{name:'Save private draft'}).click();
   await skuPage.getByText(/Check the barcode digits/).waitFor();
-  await skuPage.getByLabel('Barcode (GTIN)').fill('0036000291452');
+  phase='local gallery scan and cancellation';
+  let writes=0;
+  skuPage.on('request',r=>{ if (r.method()==='POST') writes++; });
+  const openScan = skuPage.getByRole('button',{name:'Scan barcode'});
+  const reader = skuPage.getByRole('dialog',{name:'Scan barcode'});
+  await openScan.click();
+  await reader.getByLabel('Barcode photo').setInputFiles(await barcodePhoto(skuPage,'96385073'));
+  await reader.getByText(/Could not identify/).waitFor();
+  const photo = await barcodePhoto(skuPage,'00036000291452');
+  await reader.getByLabel('Barcode photo').setInputFiles(photo);
+  await reader.getByText('00036000291452',{exact:true}).waitFor();
+  await reader.getByText('Cancel scan').click();
+  assert.equal(await skuPage.getByLabel('Barcode (GTIN)').inputValue(),'036000291453');
+  await openScan.click();
+  await reader.getByLabel('Barcode photo').setInputFiles(photo);
+  await reader.getByText('Confirm and use GTIN').click();
+  assert.equal(writes,0);
+  assert.equal(await skuPage.getByLabel('Barcode (GTIN)').inputValue(),'00036000291452');
+  phase='scanned GTIN duplicate';
+
   await skuPage.getByRole('button',{name:'Save private draft'}).click();
   await skuPage.getByText(/GTIN is already used/).waitFor();
-  assert.equal(await skuPage.getByLabel('Barcode (GTIN)').inputValue(),'0036000291452');
+  assert.equal(await skuPage.getByLabel('Barcode (GTIN)').inputValue(),'00036000291452');
   await skuPage.close();
   phase='responsive layout';
   await page.screenshot({path:join(directory,'dashboard-desktop.png'),fullPage:true});
@@ -252,9 +297,22 @@ try {
   await studio.getByLabel('Confirm Seller SKU on save').check();
   await studio.getByLabel('Barcode (GTIN)').fill('96385074');
   await studio.getByLabel('Confirm GTIN on save').check();
-  await studio.getByLabel('Barcode (GTIN)').fill('036000291452');
+  await studio.getByLabel('Barcode (GTIN)').fill('0036000291452');
   assert.equal(await studio.getByLabel('Confirm GTIN on save').isChecked(),false);
-  await studio.getByLabel('Confirm GTIN on save').check();
+  phase='camera scan and explicit review';
+  await barcodePhoto(studio,'036000291452',true);
+  await studio.getByRole('button',{name:'Scan barcode'}).click();
+  const camera = studio.getByRole('dialog',{name:'Scan barcode'});
+  await camera.getByText('Start camera').click();
+  phase='camera playback';
+  await camera.getByText('Read frame').click({timeout:5000});
+  phase='camera decode';
+  await camera.getByText('036000291452',{exact:true}).waitFor({timeout:5000});
+  assert.equal(await studio.evaluate(()=>window.testTrack.readyState),'ended');
+  assert.equal(await studio.getByLabel('Barcode (GTIN)').inputValue(),'0036000291452');
+  await camera.getByText('Confirm and use GTIN').click();
+  assert.ok(await studio.getByLabel('Confirm GTIN on save').isChecked());
+  phase='post-scan save';
   await studio.getByLabel('Manufacturer SKU',{exact:true}).fill('M-001');
   await studio.getByLabel('Confirm Manufacturer SKU on save').check();
   await studio.getByLabel('Category',{exact:true}).fill('Kitchen');
@@ -273,7 +331,7 @@ try {
     return canvas.toDataURL().split(',')[1];
   });
   await studio.getByLabel('Photo library').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')});
-  await studio.locator('canvas').waitFor();
+  await studio.locator('canvas[aria-label="Private capture preview"]').waitFor();
   await studio.getByLabel('Confirm this product name').check();
   await studio.getByText('Saved drafts (0)').waitFor();
   await studio.getByRole('button',{name:'Save private draft'}).click();
@@ -305,6 +363,7 @@ try {
   assert.equal(await studio.getByText('Saved · Seller confirmed',{exact:true}).count(),4);
   assert.equal(await studio.getByLabel('Barcode (GTIN)').inputValue(),'036000291452');
   assert.equal(await studio.getByLabel('Barcode (GTIN)').isEditable(),false);
+  assert.ok(await studio.getByRole('button',{name:'Scan barcode'}).isDisabled());
   assert.equal((await studio.locator('#gallery').innerText()).includes('036000291452'),false);
   assert.equal(await studio.getByText('Saved · Seller entered',{exact:true}).count(),3);
   assert.equal(await studio.getByLabel('Seller SKU',{exact:true}).inputValue(),'001-Cup');
