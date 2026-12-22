@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-22. The owner requested consolidated Smart Product Studio acceptance, gap review and a fixed finish plan. The [proposed development boundary](PHASE_2_ACCEPTANCE.md) awaits owner approval. Paid AI and publication stay disabled.
+
 2026-12-22. The owner requested gallery readiness badges, incomplete filtering, missing-fact summaries and read-only batch readiness review. Paid AI and publication stay disabled.
 
 2026-12-22. The owner requested private identification completeness checks, unresolved identifier and validation warnings, and seller-reviewed readiness summaries. Keep paid AI and publication disabled.

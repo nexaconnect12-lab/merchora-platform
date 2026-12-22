@@ -1,0 +1,83 @@
+# Phase 2 Smart Product Studio acceptance and finish plan
+
+## Decision on 2026-12-22
+
+**Slice 16 passed for the implemented private Seller web workflows. Phase 2 stays open.** Fourteen slices have automated acceptance for their delivered scope. Slice 10 has partial evidence. An Android emulator cannot establish optical focus or iPhone Safari behavior. The proposed development boundary below needs owner approval before it can define final closeout.
+
+The [roadmap](DEVELOPMENT_ROADMAP.md#phase-2--smart-product-studio) sets the ten capability areas. The [agreement](PROJECT_AGREEMENT.md), especially sections 7–9, sets the broader requirements. A ready draft badge measures identification completeness only. It grants no authority to publish, approve a seller or claim a verified product identity.
+
+## Reproducible acceptance
+
+Tested application source `f6f69a60302f02e4498757d0e45f11d73b82049d` on the feature branch with the new [runner](../scripts/test-studio-acceptance.ps1). No application code changed in Slice 16. From the repository root use PowerShell 7 with .NET 10, Node 24 per the Seller package, installed locked Seller dependencies, Playwright Chromium, Docker and the existing ignored development infrastructure configuration.
+
+```powershell
+./scripts/test-studio-acceptance.ps1
+```
+
+Run alone because the existing live harness shares build paths and the test results directory. It starts the development dependencies, then uses generated identities, an isolated business database and temporary loopback MinIO. No shared migration or real seller record is required. Keep local reports private. The runner writes regression reports under ignored `.artifacts/studio-acceptance` and checks for one newly generated live TRX. Missing named backend suites, missing Seller suite files, skipped Seller cases, build failures, a missing live pass or storage cleanup failure block success.
+
+| Fresh check | Result |
+| --- | --- |
+| Release solution build and non-live .NET suite | 647 passed, zero skipped in this filter. Includes 1 draft, 3 original, 4 gallery, 2 SKU and 5 GTIN cases. Other opt-in suites excluded. |
+| Seller type check, Node tests and production build | Passed, 83 tests passed. Includes real local decoders on generated inputs. |
+| Selected live Seller test | One passed. Chromium, generated Keycloak identity, PostgreSQL, real Seller server and temporary object storage. Owned storage removal verified. |
+| Physical phones, native Seller Studio, hosted CI and release signing | No fresh evidence from this run. |
+
+The [browser scenario](../apps/seller-web/tests/live-browser.mjs) and [server assertions](../tests/Merchora.Tests/Live/LiveSellerWebTests.cs) exercise a continuous workflow. [Backend cases](../tests/Merchora.Tests/) and [Seller unit cases](../apps/seller-web/tests/) supplement it. Results are cumulative at the tested revision. The commit column identifies introduction, not separate historical reruns.
+
+## Acceptance ledger
+
+| Slice | Commit | Observed coverage and limits |
+| --- | --- | --- |
+| 1 Private drafts | 1ced39f | Explicit capture save, deterministic center-pixel suggestion, store isolation, revision and confirmed-name protection. Synthetic preview only. |
+| 2 Originals | 5b217ad | JPEG, PNG and WebP validation, immutable binding, scoped retrieval, retry and cleanup. One bound original per draft. |
+| 3 Gallery | 4a8ead4 | Private search, paging, 128 px thumbnails, 256 px previews, inaccessible reads denied. |
+| 4 Filters | 6914016 | Combined name order, confirmation and preview filters, paging and clearing without losing editor input. |
+| 5 Selection | 5c6cacb | Cross-page selection, current permission and revision checks, stale or foreign selections rejected as a whole. Read-only. |
+| 6 Structured facts | 57654a8 | Brand, category, model and description edits, confirmation, deliberate replacement and reload. |
+| 7 SKUs | 4bd6954 | Independent seller and manufacturer codes, normalized store uniqueness, competing writes and retained duplicate input. |
+| 8 GTIN | 1b5f757 | Four lengths, check digits, padded equivalents and scoped uniqueness. No registry lookup. |
+| 9 Local scanning | bec23d8 | Generated barcode images, simulated video, cancellation and explicit confirmation. |
+| 10 Device acceptance | 223cb44 | **Partial.** Earlier [Android 17 emulator evidence](modules/product-studio.md#phone-acceptance) covers permissions, rotation, gallery and cancellation. Fresh Chromium covers simulated denial and focus fallback. Real labels, optical focus and both physical browsers remain open. |
+| 11 Local OCR | 39fa4d8 | Actual local English OCR on synthetic PNG, cancellation, correction and protected destinations. No accuracy claim for real packaging. |
+| 12 Suggestions | b3e8f4d | Individual selection, SKU ownership, approval reset and locked facts. |
+| 13 Unified review | a9287cd | Combine label and scan, keep or choose values, reject unresolved application, cancel and reopen. |
+| 14 Readiness | 22d02f0 | Advisory missing facts, validation, duplicate and pending confirmation warnings. Review marker resets after edits. |
+| 15 Gallery readiness | f6f69a6 | Server filtering before count and paging, mixed batch counts, scoped missing-field summaries, unchanged stored facts and revisions. |
+
+## Roadmap reconciliation
+
+| Roadmap capability | Evidence and remaining commitment | Finish slice |
+| --- | --- | --- |
+| Camera capture | Browser image selection and scanner preview exist. Product framing, retake, quality feedback, multiple angles and rapid shop capture remain. | 17–19 |
+| Gallery import | Single image works. Extend import to the same queued multi-photo workflow. | 17–19 |
+| Product drafts | Online persistence and immutable originals work. Add owner-scoped local recovery and resumable transfer. | 17–18 |
+| OCR | English extraction works. Preserve field origin through review and save. | 20–21 |
+| Barcode scanning | Supported linear formats work. Add safe QR interpretation and request another label when evidence is insufficient. | 20 |
+| AI product recognition | Center color and label heuristics do not identify products. Add provider-independent deterministic recognition and mock reference evidence, uncertainty and failure handling. Actual multimodal/provider accuracy remains unproven. | 20 |
+| Structured product information | Eight editor fields exist. Extend attributes and persist evidence distinct from seller confirmation. | 21 |
+| Verification and editing | Current seller review protects confirmations. Add photo ordering, primary selection, explicit discard and evidence correction. | 19, 21 |
+| Persistent Studio Gallery | Draft and readiness browsing work. Add private capture, transfer and recognition states, retry and review. | 22 |
+| Offline and quick capture workflows | No durable offline queue. Browser-local decoding alone does not provide offline capture or synchronization. | 17–18 |
+
+## Fixed finish sequence
+
+Seven remaining slices are proposed for **private Studio development acceptance**. Complete each row against its exit test. Fix failures within that row. Only an explicit scope decision changes this list. Each row requires implementation authorization in turn. These are delivery milestones, not time estimates.
+
+| Slice | Deliverable | Exit test |
+| --- | --- | --- |
+| 17 | Seller web offline quick capture. Support a previously authorized store, cached capture UI, protected local drafts, multiple products and photos, manual discard and storage limits. | Disconnect after authenticated setup, capture two products with multiple angles, restart offline, recover in order, cancel one and handle quota failure. No cross-account or cross-store reads. Lock on sign-out and test cleanup. |
+| 18 | Explicit resumable sync and private multi-photo bindings. Recheck current authority and revision, preserve originals, deduplicate retries and reconcile uncertain outcomes. | Interrupt a transfer mid-file and after commit, restart and resume without duplicate drafts or assets. Reject corrupted data, revoked access and stale revisions. Preserve recoverable edits and clean up owned partial uploads. |
+| 19 | Guided capture and photo editing. Add framing, blur and lighting warnings, retake, batch import, cancel, reorder, replace by new binding and primary choice. | Exercise authorized indoor, outdoor and shop fixtures, including dark and blurred samples. Verify order and primary after reload, unchanged original bytes and reversible edits before save. |
+| 20 | Local QR and provider-independent recognition. Use deterministic image, text, categorization, description and reference fixtures. Include provider selection, bounded usage, caching, model, duration, confidence when available, zero mock cost and retry/error metadata. | Test known, conflicting, unknown and failing inputs. Never follow a QR URL automatically. Request another photo or label on uncertainty. No invented specifications, authenticity claims, external calls or paid credentials. |
+| 21 | Extended facts and durable provenance. Add subcategory, units, tags, color, size, material, condition, dimensions, weight, category attributes and evidence-backed care, origin and warranty. Separate source history from seller confirmation and unknowns. | Round-trip supported types and provenance across edits and reload, including OCR, barcode, mock suggestions and synthetic references. Reject invalid units and unsupported claims. Confirmed fields survive retries, corrections and new suggestions. |
+| 22 | Integrate capture, transfer, recognition and seller-review status into private Gallery. Include retry and completion from saved drafts. | Filter and review across pages, recheck scope and revisions, handle stale selections and failed processing. Confirm no private values leak and batch review performs no writes. |
+| 23 | Consolidated exit run and owner decision. Extend this runner and ledger for 17–22. | Pin the candidate revision, pass all applicable automated gates, record exceptions and device evidence separately, verify cleanup and disabled integrations. Record explicit owner acceptance or remaining blockers. No automatic phase transition. |
+
+## Boundary requiring owner decision
+
+Approve or amend the proposed **Seller web development boundary** before closeout. It accepts deterministic recognition contracts and synthetic reference fixtures for development only. It does not satisfy live AI recognition or independent product verification. Without approval, those gaps stay open. No external data source, paid AI, shared activation or publication is authorized.
+
+- Keep physical iPhone Safari and Android Chrome checks in the device workstream. Repeat the [phone matrix](modules/product-studio.md#phone-acceptance) and real-label OCR, offline recovery and sync checks before device sign-off. Flutter Seller Studio and standalone clients have no acceptance claim here.
+- Phase 3 owns professional image processing, enhanced versions and review. Phase 4 owns catalog variants, pricing and publication approval. Phase 5 owns export and history. Add their gallery states only with those workflows. Never display simulated approval, export or publication as real.
+- Phase 1 Seller foundation remains closed. Identity, Admin operations, signing and release approvals remain independent. Managed scopes, paid providers and publication stay disabled.

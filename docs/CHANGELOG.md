@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Phase 2 consolidated acceptance
+
+Added a repeatable private Studio acceptance runner, cumulative evidence for slices 1–15, a roadmap gap assessment and a proposed seven-slice finish plan. No runtime features activated.
+
 ## 2026-12-22 - Phase 2 gallery readiness
 
 Filter saved drafts by identification status, inspect missing details and review readiness across selected pages without editing products.

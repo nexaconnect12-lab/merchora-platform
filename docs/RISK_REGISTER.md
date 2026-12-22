@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-22 - Phase 2 boundary and offline risks
+
+A passing connected browser workflow cannot establish offline safety, device camera quality or recognition accuracy. Keep the proposed development boundary explicit. Before offline capture ships, test private local storage, session isolation, interrupted transfers, quotas and revoked access. See the [finish plan](PHASE_2_ACCEPTANCE.md#fixed-finish-sequence).
+
 ## 2026-12-22 - Gallery readiness snapshots
 
 Cards reflect the saved revision at browse time. Reopen batch review to verify current access and revisions. Keep the editor and gallery criteria aligned when adding identifiers or facts. Readiness filtering checks saved facts before pagination, so measure query cost on representative large stores before rollout.

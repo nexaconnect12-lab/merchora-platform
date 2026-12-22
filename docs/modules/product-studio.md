@@ -1,5 +1,7 @@
 # Smart Product Studio
 
+See the [Phase 2 acceptance ledger](../PHASE_2_ACCEPTANCE.md) for tested scope, reproduction steps and the fixed finish plan.
+
 ## Phase 2 · Private draft capture
 
 Open a private store in Seller web and choose **Open Product Studio**. Enter a product name (1–120 characters). Optionally take a photo with a supported browser or choose a JPEG, PNG or WebP up to 10 MB. The browser fits it onto a white square and shows the exact preview. Remove it before saving to keep a text-only draft. Only **Save private draft** writes. Navigating away loses unsaved input.

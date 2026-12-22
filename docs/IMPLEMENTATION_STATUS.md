@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 slice 16 - consolidated Studio acceptance and gap review
+
+[Acceptance ledger and finish plan](PHASE_2_ACCEPTANCE.md) cover slices 1–15 and all ten roadmap areas. At f6f69a6 the Release build, 647 non-live .NET tests, Seller type check, 83 web tests, production build and one selected live Chromium test passed with owned storage cleanup. Slice 10 remains partial. No fresh physical-device or release claim.
+
+Next is Slice 17, protected offline quick capture. The proposed seven-slice plan ends with Slice 23 and explicit owner closeout. The development boundary needs owner approval. Physical devices, Admin operations and release remain separate. Paid AI, publication and managed scopes remain disabled.
+
 ## 2026-12-22 - Phase 2 slice 15 - Studio Gallery readiness delivered
 
 [Gallery readiness](modules/product-studio.md#gallery-readiness) filters saved identification status before counting and paging. Cards and read-only batch review show missing fields and pending confirmations without additional fact values. Paid AI, publication and managed scopes remain disabled.
