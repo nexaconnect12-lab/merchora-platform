@@ -1,5 +1,6 @@
 'use client';
 
+import Identification from './identification';
 import LabelReader from './label-reader';
 import {canStage,type Target} from '../../../../../lib/label-text.ts';
 import Scanner from './scanner';
@@ -125,6 +126,18 @@ export default function Editor({ id, initial, save, originalToken }: {
         setReplace(e.target.checked); setName(initial.name); setConfirm(false);
       }}/> Allow replacing my confirmed name on save</label>}
       {!locked && <label><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/> Confirm this product name</label>}
+      <Identification saved={key=>key==='name'?initial?.name ?? '':facts[key]?.value ?? ''}
+        current={key=>key==='name'?name:edits[key]?.value ?? facts[key]?.value ?? ''}
+        allowed={key=>key==='gtin'?facts.gtin?.source!=='UserConfirmed' && !edits.gtin?.confirm:allowed(key)}
+        apply={selected=>{
+          if (selected.name) setName(selected.name);
+          const next={...edits};
+          for (const field of fields) {
+            const value=selected[field];
+            if (value) next[field]={value,confirm:false,replaceConfirmed:false};
+          }
+          setEdits(next);
+        }}/>
       <LabelReader allowed={allowed} current={key=>key==='name'?name:edits[key]?.value ?? facts[key]?.value ?? ''}
         stage={(key,value)=>{
           if (!allowed(key)) return;

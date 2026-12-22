@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-22 - Mixed product readings
+
+Multiple labels can belong to different products. Review each source and compare against the physical item. Matching fields do not establish product identity. The editor revision can become stale while reviewing. Existing save checks remain authoritative.
+
 ## 2026-12-22 - Product label ambiguity
 
 Headings and first-line titles may be mistaken for product facts. Suppress conflicting values, require an explicit destination for generic SKUs and reset approval after corrections. Validate diverse packaging on physical devices before release.

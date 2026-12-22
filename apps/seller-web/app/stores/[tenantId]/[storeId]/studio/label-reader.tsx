@@ -4,10 +4,11 @@ import {useEffect,useRef,useState} from 'react';
 import {labels,suggestFields,targets,reviewedText,type Target} from '../../../../../lib/label-text.ts';
 
 type ReviewProps={
+  review?:boolean;
   current:(key:Target)=>string; allowed:(key:Target)=>boolean; stage:(key:Target,value:string)=>void;
 };
 
-function Suggestions({raw,current,allowed,stage,close}:ReviewProps & {raw:string;close:()=>void}) {
+function Suggestions({raw,current,allowed,stage,close,review}:ReviewProps & {raw:string;close:()=>void}) {
   const [rows,setRows]=useState(()=>suggestFields(raw));
   const [sku,setSku]=useState<''|'sellerSku'|'manufacturerSku'>('');
   const choices=rows.map(row=>{
@@ -46,11 +47,11 @@ function Suggestions({raw,current,allowed,stage,close}:ReviewProps & {raw:string
     <button type="button" disabled={!approved.length} onClick={()=>{
       for (const {field,checked} of approved) if (field && checked && allowed(field)) stage(field,checked);
       close();
-    }}>Apply approved edits ({approved.length})</button>
+    }}>{review?'Add approved to review':'Apply approved edits'} ({approved.length})</button>
   </section>;
 }
 
-export default function LabelReader({current,allowed,stage}:ReviewProps) {
+export default function LabelReader({current,allowed,stage,review}:ReviewProps) {
   const dialog=useRef<HTMLDialogElement>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
   const job=useRef<AbortController|null>(null);
@@ -139,7 +140,7 @@ export default function LabelReader({current,allowed,stage}:ReviewProps) {
       {error && <p role="alert">{error}</p>}
       <canvas hidden={!raw} ref={canvas} aria-label="Product label preview"/>
       {raw && <>
-        <Suggestions raw={raw} current={current} allowed={allowed} stage={stage}
+        <Suggestions review={review} raw={raw} current={current} allowed={allowed} stage={stage}
           close={()=>{clear();dialog.current?.close();}}/>
         <h4>Manual review</h4>
         <p>Applying manual text discards any unapplied suggestions.</p>
@@ -151,10 +152,10 @@ export default function LabelReader({current,allowed,stage}:ReviewProps) {
         </select></label>
         {target && <p>Current value · {current(target)||'Empty'}</p>}
         {target && !value && <p role="alert">{target==='sellerSku' || target==='manufacturerSku'?'Use a valid SKU up to 64 characters.':target==='description'?'Use 1–2000 printable characters.':'Use one line of 1–120 printable characters.'}</p>}
-        <p>Apply to the editor only. Check confirmation separately before saving.</p>
+        <p>{review?'Compare in identification review before changing the editor.':'Apply to the editor only. Check confirmation separately before saving.'}</p>
         <button type="button" disabled={!value || !target || !allowed(target)} onClick={()=>{
           if (value && target && allowed(target)) {stage(target,value);clear();dialog.current?.close();}
-        }}>Apply reviewed text</button>
+        }}>{review?'Add text to review':'Apply reviewed text'}</button>
         <button type="button" className="secondary" onClick={clear}>Try another label</button>
       </>}
       <button type="button" className="secondary" onClick={()=>{clear();dialog.current?.close();}}>Cancel label</button>

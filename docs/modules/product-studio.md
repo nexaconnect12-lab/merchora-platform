@@ -121,3 +121,12 @@ Choose **Read product label** in a private Seller web draft. Use a clear English
 - Recognition uses a local Tesseract.js worker. Only reviewed edits enter the draft. The label image, raw transcript and preview remain separate from capture and original storage. No paid service, external model host or catalog write is involved.
 - Run npm ci and npm run build in apps/seller-web. The prebuild and predev hooks copy the worker, portable LSTM core, license notices and English data into public/label-ocr. Include that generated directory when packaging the web app. The worker alone receives WebAssembly permission and same-origin network access. Loading assets requires access to the Seller host. No offline app guarantee.
 - Images are scaled to a 2000-pixel longest side. Unreadable images, transcripts over 8000 characters and a 45-second timeout fall back to retry or manual entry. Test real packaging and memory pressure on physical devices before release.
+
+## Unified identification review
+
+In a new or saved private draft, choose **Review product identification**. The review shows the editor values, saved values where they differ, and locked details. Use **Scan barcode** or **Read product label** inside the review. Compare the preview, correct OCR text and approve individual suggestions. Repeat for additional photos.
+
+- Identical readings are skipped. Different strings, including different GTIN lengths, remain separate choices so the seller controls the displayed value. A new alternative resets the choice for that field only.
+- Choose **Keep editor value** or one reading for each difference. Confirmed and pending-confirmation fields stay locked throughout this workflow, including when unlocked for manual editing. Cancel discards the whole review and preserves existing edits.
+- **Apply identification** transfers the selected values together as unconfirmed edits. Confirm separately, then **Save private draft** to run store permissions, exact revision and duplicate checks. The review compares the loaded revision and does not query other drafts.
+- Review choices and recognition sources are temporary. No image or transcript is uploaded by review. The separate barcode and label shortcuts retain their existing behavior.

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Candidate } from '../../../../../lib/barcode.ts';
 
-export default function Scanner({current,locked,onUse}:{
+export default function Scanner({current,locked,onUse,review=false}:{
+  review?:boolean;
   current:string; locked:boolean; onUse:(digits:string)=>void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -147,8 +148,8 @@ export default function Scanner({current,locked,onUse}:{
         <strong>{candidate.digits}</strong>
         <p>Check digit matches. Compare the digits with the product label before confirming.</p>
         {current && <p>Current GTIN · {current}</p>}
-        <p>This updates the editor. Save the draft separately to check for duplicates and keep the change.</p>
-        <button type="button" onClick={()=>{onUse(candidate.digits); dialog.current?.close();}}>Confirm and use GTIN</button>
+        <p>{review?'Compare this code in identification review before changing the editor.':'This updates the editor. Save the draft separately to check for duplicates and keep the change.'}</p>
+        <button type="button" onClick={()=>{onUse(candidate.digits); dialog.current?.close();}}>{review?'Add barcode to review':'Confirm and use GTIN'}</button>
       </>}
       {message && <p role="alert">{message}</p>}
       {state==='idle' ? <>
