@@ -31,3 +31,15 @@
 #gallery button:disabled{opacity:.5;cursor:default}
 #gallery dialog{border:0;border-radius:20px;color:inherit;width:min(92%,320px);padding:24px;overflow-wrap:anywhere}
 #gallery dialog::backdrop{background:#10241ed1}
+
+#gallery .selection{margin-top:20px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#e9efe3;border-radius:14px}
+#gallery .selection div{margin-right:auto}
+#gallery .selection small,#gallery .batch small{display:block;margin-top:4px}
+#gallery .selection button{padding:12px 14px}
+#gallery .pick{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;padding:0 0 10px}
+#gallery .pick input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
+#gallery .chosen{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#gallery dialog.batch{width:min(92%,560px)}
+#gallery .batch h3{margin:0;font-size:22px}
+#gallery .batch ol{padding:0;list-style:none;max-height:48vh;overflow:auto}
+#gallery .batch li{border-radius:8px;margin-bottom:6px}

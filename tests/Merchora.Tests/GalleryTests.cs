@@ -12,6 +12,70 @@ namespace Merchora.Tests;
 public sealed class GalleryTests
 {
     [Fact]
+    public async Task ReviewRequiresCurrentScopedRevisionsAndCannotWriteConfirmedFacts()
+    {
+        await using var factory = new ApiFactory { SeedStore = true };
+        using var client = factory.CreateClient();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var sibling = await StoreTestData.Seed(db, new("test-issuer", "member"));
+        var foreign = await StoreTestData.Seed(db, new("test-issuer", "other"));
+        var root = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts";
+        var url = root + "/gallery/review";
+        var refs = Enumerable.Range(0, GallerySelection.Limit).Select(_ => new DraftReference(Guid.NewGuid(), 1)).ToArray();
+        var batch = new GallerySelection(refs);
+        foreach (var item in refs)
+            db.Add(new StudioDraft { TenantId = ApiFactory.Tenant, StoreId = ApiFactory.Store, Id = item.Id,
+                Revision = 1, Name = "Confirmed mug", Confirmed = true });
+        var otherId = Guid.NewGuid();
+        foreach (var member in new[] { sibling, foreign })
+            db.Add(new StudioDraft { TenantId = member.TenantId, StoreId = member.StoreId, Id = otherId,
+                Revision = 1, Name = "Private" });
+        await db.SaveChangesAsync();
+        async Task Reject(object body, HttpStatusCode status)
+        {
+            using var reply = await client.PostAsJsonAsync(url, body);
+            Assert.Equal(status, reply.StatusCode);
+            Assert.DoesNotContain("mug", await reply.Content.ReadAsStringAsync());
+            Assert.DoesNotContain("Private", await reply.Content.ReadAsStringAsync());
+        }
+        await Reject(batch, HttpStatusCode.Unauthorized);
+        client.DefaultRequestHeaders.Add("X-Test-Identity", "member");
+        foreach (var invalid in new object[] {
+            new GallerySelection(null), new GallerySelection([]), new GallerySelection([null!]),
+            new GallerySelection([new(Guid.Empty,1)]), new GallerySelection([new(refs[0].Id,0)]),
+            new GallerySelection([refs[0], new(refs[0].Id,2)]),
+            new GallerySelection([..refs, new(Guid.NewGuid(),1)]),
+            new { items = new[] { new { refs[0].Id, revision = 1, confirmed = false, name = "Change" } } },
+            new { items = refs, publish = true } })
+            await Reject(invalid, HttpStatusCode.BadRequest);
+        await Reject(new GallerySelection([refs[0],new(otherId,1)]), HttpStatusCode.NotFound);
+        await Reject(new GallerySelection([refs[0],new(Guid.NewGuid(),1)]), HttpStatusCode.NotFound);
+        var service = scope.ServiceProvider.GetRequiredService<IStudio>();
+        Assert.Null(await service.ReviewSelection(new("wrong","member"),ApiFactory.Tenant,ApiFactory.Store,batch,default));
+        using var response = await client.PostAsJsonAsync(url,batch);
+        Assert.Equal(HttpStatusCode.OK,response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        var rows = (await response.Content.ReadFromJsonAsync<DraftSummary[]>())!;
+        Assert.Equal(refs.Select(x=>x.Id), rows.Select(x=>x.Id));
+        Assert.All(rows, row => Assert.True(row.Confirmed));
+        var current = await db.Set<StudioDraft>().SingleAsync(d => d.Id == refs[0].Id);
+        current.Revision = 2;
+        await db.SaveChangesAsync();
+        await Reject(batch,HttpStatusCode.Conflict);
+        (await db.StoreMembers.SingleAsync(m=>m.StoreId == ApiFactory.Store)).CanEditProducts = false;
+        await db.SaveChangesAsync();
+        await Reject(batch,HttpStatusCode.NotFound);
+        var stored = await db.Set<StudioDraft>().AsNoTracking().Where(d=>d.StoreId == ApiFactory.Store).ToListAsync();
+        Assert.Equal(refs.Length,stored.Count);
+        Assert.All(stored, d => {
+            Assert.True(d.Confirmed);
+            Assert.Equal("Confirmed mug",d.Name);
+            Assert.Equal(d.Id == refs[0].Id ? 2 : 1,d.Revision);
+        });
+    }
+
+    [Fact]
     public async Task ImagesAreRateLimitedSeparatelyFromSellerCommands()
     {
         await using var factory = new ApiFactory { SeedStore = true };

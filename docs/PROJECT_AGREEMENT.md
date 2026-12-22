@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-22. The owner authorized [read-only batch review](modules/product-studio.md#phase-2--read-only-batch-review) across private Studio Gallery pages, with selection summaries, current permission checks and protection of confirmed facts. Paid AI and publication remain disabled.
+
 2026-12-22. The owner authorized [Studio Gallery filtering and sorting](modules/product-studio.md) by product name, confirmation and preview availability with combined search. Keep paid AI and publication disabled.
 
 2026-12-22. The owner authorized the [private Studio Gallery](modules/product-studio.md) with paginated draft browsing, search, thumbnails, authorized preview retrieval and tenant isolation tests. Paid AI and publication stay disabled.

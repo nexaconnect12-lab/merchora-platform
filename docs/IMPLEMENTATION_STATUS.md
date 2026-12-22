@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 in progress · Studio Gallery batch review delivered
+
+Seller web supports [read-only review](modules/product-studio.md#phase-2--read-only-batch-review) of up to 48 selected drafts across gallery pages and filters. The client keeps selection in memory. Each review retrieves only saved summaries after current scoped permission and exact revision checks. Stale and inaccessible selections return no partial data. No schema change, approval, original media read, paid AI, publication or managed activation was introduced.
+
+Release build and EF consistency passed. The .NET suite passed 637 tests with 513 opt-in skips. Seller web type checks, 64 tests and production build passed. Live Chromium with generated Keycloak, PostgreSQL and disposable MinIO passed selection order, hidden counts, page selection and removal, preserved editor input, unchanged confirmed names, stale revisions, revoked access and cleanup. Physical devices were not tested.
+
+Next recommended slice is structured private draft facts with per-field provenance and confirmation.
+
 ## 2026-12-22 - Phase 2 in progress · Gallery filters and sorting delivered
 
 [Private Studio Gallery](modules/product-studio.md#phase-2--private-studio-gallery) combines literal name search, ascending or descending name order, seller name confirmation and saved preview availability. Filtering precedes counts and paging within the current authorized store. Choices persist across pages and reset on navigation. No migration, original storage read, paid AI, publication or managed activation was added.

@@ -1,9 +1,10 @@
 'use client';
 
-import { defaults, type GalleryFilters } from '../../../../../lib/gallery.ts';
+import { selectionLimit, type DraftReference, defaults, type GalleryFilters } from '../../../../../lib/gallery.ts';
 import { useRef, useState } from 'react';
 
 type Item = {id:string; name:string; revision:number; confirmed:boolean; hasPreview:boolean};
+export type ReviewResult = Item[] | 'denied' | 'stale';
 export type GalleryPage = {items:Item[]; total:number; page:number; pageSize:number};
 
 function Picture({item, size}:{item:Item; size:'preview'|'thumbnail'}) {
@@ -21,7 +22,8 @@ function choice(value:string) {
   return value === 'all' ? null : value === 'yes';
 }
 
-export default function Gallery({first,browse,editing}:{
+export default function Gallery({first,browse,review,editing}:{
+  review:(items:DraftReference[])=>Promise<ReviewResult>;
   first:GalleryPage; browse:(page:number,filters:GalleryFilters)=>Promise<GalleryPage|null>; editing:boolean;
 }) {
   const [data,setData] = useState(first);
@@ -32,7 +34,41 @@ export default function Gallery({first,browse,editing}:{
   const [failed,setFailed] = useState(false);
   const [selected,setSelected] = useState<Item|null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const [chosen,setChosen] = useState<Item[]>([]);
+  const [reviewed,setReviewed] = useState<Item[]>([]);
+  const [notice,setNotice] = useState('');
+  const batch = useRef<HTMLDialogElement>(null);
+  const ids = new Set(chosen.map(item=>item.id));
+  const remaining = data.items.filter(item=>!ids.has(item.id));
+  const visible = data.items.length - remaining.length;
   const pages = Math.ceil(data.total/data.pageSize);
+
+  function select(items:Item[]) {
+    setNotice('');
+    setChosen(items);
+  }
+
+  async function openReview() {
+    if (busy || !chosen.length) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const result = await review(chosen.map(({id,revision})=>({id,revision})));
+      if (result === 'denied') {
+        setChosen([]);
+        window.location.replace('/');
+        return;
+      }
+      if (result === 'stale') {
+        setChosen([]);
+        setNotice('A selected draft changed. Search again to refresh the gallery and reselect your drafts.');
+        return;
+      }
+      setReviewed(result);
+      batch.current?.showModal();
+    } catch { setNotice('Review unavailable. Your selection is preserved. Try again.'); }
+    finally { setBusy(false); }
+  }
 
   async function load(page:number,filters:GalleryFilters) {
     if (busy) return;
@@ -41,6 +77,7 @@ export default function Gallery({first,browse,editing}:{
     try {
       const result = await browse(page,filters);
       if (!result) { window.location.replace('/'); return; }
+      setNotice('');
       setData(result);
       setApplied(filters);
       setInput(filters);
@@ -80,7 +117,25 @@ export default function Gallery({first,browse,editing}:{
     {dirty && !busy && <p>Choose Search to apply your changes.</p>}
     {failed && <p role="alert">Gallery unavailable. Try again to refresh these results.</p>}
     {!data.items.length && <p>{(applied.search || applied.confirmed !== null || applied.hasPreview !== null) ? 'No matching drafts.' : data.page > 1 ? 'No more drafts.' : 'Save your first draft to see it here.'}</p>}
-    <ul>{data.items.map(item=><li key={item.id}>
+    <div className="selection">
+      <div aria-live="polite">
+        <strong>{chosen.length} of {selectionLimit} selected</strong>
+        {chosen.length > 0 && <small>{chosen.filter(item=>item.confirmed).length} confirmed · {chosen.filter(item=>item.hasPreview).length} with preview · {chosen.length-visible} off page</small>}
+      </div>
+      {data.items.length > 0 && <button className="secondary" disabled={busy || chosen.length+remaining.length > selectionLimit}
+        onClick={()=>select(remaining.length ? [...chosen,...remaining] : chosen.filter(x=>!data.items.some(item=>item.id===x.id)))}>
+        {remaining.length ? 'Select page' : 'Deselect page'}
+      </button>}
+      {chosen.length > 0 && <>
+        <button className="secondary" disabled={busy} onClick={()=>select([])}>Clear selection</button>
+        <button disabled={busy} onClick={openReview}>Review selected</button>
+      </>}
+    </div>
+    {notice && <p role="alert">{notice}</p>}
+    <ul>{data.items.map(item=><li key={item.id} className={ids.has(item.id) ? 'chosen' : ''}>
+      <label className="pick"><input type="checkbox" aria-label={'Select '+item.name} checked={ids.has(item.id)}
+        disabled={busy || (!ids.has(item.id) && chosen.length >= selectionLimit)}
+        onChange={event=>select(event.target.checked ? [...chosen,item] : chosen.filter(x=>x.id!==item.id))}/> Select</label>
       {item.hasPreview ? <button className="picture" aria-label={'Preview '+item.name}
         onClick={()=>{setSelected(item); dialog.current?.showModal();}}>
         <Picture item={item} size="thumbnail"/>
@@ -93,6 +148,15 @@ export default function Gallery({first,browse,editing}:{
       <span aria-live="polite">Page {data.page} of {Math.max(data.page,pages)}</span>
       <button disabled={busy || dirty || data.page >= pages} onClick={()=>load(data.page+1,applied)}>Next</button>
     </nav>}
+    <dialog ref={batch} className="batch" aria-label="Selected draft review" onClose={()=>setReviewed([])}>
+      <h3>Review selected drafts</h3>
+      <p>Read only · {reviewed.length} selected · {reviewed.filter(item=>item.confirmed).length} confirmed · {reviewed.filter(item=>item.hasPreview).length} with preview</p>
+      <ol>{reviewed.map(item=><li key={item.id}>
+        <strong>{item.name}</strong>
+        <small>v{item.revision} · {item.confirmed ? 'Name confirmed' : 'Unconfirmed'} · {item.hasPreview ? 'With preview' : 'No preview'}</small>
+      </li>)}</ol>
+      <button onClick={()=>batch.current?.close()}>Close review</button>
+    </dialog>
     <dialog ref={dialog} aria-label="Capture preview" onClose={()=>setSelected(null)}>
       {selected && <><Picture item={selected} size="preview"/><h3>{selected.name}</h3></>}
       <button onClick={()=>dialog.current?.close()}>Close</button>

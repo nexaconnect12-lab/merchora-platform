@@ -27,6 +27,20 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         return db.Set<StudioDraft>().Where(d => d.TenantId == tenant && d.StoreId == store && editors.Any());
     }
 
+    public async Task<DraftSummary[]?> ReviewSelection(IdentityKey actor, Guid tenant, Guid store, GallerySelection selection, CancellationToken ct)
+    {
+        if (!selection.Valid) throw new ArgumentException("Invalid draft selection.");
+        var requested = selection.Items!;
+        var ids = requested.Select(x => x.Id).ToArray();
+        // One scoped statement checks membership and projects current facts at the same snapshot.
+        var rows = await Scoped(actor, tenant, store).AsNoTracking().Where(d => ids.Contains(d.Id))
+            .Select(d => new DraftSummary(d.Id, d.Name, d.Revision, d.Capture != null, d.Confirmed))
+            .ToDictionaryAsync(d => d.Id, ct);
+        if (rows.Count != ids.Length) return null;
+        if (requested.Any(x => rows[x.Id].Revision != x.Revision)) return [];
+        return requested.Select(x => rows[x.Id]).ToArray();
+    }
+
     public async Task<GalleryPage?> Browse(IdentityKey actor, Guid tenant, Guid store, GalleryQuery query, CancellationToken ct)
     {
         if (!query.Valid) throw new ArgumentException("Invalid gallery query.");

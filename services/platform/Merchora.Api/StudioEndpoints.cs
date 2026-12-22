@@ -23,6 +23,15 @@ internal static class StudioEndpoints
             return first == null ? Results.NotFound() : Results.Ok(first.Items);
         });
         // Read-only POST keeps private search terms out of request URLs and access logs.
+        group.MapPost("/gallery/review", async (Guid tenantId, Guid storeId, GallerySelection selection,
+            HttpContext context, IStudio studio, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            if (!selection.Valid) return Results.BadRequest();
+            var rows = await studio.ReviewSelection(actor, tenantId, storeId, selection, ct);
+            if (rows == null) return Results.NotFound();
+            return rows.Length == 0 ? Results.Conflict() : Results.Ok(rows);
+        }).WithMetadata(new RequestSizeLimitAttribute(8192));
         group.MapPost("/gallery", async (Guid tenantId, Guid storeId, GalleryQuery query, HttpContext context, IStudio studio, CancellationToken ct) =>
         {
             if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();

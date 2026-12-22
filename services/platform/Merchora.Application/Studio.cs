@@ -36,6 +36,18 @@ public sealed record GalleryQuery(int Page, string? Search, string Order = "name
         Order is "nameAsc" or "nameDesc" && Search is { Length: <= 120 } && !Search.Any(char.IsControl);
 }
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record DraftReference(Guid Id, int Revision);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record GallerySelection(DraftReference[]? Items)
+{
+    public const int Limit = 48;
+    public bool Valid => Items is { Length: > 0 and <= Limit } &&
+        Items.All(x => x != null && x.Id != Guid.Empty && x.Revision > 0) &&
+        Items.DistinctBy(x => x.Id).Count() == Items.Length;
+}
+
 public sealed record GalleryPage(DraftSummary[] Items, int Page, int Total, int PageSize);
 public sealed record DraftView(Guid Id, string Name, bool Confirmed, int Revision, byte[]? Capture, ProductFact? Suggestion, bool StorageEnabled = false, bool OriginalBound = false);
 public interface ICaptureSuggestions
@@ -56,6 +68,7 @@ public sealed class MockCaptureSuggestions : ICaptureSuggestions
 
 public interface IStudio
 {
+    Task<DraftSummary[]?> ReviewSelection(IdentityKey actor, Guid tenant, Guid store, GallerySelection selection, CancellationToken ct);
     Task<GalleryPage?> Browse(IdentityKey actor, Guid tenant, Guid store, GalleryQuery query, CancellationToken ct);
     Task<byte[]?> Preview(IdentityKey actor, Guid tenant, Guid store, Guid id, bool thumbnail, CancellationToken ct);
     Task<DraftView?> Read(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct);

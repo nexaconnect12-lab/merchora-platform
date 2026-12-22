@@ -5,8 +5,8 @@ import { ApiFailure, sellerApi, sellerCommand, settings } from '../../../../../l
 import { formContext } from '../../../../../lib/setup-server.ts';
 import { matchesToken } from '../../../../../lib/setup-validation.ts';
 import { allowedApiRequest } from '../../../../../lib/api-policy.ts';
-import { defaults, galleryQuery, type GalleryFilters } from '../../../../../lib/gallery.ts';
-import Gallery, { type GalleryPage } from './gallery';
+import { reviewQuery, type DraftReference, defaults, galleryQuery, type GalleryFilters } from '../../../../../lib/gallery.ts';
+import Gallery, { type GalleryPage, type ReviewResult } from './gallery';
 import Editor, { type Draft, type Save } from './editor';
 
 export const dynamic = 'force-dynamic';
@@ -54,6 +54,21 @@ export default async function Studio({ params, searchParams }: {
     }
   }
 
+  async function review(items:DraftReference[]):Promise<ReviewResult> {
+    'use server';
+    const request = await headers();
+    const active = await formContext(path);
+    if (request.get('origin') !== settings().origin || request.get('sec-fetch-site') === 'cross-site' ||
+        !active || !matchesToken(active.csrf, token)) return 'denied';
+    try {
+      return await sellerCommand<GalleryPage['items']>(gallery+'/review', active.session, 'POST', reviewQuery(items));
+    } catch (error) {
+      if (error instanceof ApiFailure && [401,403,404].includes(error.status)) return 'denied';
+      if (error instanceof ApiFailure && error.status === 409) return 'stale';
+      throw new Error('Review unavailable.');
+    }
+  }
+
   async function save(input: Save) {
     'use server';
     const request = await headers();
@@ -74,6 +89,6 @@ export default async function Studio({ params, searchParams }: {
       <h1>{current ? 'Edit draft' : 'New product draft'}</h1>
       <p>Only store editors can access these drafts. Saving never publishes a product.</p><a className="text-link" href="#gallery">Browse Studio Gallery ↓</a></div>
     <Editor key={id} id={id} initial={current} save={save} originalToken={originalAuth.csrf}/>
-    <Gallery first={first} browse={browse} editing={!!current}/>
+    <Gallery first={first} browse={browse} review={review} editing={!!current}/>
   </main>;
 }

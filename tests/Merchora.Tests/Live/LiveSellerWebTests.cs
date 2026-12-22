@@ -73,6 +73,19 @@ internal static class LiveSellerWebTests
                 {
                     case "WEB_OUTAGE": stack.SetDatabaseAvailable(false); await process.StandardInput.WriteLineAsync("continue"); break;
                     case "WEB_RECOVER": stack.SetDatabaseAvailable(true); await process.StandardInput.WriteLineAsync("continue"); break;
+                    case "WEB_GALLERY_CHANGE":
+                        var selection = await db.Set<StudioDraft>().AsNoTracking().Where(d => d.StoreId == first.StoreId)
+                            .OrderBy(d => d.Name).ToArrayAsync();
+                        Assert.Equal(13, selection.Length);
+                        for (var index = 0; index < selection.Length; index++)
+                        {
+                            Assert.Equal($"Gallery mug {index:D2}", selection[index].Name);
+                            Assert.Equal(index % 2 == 0, selection[index].Confirmed);
+                            Assert.Equal(1, selection[index].Revision);
+                        }
+                        await db.Set<StudioDraft>().Where(d => d.StoreId == first.StoreId && d.Id == selection[0].Id)
+                            .ExecuteUpdateAsync(set => set.SetProperty(d => d.Revision, 2));
+                        await process.StandardInput.WriteLineAsync("continue"); break;
                     case "WEB_REVOKE": db.Remove(first); await db.SaveChangesAsync(); await process.StandardInput.WriteLineAsync("continue"); break;
                     case "WEB_SETUP_READONLY":
                         Assert.False(await db.UserProfiles.AnyAsync(p => p.Issuer == stack.Issuer && p.Subject == setupSubject));

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Studio Gallery batch review
+
+Added cross-page selection, selection summaries and a private read-only review that rechecks access and every selected revision before returning saved facts.
+
 ## 2026-12-22 - Studio Gallery filters and sorting
 
 Seller web can combine name search with confirmation and preview filters, browse in either name order and clear all choices without changing drafts.

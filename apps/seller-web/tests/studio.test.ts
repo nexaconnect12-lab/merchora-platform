@@ -1,4 +1,4 @@
-import { defaults, galleryQuery } from '../lib/gallery.ts';
+import { reviewQuery, selectionLimit, defaults, galleryQuery } from '../lib/gallery.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allowedApiRequest } from '../lib/api-policy.ts';
@@ -27,4 +27,18 @@ test('Gallery query preserves false, trims names and accepts only supported filt
   for (const page of [0, -1, 1.5, Infinity, 2147483647]) assert.throws(()=>galleryQuery(page,defaults));
   for (const invalid of [{order:'date'}, {confirmed:'false'}, {hasPreview:1}, {search:'a\nb'}, {search:'x'.repeat(121)}])
     assert.throws(()=>galleryQuery(1,{...defaults,...invalid} as typeof defaults));
+});
+
+test('Review forwards only unique draft references on the scoped read-only route', () => {
+  const id = 'aa000000-0000-0000-0000-000000000001';
+  const path = `/api/tenants/${id}/stores/${id}/studio/drafts/gallery/review`;
+  assert.ok(allowedApiRequest('POST',path));
+  for (const method of ['GET','PUT','DELETE']) assert.ok(!allowedApiRequest(method,path));
+  for (const suffix of ['?all=true','/save','/publish']) assert.ok(!allowedApiRequest('POST',path+suffix));
+  const row = {id,revision:1,confirmed:false,name:'Untrusted'};
+  assert.deepEqual(reviewQuery([row]),{items:[{id,revision:1}]});
+  const max = Array.from({length:selectionLimit},()=>({id:crypto.randomUUID(),revision:1}));
+  assert.equal(reviewQuery(max).items.length,selectionLimit);
+  for (const invalid of [[],[row,{...row,revision:2}],[{...row,revision:0}],[{...row,id:'bad'}],[...max,row]])
+    assert.throws(()=>reviewQuery(invalid));
 });
