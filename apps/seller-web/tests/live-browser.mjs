@@ -224,6 +224,16 @@ try {
   await studio.goto(settingsUrl.replace(/\/settings$/, ''));
   await studio.getByRole('link',{name:/Open Product Studio/}).click();
   await studio.getByLabel('Product name',{exact:true}).fill('Browser mug');
+  phase='structured draft facts';
+  await studio.getByLabel('Brand',{exact:true}).fill('Demo brand');
+  await studio.getByLabel('Confirm brand on save').check();
+  await studio.getByLabel('Category',{exact:true}).fill('Kitchen');
+  await studio.getByLabel('Model',{exact:true}).fill('M01');
+  await studio.getByLabel('Confirm model on save').check();
+  await studio.getByLabel('Model',{exact:true}).fill('M02');
+  assert.equal(await studio.getByLabel('Confirm model on save').isChecked(),false);
+  await studio.getByLabel('Description',{exact:true}).fill('First line\nSecond line');
+  await studio.getByLabel('Confirm description on save').check();
   const sample = await studio.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 8;
@@ -240,13 +250,27 @@ try {
   await studio.waitForURL(url=>url.searchParams.has('draft'));
   await studio.getByText(/Mock color suggestion.*#FF0000/).waitFor();
   assert.equal(await studio.locator('#product-name').isEditable(),false);
-  await studio.getByLabel(/Allow replacing/).check();
+  assert.equal(await studio.getByLabel('Brand',{exact:true}).isEditable(),false);
+  assert.equal(await studio.getByLabel('Description',{exact:true}).isEditable(),false);
+  await studio.getByLabel('Allow replacing or clearing confirmed brand').check();
+  await studio.getByLabel('Brand',{exact:true}).fill('Revised brand');
+  await studio.getByLabel('Confirm category on save').check();
+  await studio.getByLabel('Allow replacing my confirmed name on save').check();
   await studio.locator('#product-name').fill('Updated mug');
   await studio.getByRole('button',{name:'Save private draft'}).click();
   await studio.getByText('Saved revision 2').waitFor();
   await studio.reload();
   assert.equal(await studio.locator('#product-name').inputValue(),'Updated mug');
   await studio.getByText('Saved drafts (1)').waitFor();
+  assert.equal(await studio.getByLabel('Brand',{exact:true}).inputValue(),'Revised brand');
+  assert.ok(await studio.getByLabel('Brand',{exact:true}).isEditable());
+  assert.equal(await studio.getByLabel('Category',{exact:true}).isEditable(),false);
+  assert.equal(await studio.getByLabel('Model',{exact:true}).inputValue(),'M02');
+  assert.equal(await studio.getByLabel('Description',{exact:true}).inputValue(),'First line\nSecond line');
+  assert.equal(await studio.getByLabel('Description',{exact:true}).isEditable(),false);
+  assert.equal(await studio.getByText('Saved · Seller confirmed',{exact:true}).count(),2);
+  assert.equal(await studio.getByText('Saved · Seller entered',{exact:true}).count(),2);
+  assert.equal((await studio.locator('#gallery').innerText()).includes('Revised brand'),false);
   if (process.env.WEB_TEST_ORIGINALS === '1') {
     phase='private original save';
     const original = {name:'sample.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')};

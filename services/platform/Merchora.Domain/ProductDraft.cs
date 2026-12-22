@@ -32,6 +32,15 @@ public sealed class ProductDraft
         Status = DraftStatus.Draft; // Every change invalidates approval.
     }
 
+    public void ClearDetail(string field, bool explicitUserEdit = false)
+    {
+        if (field is not ("brand" or "category" or "model" or "description"))
+            throw new ArgumentException("Only optional details can be cleared.", nameof(field));
+        if (facts.TryGetValue(field, out var current) && current.Source == Provenance.UserConfirmed && !explicitUserEdit)
+            throw new InvalidOperationException("User-confirmed information requires an explicit user edit.");
+        if (facts.Remove(field)) Status = DraftStatus.Draft;
+    }
+
     public void Approve()
     {
         if (!facts.TryGetValue("name", out var name) || name.Source != Provenance.UserConfirmed)

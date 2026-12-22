@@ -51,4 +51,15 @@ The selection bar counts selected drafts, confirmed names, saved previews and it
 
 The session-bound Seller web action submits only ID and revision pairs to the scoped read-only POST at `gallery/review` under the drafts route. One database query checks current owner membership, editing permission and all requested drafts within the tenant and store. Duplicate IDs, unknown fields, invalid revisions and empty or oversized batches are rejected. Missing, foreign or inaccessible drafts return 404 without partial results. A stale revision returns 409 without revealing replacement facts. Refresh with **Search** and reselect after a conflict. Permission loss clears the selection and exits the page. Temporary failures allow an explicit retry.
 
-Next recommended slice is private structured draft facts with per-field provenance and explicit confirmation. Native capture, offline drafts, recognition and derived images remain separate.
+## Phase 2 · Structured draft facts
+
+Open **Product details** in the private draft editor. Brand, category and model accept up to 120 characters each. Description accepts up to 2,000 characters with line breaks. These optional fields use plain text. Category is a seller label. Leave unknown details blank. The product name remains required.
+
+Choose **Confirm** separately for each value you have checked and then **Save private draft**. Editing a value clears its pending confirmation. To change or remove a confirmed field, allow replacement for that field first. Turning replacement off restores its saved value. An unchanged confirmed value stays confirmed. A changed value becomes seller-entered unless explicitly confirmed again. Clearing a field deletes that detail on save.
+
+- The existing draft PUT accepts an optional `changes` array of at most four unique edits. An edit contains `field` (brand, category, model or description), `value`, and optional booleans `confirm` and `replaceConfirmed`. Missing fields are preserved. A blank value clears the field and cannot be confirmed. The server trims text and normalizes description line endings.
+- The current scoped owner and editing grant, expected revision and all protected changes are checked before committing the draft and details together. A stale or protected edit leaves the entire save unapplied. Seller-provided provenance labels are rejected. The private detail response includes a `facts` map for name and populated fields, each with its current value and server-derived `UserEntered` or `UserConfirmed` source. There is no historical attribution ledger in this slice.
+- Gallery summaries and batch review continue to show name confirmation only. Mock capture suggestions never populate these fields. Original files and the preview remain unchanged. Saving cannot approve or publish a listing.
+- Apply additive migration `20261222005907_StructuredStudioFacts` through the approved migration process before starting the updated API. Existing drafts need no backfill. The database constrains field names, source values and the tenant, store and draft relationship. Populated downgrade is blocked. Use a reviewed forward fix to preserve data.
+
+Next recommended slice is private seller and manufacturer SKU fields with separate confirmation and store-scoped duplicate checks. Native capture, offline drafts, recognition and derived images remain separate.

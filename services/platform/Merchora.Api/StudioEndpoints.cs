@@ -60,7 +60,7 @@ internal static class StudioEndpoints
             var result = await studio.Save(actor, tenantId, storeId, id, input, ct);
             if (!result.Allowed) return Results.NotFound();
             return result.Saved == null ? Results.Conflict() : Results.Ok(result.Saved);
-        }).WithMetadata(new RequestSizeLimitAttribute(270000));
+        }).WithMetadata(new RequestSizeLimitAttribute(290000));
     }
 
     private static async Task<IResult> Original(Guid tenantId, Guid storeId, Guid id, HttpContext context,

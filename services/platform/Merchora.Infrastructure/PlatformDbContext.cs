@@ -94,6 +94,19 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             table.HasCheckConstraint("CK_Studio_Capture", "length(\"Capture\") = 196608");
         });
 
+        var fact = model.Entity<StudioFact>();
+        fact.HasKey(x => new { x.TenantId, x.StoreId, x.DraftId, x.Field });
+        fact.HasOne<StudioDraft>().WithMany(x => x.Facts)
+            .HasForeignKey(x => new { x.TenantId, x.StoreId, x.DraftId }).OnDelete(DeleteBehavior.Restrict);
+        fact.Property(x => x.Source).HasConversion<string>().HasMaxLength(32);
+        fact.Property(x => x.Value).HasMaxLength(2000);
+        fact.ToTable("StudioFacts", table =>
+        {
+            table.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description')");
+            table.HasCheckConstraint("CK_StudioFacts_Source", "\"Source\" IN ('UserEntered','UserConfirmed')");
+            table.HasCheckConstraint("CK_StudioFacts_Value", "length(trim(\"Value\")) BETWEEN 1 AND 2000 AND (\"Field\" = 'description' OR length(\"Value\") <= 120)");
+        });
+
         var original = model.Entity<StudioOriginal>();
         original.HasKey(x => new { x.TenantId, x.StoreId, x.DraftId });
         original.HasOne<StudioDraft>().WithOne().HasForeignKey<StudioOriginal>(x => new { x.TenantId, x.StoreId, x.DraftId })

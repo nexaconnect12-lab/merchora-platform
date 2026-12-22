@@ -1,5 +1,7 @@
 # Risk register
 
+2026-12-22. [Structured facts](modules/product-studio.md#phase-2--structured-draft-facts) record a seller statement. Confirmation alone establishes neither independent verification nor catalog eligibility. Keep source labels server-controlled and preserve confirmed fields when future suggestion providers or older clients omit them. Maintain backups before migration. Populated downgrade is blocked.
+
 2026-12-21 — S6 establishes bounded denial of one generated provider session and two disposable session stores. It cannot authorize production custody, prove unrelated deployments are drained, or repair a missing external high-water record. The test supervisor retains separate keys and a checkpoint. Loss of that supervisor or unknown provider delivery requires blocked recovery and independent incident review. Preserve subject fences and audit history.
 
 2026-12-21 — S5 recovery evidence covers a restarted browser-facing child while its supervisor, session mapping, journal key, private sources and database survive. A supervisor loss requires separate recovery design. Real source suitability, durable key custody and cross-instance acknowledgments remain open. No external or shared activation follows from the owned gate.

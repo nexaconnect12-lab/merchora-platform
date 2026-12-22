@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Structured product facts
+
+Added four optional private draft fields with server-derived provenance, individual confirmation and protected replacement or clearing. Existing draft saves can omit these details.
+
 ## 2026-12-22 - Studio Gallery batch review
 
 Added cross-page selection, selection summaries and a private read-only review that rechecks access and every selected revision before returning saved facts.

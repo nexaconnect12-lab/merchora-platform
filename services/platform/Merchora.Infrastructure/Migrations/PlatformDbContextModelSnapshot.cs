@@ -2372,6 +2372,42 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.StudioFact", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Field")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId", "Field");
+
+                    b.ToTable("StudioFacts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description')");
+
+                            t.HasCheckConstraint("CK_StudioFacts_Source", "\"Source\" IN ('UserEntered','UserConfirmed')");
+
+                            t.HasCheckConstraint("CK_StudioFacts_Value", "length(trim(\"Value\")) BETWEEN 1 AND 2000 AND (\"Field\" = 'description' OR length(\"Value\") <= 120)");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.StudioOriginal", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -3160,6 +3196,15 @@ namespace Merchora.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.StudioFact", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.StudioDraft", null)
+                        .WithMany("Facts")
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.StudioOriginal", b =>
                 {
                     b.HasOne("Merchora.Infrastructure.StudioDraft", null)
@@ -3167,6 +3212,11 @@ namespace Merchora.Infrastructure.Migrations
                         .HasForeignKey("Merchora.Infrastructure.StudioOriginal", "TenantId", "StoreId", "DraftId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.StudioDraft", b =>
+                {
+                    b.Navigation("Facts");
                 });
 #pragma warning restore 612, 618
         }

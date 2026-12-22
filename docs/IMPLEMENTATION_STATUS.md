@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 in progress · structured draft facts delivered
+
+Seller web and the scoped draft API support [brand, category, model and description](modules/product-studio.md#phase-2--structured-draft-facts) with independent seller-entered and seller-confirmed provenance. Explicit changes, clearing and the name save share one revision and transaction. Gallery and review summaries omit these private details.
+
+Release build and EF model consistency passed. The .NET suite passed 639 tests with 513 opt-in skips. Seller web type checks, 66 tests and production build passed. Live Chromium with generated Keycloak, PostgreSQL and disposable MinIO verified individual confirmation, editing after ticking confirmation, authorized replacement, reload, four persisted values and sources, gallery privacy and owned cleanup. API tests covered invalid fields, forged provenance, atomic conflict handling, clearing, omission, sibling store isolation and revoked permission.
+
+Migration 20261222005907_StructuredStudioFacts was applied only in disposable resources. Shared rollout and physical device checks remain open. Provenance records current seller input only. Paid AI, publication and managed scopes remain disabled. Next recommended slice is private SKU fields and store-scoped duplicate checks.
+
 ## 2026-12-22 - Phase 2 in progress · Studio Gallery batch review delivered
 
 Seller web supports [read-only review](modules/product-studio.md#phase-2--read-only-batch-review) of up to 48 selected drafts across gallery pages and filters. The client keeps selection in memory. Each review retrieves only saved summaries after current scoped permission and exact revision checks. Stale and inaccessible selections return no partial data. No schema change, approval, original media read, paid AI, publication or managed activation was introduced.

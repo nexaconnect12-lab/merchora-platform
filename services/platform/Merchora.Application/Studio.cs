@@ -4,22 +4,49 @@ using System.Text.Json.Serialization;
 namespace Merchora.Application;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record SaveDraft(int? ExpectedRevision, string? Name, bool ConfirmName, bool ReplaceConfirmedName, byte[]? Capture)
+public sealed record FactEdit(string Field, string Value, bool Confirm = false, bool ReplaceConfirmed = false)
+{
+    internal bool Valid => Field is "brand" or "category" or "model" or "description" &&
+        Value != null && Value.Length <= (Field == "description" ? 2000 : 120) &&
+        !Value.Any(c => char.IsControl(c) && !(Field == "description" && c is '\r' or '\n')) &&
+        (!Confirm || !string.IsNullOrWhiteSpace(Value));
+
+    private string Normalized => Value.ReplaceLineEndings("\n").Trim();
+
+    internal bool CanApply(ProductDraft draft) => ReplaceConfirmed ||
+        !draft.Facts.TryGetValue(Field, out var prior) || prior.Source != Provenance.UserConfirmed || prior.Value == Normalized;
+
+    internal void Apply(ProductDraft draft)
+    {
+        var value = Normalized;
+        if (draft.Facts.TryGetValue(Field, out var prior) &&
+            prior.Source == Provenance.UserConfirmed && prior.Value == value) return;
+        if (value.Length == 0) draft.ClearDetail(Field, ReplaceConfirmed);
+        else draft.SetFact(Field, new(value, Confirm ? Provenance.UserConfirmed : Provenance.UserEntered), ReplaceConfirmed);
+    }
+}
+
+public sealed record SavedFact(string Value, string Source);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SaveDraft(int? ExpectedRevision, string? Name, bool ConfirmName, bool ReplaceConfirmedName, byte[]? Capture,
+    FactEdit[]? Changes = null)
 {
     public bool Valid => ExpectedRevision is >= 0 and < int.MaxValue &&
         Name is { Length: <= 120 } && !string.IsNullOrWhiteSpace(Name) && !Name.Any(char.IsControl) &&
+        (Changes == null || (Changes.Length <= 4 && Changes.All(edit => edit != null && edit.Valid) &&
+            Changes.DistinctBy(edit => edit.Field).Count() == Changes.Length)) &&
         (Capture == null || ExpectedRevision == 0 && Capture.Length == 256 * 256 * 3);
 
     public ProductFact? Apply(ProductDraft draft)
     {
-        if (!Valid) return null;
+        if (!Valid || Changes?.Any(edit => !edit.CanApply(draft)) == true) return null;
         var name = Name!.Trim();
         draft.Facts.TryGetValue("name", out var prior);
-        if (prior?.Source == Provenance.UserConfirmed)
-        {
-            if (prior.Value == name) return prior;
-            if (!ReplaceConfirmedName) return null;
-        }
+        if (prior?.Source == Provenance.UserConfirmed && prior.Value != name && !ReplaceConfirmedName) return null;
+        // Validate every protected change before mutating even the in-memory draft.
+        foreach (var edit in Changes ?? []) edit.Apply(draft);
+        if (prior?.Source == Provenance.UserConfirmed && prior.Value == name) return prior;
         draft.SetFact("name", new(name, ConfirmName ? Provenance.UserConfirmed : Provenance.UserEntered), ReplaceConfirmedName);
         return draft.Facts["name"];
     }
@@ -49,7 +76,8 @@ public sealed record GallerySelection(DraftReference[]? Items)
 }
 
 public sealed record GalleryPage(DraftSummary[] Items, int Page, int Total, int PageSize);
-public sealed record DraftView(Guid Id, string Name, bool Confirmed, int Revision, byte[]? Capture, ProductFact? Suggestion, bool StorageEnabled = false, bool OriginalBound = false);
+public sealed record DraftView(Guid Id, string Name, bool Confirmed, int Revision, byte[]? Capture, ProductFact? Suggestion,
+    Dictionary<string, SavedFact> Facts, bool StorageEnabled = false, bool OriginalBound = false);
 public interface ICaptureSuggestions
 {
     ProductFact? Suggest(byte[]? rgb);

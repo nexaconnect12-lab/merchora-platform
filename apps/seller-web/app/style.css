@@ -8,7 +8,11 @@
 .studio legend{font-weight:700;margin-bottom:14px}
 .studio input[type=file]{display:block;margin-top:8px;max-width:100%}
 .studio canvas{max-width:100%;border-radius:12px}
-.studio input[readonly]{background:#edf2ef}
+.studio input[readonly],.studio textarea[readonly]{background:#edf2ef}
+.studio .draft-facts{border-top:1px solid var(--line);margin-top:6px}
+.studio .draft-facts small{display:block;color:var(--muted);margin-top:6px}
+.studio .field label.fact-choice,.studio fieldset>label:has(input[type=checkbox]){flex-direction:row;align-items:center;margin:10px 0}
+.studio input[type=checkbox]{width:18px;height:18px;flex-shrink:0;accent-color:var(--ink)}
 .studio button:disabled{opacity:.55;cursor:default}
 
 #gallery{margin:56px 0;padding-top:28px;border-top:1px solid var(--line);scroll-margin-top:16px}

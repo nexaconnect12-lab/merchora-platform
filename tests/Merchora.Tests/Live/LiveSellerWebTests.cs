@@ -108,6 +108,13 @@ internal static class LiveSellerWebTests
                         Assert.Equal(2, draft.Revision);
                         Assert.False(draft.Confirmed);
                         Assert.Equal(196608, draft.Capture?.Length);
+                        var facts = await db.Set<StudioFact>().AsNoTracking().Where(f => f.TenantId == setupStore.TenantId &&
+                            f.StoreId == setupStore.Id && f.DraftId == draft.Id).ToDictionaryAsync(f => f.Field);
+                        Assert.Equal(4, facts.Count);
+                        Assert.Equal(("Revised brand", Provenance.UserEntered), (facts["brand"].Value, facts["brand"].Source));
+                        Assert.Equal(("Kitchen", Provenance.UserConfirmed), (facts["category"].Value, facts["category"].Source));
+                        Assert.Equal(("M02", Provenance.UserEntered), (facts["model"].Value, facts["model"].Source));
+                        Assert.Equal(("First line\nSecond line", Provenance.UserConfirmed), (facts["description"].Value, facts["description"].Source));
                         if (originals)
                         {
                             var binding = await db.Set<StudioOriginal>().SingleAsync(o => o.DraftId == draft.Id);

@@ -2,11 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { fields, factChanges, type Changes, type Facts } from '../../../../../lib/draft-facts.ts';
+
 export type Draft = {
+  facts:Facts;
   id:string; name:string; revision:number; confirmed:boolean; capture:string|null;
   suggestion:{value:string}|null; storageEnabled:boolean; originalBound:boolean;
 };
 export type Save = {
+  changes:ReturnType<typeof factChanges>;
   expectedRevision:number; name:string; confirmName:boolean; replaceConfirmedName:boolean; capture:string|null;
 };
 
@@ -33,6 +37,8 @@ export default function Editor({ id, initial, save, originalToken }: {
   originalToken:string;
   id:string; initial:Draft|null; save:(input:Save)=>Promise<number>;
 }) {
+  const facts = initial?.facts ?? {};
+  const [edits,setEdits] = useState<Changes>({});
   const [name,setName] = useState(initial?.name ?? '');
   const [capture,setCapture] = useState(initial?.capture ?? null);
   const [confirm,setConfirm] = useState(false);
@@ -70,12 +76,12 @@ export default function Editor({ id, initial, save, originalToken }: {
   async function submit() {
     setBusy(true);
     setRecover(false);
-    const status = await save({name, expectedRevision:initial?.revision ?? 0, confirmName:confirm,
+    const status = await save({name, changes:factChanges(facts,edits), expectedRevision:initial?.revision ?? 0, confirmName:confirm,
       replaceConfirmedName:replace, capture:initial ? null : capture}).catch(() => 503);
     if (status === 200) { window.location.assign(link); return; }
     if ([401,403,404].includes(status)) { window.location.replace('/'); return; }
     setBusy(false);
-    if (status === 400) { setMessage('Check the product name and photo.'); return; }
+    if (status === 400) { setMessage('Check the product details and photo.'); return; }
     setRecover(true);
     setMessage(status === 409 ? 'Save blocked. Compare your edits with the current draft.' :
       'Save unconfirmed. Check this draft before retrying. Your edits are still here.');
@@ -99,6 +105,38 @@ export default function Editor({ id, initial, save, originalToken }: {
         setReplace(e.target.checked); setName(initial.name); setConfirm(false);
       }}/> Allow replacing my confirmed name on save</label>}
       {!locked && <label><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/> Confirm this product name</label>}
+      <div className="draft-facts">
+        <h2>Product details</h2>
+        <p>Optional · Confirm only details you have checked. Clearing a field removes its saved value on save.</p>
+        {fields.map(field=>{
+          const title = field[0].toUpperCase()+field.slice(1);
+          const saved = facts[field];
+          const confirmed = saved?.source === 'UserConfirmed';
+          const original = {value:saved?.value ?? '', confirm:false, replaceConfirmed:false};
+          const edit = edits[field] ?? original;
+          const readOnly = confirmed && !edit.replaceConfirmed;
+          const props = {
+            id:'fact-'+field, value:edit.value, readOnly, maxLength:field === 'description' ? 2000 : 120,
+            onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>
+              setEdits({...edits,[field]:{...edit,value:event.target.value,confirm:false}})
+          };
+          return <div className="field" key={field}>
+            <label htmlFor={props.id}>{title}</label>
+            {field === 'description' ? <textarea {...props} rows={5}/> : <input {...props}/>}
+            <small>{confirmed ? 'Saved · Seller confirmed' : saved ? 'Saved · Seller entered' : 'Not saved'}</small>
+            {confirmed && <label className="fact-choice">
+              <input type="checkbox" checked={edit.replaceConfirmed}
+                onChange={event=>setEdits({...edits,[field]:{...original,replaceConfirmed:event.target.checked}})}/>
+              Allow replacing or clearing confirmed {field}
+            </label>}
+            {!readOnly && <label className="fact-choice">
+              <input type="checkbox" checked={edit.confirm} disabled={!edit.value.trim()}
+                onChange={event=>setEdits({...edits,[field]:{...edit,confirm:event.target.checked}})}/>
+              Confirm {field} on save
+            </label>}
+          </div>;
+        })}
+      </div>
       <button disabled={!name.trim()} onClick={submit}>Save private draft</button>
     </fieldset>
     {initial && (initial.storageEnabled ?

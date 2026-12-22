@@ -5,6 +5,16 @@ using SkiaSharp;
 
 namespace Merchora.Infrastructure;
 
+public sealed class StudioFact
+{
+    public Guid TenantId { get; init; }
+    public Guid StoreId { get; init; }
+    public Guid DraftId { get; init; }
+    public required string Field { get; init; }
+    public required string Value { get; set; }
+    public Provenance Source { get; set; }
+}
+
 public sealed class StudioDraft
 {
     public Guid TenantId { get; init; }
@@ -14,6 +24,7 @@ public sealed class StudioDraft
     public bool Confirmed { get; set; }
     public int Revision { get; set; }
     public byte[]? Capture { get; init; }
+    public List<StudioFact> Facts { get; } = [];
 }
 
 public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles, ICaptureSuggestions mock, IPrivateObjects objects) : IStudio, IOriginals
@@ -82,11 +93,16 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         return png.ToArray();
     }
 
-    private DraftView View(StudioDraft d) => new(d.Id, d.Name, d.Confirmed, d.Revision, d.Capture, mock.Suggest(d.Capture));
+    private DraftView View(StudioDraft d)
+    {
+        var facts = d.Facts.ToDictionary(f => f.Field, f => new SavedFact(f.Value, f.Source.ToString()));
+        facts["name"] = new(d.Name, (d.Confirmed ? Provenance.UserConfirmed : Provenance.UserEntered).ToString());
+        return new(d.Id, d.Name, d.Confirmed, d.Revision, d.Capture, mock.Suggest(d.Capture), facts);
+    }
 
     public async Task<DraftView?> Read(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct)
     {
-        var data = await Scoped(actor, tenant, store).AsNoTracking().Where(d => d.Id == id)
+        var data = await Scoped(actor, tenant, store).Include(d => d.Facts).AsNoTracking().Where(d => d.Id == id)
             .Select(d => new { Draft = d, Bound = db.Set<StudioOriginal>().Any(o =>
                 o.TenantId == tenant && o.StoreId == store && o.DraftId == d.Id) }).SingleOrDefaultAsync(ct);
         return data == null ? null : View(data.Draft) with { StorageEnabled = objects.Enabled, OriginalBound = data.Bound };
@@ -110,15 +126,39 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         if (!input.Valid || id == Guid.Empty) return (false, null);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (!await LockEditor(actor, tenant, store, ct)) return (false, null);
-        var row = await Scoped(actor, tenant, store).AsTracking().SingleOrDefaultAsync(d => d.Id == id, ct);
+        var row = await Scoped(actor, tenant, store).Include(d => d.Facts).AsTracking().SingleOrDefaultAsync(d => d.Id == id, ct);
         if ((row?.Revision ?? 0) != input.ExpectedRevision) return (true, null);
         var draft = new ProductDraft(tenant, store);
-        if (row != null) draft.SetFact("name", new(row.Name, row.Confirmed ? Provenance.UserConfirmed : Provenance.UserEntered));
+        if (row != null)
+        {
+            draft.SetFact("name", new(row.Name, row.Confirmed ? Provenance.UserConfirmed : Provenance.UserEntered));
+            foreach (var saved in row.Facts) draft.SetFact(saved.Field, new(saved.Value, saved.Source));
+        }
         if (input.Apply(draft) is not { } fact) return (true, null);
         if (row == null)
         {
             row = new() { TenantId = tenant, StoreId = store, Id = id, Capture = input.Capture };
             db.Add(row);
+        }
+        foreach (var edit in input.Changes ?? [])
+        {
+            var saved = row.Facts.SingleOrDefault(f => f.Field == edit.Field);
+            if (!draft.Facts.TryGetValue(edit.Field, out var updated))
+            {
+                if (saved != null)
+                {
+                    row.Facts.Remove(saved);
+                    db.Remove(saved);
+                }
+            }
+            else if (saved == null)
+                row.Facts.Add(new StudioFact { TenantId = tenant, StoreId = store, DraftId = id,
+                    Field = edit.Field, Value = updated.Value, Source = updated.Source });
+            else
+            {
+                saved.Value = updated.Value;
+                saved.Source = updated.Source;
+            }
         }
         row.Name = fact.Value;
         row.Confirmed = fact.Source == Provenance.UserConfirmed;

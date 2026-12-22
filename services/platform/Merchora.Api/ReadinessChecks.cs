@@ -26,6 +26,7 @@ public sealed class DatabaseReadinessCheck(PlatformDbContext db) : IHealthCheck
             await db.Stores.AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.StoreMembers.AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.StoreConfigurations.AsNoTracking().Take(0).ToListAsync(cancellationToken);
+            await db.Set<StudioFact>().AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.Set<StudioOriginal>().AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.Set<StudioDraft>().AsNoTracking().Take(0).ToListAsync(cancellationToken);
             if (db.Database.IsNpgsql())
@@ -57,6 +58,7 @@ public sealed class DatabaseReadinessCheck(PlatformDbContext db) : IHealthCheck
                     ("\"Stores\"", new[] { "Slug" }, false),
                     ("\"Stores\"", new[] { "TenantId", "Id" }, false),
                     ("\"StoreMembers\"", new[] { "TenantId", "StoreId", "UserProfileId" }, false),
+                    ("\"StudioFacts\"", new[] { "TenantId", "StoreId", "DraftId", "Field" }, false),
                     ("\"StudioOriginals\"", new[] { "TenantId", "StoreId", "DraftId" }, false),
                     ("\"StudioOriginals\"", new[] { "ObjectId" }, false),
                     ("\"StudioDrafts\"", new[] { "TenantId", "StoreId", "Id" }, false),
