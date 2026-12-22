@@ -42,7 +42,7 @@ public sealed class GalleryTests
         rgb[0] = 255;
         void Add(Guid tenant, Guid store, Guid key, string name, byte[]? image = null)
             => db.Add(new StudioDraft { TenantId = tenant, StoreId = store, Id = key, Name = name,
-                Revision = 1, Capture = image, Confirmed = true });
+                Revision = 1, Capture = image, Confirmed = image != null });
         Add(ApiFactory.Tenant, ApiFactory.Store, id, "A mug 50%_off", rgb);
         for (int i = 0; i < 13; i++) Add(ApiFactory.Tenant, ApiFactory.Store, Guid.NewGuid(), "Blue mug");
         Add(sibling.TenantId, sibling.StoreId, id, "Sibling secret");
@@ -57,9 +57,9 @@ public sealed class GalleryTests
             foreach (var size in new[] { "thumbnail", "preview" })
                 Assert.Equal(expected, (await client.GetAsync($"{path}/{id}/{size}")).StatusCode);
         }
-        async Task<GalleryPage> Browse(int page, string search)
+        async Task<GalleryPage> Browse(int page, string search, string order = "nameAsc", bool? confirmed = null, bool? preview = null)
         {
-            using var response = await client.PostAsJsonAsync(root + "/gallery", new GalleryQuery(page, search));
+            using var response = await client.PostAsJsonAsync(root + "/gallery", new GalleryQuery(page, search, order, confirmed, preview));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.True(response.Headers.CacheControl?.NoStore);
             Assert.DoesNotContain("capture", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
@@ -74,8 +74,25 @@ public sealed class GalleryTests
         client.DefaultRequestHeaders.Add("X-Test-Identity","member");
         foreach (var bad in new[] { new GalleryQuery(0,""), new(int.MaxValue,""), new(1,"bad\n"), new(1,null), new(1,new string('a',121)) })
             Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync(root+"/gallery",bad)).StatusCode);
+        foreach (var bad in new object[] {
+            new {page=1, search="", order="revision"}, new {page=1, search="", order=(string?)null},
+            new {page=1, search="", confirmed="false"}, new {page=1, search="", hasPreview=1},
+            new {page=1, search="", storeId=foreign.StoreId} })
+            Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync(root+"/gallery",bad)).StatusCode);
         var first = await Browse(1," mUG ");
         var second = await Browse(2,"mug");
+        var descending = await Browse(1,"mug","nameDesc");
+        var tail = await Browse(2,"mug","nameDesc");
+        Assert.Equal(id, tail.Items.Last().Id);
+        Assert.Equal(first.Items.Concat(second.Items).Skip(1), descending.Items.Concat(tail.Items).SkipLast(1));
+        var filtered = await Browse(1,"MUG","nameDesc",false,false);
+        Assert.Equal(13,filtered.Total);
+        Assert.Equal(descending.Items,filtered.Items);
+        Assert.Equal(tail.Items[0], Assert.Single((await Browse(2,"mug","nameDesc",false,false)).Items));
+        Assert.Equal(id,Assert.Single((await Browse(1,"50%","nameAsc",true,true)).Items).Id);
+        Assert.Empty((await Browse(1,"mug","nameAsc",true,false)).Items);
+        Assert.Empty((await Browse(1,"mug","nameAsc",false,true)).Items);
+        Assert.Equal(0,(await Browse(1,"secret","nameDesc",true,true)).Total);
         Assert.Equal(14,first.Total);
         Assert.Equal(12,first.Items.Length);
         Assert.Equal(2,second.Items.Length);

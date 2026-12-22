@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 in progress · Gallery filters and sorting delivered
+
+[Private Studio Gallery](modules/product-studio.md#phase-2--private-studio-gallery) combines literal name search, ascending or descending name order, seller name confirmation and saved preview availability. Filtering precedes counts and paging within the current authorized store. Choices persist across pages and reset on navigation. No migration, original storage read, paid AI, publication or managed activation was added.
+
+Release build and EF consistency passed. The .NET suite passed 636 tests with 513 opt-in skips, including gallery coverage for duplicate names, filtered paging, invalid values and isolation. Seller web type checks, 63 tests and production build passed. The separate Chromium run with generated Keycloak identities, PostgreSQL and MinIO passed combined filters, descending pagination, empty results, clear, retained edits, phone-width layout, revoked access and fixture cleanup. No physical device was tested.
+
+Next recommended slice is private gallery multi-selection and read-only batch review.
+
 ## 2026-12-22 - Phase 2 in progress · private Studio Gallery delivered
 
 [Studio Gallery](modules/product-studio.md#phase-2--private-studio-gallery) adds 12-item pages, literal name search, confirmation state and authorized PNG thumbnails and previews. No schema change, original media read, paid AI or publication is required. Managed scopes remain disabled.

@@ -46,7 +46,7 @@ internal static class LiveSellerWebTests
             db.Add(new StudioDraft
             {
                 TenantId = first.TenantId, StoreId = first.StoreId, Id = Guid.NewGuid(), Revision = 1,
-                Name = $"Gallery mug {index:D2}", Capture = index == 0 ? new byte[196608] : null
+                Name = $"Gallery mug {index:D2}", Confirmed = index % 2 == 0, Capture = index == 0 ? new byte[196608] : null
             });
         await db.SaveChangesAsync();
         Assert.True(StoreConfigurationInput.TryCreate("private-description-web-marker", "SG", "SGD", "en", "private-policy-web-marker", null, null, out var input));

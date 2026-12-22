@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Studio Gallery filters and sorting
+
+Seller web can combine name search with confirmation and preview filters, browse in either name order and clear all choices without changing drafts.
+
 ## 2026-12-22 - Phase 2 private Studio Gallery
 
 Added paginated name search, confirmation indicators, private thumbnails and larger capture previews in Seller web. Gallery browsing preserves unsaved editor input.

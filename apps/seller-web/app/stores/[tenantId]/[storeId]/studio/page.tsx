@@ -5,6 +5,7 @@ import { ApiFailure, sellerApi, sellerCommand, settings } from '../../../../../l
 import { formContext } from '../../../../../lib/setup-server.ts';
 import { matchesToken } from '../../../../../lib/setup-validation.ts';
 import { allowedApiRequest } from '../../../../../lib/api-policy.ts';
+import { defaults, galleryQuery, type GalleryFilters } from '../../../../../lib/gallery.ts';
 import Gallery, { type GalleryPage } from './gallery';
 import Editor, { type Draft, type Save } from './editor';
 
@@ -30,7 +31,7 @@ export default async function Studio({ params, searchParams }: {
   let first: GalleryPage;
   let current: Draft | null;
   try {
-    first = await sellerCommand(gallery, auth.session, 'POST', {page:1, search:''});
+    first = await sellerCommand(gallery, auth.session, 'POST', galleryQuery(1,defaults));
     current = draft ? await sellerApi<Draft>(path, auth.session) : null;
   } catch (error) {
     if (error instanceof ApiFailure && error.status === 401) redirect('/');
@@ -38,16 +39,15 @@ export default async function Studio({ params, searchParams }: {
     return <main>Studio unavailable. <a href={store}>Back to store</a></main>;
   }
 
-  async function browse(page:number, search:string):Promise<GalleryPage | null> {
+  async function browse(page:number, filters:GalleryFilters):Promise<GalleryPage | null> {
     'use server';
     const request = await headers();
     const active = await formContext(path);
     if (request.get('origin') !== settings().origin || request.get('sec-fetch-site') === 'cross-site' ||
         !active || !matchesToken(active.csrf, token)) return null;
-    if (!Number.isSafeInteger(page) || page < 1 || typeof search !== 'string' || search.length > 120)
-      throw new Error('Invalid search.');
+    const query = galleryQuery(page,filters);
     try {
-      return await sellerCommand<GalleryPage>(gallery, active.session, 'POST', {page, search});
+      return await sellerCommand<GalleryPage>(gallery, active.session, 'POST', query);
     } catch (error) {
       if (error instanceof ApiFailure && [401,403,404].includes(error.status)) return null;
       throw new Error('Gallery unavailable.');

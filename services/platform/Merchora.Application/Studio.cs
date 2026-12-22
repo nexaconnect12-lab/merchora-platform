@@ -28,11 +28,12 @@ public sealed record SaveDraft(int? ExpectedRevision, string? Name, bool Confirm
 public sealed record DraftSummary(Guid Id, string Name, int Revision, bool HasPreview, bool Confirmed);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record GalleryQuery(int Page, string? Search)
+public sealed record GalleryQuery(int Page, string? Search, string Order = "nameAsc",
+    bool? Confirmed = null, bool? HasPreview = null)
 {
     public const int PageSize = 12;
     public bool Valid => Page is >= 1 and <= int.MaxValue / PageSize &&
-        Search is { Length: <= 120 } && !Search.Any(char.IsControl);
+        Order is "nameAsc" or "nameDesc" && Search is { Length: <= 120 } && !Search.Any(char.IsControl);
 }
 
 public sealed record GalleryPage(DraftSummary[] Items, int Page, int Total, int PageSize);

@@ -34,8 +34,13 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         var drafts = Scoped(actor, tenant, store);
         var term = query.Search!.Trim().ToLowerInvariant();
         if (term.Length > 0) drafts = drafts.Where(d => d.Name.ToLower().Contains(term));
+        if (query.Confirmed is bool confirmed) drafts = drafts.Where(d => d.Confirmed == confirmed);
+        if (query.HasPreview is bool preview) drafts = drafts.Where(d => (d.Capture != null) == preview);
         var total = await drafts.CountAsync(ct);
-        var items = await drafts.OrderBy(d => d.Name).ThenBy(d => d.Id)
+        var ordered = query.Order == "nameDesc"
+            ? drafts.OrderByDescending(d => d.Name)
+            : drafts.OrderBy(d => d.Name);
+        var items = await ordered.ThenBy(d => d.Id)
             .Skip((query.Page - 1) * GalleryQuery.PageSize).Take(GalleryQuery.PageSize)
             .Select(d => new DraftSummary(d.Id, d.Name, d.Revision, d.Capture != null, d.Confirmed))
             .ToArrayAsync(ct);
