@@ -1,0 +1,26 @@
+*{box-sizing:border-box}
+body{margin:0;color:#17352f;background:#f7f8f3;font:16px/1.5 system-ui,sans-serif}
+main{max-width:740px;margin:auto;padding:24px 16px}
+header,.actions,#angles{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}
+a{color:inherit;font-weight:700}
+h1{font-size:2.2rem;letter-spacing:-.04em;margin-bottom:0}
+h2{font-size:1.25rem}
+section{background:white;border:1px solid #dce3d9;border-radius:20px;padding:20px}
+p{font-size:.9rem;color:#415d52}
+#status{padding:12px;background:#e2f1d7;border-radius:10px;color:#17352f}
+fieldset{padding:0;border:none;min-width:0;margin:0}
+label{font-weight:600}
+input{display:block;min-width:0;width:100%;font:inherit;padding:10px;margin:6px 0 16px;border:1px solid #bdcbbd;border-radius:8px}
+button,.pick{background:#17352f;border:1px solid #17352f;border-radius:9px;padding:12px;color:white;cursor:pointer;font:600 14px system-ui}
+.quiet,.pick{background:white;color:#17352f;border-color:#bdcbbd}
+.pick{position:relative}
+.pick input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer;margin:0}
+.pick:focus-within,button:focus-visible{outline:3px solid #86a663}
+#angles{margin-bottom:16px}
+img{width:84px;height:84px;object-fit:contain;background:#edf2ef;border-radius:8px}
+#angles button{display:block;padding:6px}
+ol{padding:0;list-style:none}
+li{border-top:1px solid #dce3d9;padding:14px 0;overflow-wrap:anywhere}
+li span{display:block;margin-bottom:10px}
+button:disabled{opacity:.55}

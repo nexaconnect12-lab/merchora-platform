@@ -1,5 +1,9 @@
 # Phase 2 Smart Product Studio acceptance and finish plan
 
+## Slice 17 update on 2026-12-22
+
+[Offline quick capture](modules/product-studio.md#offline-quick-capture) passed the Slice 17 exit test in Chromium. The updated runner passed 647 non-live .NET tests, 86 Seller tests, type checks, the production build, a persistent-profile offline test and one isolated live Seller test. The persistent test stopped its fixture server, saved two products with two photos each, restarted Chromium offline and verified ordered recovery, cancellation, discard, quota failure, stale-tab protection, namespace change and erasure. The live test verified authenticated enrollment, offline reload and sign-out locking. Physical devices remain separate. Next is Slice 18. The Slice 16 baseline below remains historical.
+
 ## Decision on 2026-12-22
 
 **Slice 16 passed for the implemented private Seller web workflows. Phase 2 stays open.** Fourteen slices have automated acceptance for their delivered scope. Slice 10 has partial evidence. An Android emulator cannot establish optical focus or iPhone Safari behavior. The proposed development boundary below needs owner approval before it can define final closeout.
@@ -58,7 +62,7 @@ The [browser scenario](../apps/seller-web/tests/live-browser.mjs) and [server as
 | Structured product information | Eight editor fields exist. Extend attributes and persist evidence distinct from seller confirmation. | 21 |
 | Verification and editing | Current seller review protects confirmations. Add photo ordering, primary selection, explicit discard and evidence correction. | 19, 21 |
 | Persistent Studio Gallery | Draft and readiness browsing work. Add private capture, transfer and recognition states, retry and review. | 22 |
-| Offline and quick capture workflows | No durable offline queue. Browser-local decoding alone does not provide offline capture or synchronization. | 17–18 |
+| Offline and quick capture workflows | Protected offline drafts and quick capture delivered in Slice 17. Explicit resumable sync remains. | 18 |
 
 ## Fixed finish sequence
 

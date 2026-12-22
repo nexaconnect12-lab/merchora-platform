@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { redirect, notFound } from 'next/navigation';
-import { headers } from 'next/headers';
+import {quickCookie,quickScope} from '../../../../../lib/quick-scope.ts';
+import { cookies, headers } from 'next/headers';
 import { ApiFailure, sellerApi, sellerCommand, settings } from '../../../../../lib/server.ts';
 import { formContext } from '../../../../../lib/setup-server.ts';
 import { matchesToken } from '../../../../../lib/setup-validation.ts';
@@ -37,6 +38,24 @@ export default async function Studio({ params, searchParams }: {
     if (error instanceof ApiFailure && error.status === 401) redirect('/');
     if (error instanceof ApiFailure && [403,404].includes(error.status)) notFound();
     return <main>Studio unavailable. <a href={store}>Back to store</a></main>;
+  }
+
+  async function openQuickCapture() {
+    'use server';
+    const request=await headers();
+    const active=await formContext(path);
+    const config=settings();
+    if (!active || request.get('origin')!==config.origin || request.get('sec-fetch-site')==='cross-site' ||
+        !matchesToken(active.csrf,token)) redirect('/');
+    try {
+      await sellerCommand(gallery,active.session,'POST',galleryQuery(1,defaults));
+    } catch {
+      (await cookies()).set(quickCookie(config));
+      redirect('/');
+    }
+    const scope=quickScope(config.issuer,active.session.subject,tenantId,storeId);
+    (await cookies()).set(quickCookie(config,scope));
+    redirect('/quick/index.html');
   }
 
   async function browse(page:number, filters:GalleryFilters):Promise<GalleryPage | null> {
@@ -88,6 +107,10 @@ export default async function Studio({ params, searchParams }: {
     <div className="form-heading"><p className="eyebrow">PRIVATE · PRODUCT STUDIO</p>
       <h1>{current ? 'Edit draft' : 'New product draft'}</h1>
       <p>Only store editors can access these drafts. Saving never publishes a product.</p><a className="text-link" href="#gallery">Browse Studio Gallery ↓</a></div>
+    <form action={openQuickCapture}>
+      <button className="secondary">Open offline quick capture</button>
+      <p className="help">Store workspace · {quickScope(settings().issuer,auth.session.subject,tenantId,storeId).slice(0,8)}. Private device only. Prepare online for this store, then capture locally for 24 hours. No uploads or automatic sync.</p>
+    </form>
     <Editor key={id} id={id} initial={current} save={save} originalToken={originalAuth.csrf}/>
     <Gallery first={first} browse={browse} review={review} editing={!!current}/>
   </main>;

@@ -1,3 +1,4 @@
+import {quickCookie} from '../../../lib/quick-scope.ts';
 import { NextRequest, NextResponse } from 'next/server';
 import * as oidc from 'openid-client';
 import { cookieNames, cookieOptions } from '../../../lib/config.ts';
@@ -20,6 +21,7 @@ export async function GET(request: NextRequest) {
     sessions().remove(request.cookies.get(names.session)?.value);
     const id = sessions().create('session', { accessToken: tokens.access_token, subject: claims.sub }, Date.now() + lifetime * 1000);
     const response = NextResponse.redirect(config.origin + '/dashboard', 303);
+    response.cookies.set(quickCookie(config));
     response.cookies.set(names.transaction, '', cookieOptions(config, 0));
     response.cookies.set(names.session, id, cookieOptions(config, lifetime));
     return response;

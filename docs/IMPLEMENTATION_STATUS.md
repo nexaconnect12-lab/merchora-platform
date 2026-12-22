@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 slice 17 - offline quick capture delivered
+
+[Seller web quick capture](modules/product-studio.md#offline-quick-capture) supports multiple local products and photos, encrypted storage, manual cleanup and offline restart. The consolidated run passed 647 .NET tests, 86 Seller tests, type checks, Release and production builds, the persistent Chromium restart test and isolated live browser acceptance. No physical-device claim. Paid AI, publication and managed scopes remain disabled.
+
+Next is Slice 18, explicit resumable sync with current authority and private multi-photo bindings. No local draft uploads yet. Device and Admin workstreams remain separate. Development-boundary approval and owner closeout are pending.
+
 ## 2026-12-22 - Phase 2 slice 16 - consolidated Studio acceptance and gap review
 
 [Acceptance ledger and finish plan](PHASE_2_ACCEPTANCE.md) cover slices 1–15 and all ten roadmap areas. At f6f69a6 the Release build, 647 non-live .NET tests, Seller type check, 83 web tests, production build and one selected live Chromium test passed with owned storage cleanup. Slice 10 remains partial. No fresh physical-device or release claim.

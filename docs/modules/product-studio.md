@@ -149,3 +149,22 @@ Choose **Identification status** and select **Incomplete** to find drafts with m
 Cards list missing field names and the number of supplied fields awaiting confirmation, including the name. An absent identifier counts as one gap only when neither SKU nor GTIN is present. Readiness reflects saved data. Unsaved changes, local review acknowledgements and preview availability do not affect the badge.
 
 **Review selected** reports ready and incomplete totals, the count missing an identifier and each selected draft's gaps after rechecking access and revisions. This includes selections outside the current filter. The API derives the indicators on read and returns no SKU, GTIN or additional private fact values. No migration or background process is needed. Identification readiness grants no approval or publication rights.
+
+## Offline quick capture
+
+On a private device, sign in to Seller web, open the intended store's Product Studio and choose **Open offline quick capture**. This navigates away from the online editor, so save current online work first. Check the workspace code, choose a unique local passphrase of at least 12 characters and wait for **Offline capture ready**. Bookmark `/quick/index.html` on this origin. Use the same browser profile after restart.
+
+1. Choose **Take photo** or **Choose photos**. Add up to six angles, review thumbnails and remove mistakes. The name is optional when a photo exists. A name alone can start a draft.
+2. Choose **Save locally & next** after each product and wait for confirmation. Only successfully saved entries survive restart. **Cancel entry** abandons unsaved changes. **Edit** preserves the product ID and list position.
+3. Open the bookmark even without connectivity. Unlock with the local passphrase. **Discard** deletes one product after confirmation. **Erase local vault** removes this store's saved local collection after confirmation. Neither changes online drafts.
+4. **Lock** or leave the page when finished. Signing out, a new sign-in or preparing another store locks this workspace. After 24 hours, reconnect and open quick capture from the same authorized account and store to renew the browser selector. The page also locks after five minutes of inactivity. Local data remains encrypted between visits.
+
+Up to 50 entries and 32 MiB per workspace including the encoded metadata. Each photo must decode as an image with a JPEG, PNG or WebP file type, up to 10 MB and 24 megapixels. Quota exhaustion can occur sooner. Keep original files separately. Browser eviction, profile removal, clearing storage or forgetting the passphrase can permanently lose local work. These drafts are local only. They do not yet appear in Studio Gallery or sync to the server.
+
+### Local storage boundary
+
+The online action rechecks the current session, CSRF binding, origin and scoped gallery permission. A 24-hour SameSite browser cookie scoped to `/quick` selects a namespace derived from issuer, subject, tenant and store. It grants no API authority. Offline access cannot check remote revocation or prove current membership. The selector is browser-readable and locally controlled. Use a private profile, distinct passphrases and a device lock.
+
+The dedicated service worker caches only the static HTML, CSS and two JS modules under its scope. Bump its cache version when changing those assets. IndexedDB stores one AES-GCM snapshot per workspace including names, order and original photo bytes. PBKDF2-SHA256 uses a random salt, 600,000 iterations and the workspace scope. Fresh IVs and authenticated scope bind each save. Neither passphrase nor derived key is persisted by the app. Random revision comparison and replacement share one transaction. A stale tab must reload before saving. The bounded snapshot is rewritten on each save, so test performance at capacity on physical devices.
+
+Run `node tests/quick-browser.mjs` from apps/seller-web with Playwright Chromium installed for the persistent-profile test. The [consolidated runner](../../scripts/test-studio-acceptance.ps1) also exercises production setup and sign-out. Before sync, recheck online authority and validate every original on the server. Never treat local values as verified facts.

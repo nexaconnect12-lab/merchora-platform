@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Phase 2 offline quick capture
+
+Prepare a private store online, capture multiple products and angles offline, and reopen encrypted local drafts after a browser restart. Local saves are separate from online drafts. No automatic uploads.
+
 ## 2026-12-22 - Phase 2 consolidated acceptance
 
 Added a repeatable private Studio acceptance runner, cumulative evidence for slices 1–15, a roadmap gap assessment and a proposed seven-slice finish plan. No runtime features activated.

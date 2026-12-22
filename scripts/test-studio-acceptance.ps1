@@ -30,7 +30,7 @@ try {
     try {
         npm run check
         if ($LASTEXITCODE) { throw 'Type check failed.' }
-        foreach ($suite in 'studio.test.ts','draft-facts.test.ts','barcode.test.mjs','label-text.test.mjs','identification.test.mjs','readiness.test.mjs') {
+        foreach ($suite in 'studio.test.ts','draft-facts.test.ts','barcode.test.mjs','label-text.test.mjs','identification.test.mjs','readiness.test.mjs','quick-vault.test.mjs') {
             if (!(Test-Path -LiteralPath "tests/$suite")) { throw "Missing Seller suite: $suite" }
         }
         $report = Join-Path $run 'seller.xml'
@@ -40,6 +40,8 @@ try {
         $count = $xml.SelectNodes('//testcase').Count
         if (!$count -or $xml.SelectNodes('//skipped|//failure|//error').Count) { throw 'Incomplete Seller test run.' }
         Write-Output "Seller tests passed: $count"
+        node tests/quick-browser.mjs
+        if ($LASTEXITCODE) { throw 'Offline quick capture restart failed.' }
         npm run build
         if ($LASTEXITCODE) { throw 'Production build failed.' }
     } finally { Pop-Location }
