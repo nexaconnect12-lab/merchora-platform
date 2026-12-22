@@ -1,5 +1,6 @@
 import {openVault,maxBytes} from './vault.js';
 
+import {camera,hints} from './guide.js';
 import {transfer} from './transfer.js';
 
 const el=id=>document.getElementById(id);
@@ -9,6 +10,22 @@ const scope=scopeCookie();
 let vault,session,drafts=[],photos=[],editing=null,urls=[],locked=false;
 let last=Date.now();
 const active=()=>!locked && !!scope && scopeCookie()===scope;
+let primary=0,previous=null;
+const guide=camera(active,addFiles,status);
+function checkpoint() { previous={photos:[...photos],primary}; }
+el('undo').onclick=()=>{
+  if (!previous) return;
+  ({photos,primary}=previous);
+  previous=null;
+  render();
+};
+function move(i,j) {
+  checkpoint();
+  const chosen=photos[primary];
+  photos.splice(j,0,photos.splice(i,1)[0]);
+  primary=photos.indexOf(chosen);
+  render();
+}
 const total=items=>items.reduce((n,d)=>n+d.photos.reduce((s,p)=>s+p.size,0),0);
 
 function release() {
@@ -20,6 +37,7 @@ function release() {
 
 function lock() {
   locked=true;
+  guide.stop();previous=null;
   session=null;
   vault?.close();
   vault=null;
@@ -50,14 +68,40 @@ function render() {
   release();
   el('save').textContent=editing?'Save local changes':'Save locally & next';
   el('usage').textContent=drafts.length+' of 50 products · '+(total(drafts)/1048576).toFixed(1)+' of 32 MiB used';
+  el('undo').hidden=!previous;
   photos.forEach((photo,i)=>{
-    const box=document.createElement('div');
+    const box=document.createElement('article');
+    const heading=document.createElement('strong');
+    heading.textContent='Angle '+(i+1)+(primary===i?' · Primary':'');
+    const note=document.createElement('p');
+    const tools=document.createElement('div');
+    tools.className='actions';
     const img=document.createElement('img');
     img.src=URL.createObjectURL(photo);urls.push(img.src);
     img.alt='Angle '+(i+1);
-    box.append(img);
-    if (i>=(drafts.find(d=>d.id===editing)?.bound??0))
-      box.append(button('Remove '+(i+1),()=>{photos.splice(i,1);render();}));
+    img.onload=()=>{if(active() && img.isConnected) note.textContent=hints(img);};
+    box.append(heading,img,note,tools);
+    if(i!==primary) tools.append(button('Make primary',()=>{checkpoint();primary=i;render();}));
+    if(i>0) tools.append(button('Move earlier',()=>move(i,i-1)));
+    if(i+1<photos.length) tools.append(button('Move later',()=>move(i,i+1)));
+    const label=document.createElement('label');
+    label.className='pick';
+    label.textContent='Replace';
+    const input=document.createElement('input');
+    input.type='file';input.accept=el('photos').accept;
+    input.onchange=()=>{
+      const file=input.files[0];
+      input.value='';
+      if(file && input.isConnected) void addFiles([file],i);
+    };
+    label.append(input);
+    tools.append(label,button('Retake',()=>guide.start(i)),button('Remove '+(i+1),()=>{
+      checkpoint();
+      photos.splice(i,1);
+      if(i===primary) primary=0;
+      else if(i<primary) primary--;
+      render();
+    }));
     el('angles').append(box);
   });
   drafts.forEach((draft,i)=>{
@@ -70,6 +114,7 @@ function render() {
     if (draft.pending) row.append(button('Cancel transfer',()=>sync(draft,true)));
     else row.append(button('Edit',()=>{
       if ((photos.length || el('name').value || editing) && !confirm('Discard unsaved entry changes?')) return;
+      previous=null;primary=draft.primary??0;
       editing=draft.id;photos=[...draft.photos];el('name').value=draft.name;
       render();el('name').focus();
     }),button('Discard',async()=>{
@@ -80,7 +125,7 @@ function render() {
   });
 }
 function reset() {
-  editing=null;photos=[];el('name').value='';
+  previous=null;primary=0;editing=null;photos=[];el('name').value='';
 }
 async function persist(next,clear) {
   if (!active()) return lock();
@@ -100,7 +145,7 @@ async function persist(next,clear) {
 el('save').onclick=()=>{
   const name=el('name').value.trim();
   if (!photos.length && !name) return status('Add a photo or product name.');
-  const draft={...drafts.find(d=>d.id===editing),id:editing||crypto.randomUUID(),name,photos,synced:false};
+  const draft={...drafts.find(d=>d.id===editing),id:editing||crypto.randomUUID(),name,photos,primary,synced:false};
   void persist(editing?drafts.map(d=>d.id===editing?draft:d):[...drafts,draft],true);
 };
 el('cancel').onclick=()=>{reset();render();status('Unsaved entry cancelled.');};
@@ -149,6 +194,8 @@ async function sync(draft,discard=false) {
       await update({pending:false});
       progress(result.state==='duplicate'?'Remove duplicate photos.':result.state==='immutable'?
         'Stored angles cannot be replaced. Compare the saved draft.':'Check image format, size and integrity. Sync supports up to 16 MP and 8192 pixels per side.');
+    } else if (result.state==='layoutChanged') {
+      progress('Online photos changed. Local edits retained. Compare in Studio before cancelling this transfer.');
     } else if (result.state==='access') {
       progress('Access expired or denied. Reopen quick capture from the authorized store online.');
     } else if (result.state==='quota') {
@@ -161,21 +208,47 @@ async function sync(draft,discard=false) {
 async function add(event) {
   const files=[...event.target.files];
   event.target.value='';
+  if(files.length) await addFiles(files);
+}
+el('guide').onclick=()=>guide.start();
+el('batch').onchange=async event=>{
+  const files=[...event.target.files];
+  event.target.value='';
+  if(!files.length || !active()) return;
+  if(editing || photos.length || el('name').value) return status('Save or cancel your current entry before importing.');
+  if(files.length+drafts.length>50 || total([...drafts,{photos:files}])>maxBytes)
+    return status('Batch exceeds the 50 product or 32 MiB limit.');
+  el('editor').disabled=true;
+  try {
+    await validate(files);
+    if(active() && confirm('Save '+files.length+' separate products on this device?')) {
+      const items=files.map(photo=>({id:crypto.randomUUID(),name:'',photos:[photo],primary:0}));
+      await persist([...drafts,...items],true);
+    }
+  } catch { if(active()) status('Batch cancelled. Check all image formats and sizes.'); }
+  finally { el('editor').disabled=false; }
+};
+async function validate(files) {
+  for (const file of files) {
+    if (!active() || !['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>10000000) throw Error();
+    const bitmap=await createImageBitmap(file);
+    const pixels=bitmap.width*bitmap.height;
+    bitmap.close();
+    if (!pixels || pixels>24000000) throw Error();
+  }
+}
+async function addFiles(files,index=photos.length) {
   if (!active()) return lock();
-  if (photos.length+files.length>6) return status('Choose up to six photos per product.');
-  if (total([...drafts.filter(d=>d.id!==editing),{photos:[...photos,...files]}])>maxBytes)
+  const next=[...photos];
+  next.splice(index,1,...files);
+  if (next.length>6) return status('Choose up to six photos per product.');
+  if (total([...drafts.filter(d=>d.id!==editing),{photos:next}])>maxBytes)
     return status('Photos exceed the 32 MiB limit. Choose fewer or smaller images.');
   el('editor').disabled=true;
   try {
-    for (const file of files) {
-      if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>10000000) throw Error();
-      const bitmap=await createImageBitmap(file);
-      const pixels=bitmap.width*bitmap.height;
-      bitmap.close();
-      if (!pixels || pixels>24000000) throw Error();
-    }
+    await validate(files);
     if (!active()) return;
-    photos.push(...files);render();status('Review your photos, then save locally.');
+    checkpoint();photos=next;render();status('Review your photos, then save locally.');
   } catch { if (active()) status('Choose readable JPEG, PNG or WebP photos within the size limits.'); }
   finally { el('editor').disabled=false; }
 }

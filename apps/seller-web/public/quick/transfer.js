@@ -9,7 +9,7 @@ export async function transfer(draft,scope,active,progress,discard=false) {
   const photos=[];
   for (const file of draft.photos) photos.push(await descriptor(file));
   if (new Set(photos.map(p=>p.digest)).size!==photos.length) return {state:'duplicate'};
-  const plan={name:draft.name,expectedRevision:draft.revision??0,photos};
+  const plan={name:draft.name,expectedRevision:draft.revision??0,photos,...(draft.primary==null?{}:{primary:draft.primary})};
   async function send(action,extra={}) {
     if (!active()) throw Error();
     const response=await fetch('/quick/sync',{method:'POST',redirect:'error',cache:'no-store',
@@ -22,7 +22,8 @@ export async function transfer(draft,scope,active,progress,discard=false) {
   }
   if (discard) return send('discard');
   let reply=await send('probe');
-  const body=new Blob(draft.photos);
+  if (reply.state!=='resume') return reply;
+  const body=new Blob(reply.needed?.map(i=>draft.photos[i]) ?? draft.photos);
   while (reply.state==='resume' && reply.offset<body.size) {
     const offset=reply.offset;
     if (!Number.isSafeInteger(offset) || offset<0) throw Error();

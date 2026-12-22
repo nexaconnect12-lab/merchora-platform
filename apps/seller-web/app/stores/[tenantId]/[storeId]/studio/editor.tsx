@@ -13,7 +13,7 @@ import { validGtin, identifierLabels, validSku, type DuplicateIdentifier, fields
 export type Draft = {
   facts:Facts;
   id:string; name:string; revision:number; confirmed:boolean; capture:string|null;
-  suggestion:{value:string}|null; storageEnabled:boolean; originalBound:boolean; angleCount:number;
+  suggestion:{value:string}|null; storageEnabled:boolean; originalBound:boolean; angleCount:number; primaryPhoto:number;
 };
 export type Save = {
   changes:ReturnType<typeof factChanges>;
@@ -203,7 +203,7 @@ export default function Editor({ id, initial, save, originalToken }: {
       <h3>Private quick capture photos</h3>
       <p>Download original files with their metadata.</p>
       <ol>{Array.from({length:initial.angleCount},(_,i)=><li key={i}>
-        <a className="text-link" href={'studio/original?draft='+id+'&angle='+i}>Download angle {i+1}</a>
+        <a className="text-link" href={'studio/original?draft='+id+'&angle='+i}>Download angle {i+1}</a>{i===initial.primaryPhoto && <strong> · Primary</strong>}
       </li>)}</ol>
     </section>}
     {initial && (initial.storageEnabled ?

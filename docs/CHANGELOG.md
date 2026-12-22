@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Phase 2 guided capture and photo editing
+
+Quick capture adds camera framing, local quality warnings, retakes, separate-product batch import and reversible layout edits. Select a primary photo and sync new bindings without replacing stored originals.
+
 ## 2026-12-22 - Phase 2 resumable Studio sync
 
 Sync one local product with up to six private angles. Resume interrupted transfers, recover committed results after lost replies, and compare stale revisions before retrying. Requires the PrivateStudioSync migration.

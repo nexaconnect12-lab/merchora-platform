@@ -363,6 +363,19 @@ try {
     const link=await synced.getByText('Download angle 2').getAttribute('href');
     const image=await context.request.get(new URL(link,synced.url()).href);
     check(image.status()===200 && (await image.body()).equals(second.buffer),'Angle mismatch');
+    await offline.getByText('Edit',{exact:true}).click();
+    const cards=offline.locator('#angles article');
+    await cards.last().getByText('Move earlier').click();
+    await cards.last().getByText('Angle 2 · Primary').waitFor();
+    await offline.locator('#save').click();
+    await offline.getByText('Sync now',{exact:true}).click();
+    await offline.getByText(/Sync complete.*revision 2/).waitFor();
+    check(offsets.length===1,'Reorder uploaded duplicate bytes');
+    await synced.reload();
+    await synced.locator('li').filter({hasText:'Download angle 2'}).getByText(/Primary/).waitFor();
+    const firstLink=await synced.getByText('Download angle 1').getAttribute('href');
+    const reordered=await context.request.get(new URL(firstLink,synced.url()).href);
+    check((await reordered.body()).equals(second.buffer),'Reordered angle mismatch');
     await synced.close();
   }
   phase='logout';

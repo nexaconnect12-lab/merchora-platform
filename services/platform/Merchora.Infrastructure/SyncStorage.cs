@@ -62,6 +62,6 @@ internal static class SyncStorage
         angle.HasIndex(x => x.ObjectId).IsUnique();
         angle.HasIndex(x => new { x.TenantId, x.StoreId, x.DraftId, x.Digest }).IsUnique();
         angle.ToTable("StudioAngles", t => t.HasCheckConstraint("CK_Angle",
-            """ "Slot" BETWEEN 0 AND 5 AND length("Digest") = 64 AND "Length" BETWEEN 12 AND 10000000 AND ("Pending" IS NULL OR length("Pending") = "Length") """));
+            """ "Slot" >= 0 AND length("Digest") = 64 AND "Length" BETWEEN 12 AND 10000000 AND ("Pending" IS NULL OR length("Pending") = "Length") """));
     }
 }

@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 slice 19 - guided capture and photo editing
+
+[Guided capture](modules/product-studio.md#guided-capture-and-photo-editing) includes local hints, retakes, batch import and explicit layout sync. The consolidated runner passed with synthetic camera and image fixtures and disposable PostgreSQL and MinIO. No shared migration applied. Physical devices, identity, Admin operations and release stay separate.
+
+Next is Slice 20, local QR and provider-independent recognition. The development boundary and final owner closeout remain pending. Paid AI, publication and managed scopes remain disabled.
+
 ## 2026-12-22 - Phase 2 slice 18 - resumable private sync
 
 [Quick capture sync](modules/product-studio.md#resumable-sync) adds explicit resumable transfer, private ordered photos, current permission checks, exact replay and revision conflict handling. Migration tested on disposable resources only. Paid AI, publication and managed scopes remain disabled.

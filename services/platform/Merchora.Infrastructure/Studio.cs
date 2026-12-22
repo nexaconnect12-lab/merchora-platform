@@ -17,6 +17,13 @@ public sealed class StudioFact
 
 public sealed class StudioDraft
 {
+    public string? PhotoOrder { get; set; }
+    public int PrimaryPhoto { get; set; }
+    public int PhotoRevision { get; set; }
+
+    public int[] OrderedSlots(int count) => PhotoOrder == null
+        ? Enumerable.Range(0,count).ToArray()
+        : PhotoOrder.Split(',',StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray();
     public Guid TenantId { get; init; }
     public Guid StoreId { get; init; }
     public Guid Id { get; init; }
@@ -126,7 +133,7 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
             .Select(d => new { Draft = d, Count = db.Set<StudioAngle>().Count(a =>
                 a.TenantId == tenant && a.StoreId == store && a.DraftId == d.Id), Bound = db.Set<StudioOriginal>().Any(o =>
                 o.TenantId == tenant && o.StoreId == store && o.DraftId == d.Id) }).SingleOrDefaultAsync(ct);
-        return data == null ? null : View(data.Draft) with { StorageEnabled = objects.Enabled, OriginalBound = data.Bound, AngleCount = data.Count };
+        return data == null ? null : View(data.Draft) with { StorageEnabled = objects.Enabled, OriginalBound = data.Bound, AngleCount = data.Draft.OrderedSlots(data.Count).Length, PrimaryPhoto = data.Draft.PrimaryPhoto };
     }
 
     private async Task<bool> LockEditor(IdentityKey actor, Guid tenant, Guid store, CancellationToken ct)

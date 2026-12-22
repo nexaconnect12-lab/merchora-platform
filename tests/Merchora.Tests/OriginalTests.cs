@@ -107,6 +107,27 @@ public sealed class OriginalTests
         Assert.Empty(await db.Set<StudioBlock>().ToListAsync());
         Assert.All(await db.Set<StudioAngle>().ToListAsync(),a=>Assert.Null(a.Pending));
         Assert.Single(await db.Set<StudioReceipt>().ToListAsync());
+        var reorder = commit with { Name="Verified", ExpectedRevision=2, Primary=1,
+            Photos=[Describe(second),Describe(first)] };
+        Assert.Equal(3,(await Send(reorder))!.Revision);
+        Assert.Equal(3,(await Send(reorder))!.Revision);
+        Assert.Equal(1,(await client.GetFromJsonAsync<DraftView>(root))!.PrimaryPhoto);
+        Assert.Equal(second,await client.GetByteArrayAsync(root+"/angles/0"));
+        Assert.Equal(2,storage.Data.Count);
+        await Send(reorder with { Primary=2 },HttpStatusCode.BadRequest);
+        await Send(reorder with { Primary=0 },HttpStatusCode.Conflict);
+        var third=Image(SKEncodedImageFormat.Jpeg);
+        var replace=reorder with { ExpectedRevision=3, Primary=0,
+            Photos=[Describe(third) with { Type="image/jpeg" },Describe(first)] };
+        Assert.Equal(new[]{0},(await Send(replace with { Action="probe" }))!.Needed);
+        await Send(replace with { Action="append",Chunk=third });
+        Assert.Equal(4,(await Send(replace))!.Revision);
+        Assert.Equal(third,await client.GetByteArrayAsync(root+"/angles/0"));
+        Assert.Equal(3,storage.Data.Count);
+        Assert.Equal(5,(await Send(reorder with { ExpectedRevision=4 }))!.Revision);
+        Assert.Equal(second,await client.GetByteArrayAsync(root+"/angles/0"));
+        Assert.Equal(first,await client.GetByteArrayAsync(root+"/angles/1"));
+        Assert.Equal(3,storage.Data.Count);
         (await db.StoreMembers.SingleAsync(m=>m.StoreId==ApiFactory.Store)).CanEditProducts=false;
         await db.SaveChangesAsync();
         await Send(commit,HttpStatusCode.NotFound);

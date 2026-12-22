@@ -1,5 +1,9 @@
 # Phase 2 Smart Product Studio acceptance and finish plan
 
+## Slice 19 update on 2026-12-22
+
+[Guided capture](modules/product-studio.md#guided-capture-and-photo-editing) passed the consolidated runner with 648 non-live .NET tests, 86 Seller tests, type checks, production build, offline Chromium and one isolated live Seller flow. Generated dark, bright, sharp and blurred patterns exercise warning thresholds. A canvas camera exercises retake, cancellation and track release. The offline test checks undo, invalid and successful batches, order and primary after restart. The live test checks primary and original bytes after reordering without further uploads. API tests check replacement, exact retry, stale edits and reuse of unchanged originals. Real shop, indoor and outdoor photography on phones remains separate. Next is Slice 20.
+
 ## Slice 18 update on 2026-12-22
 
 [Resumable sync](modules/product-studio.md#resumable-sync) acceptance covers 648 non-live .NET tests, 86 Seller tests, type checks, production build, offline Chromium and one isolated live Seller flow. Chromium loses the first block reply and the commit reply in turn, reloads the vault after each, resumes at 1 MiB and downloads the second angle byte-for-byte. PostgreSQL checks verify one draft revision, one receipt, two delivered angles and no partial blocks. API tests exercise corrupt bytes, duplicate photos, changed permission, stale revisions, confirmed names, cancellation and lost object-storage replies. Physical-device acceptance remains separate. Next is Slice 19.
@@ -57,8 +61,8 @@ The [browser scenario](../apps/seller-web/tests/live-browser.mjs) and [server as
 
 | Roadmap capability | Evidence and remaining commitment | Finish slice |
 | --- | --- | --- |
-| Camera capture | Browser image selection and scanner preview exist. Product framing, retake, quality feedback, multiple angles and rapid shop capture remain. | 17–19 |
-| Gallery import | Single image works. Extend import to the same queued multi-photo workflow. | 17–19 |
+| Camera capture | Guided framing, retake, quality hints and multiple angles delivered. Physical checks remain separate. | 17–19 |
+| Gallery import | Multiple angles per product and separate-product batch import delivered. | 17–19 |
 | Product drafts | Online persistence, immutable originals, scoped local recovery and resumable transfer delivered. | 17–18 |
 | OCR | English extraction works. Preserve field origin through review and save. | 20–21 |
 | Barcode scanning | Supported linear formats work. Add safe QR interpretation and request another label when evidence is insufficient. | 20 |

@@ -41,7 +41,9 @@ public sealed partial class Studio : IQuickSync
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (!await LockEditor(actor, tenant, store, ct)) return new("missing");
         var profile = (await profiles.FindAsync(actor, ct))!.Id;
-        var manifest = Hash(JsonSerializer.SerializeToUtf8Bytes(new { r.ExpectedRevision, r.Name, r.Photos }));
+        var manifest = r.Primary == null
+            ? Hash(JsonSerializer.SerializeToUtf8Bytes(new { r.ExpectedRevision, r.Name, r.Photos }))
+            : Hash(JsonSerializer.SerializeToUtf8Bytes(new { r.ExpectedRevision, r.Name, r.Photos, r.Primary }));
         var receipts = db.Set<StudioReceipt>().Where(x => x.TenantId == tenant && x.StoreId == store &&
             x.DraftId == id && x.ProfileId == profile);
         var row = await Scoped(actor, tenant, store).AsTracking().SingleOrDefaultAsync(d => d.Id == id, ct);
@@ -63,16 +65,25 @@ public sealed partial class Studio : IQuickSync
         {
             await parts.Where(b => b.Manifest == manifest).ExecuteDeleteAsync(ct);
             await tx.CommitAsync(ct);
+            if (row?.PhotoRevision > r.ExpectedRevision) return new("layoutChanged");
             return new("conflict", Revision:revision, CurrentName:row?.Name);
         }
         if (row is { Confirmed:true } && row.Name != r.Name.Trim()) return new("confirmed", Revision:revision, CurrentName:row.Name);
         if (r.Photos.Length > 0 && !objects.Enabled) return new("unavailable");
 
-        var bound = await Angles(actor, tenant, store, id).OrderBy(a => a.Slot)
+        // Slots identify immutable originals. The editable layout only references slots.
+        var originals = await Angles(actor, tenant, store, id).OrderBy(a => a.Slot)
             .Select(a => new Angle(a.Type,a.Length,a.Digest)).ToArrayAsync(ct);
-        if (!r.Photos.Take(bound.Length).SequenceEqual(bound)) return new("immutable");
-        var prefix = bound.Sum(p => p.Length);
-        var total = r.Photos.Sum(p => p.Length);
+        var order = row?.OrderedSlots(originals.Length) ?? [];
+        var bound = order.Select(i => originals[i]).ToArray();
+        if (r.Primary == null && !r.Photos.Take(bound.Length).SequenceEqual(bound)) return new("immutable");
+        var slots = r.Photos.Select(p => Array.IndexOf(originals,p)).ToArray();
+        var needed = Enumerable.Range(0,slots.Length).Where(i => slots[i] < 0).ToArray();
+        if (needed.Any(i => originals.Any(p => p.Digest == r.Photos[i].Digest))) return new("invalid");
+        var primary = r.Primary ?? row?.PrimaryPhoto ?? 0;
+        var changed = !bound.SequenceEqual(r.Photos) || primary != (row?.PrimaryPhoto ?? 0);
+        var prefix = r.Primary == null ? bound.Sum(p => p.Length) : 0;
+        var total = prefix + needed.Sum(i => r.Photos[i].Length);
         var existing = await parts.OrderBy(b => b.Offset)
             .Select(b => new { b.Manifest, b.Offset, Size=b.Bytes.Length, b.Expires }).ToListAsync(ct);
         if (existing.Any(b => b.Manifest != manifest)) return new("different");
@@ -80,7 +91,7 @@ public sealed partial class Studio : IQuickSync
         if (r.Action == "probe")
         {
             await tx.CommitAsync(ct);
-            return new("resume",offset);
+            return new("resume",offset,Needed:r.Primary == null ? null : needed);
         }
         if (r.Action == "append")
         {
@@ -95,7 +106,7 @@ public sealed partial class Studio : IQuickSync
             return new("resume",offset+r.Chunk.Length);
         }
         if (offset != total) return new("offset",offset);
-        if (row != null && bound.Length == r.Photos.Length && row.Name == r.Name.Trim())
+        if (row != null && !changed && row.Name == r.Name.Trim())
             return new("saved",Revision:revision);
 
         if (!await Decoders.WaitAsync(0,ct)) return new("unavailable");
@@ -106,9 +117,10 @@ public sealed partial class Studio : IQuickSync
                 part.Bytes.CopyTo(bytes,part.Offset-prefix);
             var additions = new List<StudioAngle>();
             var start = 0;
-            for (int slot=bound.Length; slot<r.Photos.Length; slot++)
+            foreach (var index in needed)
             {
-                var photo = r.Photos[slot];
+                var slot = slots[index] = originals.Length + additions.Count;
+                var photo = r.Photos[index];
                 var data = bytes.AsSpan(start,photo.Length).ToArray();
                 if (Hash(data) != photo.Digest || !ValidImage(photo.Type,data))
                 {
@@ -130,6 +142,12 @@ public sealed partial class Studio : IQuickSync
         }
         row.Name=r.Name.Trim();
         row.Revision++;
+        if (changed)
+        {
+            row.PhotoOrder = string.Join(",", slots);
+            row.PrimaryPhoto = primary;
+            row.PhotoRevision = row.Revision;
+        }
         db.Add(new StudioReceipt { TenantId=tenant, StoreId=store, DraftId=id, ProfileId=profile,
             Revision=row.Revision, Manifest=manifest });
         await parts.ExecuteDeleteAsync(ct);
@@ -147,12 +165,17 @@ public sealed partial class Studio : IQuickSync
 
     public async Task<OriginalFile?> Photo(IdentityKey actor, Guid tenant, Guid store, Guid id, int slot, CancellationToken ct)
     {
-        var query = Angles(actor,tenant,store,id).Where(a => a.Slot == slot);
+        var draft = await Scoped(actor,tenant,store).AsNoTracking().SingleOrDefaultAsync(d => d.Id == id,ct);
+        if (draft == null) return null;
+        var order = draft.OrderedSlots(6);
+        if (slot < 0 || slot >= order.Length) return null;
+        var original = order[slot];
+        var query = Angles(actor,tenant,store,id).Where(a => a.Slot == original);
         var angle = await query.AsNoTracking().SingleOrDefaultAsync(ct);
         if (angle == null || !objects.Enabled) return null;
         var bytes = angle.Pending ?? await objects.Get(angle.ObjectId,angle.Length,ct);
         if (bytes == null || bytes.Length != angle.Length || Hash(bytes) != angle.Digest ||
-            !await query.AnyAsync(a => a.ObjectId == angle.ObjectId,ct)) return null;
+            !await Scoped(actor,tenant,store).AnyAsync(d => d.Id == id && d.Revision == draft.Revision,ct)) return null;
         return new(bytes,angle.Type);
     }
 }

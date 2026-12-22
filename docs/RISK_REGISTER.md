@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-22 - Guided capture and retained media
+
+Simple edge and brightness measurements may flag a sharp plain product or miss a blurred label. Treat hints as advisory. Validate real indoor, outdoor and shop conditions on phones before device sign-off. Replaced and removed originals stay private and consume storage beyond the six active angles. Review retention, access and capacity before deployment.
+
 ## 2026-12-22 - Private sync retention
 
 Protect PostgreSQL and its backups like original storage. Blocks and pending deliveries contain private bytes, including metadata. Expiry prevents reuse after 24 hours. Physical reclamation requires subsequent authorized staging or operational cleanup. Pending committed bytes remain until successful delivery on retry. Before rollout, monitor abandoned bytes, set retention and exercise independent cleanup and delivery recovery. A revoked seller cannot resume transfers. Keep local originals until verified.

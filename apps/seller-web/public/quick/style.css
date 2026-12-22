@@ -19,7 +19,18 @@ button,.pick{background:#17352f;border:1px solid #17352f;border-radius:9px;paddi
 .pick:focus-within,button:focus-visible{outline:3px solid #86a663}
 #angles{margin-bottom:16px}
 img{width:84px;height:84px;object-fit:contain;background:#edf2ef;border-radius:8px}
-#angles button{display:block;padding:6px}
+#angles{align-items:stretch;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+#angles article{border:1px solid #bdcbbd;padding:12px;border-radius:14px}
+#angles img{width:100%;height:176px}
+#angles .actions{gap:6px}
+#angles button,#angles label{padding:9px}
+#angles p{color:#754314}
+#undo{margin-bottom:12px}
+dialog{width:min(92vw,580px);border:none;border-radius:16px;color:inherit}
+dialog::backdrop{background:#102c27cc}
+.frame{position:relative;width:fit-content;max-width:100%;margin:auto}
+video{display:block;max-width:100%;max-height:60vh}
+.frame:after{content:"";position:absolute;inset:10%;border:2px dashed white;box-shadow:0 0 0 1px #17352f80;pointer-events:none}
 ol{padding:0;list-style:none}
 li{border-top:1px solid #dce3d9;padding:14px 0;overflow-wrap:anywhere}
 li span{display:block;margin-bottom:10px}

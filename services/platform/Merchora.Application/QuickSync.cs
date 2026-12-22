@@ -13,19 +13,19 @@ public sealed record Angle(string Type, int Length, string Digest)
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SyncRequest(string Action, int ExpectedRevision, string Name, Angle[] Photos,
-    int Offset = 0, byte[]? Chunk = null)
+    int Offset = 0, byte[]? Chunk = null, int? Primary = null)
 {
     public const int Block = 1024 * 1024;
     public const int Limit = 32 * Block;
     [JsonIgnore]
     public bool Valid => new SaveDraft(ExpectedRevision, Name, false, false, null).Valid &&
         Photos is { Length: <= 6 } && Photos.All(p => p is { Valid: true }) &&
-        Photos.Sum(p => p.Length) <= Limit && Photos.DistinctBy(p => p.Digest).Count() == Photos.Length &&
+        (Primary == null || (Primary >= 0 && Primary < Math.Max(1,Photos.Length))) && Photos.Sum(p => p.Length) <= Limit && Photos.DistinctBy(p => p.Digest).Count() == Photos.Length &&
         (Action == "append" ? Offset is >= 0 and < Limit && Chunk is { Length: > 0 and <= Block } :
             Action is "probe" or "commit" or "discard" && Offset == 0 && Chunk == null);
 }
 
-public sealed record SyncReply(string State, int Offset = 0, int Revision = 0, string? CurrentName = null);
+public sealed record SyncReply(string State, int Offset = 0, int Revision = 0, string? CurrentName = null, int[]? Needed = null);
 public interface IQuickSync
 {
     Task<SyncReply> Transfer(IdentityKey actor, Guid tenant, Guid store, Guid id, SyncRequest request, CancellationToken ct);

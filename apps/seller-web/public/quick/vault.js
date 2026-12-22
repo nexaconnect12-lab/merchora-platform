@@ -10,7 +10,7 @@ export async function derive(passphrase,salt,scope) {
 
 // One authenticated snapshot per store. Keep original bytes intact and encrypt names and order too.
 export async function seal(key,scope,drafts) {
-  const metadata=drafts.map(({id,name,photos,revision,bound,pending,synced})=>({id,name,revision,bound,pending,synced,photos:photos.map(({size,type})=>({size,type}))}));
+  const metadata=drafts.map(({id,name,photos,revision,bound,pending,synced,primary})=>({id,name,revision,bound,pending,synced,primary,photos:photos.map(({size,type})=>({size,type}))}));
   const header=encode(JSON.stringify(metadata));
   const length=new DataView(new ArrayBuffer(4));
   length.setUint32(0,header.length);
@@ -25,7 +25,7 @@ export async function unseal(key,scope,{iv,data}) {
   const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:encode(scope)},key,data);
   let offset=4+new DataView(bytes).getUint32(0);
   const drafts=JSON.parse(new TextDecoder().decode(bytes.slice(4,offset)));
-  return drafts.map(({id,name,photos,revision,bound,pending,synced})=>({id,name,revision,bound,pending,synced,photos:photos.map(({type,size})=>{
+  return drafts.map(({id,name,photos,revision,bound,pending,synced,primary})=>({id,name,revision,bound,pending,synced,primary,photos:photos.map(({type,size})=>{
     const photo=new Blob([new Uint8Array(bytes,offset,size)],{type});
     offset+=size;
     return photo;

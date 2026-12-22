@@ -2377,7 +2377,7 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.ToTable("StudioAngles", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Angle", " \"Slot\" BETWEEN 0 AND 5 AND length(\"Digest\") = 64 AND \"Length\" BETWEEN 12 AND 10000000 AND (\"Pending\" IS NULL OR length(\"Pending\") = \"Length\") ");
+                            t.HasCheckConstraint("CK_Angle", " \"Slot\" >= 0 AND length(\"Digest\") = 64 AND \"Length\" BETWEEN 12 AND 10000000 AND (\"Pending\" IS NULL OR length(\"Pending\") = \"Length\") ");
                         });
                 });
 
@@ -2440,6 +2440,15 @@ namespace Merchora.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<string>("PhotoOrder")
+                        .HasColumnType("text");
+
+                    b.Property<int>("PhotoRevision")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PrimaryPhoto")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()

@@ -176,10 +176,11 @@ internal static class LiveSellerWebTests
                         {
                             var synced = await db.Set<StudioDraft>().AsNoTracking()
                                 .SingleAsync(d => d.StoreId == raceStore.StoreId && d.Name == "Offline test cup");
-                            Assert.Equal(1, synced.Revision);
+                            Assert.Equal(2, synced.Revision);
+                            Assert.Equal(1, synced.PrimaryPhoto);
                             Assert.Equal(2, await db.Set<StudioAngle>().CountAsync(a => a.DraftId == synced.Id && a.Pending == null));
                             Assert.False(await db.Set<StudioBlock>().AnyAsync(b => b.DraftId == synced.Id));
-                            Assert.Single(await db.Set<StudioReceipt>().Where(r => r.DraftId == synced.Id).ToArrayAsync());
+                            Assert.Equal(2, await db.Set<StudioReceipt>().CountAsync(r => r.DraftId == synced.Id));
                             var binding = await db.Set<StudioOriginal>().SingleAsync(o => o.DraftId == draft.Id);
                             Assert.Equal(setupStore.TenantId, binding.TenantId);
                             Assert.Equal(setupStore.Id, binding.StoreId);
