@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { skuLabels, validSku, type DuplicateSku, fields, factChanges, type Changes, type Facts } from '../../../../../lib/draft-facts.ts';
+import { validGtin, identifierLabels, validSku, type DuplicateIdentifier, fields, factChanges, type Changes, type Facts } from '../../../../../lib/draft-facts.ts';
 
 export type Draft = {
   facts:Facts;
@@ -35,7 +35,7 @@ async function preview(file: File) {
 
 export default function Editor({ id, initial, save, originalToken }: {
   originalToken:string;
-  id:string; initial:Draft|null; save:(input:Save)=>Promise<number|DuplicateSku>;
+  id:string; initial:Draft|null; save:(input:Save)=>Promise<number|DuplicateIdentifier>;
 }) {
   const facts = initial?.facts ?? {};
   const [edits,setEdits] = useState<Changes>({});
@@ -75,9 +75,14 @@ export default function Editor({ id, initial, save, originalToken }: {
 
   async function submit() {
     setRecover(false);
+    const gtin = edits.gtin?.value.trim();
+    if (gtin && !validGtin(gtin)) {
+      setMessage('Check the barcode digits and final check digit before saving.');
+      return;
+    }
     for (const key of ['sellerSku','manufacturerSku'] as const) {
       if (!validSku(edits[key]?.value ?? '')) {
-        setMessage(skuLabels[key]+' must begin with a letter or digit. Use up to 64 letters A–Z, digits, dots, hyphens, underscores or slashes.');
+        setMessage(identifierLabels[key]+' must begin with a letter or digit. Use up to 64 letters A–Z, digits, dots, hyphens, underscores or slashes.');
         return;
       }
     }
@@ -86,7 +91,7 @@ export default function Editor({ id, initial, save, originalToken }: {
       replaceConfirmedName:replace, capture:initial ? null : capture}).catch(() => 503);
     if (typeof status === 'string') {
       setBusy(false);
-      setMessage(skuLabels[status]+' is already used by another draft in this store. Your edits are still here.');
+      setMessage(identifierLabels[status]+' is already used by another draft in this store. Your edits are still here.');
       return;
     }
     if (status === 200) { window.location.assign(link); return; }
@@ -121,8 +126,8 @@ export default function Editor({ id, initial, save, originalToken }: {
         <p>Optional · Confirm only details you have checked. Clearing a field removes its saved value on save.</p>
         {fields.map(field=>{
           const sku = field === 'sellerSku' || field === 'manufacturerSku';
-          const title = sku ? skuLabels[field] : field[0].toUpperCase()+field.slice(1);
-          const label = sku ? title : field;
+          const title = field === 'gtin' ? 'Barcode (GTIN)' : sku ? identifierLabels[field] : field[0].toUpperCase()+field.slice(1);
+          const label = field === 'gtin' ? 'GTIN' : sku ? title : field;
           const saved = facts[field];
           const confirmed = saved?.source === 'UserConfirmed';
           const original = {value:saved?.value ?? '', confirm:false, replaceConfirmed:false};
@@ -139,7 +144,12 @@ export default function Editor({ id, initial, save, originalToken }: {
               <p>Each SKU must be unique within its type in this store, even before confirmation. Case is ignored. Use up to 64 letters A–Z, digits, dots, hyphens, underscores or slashes. Start with a letter or digit.</p>
             </>}
             <label htmlFor={props.id}>{title}</label>
-            {field === 'description' ? <textarea {...props} rows={5}/> : <input {...props}/>}
+            {field === 'description' ? <textarea {...props} rows={5}/> : <input {...props} {...(field === 'gtin' ? {inputMode:'numeric' as const,'aria-describedby':'gtin-help',autoComplete:'off'} : {})}/>}
+            {field === 'gtin' && <small id="gtin-help" aria-live="polite">
+              {!edit.value.trim() ? 'Enter 8, 12, 13 or 14 digits including the check digit. Keep leading zeros.' :
+                validGtin(edit.value.trim()) ? `GTIN-${edit.value.trim().length} · Check digit matches. Verify the product before confirming.` :
+                'Invalid GTIN. Check the length, digits and final check digit.'}
+            </small>}
             <small>{confirmed ? 'Saved · Seller confirmed' : saved ? 'Saved · Seller entered' : 'Not saved'}</small>
             {confirmed && <label className="fact-choice">
               <input type="checkbox" checked={edit.replaceConfirmed}
@@ -147,7 +157,7 @@ export default function Editor({ id, initial, save, originalToken }: {
               Allow replacing or clearing confirmed {label}
             </label>}
             {!readOnly && <label className="fact-choice">
-              <input type="checkbox" checked={edit.confirm} disabled={!edit.value.trim()}
+              <input type="checkbox" checked={edit.confirm} disabled={!edit.value.trim() || (field === 'gtin' && !validGtin(edit.value.trim()))}
                 onChange={event=>setEdits({...edits,[field]:{...edit,confirm:event.target.checked}})}/>
               Confirm {label} on save
             </label>}

@@ -1,5 +1,7 @@
 # Risk register
 
+2026-12-22. A [GTIN check digit](modules/product-studio.md#phase-2--manual-barcode-entry) cannot establish assignment or product identity. Keep manual input distinct from scans and reference verification. Preserve the entered digits and compare the padded key only within the authorized store.
+
 2026-12-22. The [SKU rules](modules/product-studio.md#phase-2--product-identification) reserve unconfirmed codes and enforce manufacturer uniqueness across brands in each store. Review coverage for suppliers using overlapping codes, non-ASCII identifiers or internal spaces before importing catalogs. Preserve leading zeros and avoid automatic code rewriting.
 
 2026-12-22. [Structured facts](modules/product-studio.md#phase-2--structured-draft-facts) record a seller statement. Confirmation alone establishes neither independent verification nor catalog eligibility. Keep source labels server-controlled and preserve confirmed fields when future suggestion providers or older clients omit them. Maintain backups before migration. Populated downgrade is blocked.

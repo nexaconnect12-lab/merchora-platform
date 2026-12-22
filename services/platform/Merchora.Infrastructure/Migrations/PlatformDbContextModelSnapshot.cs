@@ -2386,6 +2386,12 @@ namespace Merchora.Infrastructure.Migrations
                     b.Property<string>("Field")
                         .HasColumnType("text");
 
+                    b.Property<string>("GtinKey")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasComputedColumnSql("CASE WHEN \"Field\" = 'gtin' THEN lpad(\"Value\", 14, '0') END", true);
+
                     b.Property<string>("SkuKey")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasMaxLength(64)
@@ -2404,13 +2410,19 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.HasKey("TenantId", "StoreId", "DraftId", "Field");
 
+                    b.HasIndex("TenantId", "StoreId", "GtinKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_StudioFacts_StoreGtin");
+
                     b.HasIndex("TenantId", "StoreId", "Field", "SkuKey")
                         .IsUnique()
                         .HasDatabaseName("UX_StudioFacts_StoreSku");
 
                     b.ToTable("StudioFacts", null, t =>
                         {
-                            t.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description','sellerSku','manufacturerSku')");
+                            t.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description','sellerSku','manufacturerSku','gtin')");
+
+                            t.HasCheckConstraint("CK_StudioFacts_Gtin", "CASE WHEN \"Field\" <> 'gtin' THEN TRUE\n     WHEN length(\"Value\") IN (8,12,13,14) AND  \"Value\" COLLATE \"C\" ~ '^[0-9]+$'  AND \"GtinKey\" <> '00000000000000'\n     THEN (CAST(substr(\"GtinKey\", 1, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 2, 1) AS integer) * 1 + CAST(substr(\"GtinKey\", 3, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 4, 1) AS integer) * 1 + CAST(substr(\"GtinKey\", 5, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 6, 1) AS integer) * 1 + CAST(substr(\"GtinKey\", 7, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 8, 1) AS integer) * 1 + CAST(substr(\"GtinKey\", 9, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 10, 1) AS integer) * 1 + CAST(substr(\"GtinKey\", 11, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 12, 1) AS integer) * 1 + CAST(substr(\"GtinKey\", 13, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 14, 1) AS integer) * 1) % 10 = 0 ELSE FALSE END");
 
                             t.HasCheckConstraint("CK_StudioFacts_Sku", " \"SkuKey\" IS NULL OR \"Value\" COLLATE \"C\" ~ '^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$' ");
 

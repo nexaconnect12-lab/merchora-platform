@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validSku, factChanges, type Facts } from '../lib/draft-facts.ts';
+import { validGtin, validSku, factChanges, type Facts } from '../lib/draft-facts.ts';
+
+test('GTINs preserve their exact digits and require an explicit confirmation',()=>{
+  for (const value of ['96385074','036000291452','4006381333931','10012345000017','00036000291452']) {
+    assert.ok(validGtin(value),value);
+    assert.ok(!validGtin(value.slice(0,-1)+(Number(value.at(-1))+1)%10));
+    assert.deepEqual(factChanges({}, {gtin:{value,confirm:false,replaceConfirmed:false}}),
+      [{field:'gtin',value,confirm:false,replaceConfirmed:false}]);
+  }
+  for (const bad of ['00000000','9638507','963850740','９6385074','9638 5074','96385074\n','000360002914520'])
+    assert.ok(!validGtin(bad));
+});
 
 test('SKU edits preserve codes and require individual confirmation and replacement',()=>{
   for (const value of ['',' 001-B_2.a/X ','x'.repeat(64)]) assert.ok(validSku(value));

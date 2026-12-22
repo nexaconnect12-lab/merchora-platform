@@ -138,8 +138,17 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         // Check after authorization and revision validation, under the same store grant lock as other saves.
         foreach (var edit in input.Changes ?? [])
         {
-            if (!edit.IsSku() || !draft.Facts.TryGetValue(edit.Field, out var sku)) continue;
-            var key = sku.Value.ToUpperInvariant();
+            if (!draft.Facts.TryGetValue(edit.Field, out var identifier)) continue;
+            if (edit.Field == "gtin")
+            {
+                var canonical = identifier.Value.PadLeft(14, '0');
+                if (await db.Set<StudioFact>().AnyAsync(f => f.TenantId == tenant && f.StoreId == store &&
+                    f.DraftId != id && EF.Property<string>(f, "GtinKey") == canonical, ct))
+                    return new(true, null, "gtin");
+                continue;
+            }
+            if (!edit.IsSku()) continue;
+            var key = identifier.Value.ToUpperInvariant();
             if (await db.Set<StudioFact>().AnyAsync(f => f.TenantId == tenant && f.StoreId == store &&
                 f.Field == edit.Field && f.DraftId != id && EF.Property<string>(f, "SkuKey") == key, ct))
                 return new(true, null, edit.Field);
@@ -174,10 +183,10 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         row.Revision++;
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateException error) when (error.InnerException is Npgsql.PostgresException
-            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "UX_StudioFacts_StoreSku" })
+            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "UX_StudioFacts_StoreSku" or "UX_StudioFacts_StoreGtin" } violation)
         {
             // The unique index also protects against writers outside this transaction's lock protocol.
-            return new(true, null, "sku");
+            return new(true, null, violation.ConstraintName == "UX_StudioFacts_StoreGtin" ? "gtin" : "sku");
         }
         await transaction.CommitAsync(ct);
         return new(true, View(row));

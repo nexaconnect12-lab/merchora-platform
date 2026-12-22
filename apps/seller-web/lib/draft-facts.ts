@@ -1,7 +1,14 @@
-export const fields = ['brand','category','model','description','sellerSku','manufacturerSku'] as const;
+export const fields = ['brand','category','model','description','sellerSku','manufacturerSku','gtin'] as const;
 export type Field = typeof fields[number];
-export const skuLabels = {sellerSku:'Seller SKU',manufacturerSku:'Manufacturer SKU',sku:'SKU'} as const;
-export type DuplicateSku = keyof typeof skuLabels;
+export const identifierLabels = {sellerSku:'Seller SKU',manufacturerSku:'Manufacturer SKU',sku:'SKU',gtin:'GTIN'} as const;
+export type DuplicateIdentifier = keyof typeof identifierLabels;
+export function validGtin(value:string) {
+  if (![8,12,13,14].includes(value.length) || /[^0-9]/.test(value)) return false;
+  let sum = 0;
+  for (let i = 0; i < value.length; i++) sum += Number(value[value.length-1-i]) * (i % 2 ? 3 : 1);
+  return sum > 0 && sum % 10 === 0;
+}
+
 export function validSku(value:string) {
   const trimmed = value.trim();
   return !trimmed || /^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$/.test(trimmed);

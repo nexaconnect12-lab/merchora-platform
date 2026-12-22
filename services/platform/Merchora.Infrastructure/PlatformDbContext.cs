@@ -104,9 +104,21 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         fact.Property<string>("SkuKey").HasMaxLength(64)
             .HasComputedColumnSql($"CASE WHEN \"Field\" IN ('sellerSku','manufacturerSku') THEN {skuValue} END", stored: true);
         fact.HasIndex("TenantId", "StoreId", "Field", "SkuKey").IsUnique().HasDatabaseName("UX_StudioFacts_StoreSku");
+        var padded = Database.IsNpgsql() ? """lpad("Value", 14, '0')""" : """substr('00000000000000' || "Value", -14)""";
+        fact.Property<string>("GtinKey").HasMaxLength(14)
+            .HasComputedColumnSql($"CASE WHEN \"Field\" = 'gtin' THEN {padded} END", stored: true);
+        fact.HasIndex("TenantId", "StoreId", "GtinKey").IsUnique().HasDatabaseName("UX_StudioFacts_StoreGtin");
+        var digits = Database.IsNpgsql() ? """ "Value" COLLATE "C" ~ '^[0-9]+$' """ : """ "Value" NOT GLOB '*[^0-9]*' """;
+        var weighted = string.Join(" + ", Enumerable.Range(1, 14).Select(position =>
+            $"CAST(substr(\"GtinKey\", {position}, 1) AS integer) * {(position % 2 == 1 ? 3 : 1)}"));
         fact.ToTable("StudioFacts", table =>
         {
-            table.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description','sellerSku','manufacturerSku')");
+            table.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description','sellerSku','manufacturerSku','gtin')");
+            table.HasCheckConstraint("CK_StudioFacts_Gtin", $"""
+                CASE WHEN "Field" <> 'gtin' THEN TRUE
+                     WHEN length("Value") IN (8,12,13,14) AND {digits} AND "GtinKey" <> '00000000000000'
+                     THEN ({weighted}) % 10 = 0 ELSE FALSE END
+                """);
             table.HasCheckConstraint("CK_StudioFacts_Sku", Database.IsNpgsql()
                 ? """ "SkuKey" IS NULL OR "Value" COLLATE "C" ~ '^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$' """
                 : """ "SkuKey" IS NULL OR (length("Value") <= 64 AND "Value" GLOB '[A-Za-z0-9]*' AND "Value" NOT GLOB '*[^A-Za-z0-9._/-]*') """);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 - Manual barcode and GTIN management
+
+Added optional GTIN entry, check-digit feedback, individual confirmation and duplicate detection across equivalent zero-padded formats within each store.
+
 ## 2026-12-22 - Private Studio SKU management
 
 Added seller and manufacturer SKU fields, explicit confirmation and duplicate feedback that retains unsaved edits. A scoped unique index protects competing saves.

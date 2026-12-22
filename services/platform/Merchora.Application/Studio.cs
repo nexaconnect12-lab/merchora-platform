@@ -6,9 +6,10 @@ namespace Merchora.Application;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FactEdit(string Field, string Value, bool Confirm = false, bool ReplaceConfirmed = false)
 {
-    internal bool Valid => Field is "brand" or "category" or "model" or "description" or "sellerSku" or "manufacturerSku" &&
+    internal bool Valid => Field is "brand" or "category" or "model" or "description" or "sellerSku" or "manufacturerSku" or "gtin" &&
         Value != null && Value.Length <= (Field == "description" ? 2000 : 120) &&
         !Value.Any(c => char.IsControl(c) && !(Field == "description" && c is '\r' or '\n')) &&
+        (Field != "gtin" || Value.Trim().Length == 0 || Gtin.Valid(Value.Trim())) &&
         (!IsSku() || ValidSku(Value.Trim())) &&
         (!Confirm || !string.IsNullOrWhiteSpace(Value));
 
@@ -43,7 +44,7 @@ public sealed record SaveDraft(int? ExpectedRevision, string? Name, bool Confirm
 {
     public bool Valid => ExpectedRevision is >= 0 and < int.MaxValue &&
         Name is { Length: <= 120 } && !string.IsNullOrWhiteSpace(Name) && !Name.Any(char.IsControl) &&
-        (Changes == null || (Changes.Length <= 6 && Changes.All(edit => edit != null && edit.Valid) &&
+        (Changes == null || (Changes.Length <= 7 && Changes.All(edit => edit != null && edit.Valid) &&
             Changes.DistinctBy(edit => edit.Field).Count() == Changes.Length)) &&
         (Capture == null || ExpectedRevision == 0 && Capture.Length == 256 * 256 * 3);
 

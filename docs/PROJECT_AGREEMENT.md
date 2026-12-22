@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-22. The owner authorized [manual barcode and GTIN management](modules/product-studio.md#phase-2--manual-barcode-entry) with length and check-digit validation, duplicate detection and explicit seller confirmation. Paid AI and publication remain disabled.
+
 2026-12-22. The owner authorized [private SKU management](modules/product-studio.md#phase-2--product-identification) for seller and manufacturer identifiers with individual confirmation and store-scoped duplicate detection. Paid AI and publication remain disabled.
 
 2026-12-22. The owner authorized [private structured draft facts](modules/product-studio.md#phase-2--structured-draft-facts) for brand, category, model and description with field-level provenance and explicit seller confirmation. Keep paid AI and publication disabled.

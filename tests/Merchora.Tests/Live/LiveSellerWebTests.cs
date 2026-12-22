@@ -44,15 +44,15 @@ internal static class LiveSellerWebTests
         var first = grants[0];
         // Race independent connections against a separate owned store. The loser must leave no draft.
         var raceStore = grants[1];
-        async Task<DraftSaveResult> CreateSku(string code)
+        async Task<DraftSaveResult> CreateIdentifier(string field, string code)
         {
             await using var connection = stack.NewDb();
             using var disabled = new PrivateObjects(null,null,null,null,true);
             var studio = new Studio(connection, new UserProfiles(connection, TimeProvider.System), new MockCaptureSuggestions(), disabled);
             return await studio.Save(identity, raceStore.TenantId, raceStore.StoreId, Guid.NewGuid(),
-                new SaveDraft(0, "Race mug", false, false, null, [new("sellerSku",code)]), default);
+                new SaveDraft(0, "Race mug", false, false, null, [new(field,code)]), default);
         }
-        var results = await Task.WhenAll(CreateSku("0007-Test"), CreateSku("0007-TEST"));
+        var results = await Task.WhenAll(CreateIdentifier("sellerSku","0007-Test"), CreateIdentifier("sellerSku","0007-TEST"));
         Assert.Single(results, x => x.Saved != null);
         Assert.Single(results, x => x.DuplicateField == "sellerSku");
         Assert.Single(await db.Set<StudioDraft>().Where(d => d.StoreId == raceStore.StoreId).ToListAsync());
@@ -66,6 +66,21 @@ internal static class LiveSellerWebTests
                 """));
         Assert.Equal("UX_StudioFacts_StoreSku",rejected.ConstraintName);
         Assert.Equal("0007-TEST",occupied.Value.ToUpperInvariant());
+        var gtins = await Task.WhenAll(CreateIdentifier("gtin","036000291452"), CreateIdentifier("gtin","00036000291452"));
+        Assert.Single(gtins, result => result.Saved != null);
+        Assert.Single(gtins, result => result.DuplicateField == "gtin");
+        Assert.Equal(2, await db.Set<StudioDraft>().CountAsync(d => d.StoreId == raceStore.StoreId));
+        async Task<string?> InvalidInsert(string value)
+        {
+            var failure = await Assert.ThrowsAsync<Npgsql.PostgresException>(() =>
+                db.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO "StudioFacts" ("TenantId","StoreId","DraftId","Field","Value","Source")
+                    VALUES ({raceStore.TenantId},{raceStore.StoreId},{occupied.DraftId},'gtin',{value},'UserEntered')
+                    """));
+            return failure.ConstraintName;
+        }
+        Assert.Equal("CK_StudioFacts_Gtin", await InvalidInsert("036000291453"));
+        Assert.Equal("UX_StudioFacts_StoreGtin", await InvalidInsert("0036000291452"));
         for (var index = 0; index < 13; index++)
             db.Add(new StudioDraft
             {
@@ -134,7 +149,8 @@ internal static class LiveSellerWebTests
                         Assert.Equal(196608, draft.Capture?.Length);
                         var facts = await db.Set<StudioFact>().AsNoTracking().Where(f => f.TenantId == setupStore.TenantId &&
                             f.StoreId == setupStore.Id && f.DraftId == draft.Id).ToDictionaryAsync(f => f.Field);
-                        Assert.Equal(6, facts.Count);
+                        Assert.Equal(7, facts.Count);
+                        Assert.Equal(("036000291452", Provenance.UserConfirmed), (facts["gtin"].Value, facts["gtin"].Source));
                         Assert.Equal(("001-Cup", Provenance.UserConfirmed), (facts["sellerSku"].Value, facts["sellerSku"].Source));
                         Assert.Equal(("M-002", Provenance.UserEntered), (facts["manufacturerSku"].Value, facts["manufacturerSku"].Source));
                         Assert.Equal(("Revised brand", Provenance.UserEntered), (facts["brand"].Value, facts["brand"].Source));

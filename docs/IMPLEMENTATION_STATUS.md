@@ -1,5 +1,13 @@
 # Implementation status
 
+## 2026-12-22 - Phase 2 in progress · manual GTIN management delivered
+
+[Manual barcode entry](modules/product-studio.md#phase-2--manual-barcode-entry) supports GTIN-8, GTIN-12, GTIN-13 and GTIN-14. Entered digits and individual seller confirmation are preserved. Store-scoped duplicate checks use a 14-digit comparison key. No external lookup, scanning, paid AI, publication or managed activation was introduced.
+
+Release build and EF consistency passed. The .NET suite passed 646 tests with 513 opt-in skips. Seller web type checks, 68 tests and production build passed. The separate live PostgreSQL test verified competing equivalent identifiers, direct invalid check-digit rejection and unique index enforcement. Chromium with generated Keycloak and disposable MinIO verified invalid entry, retained duplicate edits, deliberate confirmation, reload, gallery privacy and owned cleanup.
+
+Migration 20261222013756_StoreScopedStudioGtin ran only in disposable resources. Shared deployment and physical device checks remain open. Next recommended slice is local barcode scanning with explicit review before saving.
+
 ## 2026-12-22 - Phase 2 in progress · SKU management delivered
 
 [Product identification](modules/product-studio.md#phase-2--product-identification) adds seller and manufacturer SKUs to private Seller web drafts. Each type reserves its own trimmed, case-insensitive identifier per store. Independent confirmation, explicit replacement and clearing use the existing revision and permission checks. The API and UI preserve leading zeros and spelling.
