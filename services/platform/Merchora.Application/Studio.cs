@@ -50,7 +50,7 @@ public sealed record SaveDraft(int? ExpectedRevision, string? Name, bool Confirm
         StudioDetails.Check("name",Name.Trim(),NameOrigin,null,ConfirmName) &&
         (Changes == null || (Changes.Length <= ProductDraft.Details.Count && Changes.All(edit => edit != null && edit.Valid) &&
             Changes.DistinctBy(edit => edit.Field).Count() == Changes.Length)) &&
-        (Capture == null || ExpectedRevision == 0 && Capture.Length == 256 * 256 * 3);
+        (Capture == null || Capture.Length == 256 * 256 * 3);
 
     public ProductFact? Apply(ProductDraft draft)
     {

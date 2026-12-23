@@ -12,6 +12,43 @@ namespace Merchora.Tests;
 public sealed class StudioTests
 {
     [Fact]
+    public async Task ReadyDraftAcceptsOnePreviewAtCurrentRevisionWithoutChangingConfirmedFacts()
+    {
+        await using var factory = new ApiFactory { SeedStore = true };
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Identity", "member");
+        var list = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts";
+        var path = $"{list}/{Guid.NewGuid()}";
+        var create = new SaveDraft(0, "Test pouch", true, false, null,
+            [new("brand","Demo",true), new("category","Bags",true), new("model","P1",true),
+             new("description","Canvas pouch",true), new("sellerSku","DEMO-P1",true)]);
+        (await client.PutAsJsonAsync(path,create)).EnsureSuccessStatusCode();
+        var before = (await client.GetFromJsonAsync<DraftView>(path))!;
+        Assert.Null(before.Capture);
+        Assert.True(Assert.Single((await client.GetFromJsonAsync<DraftSummary[]>(list))!).Ready);
+        var attach = new SaveDraft(1, before.Name, false, false, new byte[256 * 256 * 3]);
+        Assert.Equal(HttpStatusCode.BadRequest,(await client.PutAsJsonAsync(path,attach with { Capture = [1] })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict,(await client.PutAsJsonAsync(path,attach with { Name = "Changed" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,(await client.PutAsJsonAsync(
+            path.Replace(ApiFactory.Store.ToString(),Guid.NewGuid().ToString()),attach)).StatusCode);
+        (await client.PutAsJsonAsync(path,attach)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict,(await client.PutAsJsonAsync(path,attach)).StatusCode);
+        var replacement = new byte[256 * 256 * 3];
+        replacement[0] = 255;
+        Assert.Equal(HttpStatusCode.Conflict,(await client.PutAsJsonAsync(path,
+            attach with { ExpectedRevision = 2, Capture = replacement })).StatusCode);
+        var after = (await client.GetFromJsonAsync<DraftView>(path))!;
+        Assert.Equal(2,after.Revision);
+        Assert.Equal(before.Name,after.Name);
+        Assert.True(after.Confirmed);
+        Assert.Equal(before.Facts,after.Facts);
+        Assert.Equal(attach.Capture,after.Capture);
+        var item = Assert.Single((await client.GetFromJsonAsync<DraftSummary[]>(list))!);
+        Assert.True(item.HasPreview && item.Ready);
+        Assert.Equal(0,item.UnconfirmedCount);
+    }
+
+    [Fact]
     public async Task SaveIsExplicitScopedVersionedAndProtectsConfirmedFacts()
     {
         await using var factory = new ApiFactory { SeedStore = true };
@@ -36,7 +73,7 @@ public sealed class StudioTests
         Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync(path, create)).StatusCode);
         var edit = new SaveDraft(1, "Cup", false, false, null);
         Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync(path, edit)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(path, edit with { Capture = capture })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync(path, edit with { Capture = capture })).StatusCode);
         var row = (await client.GetFromJsonAsync<DraftView>(path))!;
         Assert.Equal("Red mug", row.Name);
         Assert.True(row.Confirmed);

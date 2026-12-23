@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 2 post-closeout - First preview on a saved draft
+
+Seller web supports one explicit preview attachment to a saved draft without a preview. The API and Seller builds, 9 Studio tests and 95 Seller tests passed. In Android emulator Chrome, removing the staged photo kept the test pouch at revision 1. Saving it advanced to revision 2 with identical six-field evidence history, Ready status and working thumbnail and enlarged preview. Batch review reported 15 Ready with previews. Physical camera acceptance remains separate. No owner closeout is pending for the private development scope.
+
 ## Phase 2 post-closeout - Equivalent Harbor GTIN scans
 
 Android Chrome read Harbor EAN-13 `2000000000022` and GS1 QR `02000000000022` in both orders. Each unsaved review retained a single selected GTIN and DEMO-02 match. The saved tote remained Ready at revision 2 with eight unchanged values. The production Seller build and 95 tests passed. Physical camera testing on Android and iPhone remains separate.

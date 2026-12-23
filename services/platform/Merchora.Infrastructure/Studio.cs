@@ -32,7 +32,7 @@ public sealed class StudioDraft
     public string Name { get; set; } = "";
     public bool Confirmed { get; set; }
     public int Revision { get; set; }
-    public byte[]? Capture { get; init; }
+    public byte[]? Capture { get; set; }
     public List<StudioFact> Facts { get; } = [];
 }
 
@@ -182,6 +182,7 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         if (!await LockEditor(actor, tenant, store, ct)) return new(false, null);
         var row = await Scoped(actor, tenant, store).Include(d => d.Facts).AsTracking().SingleOrDefaultAsync(d => d.Id == id, ct);
         if ((row?.Revision ?? 0) != input.ExpectedRevision) return new(true, null);
+        if (row?.Capture != null && input.Capture != null) return new(true, null);
         var draft = new ProductDraft(tenant, store);
         if (row != null)
         {
@@ -209,9 +210,10 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         }
         if (row == null)
         {
-            row = new() { TenantId = tenant, StoreId = store, Id = id, Capture = input.Capture };
+            row = new() { TenantId = tenant, StoreId = store, Id = id };
             db.Add(row);
         }
+        row.Capture ??= input.Capture;
         foreach (var edit in input.Changes ?? [])
         {
             var saved = row.Facts.SingleOrDefault(f => f.Field == edit.Field);

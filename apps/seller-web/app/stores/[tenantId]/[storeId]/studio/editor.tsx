@@ -103,7 +103,7 @@ export default function Editor({ id, initial, save, originalToken }: {
     }
     setBusy(true);
     const status = await save({name, recognition, nameOrigin, changes:factChanges(facts,edits), expectedRevision:initial?.revision ?? 0, confirmName:confirm,
-      replaceConfirmedName:replace, capture:initial ? null : capture}).catch(() => 503);
+      replaceConfirmedName:replace, capture:initial?.capture ? null : capture}).catch(() => 503);
     if (typeof status === 'string') {
       setBusy(false);
       setConflicts(previous=>({...previous,[status]:identifierKey({initial,edits},status)}));
@@ -124,13 +124,13 @@ export default function Editor({ id, initial, save, originalToken }: {
   return <section className="form-panel studio">
     <fieldset disabled={busy}>
       <legend>{initial ? 'Saved revision ' + initial.revision : 'Draft details'}</legend>
-      {!initial && <>
-        <p>Optional photo · Only a 256 × 256 preview is saved. Choose JPEG, PNG or WebP up to 10 MB.</p>
+      {!initial?.capture && <>
+        <p>Optional photo · Choose JPEG, PNG or WebP up to 10 MB. Save private draft to attach a permanent 256 × 256 preview. The original stays on your device.</p>
         <label>Camera<input type="file" accept="image/*" capture="environment" onChange={e=>{void choose(e.target.files?.[0]); e.target.value='';}}/></label>
         <label>Photo library<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{void choose(e.target.files?.[0]); e.target.value='';}}/></label>
       </>}
       {capture && <canvas width="256" height="256" ref={canvas} aria-label="Private capture preview"/>}
-      {capture && !initial && <button className="secondary" onClick={()=>setCapture(null)}>Remove preview</button>}
+      {capture && !initial?.capture && <button className="secondary" onClick={()=>setCapture(null)}>Remove preview</button>}
       {initial?.suggestion && <p>Mock color suggestion · {initial.suggestion.value} (center pixel only)</p>}
       <div className="field"><label htmlFor="product-name">Product name{locked ? ' · Confirmed' : ''}</label>
         <input id="product-name" maxLength={120} value={name} readOnly={!!locked}
