@@ -2,6 +2,10 @@
 
 See the [Phase 2 acceptance ledger](../PHASE_2_ACCEPTANCE.md) for tested scope, reproduction steps and the fixed finish plan.
 
+### Equivalent barcode and QR readings
+
+Studio compares valid GTIN-8, GTIN-12, GTIN-13 and GTIN-14 readings by left-padding to 14 digits for comparison only. An equivalent scan preserves the editor value or first suggestion, the seller's choice and matching local reference suggestions. A different valid package code still requires review. Scans never confirm a field automatically.
+
 ### Local development uploads
 
 Restart the development TLS proxy after updating it. The default 262,144-byte request cap cannot fit a base64 preview plus draft metadata. On tenant/store/draft GUID routes the proxy allows 330,000 bytes for draft PUT, 10,000,000 bytes for original PUT and 1,410,000 bytes for sync POST. Other requests retain the default. Keep these limits aligned with StudioEndpoints and OriginalLimits. Run `npm test` in `apps/seller-web` to verify proxy boundaries.

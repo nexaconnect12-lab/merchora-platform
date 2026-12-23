@@ -31,6 +31,11 @@ export default function Identification({saved,current,allowed,apply,capture}:{
     if (!allowed(key)) return;
     const id=key+'|'+value;
     if (!review) return;
+    // A repeated scan must also preserve suggestions from the current lookup.
+    if (key==='gtin' && collect(review,key,value,current(key))===review) {
+      setNotice('This GTIN already matches the editor or a scan in review.');
+      return;
+    }
     const reset=!source && ['gtin','name','brand','model'].includes(key);
     if (reset) setSources({});
     if(source) setSources(old=>({...old,[id]:source}));

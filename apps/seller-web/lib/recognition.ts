@@ -1,4 +1,4 @@
-import {validGtin} from './draft-facts.ts';
+import {sameGtin,validGtin} from './draft-facts.ts';
 
 export type Evidence={gtin:string; name:string; brand:string; model:string; capture:string|null};
 type Entry={id:string; gtin:string; fields:{name:string; brand:string; model:string; category:string; description:string}};
@@ -39,7 +39,7 @@ export const mock:LocalProvider={model:'studio-fixtures-v1',match(input) {
   const hits=catalog.map(reference=>{
     const evidence:string[]=[];
     const fields=reference.fields;
-    if (gtin && gtin.padStart(14,'0')===reference.gtin.padStart(14,'0')) evidence.push('GTIN');
+    if (sameGtin(gtin,reference.gtin)) evidence.push('GTIN');
     if (image===reference.id) evidence.push('Image test card');
     if (normalize(input.name)===normalize(fields.name)) evidence.push('Product name');
     if (normalize(input.brand)===normalize(fields.brand) && normalize(input.model)===normalize(fields.model))

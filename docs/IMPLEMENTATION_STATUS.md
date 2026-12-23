@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 2 post-closeout - Equivalent Harbor GTIN scans
+
+Android Chrome read Harbor EAN-13 `2000000000022` and GS1 QR `02000000000022` in both orders. Each unsaved review retained a single selected GTIN and DEMO-02 match. The saved tote remained Ready at revision 2 with eight unchanged values. The production Seller build and 95 tests passed. Physical camera testing on Android and iPhone remains separate.
+
 ## Phase 2 post-closeout - Android emulator upload retest
 
 The standard development TLS proxy now supports Studio preview saves, original uploads and sync with route-specific limits. All 93 Seller tests passed. Android Chrome recognized the Orchard EAN and QR as one GTIN, extracted five OCR fields and matched mock DEMO-01. A new preview save reached duplicate SKU rejection. The existing private mug saved at revision 2 and its 530,254-byte PNG downloaded byte-for-byte after reload. All eight fields remain pending seller confirmation. Next, repeat with physical camera and gallery pickers on Android and iPhone. Device acceptance remains separate from the closed development scope.

@@ -1,5 +1,5 @@
 import { BarcodeFormat, BinaryBitmap, DecodeHintType, HybridBinarizer, MultiFormatOneDReader, QRCodeReader, RGBLuminanceSource } from '@zxing/library';
-import { validGtin } from './draft-facts.ts';
+import { sameGtin, validGtin } from './draft-facts.ts';
 
 const supported = new Map([
   [BarcodeFormat.EAN_8, {name:'EAN-8',length:8}],
@@ -55,7 +55,7 @@ export function decodeBarcode(image:Pick<ImageData,'width'|'height'|'data'>):Can
         const format = supported.get(result.getBarcodeFormat());
         const digits = result.getText();
         if (!format || digits.length !== format.length || !validGtin(digits)) continue;
-        if (found && found.digits !== digits) return null;
+        if (found && !sameGtin(found.digits,digits)) return null;
         found ??= {digits, format:format.name};
       }
     }

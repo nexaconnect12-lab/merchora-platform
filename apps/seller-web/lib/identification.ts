@@ -1,4 +1,4 @@
-import {validGtin} from './draft-facts.ts';
+import {sameGtin,validGtin} from './draft-facts.ts';
 import {reviewedText,targets,type Target} from './label-text.ts';
 
 export type Key=Target|'gtin';
@@ -11,7 +11,8 @@ function valid(key:Key,value:string) {
 
 export function collect(review:Review,key:Key,value:string,current:string):Review {
   const options=review[key]?.options ?? [];
-  if (!valid(key,value) || options.includes(value) || current===value) return review;
+  const matches=(other:string)=>key==='gtin' ? sameGtin(value,other.trim()) : value===other;
+  if (!valid(key,value) || options.some(matches) || matches(current)) return review;
   // New evidence invalidates the decision for this field only.
   return {...review,[key]:{options:[...options,value]}};
 }

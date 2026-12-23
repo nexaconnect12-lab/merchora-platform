@@ -56,6 +56,11 @@ export function validGtin(value:string) {
   return sum > 0 && sum % 10 === 0;
 }
 
+// Compare valid identifiers at GS1 storage width without rewriting seller evidence.
+export function sameGtin(a:string,b:string) {
+  return validGtin(a) && validGtin(b) && a.padStart(14,'0')===b.padStart(14,'0');
+}
+
 export function validSku(value:string) {
   const trimmed = value.trim();
   return !trimmed || /^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$/.test(trimmed);
