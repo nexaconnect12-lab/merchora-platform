@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-23. The owner explicitly approved closing Phase 2 for private Seller web development with deterministic mock recognition if pinned validation passed. The [Slice 23 exit run](PHASE_2_ACCEPTANCE.md) passed at candidate `ecf60b6d9ec2cc2a2486744c9e17ea707c3a7f95`. Phase 2 is closed for that boundary. Physical devices, real provider accuracy, independent verification, native clients and release remain separate. No paid AI, publication, managed activation or automatic Phase 3 start.
+
 2026-12-23. The owner requested Phase 2 Slice 22 integrated Studio Gallery capture, transfer, recognition and seller review statuses, filtering, retries and completion from saved drafts. Paid AI and publication stay disabled.
 
 2026-12-23. The owner requested Phase 2 Slice 21 extended product facts and durable provenance including category-specific attributes, dimensions, weight and persistent evidence history. Keep paid AI and publication disabled.

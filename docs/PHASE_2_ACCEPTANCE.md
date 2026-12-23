@@ -1,8 +1,43 @@
 # Phase 2 Smart Product Studio acceptance and finish plan
 
-## Slice 22 update on 2026-12-23
+## Slice 23 decision on 2026-12-23
 
-[Gallery workflow and recovery](modules/product-studio.md#gallery-workflow-and-recovery) passed 650 non-live .NET tests, 93 Seller web tests, type checks, production build, offline Chromium and one live Seller flow. Tests cover combined filters before paging, scoped read-only review, failed delivery, exact retries, stale revisions, revoked access and recognition recovery without seller confirmation. Live Chromium verified combined filters and a saved no-match result with a retry option. EF reported no pending model changes. No shared migration was applied. Slice 23 still requires a pinned exit run and explicit owner decision.
+**Phase 2 is closed for private Seller web development.** The owner explicitly approved this boundary and closure conditional on the pinned checks passing. The checks passed. Deterministic local recognition and synthetic references satisfy this development milestone. No further owner decision is pending for this boundary. Production or provider activation, public listings and a Phase 3 start were outside the decision.
+
+The [application candidate](https://github.com/nexaconnect12-lab/merchora-platform/commit/ecf60b6d9ec2cc2a2486744c9e17ea707c3a7f95) includes Slices 1–22. Slice 23 changes the runner and documentation only. The [ledger](#acceptance-ledger) maps the introduction commits to cumulative coverage. Slice 10 retains partial physical-device evidence.
+
+### Exit evidence
+
+Run completed at 2026-12-23 02:37 UTC on Windows with .NET SDK 10.0.400 and Node 24.19.0. SHA-256 of the executed PowerShell file was `A7BFBAC70AD8EF435781E19C59EEB52040EF2C207653C044DE39EB767E57DBA7`. Git checkout line endings can affect this file digest.
+
+| Gate | Pinned result |
+| --- | --- |
+| Revision | Source and test inputs matched before and after. A negative run against the preceding Slice 21 revision was rejected before build. |
+| Backend | Release solution built. All 650 non-live cases passed, including 1 draft, 4 originals and sync, 5 Gallery, 3 structured fact, 2 SKU and 5 GTIN cases. EF found no pending model changes. |
+| Seller | Type check, 93 Node tests, persistent-profile offline Chromium and production Next build passed. |
+| Integrated Seller | One fresh live TRX passed with generated Keycloak sign-in, production Chromium workflow, disposable PostgreSQL and temporary private MinIO. The live harness completed cleanup and the owning script verified container removal. No shared schema rollout. |
+| Disabled integrations | Mock-only API provider registrations, zero-cost fixture behavior, restricted Seller transport and local review request checks passed. The live test rejected publication input and asserted unpublished stores. Paid AI, publication and managed scopes stay disabled. |
+
+To repeat on the closeout checkout, use the prerequisites under [reproducible acceptance](#reproducible-acceptance) and run from the root.
+
+```powershell
+./scripts/test-studio-acceptance.ps1 -CandidateRevision ecf60b6d9ec2cc2a2486744c9e17ea707c3a7f95
+```
+
+The pinned mode requires an ancestor commit and unchanged tracked and untracked implementation inputs. It excludes docs and the separately hashed runner. It writes a local `exit.json` only on success alongside the ignored regression reports. Keep private reports out of Git. A passing run cannot grant approval.
+
+### Remaining work by boundary
+
+- **Device and native clients.** Existing Android emulator evidence and synthetic browser streams cannot verify physical focus, orientation, real labels, background recovery or mobile storage pressure. Repeat the [phone matrix](modules/product-studio.md#phone-acceptance) on iPhone Safari and Android Chrome. Native Seller Studio and standalone clients remain separate.
+- **Recognition and verification.** English OCR, restricted QR payloads, two synthetic references and simple quality heuristics bound the results. Multimodal accuracy, authorized manufacturer sources and independent verification of identity or seller claims remain unproven. The mock tracks session usage, cache and retry outcomes. Production cost controls, durable provider retry history and real provider configuration need separate review and authorization.
+- **Operations and release.** Offline recovery needs the original browser profile and passphrase. Verify retention and cleanup for expired blocks, pending deliveries, replaced originals and evidence before rollout. Shared migrations, backup recovery, hosted CI, signing, deployment, identity and Admin operational approvals remain separate.
+- **Later roadmap.** Phase 3 covers product-preserving photo processing and version review. Phase 4 owns variants, pricing and publication approval. Phase 5 owns export history. Gallery statuses for these workflows remain deferred. No phase transition is automatic.
+
+## Historical slice updates
+
+### Slice 22 update on 2026-12-23
+
+[Gallery workflow and recovery](modules/product-studio.md#gallery-workflow-and-recovery) passed 650 non-live .NET tests, 93 Seller web tests, type checks, production build, offline Chromium and one live Seller flow. Tests cover combined filters before paging, scoped read-only review, failed delivery, exact retries, stale revisions, revoked access and recognition recovery without seller confirmation. Live Chromium verified combined filters and a saved no-match result with a retry option. EF reported no pending model changes. No shared migration was applied. Slice 23 subsequently completed the pinned exit run and owner decision.
 
 ## Slice 21 update on 2026-12-23
 
@@ -24,7 +59,7 @@
 
 [Offline quick capture](modules/product-studio.md#offline-quick-capture) passed the Slice 17 exit test in Chromium. The updated runner passed 647 non-live .NET tests, 86 Seller tests, type checks, the production build, a persistent-profile offline test and one isolated live Seller test. The persistent test stopped its fixture server, saved two products with two photos each, restarted Chromium offline and verified ordered recovery, cancellation, discard, quota failure, stale-tab protection, namespace change and erasure. The live test verified authenticated enrollment, offline reload and sign-out locking. Physical devices remain separate. Next is Slice 18. The Slice 16 baseline below remains historical.
 
-## Decision on 2026-12-22
+## Historical Slice 16 decision on 2026-12-22
 
 **Slice 16 passed for the implemented private Seller web workflows. Phase 2 stays open.** Fourteen slices have automated acceptance for their delivered scope. Slice 10 has partial evidence. An Android emulator cannot establish optical focus or iPhone Safari behavior. The proposed development boundary below needs owner approval before it can define final closeout.
 
@@ -68,6 +103,13 @@ The [browser scenario](../apps/seller-web/tests/live-browser.mjs) and [server as
 | 13 Unified review | a9287cd | Combine label and scan, keep or choose values, reject unresolved application, cancel and reopen. |
 | 14 Readiness | 22d02f0 | Advisory missing facts, validation, duplicate and pending confirmation warnings. Review marker resets after edits. |
 | 15 Gallery readiness | f6f69a6 | Server filtering before count and paging, mixed batch counts, scoped missing-field summaries, unchanged stored facts and revisions. |
+| 16 Consolidated review | 15fc3a0 | Reconciled the ten roadmap capabilities, isolated live runner and fixed 17–23 plan. The original baseline remains below for comparison. |
+| 17 Quick capture | b6beb2e | Offline persistent Chromium profile, encrypted order and bytes, restart without the server, interrupted storage, stale tabs, workspace change, erase and sign-out. Device eviction and lost passwords can destroy local work. |
+| 18 Resumable sync | 52abbc9 | Lost block and commit replies, offset recovery, scoped immutable angles, exact replay, digest rejection and current permission. Uncommitted drafts still need the originating vault. |
+| 19 Guided capture | 7772aee | Generated lighting and blur samples, simulated camera and track release, valid and invalid batches, undo, replacement, primary and order after reload. Real-world photography remains a device check. |
+| 20 QR and recognition | d58843a | Checked numeric and GS1 QR images, unsafe payload rejection, deterministic image and text matches, agreement, conflict, failure and retry limits. Two demo references only. |
+| 21 Specifications and provenance | 45472d1 | Unit and category rules, claims with seller notes, saved changes, correction, confirmation, clearing and immutable PostgreSQL history. Input channels are reported, with no external attestation. |
+| 22 Gallery recovery | ecf60b6 | Combined filters, read-only review, saved recognition outcome, delivery retries, revision and permission checks. Stored reflects prior delivery, not a live storage probe. |
 
 ## Roadmap reconciliation
 
@@ -86,7 +128,7 @@ The [browser scenario](../apps/seller-web/tests/live-browser.mjs) and [server as
 
 ## Fixed finish sequence
 
-Seven remaining slices are proposed for **private Studio development acceptance**. Complete each row against its exit test. Fix failures within that row. Only an explicit scope decision changes this list. Each row requires implementation authorization in turn. These are delivery milestones, not time estimates.
+The seven-slice sequence agreed for private Studio development is complete. The original exit tests below provide traceability.
 
 | Slice | Deliverable | Exit test |
 | --- | --- | --- |
@@ -98,9 +140,9 @@ Seven remaining slices are proposed for **private Studio development acceptance*
 | 22 | Integrate capture, transfer, recognition and seller-review status into private Gallery. Include retry and completion from saved drafts. | Filter and review across pages, recheck scope and revisions, handle stale selections and failed processing. Confirm no private values leak and batch review performs no writes. |
 | 23 | Consolidated exit run and owner decision. Extend this runner and ledger for 17–22. | Pin the candidate revision, pass all applicable automated gates, record exceptions and device evidence separately, verify cleanup and disabled integrations. Record explicit owner acceptance or remaining blockers. No automatic phase transition. |
 
-## Boundary requiring owner decision
+## Approved development boundary
 
-Approve or amend the proposed **Seller web development boundary** before closeout. It accepts deterministic recognition contracts and synthetic reference fixtures for development only. It does not satisfy live AI recognition or independent product verification. Without approval, those gaps stay open. No external data source, paid AI, shared activation or publication is authorized.
+The owner accepted deterministic recognition contracts and synthetic reference fixtures for private Seller web development. Live AI recognition and independent product verification remain separate. No external data source, paid AI, shared activation or publication is authorized.
 
 - Keep physical iPhone Safari and Android Chrome checks in the device workstream. Repeat the [phone matrix](modules/product-studio.md#phone-acceptance) and real-label OCR, offline recovery and sync checks before device sign-off. Flutter Seller Studio and standalone clients have no acceptance claim here.
 - Phase 3 owns professional image processing, enhanced versions and review. Phase 4 owns catalog variants, pricing and publication approval. Phase 5 owns export and history. Add their gallery states only with those workflows. Never display simulated approval, export or publication as real.

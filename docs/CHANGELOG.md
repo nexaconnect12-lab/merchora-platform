@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23 - Phase 2 private Seller web development closed
+
+Recorded conditional owner approval and passing [Slice 23 evidence](PHASE_2_ACCEPTANCE.md). Extended the runner with candidate checks, required recovery and recognition cases, mock registration and EF checks, and a local exit summary. No application or deployment change.
+
 ## 2026-12-23 - Phase 2 integrated Studio Gallery
 
 Filter by capture, transfer, recognition and review status. Continue a saved draft, retry pending private delivery or revisit local recognition. Batch review remains read-only.
