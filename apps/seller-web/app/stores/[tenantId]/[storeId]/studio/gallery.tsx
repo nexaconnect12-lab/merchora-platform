@@ -1,9 +1,9 @@
 'use client';
 
-import { selectionLimit, type DraftReference, defaults, type GalleryFilters } from '../../../../../lib/gallery.ts';
+import { keys, stages, type Statuses, selectionLimit, type DraftReference, defaults, type GalleryFilters } from '../../../../../lib/gallery.ts';
 import { useRef, useState } from 'react';
 
-type Item = {id:string; name:string; revision:number; confirmed:boolean; hasPreview:boolean;
+type Item = Statuses & {id:string; name:string; revision:number; confirmed:boolean; hasPreview:boolean;
   ready:boolean; missingBrand:boolean; missingCategory:boolean; missingModel:boolean;
   missingDescription:boolean; missingIdentifier:boolean; unconfirmedCount:number};
 
@@ -14,6 +14,10 @@ function ReadinessBadge({item}:{item:Item}) {
     <span className={item.ready?'ready':'incomplete'}>{item.ready?'Ready':'Incomplete'}</span>
     {missing.length>0 && <small>Missing · {missing.join(', ')}</small>}
     {item.unconfirmedCount>0 && <small>Awaiting confirmation · {item.unconfirmedCount}</small>}
+    <dl className="workflow">{keys.map(key=>{
+      const {title,options}=stages[key];
+      return <div key={key}><dt>{title}</dt><dd>{(options as Record<string,string>)[item[key]]}</dd></div>;
+    })}</dl>
   </div>;
 }
 export type ReviewResult = Item[] | 'denied' | 'stale';
@@ -27,14 +31,15 @@ function Picture({item, size}:{item:Item; size:'preview'|'thumbnail'}) {
 }
 
 function differs(a:GalleryFilters,b:GalleryFilters) {
-  return a.search !== b.search || a.order !== b.order || a.confirmed !== b.confirmed || a.hasPreview !== b.hasPreview || a.ready !== b.ready;
+  return keys.some(k=>a[k]!==b[k]) || a.search !== b.search || a.order !== b.order || a.confirmed !== b.confirmed || a.hasPreview !== b.hasPreview || a.ready !== b.ready;
 }
 
 function choice(value:string) {
   return value === 'all' ? null : value === 'yes';
 }
 
-export default function Gallery({first,browse,review,editing}:{
+export default function Gallery({first,browse,review,editing,retry}:{
+  retry:(item:DraftReference)=>Promise<number>;
   review:(items:DraftReference[])=>Promise<ReviewResult>;
   first:GalleryPage; browse:(page:number,filters:GalleryFilters)=>Promise<GalleryPage|null>; editing:boolean;
 }) {
@@ -59,6 +64,27 @@ export default function Gallery({first,browse,review,editing}:{
   function select(items:Item[]) {
     setNotice('');
     setChosen(items);
+  }
+
+  async function retryTransfer(item:Item) {
+    if(busy) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const status=await retry({id:item.id,revision:item.revision});
+      if([401,403,404].includes(status)) {window.location.replace('/');return;}
+      if(status===409) {
+        setChosen([]);
+        setNotice('Draft changed. Refresh the gallery before retrying.');
+        return;
+      }
+      if(status!==200) throw Error();
+      const fresh=await browse(data.page,applied);
+      if(!fresh) {window.location.replace('/');return;}
+      setData(fresh);
+      setNotice('Delivery checked. Gallery refreshed.');
+    } catch {setNotice('Delivery unconfirmed. Refresh or retry the same transfer.');}
+    finally {setBusy(false);}
   }
 
   async function openReview() {
@@ -129,14 +155,20 @@ export default function Gallery({first,browse,review,editing}:{
           <option value="all">All statuses</option><option value="yes">Ready</option><option value="no">Incomplete</option>
         </select>
       </label>
+      {keys.map(k=><label key={k}>{stages[k].title}
+        <select disabled={busy} value={input[k]??''} onChange={e=>setInput({...input,[k]:e.target.value||null})}>
+          <option value="">All</option>
+          {Object.entries(stages[k].options).map(([v,label])=><option key={v} value={v}>{label}</option>)}
+        </select>
+      </label>)}
       <button disabled={busy}>Search</button>
       {(dirty || differs(applied,defaults)) && <button type="button" className="secondary" disabled={busy} onClick={()=>load(1,defaults)}>Clear</button>}
       {editing && <a className="text-link" href="?">+ New draft</a>}
     </form>
-    <p className="help">Ready means the saved name, brand, category, model, description and all supplied identifiers are confirmed, with at least one SKU or GTIN.</p>
+    <p className="help">Ready means the saved name, brand, category, model, description and all supplied fields are confirmed, with at least one SKU or GTIN. Recognition shows the last recorded outcome or saved evidence. Open a draft by name to finish it.</p>
     {dirty && !busy && <p>Choose Search to apply your changes.</p>}
     {failed && <p role="alert">Gallery unavailable. Try again to refresh these results.</p>}
-    {!data.items.length && <p>{(applied.search || applied.confirmed !== null || applied.hasPreview !== null || applied.ready !== null) ? 'No matching drafts.' : data.page > 1 ? 'No more drafts.' : 'Save your first draft to see it here.'}</p>}
+    {!data.items.length && <p>{(keys.some(k=>applied[k]) || applied.search || applied.confirmed !== null || applied.hasPreview !== null || applied.ready !== null) ? 'No matching drafts.' : data.page > 1 ? 'No more drafts.' : 'Save your first draft to see it here.'}</p>}
     <div className="selection">
       <div aria-live="polite">
         <strong>{chosen.length} of {selectionLimit} selected</strong>
@@ -163,6 +195,13 @@ export default function Gallery({first,browse,review,editing}:{
       <a href={'?draft='+item.id}>{item.name}</a>
       <small>{item.confirmed ? 'Name confirmed' : 'Draft'} · v{item.revision}</small>
       <ReadinessBadge item={item}/>
+      {!item.ready && <button className="secondary" disabled={busy}
+        onClick={()=>window.location.assign('?draft='+item.id+'#product-name')}>Continue review</button>}
+      {item.transferStatus==='pending' && <button disabled={busy} onClick={()=>retryTransfer(item)}>Retry transfer</button>}
+      {item.transferStatus==='partial' && <button disabled={busy} onClick={()=>document.getElementById('quick-capture')?.scrollIntoView()}>Resume in quick capture</button>}
+      {item.transferStatus==='original' && <button disabled={busy} onClick={()=>window.location.assign('?draft='+item.id+'#original')}>Retry identical file</button>}
+      {['error','unknown','conflict'].includes(item.recognitionStatus) && <button disabled={busy}
+        onClick={()=>window.location.assign('?draft='+item.id+'#recognition')}>Retry recognition</button>}
     </li>)}</ul>
     {(pages > 1 || data.page > 1) && <nav aria-label="Gallery pages">
       <button className="secondary" disabled={busy || dirty || data.page === 1} onClick={()=>load(data.page-1,applied)}>Previous</button>

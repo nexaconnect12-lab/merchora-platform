@@ -7,6 +7,9 @@ test('Studio permits only scoped summary and individual draft reads and explicit
   const id = 'aa000000-0000-0000-0000-000000000001';
   const list = `/api/tenants/${id}/stores/${id}/studio/drafts`;
   const item = list + '/' + id;
+  assert.ok(allowedApiRequest('POST',list+'/retry-transfer'));
+  assert.ok(!allowedApiRequest('GET',list+'/retry-transfer'));
+  assert.ok(!allowedApiRequest('POST',list+'/retry-transfer?all=1'));
   assert.ok(allowedApiRequest('GET',list));
   assert.ok(allowedApiRequest('POST',list+'/gallery'));
   for (const method of ['GET','PUT','DELETE']) assert.ok(!allowedApiRequest(method,list+'/gallery'));
@@ -25,7 +28,7 @@ test('Gallery query preserves false, trims names and accepts only supported filt
   assert.deepEqual(galleryQuery(2,filters),{...filters,page:2,search:'Cup'});
   assert.deepEqual(galleryQuery(1,defaults),{...defaults,page:1});
   for (const page of [0, -1, 1.5, Infinity, 2147483647]) assert.throws(()=>galleryQuery(page,defaults));
-  for (const invalid of [{order:'date'}, {confirmed:'false'}, {hasPreview:1}, {ready:'no'}, {ready:0}, {search:'a\nb'}, {search:'x'.repeat(121)}])
+  for (const invalid of [{mediaStatus:'bad'},{transferStatus:1},{recognitionStatus:'verified'},{reviewStatus:'toString'},{order:'date'}, {confirmed:'false'}, {hasPreview:1}, {ready:'no'}, {ready:0}, {search:'a\nb'}, {search:'x'.repeat(121)}])
     assert.throws(()=>galleryQuery(1,{...defaults,...invalid} as typeof defaults));
 });
 

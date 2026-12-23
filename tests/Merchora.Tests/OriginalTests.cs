@@ -89,7 +89,30 @@ public sealed class OriginalTests
         await Send(tail with { Chunk=bytes[SyncRequest.Block..] });
         storage.LoseReply=true;
         await Send(commit,HttpStatusCode.ServiceUnavailable);
+        var drafts = root[..root.LastIndexOf('/')];
+        async Task<DraftSummary> Status(string state)
+        {
+            using var page = await client.PostAsJsonAsync(drafts+"/gallery",
+                new GalleryQuery(1,"cup",MediaStatus:"photos",TransferStatus:state,ReviewStatus:"missing"));
+            return Assert.Single((await page.Content.ReadFromJsonAsync<GalleryPage>())!.Items);
+        }
+        async Task Retry(int revision,HttpStatusCode expected)
+        {
+            using var response = await client.PostAsJsonAsync(drafts+"/retry-transfer",new DraftReference(id,revision));
+            Assert.Equal(expected,response.StatusCode);
+        }
+        Assert.Equal(id,(await Status("pending")).Id);
+        var calls = storage.Calls;
+        await Retry(2,HttpStatusCode.Conflict);
+        Assert.Equal(calls,storage.Calls);
+        await Retry(1,HttpStatusCode.ServiceUnavailable);
+        Assert.Equal(1,(await Status("pending")).Revision);
         storage.LoseReply=false;
+        await Retry(1,HttpStatusCode.OK);
+        calls = storage.Calls;
+        await Retry(1,HttpStatusCode.OK);
+        Assert.Equal(calls,storage.Calls);
+        Assert.Equal(1,(await Status("stored")).Revision);
         Assert.Equal(1,(await Send(plan))!.Revision);
         Assert.Equal(1,(await Send(commit))!.Revision);
         Assert.Equal(2,storage.Data.Count);
@@ -131,6 +154,7 @@ public sealed class OriginalTests
         (await db.StoreMembers.SingleAsync(m=>m.StoreId==ApiFactory.Store)).CanEditProducts=false;
         await db.SaveChangesAsync();
         await Send(commit,HttpStatusCode.NotFound);
+        await Retry(5,HttpStatusCode.NotFound);
         Assert.Equal(HttpStatusCode.NotFound,(await client.GetAsync(root+"/angles/0")).StatusCode);
     }
 

@@ -152,11 +152,15 @@ try {
   const apply = gallery.getByRole('button',{name:'Search',exact:true});
   phase='saved identification readiness filters';
   const readinessFilter=gallery.getByRole('combobox',{name:'Identification status'});
+  const stageFilters=['Capture','Transfer','Recognition','Seller review'].map(name=>gallery.getByRole('combobox',{name,exact:true}));
+  for(const [i,v] of ['none','none','none','complete'].entries()) await stageFilters[i].selectOption(v);
   await readinessFilter.selectOption('yes');
   await apply.click();
   await gallery.getByText('Saved drafts (1)').waitFor();
   assert.equal(await gallery.locator('li a').textContent(),'Gallery mug 12');
   await gallery.locator('li .ready').waitFor();
+  await gallery.locator('li dd').getByText('Complete',{exact:true}).waitFor();
+  for(const filter of stageFilters) await filter.selectOption('');
   await preview.selectOption('yes');
   await apply.click();
   await gallery.getByText('No matching drafts.').waitFor();
@@ -662,6 +666,11 @@ try {
   assert.equal(await summary.getByText(/Identification ready/).count(),0);
   await summary.getByText('Hide readiness summary').click();
   await studio.getByText('Saved drafts (0)').waitFor();
+  phase='stage local recognition outcome';
+  await identify.click();
+  await review.getByLabel('Provider').selectOption('mock');
+  await review.getByText('Check local references').click();
+  await review.getByText('Stage recognition status').click({timeout:5000});
   await studio.getByRole('button',{name:'Save private draft'}).click();
   await studio.waitForURL(url=>url.searchParams.has('draft'));
   await studio.getByText(/Mock color suggestion.*#FF0000/).waitFor();
@@ -669,6 +678,9 @@ try {
   assert.equal(await studio.getByLabel('Brand',{exact:true}).isEditable(),false);
   assert.equal(await studio.getByLabel('Description',{exact:true}).isEditable(),false);
   await studio.getByLabel('Allow replacing or clearing confirmed brand').check();
+  phase='saved recognition recovery';
+  await studio.locator('#gallery li dd').getByText('No match',{exact:true}).waitFor({timeout:5000});
+  await studio.locator('#gallery').getByText('Retry recognition').waitFor({timeout:5000});
   phase='saved readiness';
   await summary.getByText('Review readiness').click();
   await summary.getByText('Based on revision 1',{exact:true}).waitFor();

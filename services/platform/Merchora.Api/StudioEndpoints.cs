@@ -16,6 +16,26 @@ internal static class StudioEndpoints
         });
         group.MapMethods("/{id:guid}/original", ["GET", "PUT"], Original)
             .WithMetadata(new RequestSizeLimitAttribute(OriginalLimits.Bytes));
+        group.MapPost("/retry-transfer", async (Guid tenantId, Guid storeId, DraftReference item,
+            HttpContext context, IQuickSync sync, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            if (item.Id == Guid.Empty || item.Revision < 1) return Results.BadRequest();
+            try
+            {
+                var reply = await sync.RetryDelivery(actor,tenantId,storeId,item,ct);
+                return reply.State switch
+                {
+                    "saved" => Results.Ok(reply),
+                    "missing" => Results.NotFound(),
+                    "conflict" => Results.Conflict(),
+                    _ => Results.StatusCode(503)
+                };
+            }
+            catch (Exception ex) when (ex is Amazon.Runtime.AmazonClientException or Amazon.Runtime.AmazonServiceException
+                or IOException or HttpRequestException or OperationCanceledException)
+            { return Results.StatusCode(503); }
+        }).WithMetadata(new RequestSizeLimitAttribute(512));
         group.MapPost("/{id:guid}/sync", async (Guid tenantId, Guid storeId, Guid id, SyncRequest input,
             HttpContext context, IQuickSync sync, CancellationToken ct) =>
         {

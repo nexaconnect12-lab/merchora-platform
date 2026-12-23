@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23 - Phase 2 integrated Studio Gallery
+
+Filter by capture, transfer, recognition and review status. Continue a saved draft, retry pending private delivery or revisit local recognition. Batch review remains read-only.
+
 ## 2026-12-23 - Phase 2 extended specifications and evidence
 
 Seller drafts support measured dimensions, weight, category-specific fields, sales units, tags and evidence-backed claims. Private history records changes, seller confirmations and corrections across revisions.

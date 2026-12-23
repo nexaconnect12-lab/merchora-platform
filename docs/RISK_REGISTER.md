@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-23 - Gallery recovery
+
+Stored reflects a past successful delivery. It cannot detect subsequent storage loss. Older original bindings need an identical retry to establish delivery. Local recognition status may be stale and cannot establish authenticity. Only the originating vault can resume a partial upload. Keep existing original backups and reconcile outages before rollout.
+
 ## 2026-12-23 - Seller evidence retention
 
 Private history retains earlier values and source notes after corrections and clearing. Avoid personal data. Review retention, backup access and erasure obligations before rollout. Input channels and seller notes do not independently verify product claims. No historical attribution is available for edits predating the migration.

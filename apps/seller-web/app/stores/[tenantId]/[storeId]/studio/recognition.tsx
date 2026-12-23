@@ -1,11 +1,12 @@
 'use client';
 
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {limit,mock,recognitionSession,type Report} from '../../../../../lib/recognition.ts';
 import {labels,type Target} from '../../../../../lib/label-text.ts';
 import type {Review,Key} from '../../../../../lib/identification.ts';
 
-export default function Recognition({capture,current,review,allowed,add,sources}:{
+export default function Recognition({capture,current,review,allowed,add,sources,onOutcome}:{
+  onOutcome:(value:string|undefined)=>void;
   sources:Record<string,string>;
   capture:string|null; current:(key:Key)=>string; review:Review; allowed:(key:Key)=>boolean;
   add:(key:Key,value:string,source:string)=>void;
@@ -24,6 +25,8 @@ export default function Recognition({capture,current,review,allowed,add,sources}
   const input={name:value('name'),brand:value('brand'),model:value('model'),gtin:value('gtin'),capture};
   const key=JSON.stringify(keys.map(value));
   const result=!unresolved && last?.key===key ? last.report : undefined;
+  const outcome=enabled?result?.state:undefined;
+  useEffect(()=>{onOutcome(outcome);},[outcome,onOutcome]);
   return <section aria-label="Local recognition">
     <h4>Local recognition</h4>
     <label>Provider

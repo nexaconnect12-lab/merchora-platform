@@ -87,6 +87,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         draft.HasKey(x => new { x.TenantId, x.StoreId, x.Id });
         draft.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        draft.Property(x => x.Recognition).HasMaxLength(12);
         draft.Property(x => x.Name).HasMaxLength(120);
         draft.Property(x => x.Revision).IsConcurrencyToken();
         draft.ToTable("StudioDrafts", table =>

@@ -42,10 +42,11 @@ public sealed record SavedFact(string Value, string Source);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SaveDraft(int? ExpectedRevision, string? Name, bool ConfirmName, bool ReplaceConfirmedName, byte[]? Capture,
-    FactEdit[]? Changes = null, string? NameOrigin = null)
+    FactEdit[]? Changes = null, string? NameOrigin = null, string? Recognition = null)
 {
     public bool Valid => ExpectedRevision is >= 0 and < int.MaxValue &&
         Name is { Length: <= 120 } && !string.IsNullOrWhiteSpace(Name) && !Name.Any(char.IsControl) &&
+        Recognition is null or "matched" or "unknown" or "conflict" or "error" &&
         StudioDetails.Check("name",Name.Trim(),NameOrigin,null,ConfirmName) &&
         (Changes == null || (Changes.Length <= ProductDraft.Details.Count && Changes.All(edit => edit != null && edit.Valid) &&
             Changes.DistinctBy(edit => edit.Field).Count() == Changes.Length)) &&
@@ -70,6 +71,10 @@ public sealed record DraftSummary
     public required Guid Id { get; init; }
     public required string Name { get; init; }
     public required int Revision { get; init; }
+    public required string MediaStatus { get; init; }
+    public required string TransferStatus { get; init; }
+    public required string RecognitionStatus { get; init; }
+    public required string ReviewStatus { get; init; }
     public required bool HasPreview { get; init; }
     public required bool Confirmed { get; init; }
     public required bool Ready { get; init; }
@@ -83,10 +88,15 @@ public sealed record DraftSummary
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record GalleryQuery(int Page, string? Search, string Order = "nameAsc",
-    bool? Confirmed = null, bool? HasPreview = null, bool? Ready = null)
+    bool? Confirmed = null, bool? HasPreview = null, bool? Ready = null,
+    string? MediaStatus = null, string? TransferStatus = null, string? RecognitionStatus = null, string? ReviewStatus = null)
 {
     public const int PageSize = 12;
     public bool Valid => Page is >= 1 and <= int.MaxValue / PageSize &&
+        MediaStatus is null or "none" or "preview" or "photos" &&
+        TransferStatus is null or "none" or "pending" or "partial" or "original" or "stored" &&
+        RecognitionStatus is null or "none" or "evidence" or "matched" or "unknown" or "conflict" or "error" &&
+        ReviewStatus is null or "missing" or "confirm" or "complete" &&
         Order is "nameAsc" or "nameDesc" && Search is { Length: <= 120 } && !Search.Any(char.IsControl);
 }
 
@@ -105,7 +115,7 @@ public sealed record GallerySelection(DraftReference[]? Items)
 public sealed record GalleryPage(DraftSummary[] Items, int Page, int Total, int PageSize);
 public sealed record DraftView(Guid Id, string Name, bool Confirmed, int Revision, byte[]? Capture, ProductFact? Suggestion,
     Dictionary<string, SavedFact> Facts, bool StorageEnabled = false, bool OriginalBound = false, int AngleCount = 0, int PrimaryPhoto = 0,
-    EvidenceEntry[]? History = null);
+    EvidenceEntry[]? History = null, string? Recognition = null);
 public interface ICaptureSuggestions
 {
     ProductFact? Suggest(byte[]? rgb);

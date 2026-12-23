@@ -17,6 +17,8 @@ public sealed class StudioFact
 
 public sealed class StudioDraft
 {
+    public string? Recognition { get; set; }
+    public bool OriginalDelivered { get; set; }
     public string? PhotoOrder { get; set; }
     public int PrimaryPhoto { get; set; }
     public int PhotoRevision { get; set; }
@@ -47,10 +49,23 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
 
     // Saved drafts require a name. Field uniqueness and identifier syntax are enforced on write.
     // Project presence and confirmation only, never fact values or image bytes.
-    private static IQueryable<DraftSummary> Summaries(IQueryable<StudioDraft> drafts)
-        => drafts.Select(d => new
+    private IQueryable<DraftSummary> Summaries(IQueryable<StudioDraft> drafts)
+    {
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        return drafts.Select(d => new
         {
             d.Id, d.Name, d.Revision, d.Confirmed, HasPreview = d.Capture != null,
+            Original = db.Set<StudioOriginal>().Any(o => o.TenantId == d.TenantId && o.StoreId == d.StoreId && o.DraftId == d.Id),
+            d.OriginalDelivered,
+            Photos = d.PhotoOrder != null ? d.PhotoOrder != "" :
+                db.Set<StudioAngle>().Any(a => a.TenantId == d.TenantId && a.StoreId == d.StoreId && a.DraftId == d.Id),
+            Pending = db.Set<StudioAngle>().Any(a => a.TenantId == d.TenantId && a.StoreId == d.StoreId &&
+                a.DraftId == d.Id && a.Pending != null),
+            Partial = db.Set<StudioBlock>().Any(b => b.TenantId == d.TenantId && b.StoreId == d.StoreId &&
+                b.DraftId == d.Id && b.Expires > now),
+            Recognition = d.Recognition ?? (db.Set<StudioEvidence>().Any(e => e.TenantId == d.TenantId &&
+                e.StoreId == d.StoreId && e.DraftId == d.Id && (e.Origin == "Barcode" || e.Origin == "OCR" ||
+                e.Origin.StartsWith("Mock "))) ? "evidence" : "none"),
             Brand = d.Facts.Any(f => f.Field == "brand"),
             Category = d.Facts.Any(f => f.Field == "category"),
             Model = d.Facts.Any(f => f.Field == "model"),
@@ -60,10 +75,17 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         }).Select(d => new DraftSummary
         {
             Id = d.Id, Name = d.Name, Revision = d.Revision, Confirmed = d.Confirmed, HasPreview = d.HasPreview,
+            MediaStatus = d.Photos || d.Original ? "photos" : d.HasPreview ? "preview" : "none",
+            TransferStatus = d.Pending ? "pending" : d.Partial ? "partial" : d.Original && !d.OriginalDelivered ?
+                "original" : d.Original || d.Photos ? "stored" : "none",
+            RecognitionStatus = d.Recognition,
+            ReviewStatus = !d.Brand || !d.Category || !d.Model || !d.Description || !d.Identifier ?
+                "missing" : d.Unconfirmed > 0 ? "confirm" : "complete",
             MissingBrand = !d.Brand, MissingCategory = !d.Category, MissingModel = !d.Model,
             MissingDescription = !d.Description, MissingIdentifier = !d.Identifier, UnconfirmedCount = d.Unconfirmed,
             Ready = d.Brand && d.Category && d.Model && d.Description && d.Identifier && d.Unconfirmed == 0
         });
+    }
 
     public async Task<DraftSummary[]?> ReviewSelection(IdentityKey actor, Guid tenant, Guid store, GallerySelection selection, CancellationToken ct)
     {
@@ -89,6 +111,10 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         if (query.HasPreview is bool preview) drafts = drafts.Where(d => (d.Capture != null) == preview);
         var summaries = Summaries(drafts);
         if (query.Ready is bool ready) summaries = summaries.Where(d => d.Ready == ready);
+        if (query.MediaStatus != null) summaries = summaries.Where(d => d.MediaStatus == query.MediaStatus);
+        if (query.TransferStatus != null) summaries = summaries.Where(d => d.TransferStatus == query.TransferStatus);
+        if (query.RecognitionStatus != null) summaries = summaries.Where(d => d.RecognitionStatus == query.RecognitionStatus);
+        if (query.ReviewStatus != null) summaries = summaries.Where(d => d.ReviewStatus == query.ReviewStatus);
         var total = await summaries.CountAsync(ct);
         var ordered = query.Order == "nameDesc"
             ? summaries.OrderByDescending(d => d.Name)
@@ -124,7 +150,7 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
     {
         var facts = d.Facts.ToDictionary(f => f.Field, f => new SavedFact(f.Value, f.Source.ToString()));
         facts["name"] = new(d.Name, (d.Confirmed ? Provenance.UserConfirmed : Provenance.UserEntered).ToString());
-        return new(d.Id, d.Name, d.Confirmed, d.Revision, d.Capture, mock.Suggest(d.Capture), facts);
+        return new(d.Id, d.Name, d.Confirmed, d.Revision, d.Capture, mock.Suggest(d.Capture), facts, Recognition:d.Recognition);
     }
 
     public async Task<DraftView?> Read(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct)
@@ -211,6 +237,7 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         }
         Record(row,"name",row.Revision == 0 ? null : row.Name,fact.Value,row.Confirmed,
             fact.Source == Provenance.UserConfirmed,input.NameOrigin);
+        row.Recognition = input.Recognition ?? row.Recognition;
         row.Name = fact.Value;
         row.Confirmed = fact.Source == Provenance.UserConfirmed;
         row.Revision++;

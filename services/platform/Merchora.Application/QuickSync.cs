@@ -28,6 +28,7 @@ public sealed record SyncRequest(string Action, int ExpectedRevision, string Nam
 public sealed record SyncReply(string State, int Offset = 0, int Revision = 0, string? CurrentName = null, int[]? Needed = null);
 public interface IQuickSync
 {
+    Task<SyncReply> RetryDelivery(IdentityKey actor, Guid tenant, Guid store, DraftReference item, CancellationToken ct);
     Task<SyncReply> Transfer(IdentityKey actor, Guid tenant, Guid store, Guid id, SyncRequest request, CancellationToken ct);
     Task<OriginalFile?> Photo(IdentityKey actor, Guid tenant, Guid store, Guid id, int slot, CancellationToken ct);
 }

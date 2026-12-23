@@ -2441,6 +2441,9 @@ namespace Merchora.Infrastructure.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<bool>("OriginalDelivered")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("PhotoOrder")
                         .HasColumnType("text");
 
@@ -2449,6 +2452,10 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.Property<int>("PrimaryPhoto")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Recognition")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
 
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()

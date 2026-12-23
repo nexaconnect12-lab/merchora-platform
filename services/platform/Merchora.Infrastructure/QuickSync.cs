@@ -15,6 +15,25 @@ public sealed partial class Studio : IQuickSync
         var result = await Stage(actor, tenant, store, id, request, ct);
         if (result.State != "saved") return result;
 
+        return await Deliver(actor, tenant, store, id, result, ct);
+    }
+
+    public async Task<SyncReply> RetryDelivery(IdentityKey actor, Guid tenant, Guid store, DraftReference item, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (!await LockEditor(actor,tenant,store,ct)) return new("missing");
+        var revision = await Scoped(actor,tenant,store).Where(d => d.Id == item.Id)
+            .Select(d => d.Revision).SingleOrDefaultAsync(ct);
+        if (revision == 0) return new("missing");
+        if (revision != item.Revision) return new("conflict");
+        if (!await Angles(actor,tenant,store,item.Id).AnyAsync(ct)) return new("conflict");
+        var result = await Deliver(actor,tenant,store,item.Id,new("saved",Revision:revision),ct);
+        if (result.State == "saved") await tx.CommitAsync(ct);
+        return result;
+    }
+
+    private async Task<SyncReply> Deliver(IdentityKey actor, Guid tenant, Guid store, Guid id, SyncReply result, CancellationToken ct)
+    {
         // The receipt and immutable bindings commit together. A lost storage response
         // leaves a recoverable copy, never an object without a database owner.
         var pending = await Angles(actor, tenant, store, id).AsTracking()

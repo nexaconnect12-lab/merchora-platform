@@ -10,11 +10,12 @@ import LabelReader from './label-reader';
 export default function Identification({saved,current,allowed,apply,capture}:{
   capture:string|null;
   saved:(key:Key)=>string; current:(key:Key)=>string; allowed:(key:Key)=>boolean;
-  apply:(changes:Partial<Record<Key,string>>,sources:Record<string,string>)=>void;
+  apply:(changes:Partial<Record<Key,string>>,sources:Record<string,string>,outcome?:string)=>void;
 }) {
   const dialog=useRef<HTMLDialogElement>(null);
   const [review,setReview]=useState<Review|null>(null);
   const [sources,setSources]=useState<Record<string,string>>({});
+  const [outcome,setOutcome]=useState<string>();
   const [notice,setNotice]=useState('');
   const {pending,edits}=resolveReview(review ?? {},allowed);
   const count=Object.keys(edits).length;
@@ -38,7 +39,8 @@ export default function Identification({saved,current,allowed,apply,capture}:{
   }
 
   return <>
-    <button type="button" onClick={()=>{
+    <button type="button" id="recognition" onClick={()=>{
+      setOutcome(undefined);
       setReview({});setSources({});setNotice('');dialog.current?.showModal();
     }}>Review product identification</button>
     <dialog className="barcode-scan identification" aria-label="Product identification review"
@@ -51,7 +53,7 @@ export default function Identification({saved,current,allowed,apply,capture}:{
         <p>Scan a barcode or read a label. Repeat to compare multiple readings. Confirmed details are locked.</p>
         <Scanner review current={current('gtin')} locked={!allowed('gtin')} onUse={value=>add('gtin',value)}/>
         <LabelReader review current={current} allowed={allowed} stage={add}/>
-        <Recognition sources={sources} capture={capture} current={current} review={review} allowed={allowed} add={add}/>
+        <Recognition onOutcome={setOutcome} sources={sources} capture={capture} current={current} review={review} allowed={allowed} add={add}/>
         <p role="status">{notice}</p>
         {(['gtin',...targets] as const).map(key=>{
           const row=review[key];
@@ -84,9 +86,10 @@ export default function Identification({saved,current,allowed,apply,capture}:{
           </section>;
         })}
         <p>{pending?pending+' choices remaining. ':''}Apply to the editor only. Confirm separately and save to check for duplicates.</p>
-        <button type="button" disabled={!!pending || !count} onClick={()=>{
-          if (!pending && count) {apply(edits,sources);dialog.current?.close();}
-        }}>Apply identification ({count})</button>
+        {outcome && <p>Applying the review stages the local result ({outcome}) for your next explicit save.</p>}
+        <button type="button" disabled={!!pending || (!count && !outcome)} onClick={()=>{
+          if (!pending && (count || outcome)) {apply(edits,sources,outcome);dialog.current?.close();}
+        }}>{!count && outcome?'Stage recognition status':'Apply identification ('+count+')'}</button>
         <button type="button" className="secondary" onClick={()=>dialog.current?.close()}>Cancel review</button>
       </>}
     </dialog>

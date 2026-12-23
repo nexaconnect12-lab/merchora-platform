@@ -84,6 +84,10 @@ public sealed partial class Studio
             var stored = await objects.Get(slot.ObjectId, slot.Length, ct);
             if (stored == null || !slot.Matches(stored)) return OriginalResult.Unavailable;
         }
+        // Keep the immutable binding untouched. Legacy bindings remain unconfirmed until an exact retry.
+        if (await Scoped(actor, tenant, store).Where(d => d.Id == id)
+            .ExecuteUpdateAsync(set => set.SetProperty(d => d.OriginalDelivered,true),ct) != 1)
+            return OriginalResult.Missing;
         return OriginalResult.Saved;
     }
 

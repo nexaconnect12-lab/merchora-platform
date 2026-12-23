@@ -12,12 +12,12 @@ import { useEffect, useRef, useState } from 'react';
 import { validGtin, identifierLabels, validSku, type DuplicateIdentifier, fields, detailIssue, factChanges, type Changes, type Facts } from '../../../../../lib/draft-facts.ts';
 
 export type Draft = {
-  facts:Facts; history?:HistoryItem[];
+  recognition?:string|null; facts:Facts; history?:HistoryItem[];
   id:string; name:string; revision:number; confirmed:boolean; capture:string|null;
   suggestion:{value:string}|null; storageEnabled:boolean; originalBound:boolean; angleCount:number; primaryPhoto:number;
 };
 export type Save = {
-  nameOrigin?:string;
+  recognition?:string; nameOrigin?:string;
   changes:ReturnType<typeof factChanges>;
   expectedRevision:number; name:string; confirmName:boolean; replaceConfirmedName:boolean; capture:string|null;
 };
@@ -47,6 +47,7 @@ export default function Editor({ id, initial, save, originalToken }: {
 }) {
   const facts = initial?.facts ?? {};
   const [edits,setEdits] = useState<Changes>({});
+  const [recognition,setRecognition]=useState<string>();
   const [nameOrigin,setNameOrigin]=useState<string>();
   const [name,setName] = useState(initial?.name ?? '');
   const [capture,setCapture] = useState(initial?.capture ?? null);
@@ -101,7 +102,7 @@ export default function Editor({ id, initial, save, originalToken }: {
       }
     }
     setBusy(true);
-    const status = await save({name, nameOrigin, changes:factChanges(facts,edits), expectedRevision:initial?.revision ?? 0, confirmName:confirm,
+    const status = await save({name, recognition, nameOrigin, changes:factChanges(facts,edits), expectedRevision:initial?.revision ?? 0, confirmName:confirm,
       replaceConfirmedName:replace, capture:initial ? null : capture}).catch(() => 503);
     if (typeof status === 'string') {
       setBusy(false);
@@ -138,10 +139,13 @@ export default function Editor({ id, initial, save, originalToken }: {
         setReplace(e.target.checked); setName(initial.name); setNameOrigin(undefined); setConfirm(false);
       }}/> Allow replacing my confirmed name on save</label>}
       {!locked && <label><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/> Confirm this product name</label>}
+      {(recognition || initial?.recognition) && <p>Last local recognition · {recognition??initial?.recognition}
+        {recognition?' · Pending save':' · Saved'}. Use identification review to retry with new evidence.</p>}
       <Identification capture={capture} saved={key=>key==='name'?initial?.name ?? '':facts[key]?.value ?? ''}
         current={key=>key==='name'?name:edits[key]?.value ?? facts[key]?.value ?? ''}
         allowed={key=>key==='gtin'?facts.gtin?.source!=='UserConfirmed' && !edits.gtin?.confirm:allowed(key)}
-        apply={(selected,sources)=>{
+        apply={(selected,sources,outcome)=>{
+          if(outcome) setRecognition(outcome);
           const origin=(field:string,value:string)=>sources[field+'|'+value]??(field==='gtin'?'Barcode':'OCR');
           if (selected.name) { setName(selected.name); setNameOrigin(origin('name',selected.name)); }
           const next={...edits};
@@ -244,7 +248,7 @@ function Original({draft,token}:{draft:Draft; token:string}) {
     else setMessage('Save unconfirmed. Retry with exactly the same file.');
   }
   return <section>
-    <h2>Private original</h2>
+    <h2 id="original">Private original</h2>
     {bound && <a className="text-link" download href={url}>Download original</a>}
     <p>{bound ? 'Only the identical file can be retried if delivery was interrupted.' :
       'Save one permanent original, including any embedded location data. This leaves the preview and product name unchanged.'}</p>

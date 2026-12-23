@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-23 - Phase 2 slice 22 - integrated Gallery status and recovery
+
+[Gallery workflow and recovery](modules/product-studio.md#gallery-workflow-and-recovery) delivered in private Seller web. Migration tested in disposable resources only. Paid AI, publication and managed scopes stay disabled.
+
+Next is Slice 23, consolidated exit validation against a pinned revision and the owner decision. The development boundary and final owner closeout remain pending. Physical devices, identity, Admin operations and release remain separate.
+
 ## 2026-12-23 - Phase 2 slice 21 - specifications and evidence history
 
 [Extended specifications and evidence history](modules/product-studio.md#extended-specifications-and-evidence-history) delivered for private Seller web drafts. The migration was exercised on disposable resources only. Paid AI, publication and managed scopes remain disabled.

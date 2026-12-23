@@ -112,6 +112,14 @@ public sealed class GalleryTests
             Assert.DoesNotContain("private-",await result.Content.ReadAsStringAsync());
             return (await result.Content.ReadFromJsonAsync<GalleryPage>())!;
         }
+        var filter = new GalleryQuery(2,"cup",MediaStatus:"none",TransferStatus:"none",RecognitionStatus:"none",ReviewStatus:"complete");
+        using var filtered = await client.PostAsJsonAsync(root,filter);
+        var workflow = await filtered.Content.ReadFromJsonAsync<GalleryPage>();
+        Assert.Equal(13,workflow!.Total);
+        Assert.Equal(ids[12],Assert.Single(workflow.Items).Id);
+        foreach (var bad in new[] { filter with { MediaStatus="all" },filter with { TransferStatus="failed" },
+            filter with { RecognitionStatus="verified" }, filter with { ReviewStatus="published" } })
+            Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync(root,bad)).StatusCode);
         var ready = await Browse(true,2);
         Assert.Equal(13,ready.Total);
         Assert.Equal(ids[12],Assert.Single(ready.Items).Id);
@@ -128,6 +136,35 @@ public sealed class GalleryTests
         Assert.DoesNotContain("private-",json);
         Assert.DoesNotContain("96385074",json);
         Assert.Equal(incomplete.Items,await batch.Content.ReadFromJsonAsync<DraftSummary[]>());
+    }
+
+    [Fact]
+    public async Task RecordedRecognitionCanBeRetriedWithoutCompletingSellerReview()
+    {
+        await using var factory = new ApiFactory { SeedStore=true };
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+        var root = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts";
+        var path = root+"/"+Guid.NewGuid();
+        var save = new SaveDraft(0,"Test",true,false,null,[new("brand","Private brand",true)],Recognition:"error");
+        Assert.Equal(HttpStatusCode.BadRequest,(await client.PutAsJsonAsync(path,save with { Recognition="verified" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,(await client.PutAsJsonAsync(path,save)).StatusCode);
+        async Task<GalleryPage> Filter(string state)
+        {
+            using var response = await client.PostAsJsonAsync(root+"/gallery",new GalleryQuery(1,"",RecognitionStatus:state));
+            Assert.DoesNotContain("Private brand",await response.Content.ReadAsStringAsync());
+            return (await response.Content.ReadFromJsonAsync<GalleryPage>())!;
+        }
+        var failed = Assert.Single((await Filter("error")).Items);
+        var retry = save with { ExpectedRevision=1, Recognition="matched", Changes=null };
+        Assert.Equal(HttpStatusCode.OK,(await client.PutAsJsonAsync(path,retry)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict,(await client.PutAsJsonAsync(path,retry)).StatusCode);
+        Assert.Empty((await Filter("error")).Items);
+        var updated = Assert.Single((await Filter("matched")).Items);
+        Assert.False(updated.Ready);
+        Assert.Equal("missing",updated.ReviewStatus);
+        Assert.Equal(failed.Revision+1,updated.Revision);
+        Assert.Equal("UserConfirmed",(await client.GetFromJsonAsync<DraftView>(path))!.Facts["brand"].Source);
     }
 
     [Fact]

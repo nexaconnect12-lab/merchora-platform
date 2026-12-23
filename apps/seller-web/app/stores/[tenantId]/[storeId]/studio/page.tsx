@@ -91,6 +91,18 @@ export default async function Studio({ params, searchParams }: {
     }
   }
 
+  async function retry(item:DraftReference) {
+    'use server';
+    const request=await headers();
+    const active=await formContext(path);
+    if(request.get('origin')!==settings().origin || request.get('sec-fetch-site')==='cross-site' ||
+        !active || !matchesToken(active.csrf,token)) return 403;
+    try {
+      await sellerCommand(list+'/retry-transfer',active.session,'POST',reviewQuery([item]).items[0]);
+      return 200;
+    } catch(error) { return error instanceof ApiFailure?error.status:503; }
+  }
+
   async function save(input: Save) {
     'use server';
     const request = await headers();
@@ -110,11 +122,11 @@ export default async function Studio({ params, searchParams }: {
     <div className="form-heading"><p className="eyebrow">PRIVATE · PRODUCT STUDIO</p>
       <h1>{current ? 'Edit draft' : 'New product draft'}</h1>
       <p>Only store editors can access these drafts. Saving never publishes a product.</p><a className="text-link" href="#gallery">Browse Studio Gallery ↓</a></div>
-    <form action={openQuickCapture}>
+    <form id="quick-capture" action={openQuickCapture}>
       <button className="secondary">Open offline quick capture</button>
       <p className="help">Store workspace · {quickScope(settings().issuer,auth.session.subject,tenantId,storeId).slice(0,8)}. Private device only. Prepare online for this store, then capture locally for 24 hours. Sync only when you choose.</p>
     </form>
     <Editor key={id} id={id} initial={current} save={save} originalToken={originalAuth.csrf}/>
-    <Gallery first={first} browse={browse} review={review} editing={!!current}/>
+    <Gallery retry={retry} first={first} browse={browse} review={review} editing={!!current}/>
   </main>;
 }

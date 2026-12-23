@@ -1,5 +1,9 @@
 # Phase 2 Smart Product Studio acceptance and finish plan
 
+## Slice 22 update on 2026-12-23
+
+[Gallery workflow and recovery](modules/product-studio.md#gallery-workflow-and-recovery) passed 650 non-live .NET tests, 93 Seller web tests, type checks, production build, offline Chromium and one live Seller flow. Tests cover combined filters before paging, scoped read-only review, failed delivery, exact retries, stale revisions, revoked access and recognition recovery without seller confirmation. Live Chromium verified combined filters and a saved no-match result with a retry option. EF reported no pending model changes. No shared migration was applied. Slice 23 still requires a pinned exit run and explicit owner decision.
+
 ## Slice 21 update on 2026-12-23
 
 [Extended specifications and evidence history](modules/product-studio.md#extended-specifications-and-evidence-history) passed 649 non-live .NET tests, 93 Seller tests, type checks, production build, offline Chromium and one isolated live Seller flow. Tests cover typed values, category transitions, missing claim evidence, OCR, barcode, mock reference attribution, stale saves, confirmation and clearing. Live Chromium verified measurements and evidence after reload. Disposable PostgreSQL rejected history deletion. EF reported no pending model changes. Next is Slice 22.
@@ -77,7 +81,7 @@ The [browser scenario](../apps/seller-web/tests/live-browser.mjs) and [server as
 | AI product recognition | Local mock provider supports exact synthetic image and text references, uncertainty and failure handling. Actual multimodal/provider accuracy remains unproven. | 20 |
 | Structured product information | The editor supports 25 fields including name. Evidence and seller confirmation are tracked separately. | 21 |
 | Verification and editing | Seller review protects confirmations and supports photo ordering, primary selection, discard and evidence correction. | 19, 21 |
-| Persistent Studio Gallery | Draft and readiness browsing work. Add private capture, transfer and recognition states, retry and review. | 22 |
+| Persistent Studio Gallery | Capture, transfer, recognition and seller review indicators, filtering and recovery delivered. | 22 |
 | Offline and quick capture workflows | Protected offline drafts and quick capture delivered in Slice 17. Explicit resumable sync delivered in Slice 18. | 18 |
 
 ## Fixed finish sequence
