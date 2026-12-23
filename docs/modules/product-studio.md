@@ -2,6 +2,10 @@
 
 See the [Phase 2 acceptance ledger](../PHASE_2_ACCEPTANCE.md) for tested scope, reproduction steps and the fixed finish plan.
 
+### Local development uploads
+
+Restart the development TLS proxy after updating it. The default 262,144-byte request cap cannot fit a base64 preview plus draft metadata. On tenant/store/draft GUID routes the proxy allows 330,000 bytes for draft PUT, 10,000,000 bytes for original PUT and 1,410,000 bytes for sync POST. Other requests retain the default. Keep these limits aligned with StudioEndpoints and OriginalLimits. Run `npm test` in `apps/seller-web` to verify proxy boundaries.
+
 ## Phase 2 · Private draft capture
 
 Open a private store in Seller web and choose **Open Product Studio**. Enter a product name (1–120 characters). Optionally take a photo with a supported browser or choose a JPEG, PNG or WebP up to 10 MB. The browser fits it onto a white square and shows the exact preview. Remove it before saving to keep a text-only draft. Only **Save private draft** writes. Navigating away loses unsaved input.

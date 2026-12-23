@@ -25,7 +25,15 @@ test('development proxy enforces TLS, loopback, public routes and authoritative 
   mkdirSync(join(root, '.artifacts'), { recursive: true });
   const directory = mkdtempSync(join(root, '.artifacts/dev-tls-test-'));
   let proxy;
+  let writes = 0;
   const upstream = http.createServer((incoming, response) => {
+    if (incoming.method !== 'GET') {
+      writes++;
+      let bytes = 0;
+      incoming.on('data', chunk => { bytes += chunk.length; });
+      incoming.on('end', () => response.end(String(bytes)));
+      return;
+    }
     if (incoming.url === '/api/redirect') { response.writeHead(302, { location: 'https://external.invalid' }); response.end(); return; }
     response.setHeader('content-type', 'application/json');
     response.end(JSON.stringify({ host: incoming.headers.host, scheme: incoming.headers['x-forwarded-proto'],
@@ -50,6 +58,22 @@ test('development proxy enforces TLS, loopback, public routes and authoritative 
     const api = await request(proxy.api + '/api/test', { ca, headers: { authorization: 'Bearer fixture-invalid-only' } });
     assert.equal(JSON.parse(api.text).authorization, 'Bearer fixture-invalid-only');
     assert.equal((await request(proxy.api + '/api/redirect', { ca })).status, 502);
+    const id = '00000000-0000-4000-8000-000000000001';
+    const draft = proxy.api + `/api/tenants/${id}/stores/${id}/studio/drafts/${id}`;
+    for (const [url, method, limit] of [
+      [draft, 'PUT', 330000], [draft + '/original', 'PUT', 10000000],
+      [draft + '/sync', 'POST', 1410000], [draft + '/original', 'POST', 262144],
+      [draft + '/original/extra', 'PUT', 262144], [draft.replace(id, 'invalid'), 'PUT', 262144],
+      [proxy.identity + '/realms/merchora/test', 'POST', 262144]
+    ]) {
+      const accepted = await request(url, { ca, method, body: Buffer.alloc(limit) });
+      assert.equal(accepted.text, String(limit));
+      const before = writes;
+      assert.equal((await request(url, { ca, method, body: Buffer.alloc(limit + 1) })).status, 413);
+      assert.equal(writes, before);
+    }
+    assert.equal((await request(draft, { ca, method: 'PUT', headers: { 'transfer-encoding': 'chunked' },
+      body: Buffer.alloc(330001) })).status, 413);
     await assert.rejects(createDevelopmentProxy({ directory, identityBackend: 'http://external.invalid' }));
   } finally {
     await proxy?.close();

@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 2 post-closeout - Android emulator upload retest
+
+The standard development TLS proxy now supports Studio preview saves, original uploads and sync with route-specific limits. All 93 Seller tests passed. Android Chrome recognized the Orchard EAN and QR as one GTIN, extracted five OCR fields and matched mock DEMO-01. A new preview save reached duplicate SKU rejection. The existing private mug saved at revision 2 and its 530,254-byte PNG downloaded byte-for-byte after reload. All eight fields remain pending seller confirmation. Next, repeat with physical camera and gallery pickers on Android and iPhone. Device acceptance remains separate from the closed development scope.
+
 ## 2026-12-23 - Phase 2 slice 23 - owner-approved development closeout
 
 **Phase 2 private Seller web development is closed.** The owner conditioned closeout on pinned validation. Candidate `ecf60b6d9ec2cc2a2486744c9e17ea707c3a7f95` passed 650 non-live .NET cases, 93 Seller cases, type and build checks, EF alignment, offline Chromium, one live Seller workflow and owned storage cleanup. See the [22-slice ledger, limitations and owner decision](PHASE_2_ACCEPTANCE.md). No further closeout decision remains for this scope.

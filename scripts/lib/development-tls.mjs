@@ -78,6 +78,19 @@ function cleanHeaders(headers) {
   return result;
 }
 
+// Match StudioEndpoints and OriginalLimits only for the three Studio writes.
+const guid = '[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}';
+const studioWrite = new RegExp(`^/api/tenants/${guid}/stores/${guid}/studio/drafts/${guid}(/original|/sync)?$`);
+function bodyLimit(kind, method, path) {
+  const match = kind === 'api' && studioWrite.exec(path.split('?')[0]);
+  if (match) {
+    if (method === 'PUT' && !match[1]) return 330_000;
+    if (method === 'PUT' && match[1] === '/original') return 10_000_000;
+    if (method === 'POST' && match[1] === '/sync') return 1_410_000;
+  }
+  return 262_144;
+}
+
 export async function createDevelopmentProxy({ directory = tlsDirectory, identityPort = 8443, apiPort = 5443,
   identityBackend = 'http://127.0.0.1:8080', apiBackend = 'http://127.0.0.1:5000', readinessBackend = apiBackend } = {}) {
   for (const value of [identityBackend, apiBackend, readinessBackend]) {
@@ -104,6 +117,12 @@ export async function createDevelopmentProxy({ directory = tlsDirectory, identit
       const headers = cleanHeaders(incoming.headers);
       Object.assign(headers, kind === 'identity' ? { host: expected, 'x-forwarded-host': expected, 'x-forwarded-port': String(server.address().port),
         'x-forwarded-proto': 'https', 'x-forwarded-for': '127.0.0.1' } : { host: new URL(target).host });
+      const limit = bodyLimit(kind, incoming.method, path);
+      if (Number(headers['content-length']) > limit) {
+        incoming.resume();
+        response.writeHead(413).end();
+        return;
+      }
       const outgoing = http.request(target + path, { method: incoming.method, headers, agent: false, timeout: 30000 }, upstream => {
         if (kind === 'api' && upstream.statusCode >= 300 && upstream.statusCode < 400) {
           upstream.resume(); response.writeHead(502); response.end(); return;
@@ -115,7 +134,16 @@ export async function createDevelopmentProxy({ directory = tlsDirectory, identit
         upstream.on('error', () => response.destroy());
       });
       let bytes = 0;
-      incoming.on('data', chunk => { bytes += chunk.length; if (bytes > 262144) { outgoing.destroy(); if (!response.headersSent) response.writeHead(413); response.end(); } });
+      incoming.on('data', chunk => {
+        bytes += chunk.length;
+        if (bytes > limit && !outgoing.destroyed) {
+          incoming.unpipe(outgoing);
+          outgoing.destroy();
+          if (!response.headersSent) response.writeHead(413);
+          response.end();
+          incoming.resume();
+        }
+      });
       incoming.on('aborted', () => outgoing.destroy());
       outgoing.on('timeout', () => outgoing.destroy());
       outgoing.on('error', () => { if (!response.headersSent) response.writeHead(502); response.end(); });
