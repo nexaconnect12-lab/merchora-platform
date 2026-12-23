@@ -26,6 +26,7 @@ public sealed class DatabaseReadinessCheck(PlatformDbContext db) : IHealthCheck
             await db.Stores.AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.StoreMembers.AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.StoreConfigurations.AsNoTracking().Take(0).ToListAsync(cancellationToken);
+            await db.Set<StudioEvidence>().AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.Set<StudioFact>().AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.Set<StudioBlock>().AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.Set<StudioAngle>().AsNoTracking().Take(0).ToListAsync(cancellationToken);

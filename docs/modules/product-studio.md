@@ -59,8 +59,8 @@ Open **Product details** in the private draft editor. Brand, category and model 
 
 Choose **Confirm** separately for each value you have checked and then **Save private draft**. Editing a value clears its pending confirmation. To change or remove a confirmed field, allow replacement for that field first. Turning replacement off restores its saved value. An unchanged confirmed value stays confirmed. A changed value becomes seller-entered unless explicitly confirmed again. Clearing a field deletes that detail on save.
 
-- The existing draft PUT accepts an optional `changes` array of at most seven unique edits. An edit contains `field` (brand, category, model, description, sellerSku, manufacturerSku or gtin), `value`, and optional booleans `confirm` and `replaceConfirmed`. Missing fields are preserved. A blank value clears the field and cannot be confirmed. The server trims text and normalizes description line endings.
-- The current scoped owner and editing grant, expected revision and all protected changes are checked before committing the draft and details together. A stale or protected edit leaves the entire save unapplied. Seller-provided provenance labels are rejected. The private detail response includes a `facts` map for name and populated fields, each with its current value and server-derived `UserEntered` or `UserConfirmed` source. There is no historical attribution ledger in this slice.
+- The existing draft PUT accepts an optional `changes` array of at most 24 unique edits. An edit contains `field` (the seven original fields or a [supported specification](#extended-specifications-and-evidence-history)), `value`, and optional booleans `confirm` and `replaceConfirmed`. Missing fields are preserved. A blank value clears the field and cannot be confirmed. The server trims text and normalizes description line endings.
+- The current scoped owner and editing grant, expected revision and all protected changes are checked before committing the draft and details together. A stale or protected edit leaves the entire save unapplied. Seller-provided provenance labels are rejected. The private detail response includes a `facts` map for name and populated fields, each with its current value and server-derived `UserEntered` or `UserConfirmed` source. The separate evidence history records reported input channels.
 - Gallery summaries and batch review continue to show name confirmation only. Mock capture suggestions never populate these fields. Original files and the preview remain unchanged. Saving cannot approve or publish a listing.
 - Apply additive migration `20261222005907_StructuredStudioFacts` through the approved migration process before starting the updated API. Existing drafts need no backfill. The database constrains field names, source values and the tenant, store and draft relationship. Populated downgrade is blocked. Use a reviewed forward fix to preserve data.
 
@@ -131,7 +131,7 @@ In a new or saved private draft, choose **Review product identification**. The r
 - Identical readings are skipped. Different strings, including different GTIN lengths, remain separate choices so the seller controls the displayed value. A new alternative resets the choice for that field only.
 - Choose **Keep editor value** or one reading for each difference. Confirmed and pending-confirmation fields stay locked throughout this workflow, including when unlocked for manual editing. Cancel discards the whole review and preserves existing edits.
 - **Apply identification** transfers the selected values together as unconfirmed edits. Confirm separately, then **Save private draft** to run store permissions, exact revision and duplicate checks. The review compares the loaded revision and does not query other drafts.
-- Review choices and recognition sources are temporary. No image or transcript is uploaded by review. The separate barcode and label shortcuts retain their existing behavior.
+- Unapplied review choices are temporary. Applied sources persist on explicit save. No image or transcript is uploaded by review. The separate barcode and label shortcuts retain their existing behavior.
 
 ## Identification readiness
 
@@ -202,4 +202,24 @@ Choose the code and any approved OCR values in review, then select **Local mock 
 
 A valid equivalent GTIN, exact title, brand and model pair or exact test card can match. Medium means one matching signal and High means multiple agreeing signals. These are deterministic demo labels, with no statistical calibration or authenticity assurance. Conflicting evidence or unknown inputs withhold suggestions. Retry with a clearer photo or product label. Compare category and description against the actual product before staging. Choose each field, apply to the editor, then confirm and save separately.
 
-Each review limits uncached calls to 12 including failures, caches successful evaluations in memory and shows model, elapsed time, usage and zero cost. Provider failure allows manual retry. Closing the dialog drops results. No paid adapter, credential, external lookup or publication path is configured. Evidence history remains Slice 21.
+Each review limits uncached calls to 12 including failures, caches successful evaluations in memory and shows model, elapsed time, usage and zero cost. Provider failure allows manual retry. Closing the dialog drops results. No paid adapter, credential, external lookup or publication path is configured. Saved mock selections retain their demo reference in evidence history.
+
+## Extended specifications and evidence history
+
+Open **Specifications** in a private Seller draft. Leave unknown values blank. Sales unit and condition use closed choices. Enter up to ten distinct comma-separated tags, each at most 32 characters. Subcategory, size, material and color use short text.
+
+Use a positive decimal number with up to seven whole and three fractional digits, a space and the exact unit. Length, width and height accept mm, cm, m or in. Weight accepts g, kg, oz or lb. Category matching ignores case.
+
+| Category | Additional field | Units |
+| --- | --- | --- |
+| Kitchen or Drinkware | Capacity | mL, L |
+| Bags | Strap drop | mm, cm, m, in |
+| Apparel | Sleeve length | mm, cm, m, in |
+
+Clear incompatible attributes deliberately before changing categories. The API validates the resulting draft, including retained fields. Supplied specifications count toward confirmation checks without increasing the five required identification facts. A care, country of origin or warranty claim needs a distinct 3–240 character source note and explicit confirmation. Use a product label or document reference and avoid personal data. To correct a confirmed source, unlock the field, enter the replacement note and reconfirm.
+
+**Evidence history** shows the 100 most recent field events in authorized detail reads. The database retains earlier events. Each event stores the revision, timestamp, field, previous and new values, input channel, confirmation state and any required source note. Name changes from quick capture are included. A cleared value becomes unknown. Unchanged fields do not receive a new source when another field changes. Confirming an existing value records a separate event. The original channel stays in the preceding event.
+
+The PUT accepts optional `nameOrigin` and per-edit `origin` for reviewed OCR, Barcode or specific mock reference IDs, and `evidence` for the three documented claims. Manual typing after a suggestion resets the channel. These channels are client-reported. The API checks field compatibility and exact mock catalog pairs. No input grants verification authority. Raw OCR transcripts and scan images stay local.
+
+Apply `20261223004517_StudioEvidence` after StudioPhotoLayout before deployment. It expands the field constraint and creates a scoped append-only PostgreSQL table. History begins with new saved changes. No historical evidence is inferred for legacy values. The migration refuses to drop populated history.

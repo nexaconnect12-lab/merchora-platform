@@ -96,7 +96,7 @@ internal static class StudioEndpoints
             if (result.DuplicateField != null)
                 return Results.Conflict(new { error = result.DuplicateField == "gtin" ? "duplicate_gtin" : "duplicate_sku", field = result.DuplicateField });
             return result.Saved == null ? Results.Conflict() : Results.Ok(result.Saved);
-        }).WithMetadata(new RequestSizeLimitAttribute(290000));
+        }).WithMetadata(new RequestSizeLimitAttribute(330000));
     }
 
     private static async Task<IResult> Original(Guid tenantId, Guid storeId, Guid id, HttpContext context,

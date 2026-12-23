@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-23 - Phase 2 slice 21 - specifications and evidence history
+
+[Extended specifications and evidence history](modules/product-studio.md#extended-specifications-and-evidence-history) delivered for private Seller web drafts. The migration was exercised on disposable resources only. Paid AI, publication and managed scopes remain disabled.
+
+Next is Slice 22, integrated Studio Gallery status, retry and review. The proposed development boundary and final owner closeout remain pending. Physical devices, identity, Admin operations and release remain separate.
+
 ## 2026-12-23 - Phase 2 slice 20 - local QR and mock recognition
 
 [Local QR and recognition](modules/product-studio.md#local-qr-and-recognition) delivered for Seller web. Consolidated acceptance passed. Matching is limited to synthetic references. Evidence is temporary. Paid AI, publication and managed scopes remain disabled.

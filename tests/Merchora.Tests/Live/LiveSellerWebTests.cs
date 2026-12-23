@@ -164,7 +164,13 @@ internal static class LiveSellerWebTests
                         Assert.Equal(196608, draft.Capture?.Length);
                         var facts = await db.Set<StudioFact>().AsNoTracking().Where(f => f.TenantId == setupStore.TenantId &&
                             f.StoreId == setupStore.Id && f.DraftId == draft.Id).ToDictionaryAsync(f => f.Field);
-                        Assert.Equal(7, facts.Count);
+                        Assert.Equal(11, facts.Count);
+                        Assert.Equal(("350 g", Provenance.UserConfirmed), (facts["weight"].Value, facts["weight"].Source));
+                        var events = await db.Set<StudioEvidence>().AsNoTracking().Where(e => e.DraftId == draft.Id).ToListAsync();
+                        Assert.Contains(events,e => e.Field == "care" && e.Confirmed && e.Evidence == "Printed base");
+                        Assert.Contains(events,e => e.Field == "gtin" && e.Origin == "Barcode" && e.Confirmed);
+                        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+                            $"DELETE FROM \"StudioEvidence\" WHERE \"DraftId\" = {draft.Id}"));
                         Assert.Equal(("036000291452", Provenance.UserConfirmed), (facts["gtin"].Value, facts["gtin"].Source));
                         Assert.Equal(("001-Cup", Provenance.UserConfirmed), (facts["sellerSku"].Value, facts["sellerSku"].Source));
                         Assert.Equal(("M-002", Provenance.UserEntered), (facts["manufacturerSku"].Value, facts["manufacturerSku"].Source));

@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validGtin, validSku, factChanges, type Facts } from '../lib/draft-facts.ts';
+import { detailIssue, validGtin, validSku, factChanges, type Facts } from '../lib/draft-facts.ts';
+
+test('Specifications validate units, category compatibility and claim evidence',()=>{
+  const entry=(value:string)=>({value,confirm:false,replaceConfirmed:false});
+  assert.match(detailIssue({},{weight:entry('4 cm')}),/Weight/);
+  assert.match(detailIssue({},{tags:entry('Red, red')}),/tags/);
+  assert.match(detailIssue({},{strapDrop:entry('5 in')}),/Bags|bags/);
+  assert.match(detailIssue({},{care:entry('Wash')}),/source/);
+  assert.equal(detailIssue({},{category:entry('Bags'),strapDrop:entry('4.5 in'),
+    care:{...entry('Hand wash'),confirm:true,evidence:'Inner label'}}),'');
+  assert.deepEqual(factChanges({}, {brand:{...entry('Demo'),origin:'OCR'}}),
+    [{field:'brand',...entry('Demo'),origin:'OCR'}]);
+});
 
 test('GTINs preserve their exact digits and require an explicit confirmation',()=>{
   for (const value of ['96385074','036000291452','4006381333931','10012345000017','00036000291452']) {

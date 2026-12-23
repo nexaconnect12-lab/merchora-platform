@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-23 - Seller evidence retention
+
+Private history retains earlier values and source notes after corrections and clearing. Avoid personal data. Review retention, backup access and erasure obligations before rollout. Input channels and seller notes do not independently verify product claims. No historical attribution is available for edits predating the migration.
+
 ## 2026-12-23 - Local QR and synthetic recognition
 
 A valid check digit cannot establish identity. A QR may be unrelated to the product and the decoder can miss additional symbols. Keep the scanner restricted to validated GTINs and never navigate payloads. Demo matches can coincide with real identifiers. Confidence counts matching inputs, including potentially correlated evidence. Retain explicit seller review and validate real labels separately before device approval.

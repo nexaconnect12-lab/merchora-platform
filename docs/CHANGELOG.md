@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23 - Phase 2 extended specifications and evidence
+
+Seller drafts support measured dimensions, weight, category-specific fields, sales units, tags and evidence-backed claims. Private history records changes, seller confirmations and corrections across revisions.
+
 ## 2026-12-23 - Phase 2 local QR and mock recognition
 
 Review checked GTINs from QR images and compare selected identification evidence with two synthetic references. Stage individual mock suggestions for seller review. Unknown and conflicting inputs request more evidence.

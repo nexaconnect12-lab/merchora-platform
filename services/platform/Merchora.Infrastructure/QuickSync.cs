@@ -140,6 +140,7 @@ public sealed partial class Studio : IQuickSync
             row = new StudioDraft { TenantId=tenant, StoreId=store, Id=id };
             db.Add(row);
         }
+        Record(row,"name",row.Revision == 0 ? null : row.Name,r.Name.Trim(),row.Confirmed,row.Confirmed,"Quick capture");
         row.Name=r.Name.Trim();
         row.Revision++;
         if (changed)

@@ -1,5 +1,9 @@
 # Phase 2 Smart Product Studio acceptance and finish plan
 
+## Slice 21 update on 2026-12-23
+
+[Extended specifications and evidence history](modules/product-studio.md#extended-specifications-and-evidence-history) passed 649 non-live .NET tests, 93 Seller tests, type checks, production build, offline Chromium and one isolated live Seller flow. Tests cover typed values, category transitions, missing claim evidence, OCR, barcode, mock reference attribution, stale saves, confirmation and clearing. Live Chromium verified measurements and evidence after reload. Disposable PostgreSQL rejected history deletion. EF reported no pending model changes. Next is Slice 22.
+
 ## Slice 20 update on 2026-12-23
 
 [Local QR and recognition](modules/product-studio.md#local-qr-and-recognition) passed 648 non-live .NET tests, 92 Seller tests, type checks, production build, offline Chromium and one isolated live Seller flow. The live test rejects an external QR link, reads a GS1 path, checks the reference cache and requires separate seller selection before staging an unconfirmed category and GTIN. It observed no external requests or writes during this review. Unit tests cover synthetic image and text matches, conflicting and unknown evidence, disabled and failing providers, bounded retries and stale reference choices. Real product accuracy and phone acceptance remain unverified. Next is Slice 21.
@@ -68,11 +72,11 @@ The [browser scenario](../apps/seller-web/tests/live-browser.mjs) and [server as
 | Camera capture | Guided framing, retake, quality hints and multiple angles delivered. Physical checks remain separate. | 17–19 |
 | Gallery import | Multiple angles per product and separate-product batch import delivered. | 17–19 |
 | Product drafts | Online persistence, immutable originals, scoped local recovery and resumable transfer delivered. | 17–18 |
-| OCR | English extraction works. Preserve field origin through review and save. | 20–21 |
+| OCR | English extraction and reported OCR origin through review and save are supported. | 20–21 |
 | Barcode scanning | Supported linear formats and restricted QR identification work. Unknown evidence prompts another label. | 20 |
 | AI product recognition | Local mock provider supports exact synthetic image and text references, uncertainty and failure handling. Actual multimodal/provider accuracy remains unproven. | 20 |
-| Structured product information | Eight editor fields exist. Extend attributes and persist evidence distinct from seller confirmation. | 21 |
-| Verification and editing | Current seller review protects confirmations. Add photo ordering, primary selection, explicit discard and evidence correction. | 19, 21 |
+| Structured product information | The editor supports 25 fields including name. Evidence and seller confirmation are tracked separately. | 21 |
+| Verification and editing | Seller review protects confirmations and supports photo ordering, primary selection, discard and evidence correction. | 19, 21 |
 | Persistent Studio Gallery | Draft and readiness browsing work. Add private capture, transfer and recognition states, retry and review. | 22 |
 | Offline and quick capture workflows | Protected offline drafts and quick capture delivered in Slice 17. Explicit resumable sync delivered in Slice 18. | 18 |
 

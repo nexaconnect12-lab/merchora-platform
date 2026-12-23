@@ -62,6 +62,10 @@
 .studio .barcode-scan{color:var(--ink);border:0;border-radius:18px;padding:24px;width:min(94%,520px);max-height:90dvh}
 .label-suggestions>div{padding:12px 0;border-top:1px solid #ccd9d4;overflow-wrap:anywhere}
 .label-suggestions small{display:block;margin:6px 0}
+.studio .evidence{margin:20px 0;overflow-wrap:anywhere}
+.studio .evidence summary{cursor:pointer;font-weight:600}
+.studio .evidence li{border-top:1px solid var(--line);padding:12px 0}
+.studio .evidence li p{margin:4px 0;white-space:pre-wrap}
 .identification>section{border-top:1px solid #ccd9d4;padding:12px 0;overflow-wrap:anywhere;white-space:pre-wrap}
 .identification>section h4,.identification>section p{margin:4px 0}
 .studio .identification>section label{display:flex;flex-direction:row;align-items:center;gap:10px;padding:10px 0}

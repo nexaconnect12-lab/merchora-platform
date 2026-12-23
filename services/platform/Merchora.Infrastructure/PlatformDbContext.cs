@@ -95,6 +95,17 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             table.HasCheckConstraint("CK_Studio_Capture", "length(\"Capture\") = 196608");
         });
 
+        var history = model.Entity<StudioEvidence>();
+        history.ToTable("StudioEvidence");
+        history.HasKey(x => new { x.TenantId, x.StoreId, x.DraftId, x.Revision, x.Field });
+        history.HasOne<StudioDraft>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId, x.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        history.Property(x => x.Field).HasMaxLength(32);
+        history.Property(x => x.Origin).HasMaxLength(32);
+        history.Property(x => x.Value).HasMaxLength(2000);
+        history.Property(x => x.Previous).HasMaxLength(2000);
+        history.Property(x => x.Evidence).HasMaxLength(240);
+
         var fact = model.Entity<StudioFact>();
         fact.HasKey(x => new { x.TenantId, x.StoreId, x.DraftId, x.Field });
         fact.HasOne<StudioDraft>().WithMany(x => x.Facts)
@@ -114,7 +125,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             $"CAST(substr(\"GtinKey\", {position}, 1) AS integer) * {(position % 2 == 1 ? 3 : 1)}"));
         fact.ToTable("StudioFacts", table =>
         {
-            table.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description','sellerSku','manufacturerSku','gtin')");
+            table.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description','sellerSku','manufacturerSku','gtin','subcategory','unit','tags','color','size','material','condition','length','width','height','weight','capacity','strapDrop','sleeveLength','care','origin','warranty')");
             table.HasCheckConstraint("CK_StudioFacts_Gtin", $"""
                 CASE WHEN "Field" <> 'gtin' THEN TRUE
                      WHEN length("Value") IN (8,12,13,14) AND {digits} AND "GtinKey" <> '00000000000000'

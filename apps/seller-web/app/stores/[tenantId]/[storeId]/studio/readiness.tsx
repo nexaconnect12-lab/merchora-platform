@@ -22,6 +22,7 @@ export default function Readiness(props:Snapshot & {conflicts:Conflicts; saveWar
     {open && <>
       <p>{initial?'Based on revision '+initial.revision:'New draft'}{report.unsaved?' · Unsaved changes':''}</p>
       <p>For identification readiness, save and confirm all five facts and at least one identifier. Check every identifier you supply. Incomplete drafts can still be saved with a name and valid entries.</p>
+      {!!report.unchecked && <p>Saved specifications awaiting confirmation · {report.unchecked}</p>}
       {!report.validCount && <p>Add a valid SKU or GTIN.</p>}
       {!!report.unresolved && <p>Unresolved identifiers · {report.unresolved}</p>}
       {report.skuConflict && <p>SKU conflict in this store. Check both codes.</p>}

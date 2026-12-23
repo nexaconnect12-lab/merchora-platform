@@ -1,5 +1,6 @@
 'use client';
 
+import Extras,{type HistoryItem} from './extras';
 import Readiness from './readiness';
 import {identifierKey,type Conflicts} from '../../../../../lib/readiness.ts';
 import Identification from './identification';
@@ -8,14 +9,15 @@ import {canStage,type Target} from '../../../../../lib/label-text.ts';
 import Scanner from './scanner';
 import { useEffect, useRef, useState } from 'react';
 
-import { validGtin, identifierLabels, validSku, type DuplicateIdentifier, fields, factChanges, type Changes, type Facts } from '../../../../../lib/draft-facts.ts';
+import { validGtin, identifierLabels, validSku, type DuplicateIdentifier, fields, detailIssue, factChanges, type Changes, type Facts } from '../../../../../lib/draft-facts.ts';
 
 export type Draft = {
-  facts:Facts;
+  facts:Facts; history?:HistoryItem[];
   id:string; name:string; revision:number; confirmed:boolean; capture:string|null;
   suggestion:{value:string}|null; storageEnabled:boolean; originalBound:boolean; angleCount:number; primaryPhoto:number;
 };
 export type Save = {
+  nameOrigin?:string;
   changes:ReturnType<typeof factChanges>;
   expectedRevision:number; name:string; confirmName:boolean; replaceConfirmedName:boolean; capture:string|null;
 };
@@ -45,6 +47,7 @@ export default function Editor({ id, initial, save, originalToken }: {
 }) {
   const facts = initial?.facts ?? {};
   const [edits,setEdits] = useState<Changes>({});
+  const [nameOrigin,setNameOrigin]=useState<string>();
   const [name,setName] = useState(initial?.name ?? '');
   const [capture,setCapture] = useState(initial?.capture ?? null);
   const [confirm,setConfirm] = useState(false);
@@ -84,6 +87,8 @@ export default function Editor({ id, initial, save, originalToken }: {
 
   async function submit() {
     setRecover(false);
+    const issue=detailIssue(facts,edits);
+    if(issue) {setMessage(issue);return;}
     const gtin = edits.gtin?.value.trim();
     if (gtin && !validGtin(gtin)) {
       setMessage('Check the barcode digits and final check digit before saving.');
@@ -96,7 +101,7 @@ export default function Editor({ id, initial, save, originalToken }: {
       }
     }
     setBusy(true);
-    const status = await save({name, changes:factChanges(facts,edits), expectedRevision:initial?.revision ?? 0, confirmName:confirm,
+    const status = await save({name, nameOrigin, changes:factChanges(facts,edits), expectedRevision:initial?.revision ?? 0, confirmName:confirm,
       replaceConfirmedName:replace, capture:initial ? null : capture}).catch(() => 503);
     if (typeof status === 'string') {
       setBusy(false);
@@ -128,28 +133,29 @@ export default function Editor({ id, initial, save, originalToken }: {
       {initial?.suggestion && <p>Mock color suggestion · {initial.suggestion.value} (center pixel only)</p>}
       <div className="field"><label htmlFor="product-name">Product name{locked ? ' · Confirmed' : ''}</label>
         <input id="product-name" maxLength={120} value={name} readOnly={!!locked}
-          onChange={e=>{setName(e.target.value); setConfirm(false);}}/></div>
+          onChange={e=>{setName(e.target.value); setNameOrigin(undefined); setConfirm(false);}}/></div>
       {initial?.confirmed && <label><input type="checkbox" checked={replace} onChange={e=>{
-        setReplace(e.target.checked); setName(initial.name); setConfirm(false);
+        setReplace(e.target.checked); setName(initial.name); setNameOrigin(undefined); setConfirm(false);
       }}/> Allow replacing my confirmed name on save</label>}
       {!locked && <label><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/> Confirm this product name</label>}
       <Identification capture={capture} saved={key=>key==='name'?initial?.name ?? '':facts[key]?.value ?? ''}
         current={key=>key==='name'?name:edits[key]?.value ?? facts[key]?.value ?? ''}
         allowed={key=>key==='gtin'?facts.gtin?.source!=='UserConfirmed' && !edits.gtin?.confirm:allowed(key)}
-        apply={selected=>{
-          if (selected.name) setName(selected.name);
+        apply={(selected,sources)=>{
+          const origin=(field:string,value:string)=>sources[field+'|'+value]??(field==='gtin'?'Barcode':'OCR');
+          if (selected.name) { setName(selected.name); setNameOrigin(origin('name',selected.name)); }
           const next={...edits};
           for (const field of fields) {
             const value=selected[field];
-            if (value) next[field]={value,confirm:false,replaceConfirmed:false};
+            if (value) next[field]={value,origin:origin(field,value),confirm:false,replaceConfirmed:false};
           }
           setEdits(next);
         }}/>
       <LabelReader allowed={allowed} current={key=>key==='name'?name:edits[key]?.value ?? facts[key]?.value ?? ''}
         stage={(key,value)=>{
           if (!allowed(key)) return;
-          if (key==='name') setName(value);
-          else setEdits(previous=>({...previous,[key]:{value,confirm:false,replaceConfirmed:false}}));
+          if (key==='name') {setName(value);setNameOrigin('OCR');}
+          else setEdits(previous=>({...previous,[key]:{value,origin:'OCR',confirm:false,replaceConfirmed:false}}));
         }}/>
       <div className="draft-facts">
         <h2>Product details</h2>
@@ -166,7 +172,7 @@ export default function Editor({ id, initial, save, originalToken }: {
           const props = {
             id:'fact-'+field, value:edit.value, readOnly, maxLength:sku ? 64 : field === 'description' ? 2000 : 120,
             onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>
-              setEdits({...edits,[field]:{...edit,value:event.target.value,confirm:false}})
+              setEdits({...edits,[field]:{...edit,value:event.target.value,origin:undefined,confirm:false}})
           };
           return <div className="field" key={field}>
             {field === 'sellerSku' && <>
@@ -181,7 +187,7 @@ export default function Editor({ id, initial, save, originalToken }: {
                 'Invalid GTIN. Check the length, digits and final check digit.'}
             </small>}
             {field === 'gtin' && <Scanner current={edit.value} locked={readOnly}
-              onUse={value=>setEdits({...edits,gtin:{...edit,value,confirm:true}})}/>}
+              onUse={value=>setEdits({...edits,gtin:{...edit,value,origin:'Barcode',confirm:true}})}/>}
             <small>{confirmed ? 'Saved · Seller confirmed' : saved ? 'Saved · Seller entered' : 'Not saved'}</small>
             {confirmed && <label className="fact-choice">
               <input type="checkbox" checked={edit.replaceConfirmed}
@@ -196,6 +202,7 @@ export default function Editor({ id, initial, save, originalToken }: {
           </div>;
         })}
       </div>
+      <Extras facts={facts} edits={edits} setEdits={setEdits} history={initial?.history}/>
       <Readiness initial={initial} name={name} edits={edits} confirm={confirm} conflicts={conflicts} saveWarning={saveWarning}/>
       <button disabled={!name.trim()} onClick={submit}>Save private draft</button>
     </fieldset>

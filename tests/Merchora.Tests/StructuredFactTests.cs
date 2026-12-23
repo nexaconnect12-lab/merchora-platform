@@ -12,6 +12,58 @@ namespace Merchora.Tests;
 public sealed class StructuredFactTests
 {
     [Fact]
+    public async Task EvidenceIsRevisionBoundAndDistinctFromConfirmation()
+    {
+        await using var factory = new ApiFactory { SeedStore = true };
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+        var path = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts/{Guid.NewGuid()}";
+        async Task Put(SaveDraft input,HttpStatusCode status)
+        {
+            using var reply = await client.PutAsJsonAsync(path,input);
+            Assert.Equal(status,reply.StatusCode);
+        }
+        var create = new SaveDraft(0,"Orchard test mug",false,false,null,[
+            new("brand","Orchard Demo",Origin:"OCR"),new("gtin","2000000000015",Origin:"Barcode"),
+            new("category","Drinkware",Origin:"Mock DEMO-01"),new("capacity","450 mL"),
+            new("length","12 cm"),new("width","8 cm"),new("height","100 mm"),new("weight","0.35 kg",true),
+            new("tags","tea, kitchen"),new("unit","piece"),new("subcategory","Mugs"),new("color","Blue"),
+            new("size","Medium"),new("material","Steel"),new("condition","New"),
+            new("care","Hand wash",true,Evidence:"Printed base"),
+            new("origin","Japan",true,Evidence:"Box label"),
+            new("warranty","One year",true,Evidence:"Enclosed warranty card")],"Mock DEMO-01");
+        foreach (var edit in new FactEdit[] {
+            new("weight","0 kg"),new("width","1 kg"),new("weight","-1 g"),new("length","1.2222 cm"),
+            new("unit","unknown"),new("condition","Genuine"),new("tags","one, ONE"),
+            new("care","Wash"),new("origin","Japan",true),new("warranty","Lifetime",false,Evidence:"Box label"),
+            new("brand","Invented",Origin:"Mock DEMO-01"),new("color","red",Origin:"Barcode") })
+            await Put(create with { Changes=[edit] },HttpStatusCode.BadRequest);
+        await Put(create,HttpStatusCode.OK);
+        var editDraft = new SaveDraft(1,create.Name,true,false,null,[new("brand","Orchard Demo",true)]);
+        await Put(editDraft with { Changes=[new("category","Bags")] },HttpStatusCode.Conflict);
+        await Put(editDraft with { Changes=[new("weight","250 g")] },HttpStatusCode.Conflict);
+        await Put(editDraft,HttpStatusCode.OK);
+        await Put(editDraft,HttpStatusCode.Conflict);
+        await Put(editDraft with {ExpectedRevision=2,Changes=[
+            new("category","Bags"),new("capacity",""),new("strapDrop","8 in"),
+            new("weight","250 g",false,true),new("care","",false,true)]},HttpStatusCode.OK);
+        var read = (await client.GetFromJsonAsync<DraftView>(path))!;
+        Assert.Equal("8 in",read.Facts["strapDrop"].Value);
+        Assert.False(read.Facts.ContainsKey("capacity"));
+        Assert.False(read.Facts.ContainsKey("care"));
+        Assert.Equal(26,read.History!.Length);
+        Assert.Contains(read.History,e=>e.Field=="category" && e.Origin=="Mock DEMO-01");
+        Assert.Contains(read.History,e=>e.Field=="name" && e.Origin=="Mock DEMO-01");
+        Assert.Contains(read.History,e=>e.Field=="brand" && e.Origin=="OCR" && !e.Confirmed);
+        Assert.Contains(read.History,e=>e.Field=="brand" && e.Origin=="Confirmation" && e.Confirmed);
+        Assert.Contains(read.History,e=>e.Field=="gtin" && e.Origin=="Barcode");
+        Assert.Contains(read.History,e=>e.Field=="care" && e.Evidence=="Printed base");
+        Assert.Contains(read.History,e=>e.Field=="care" && e.Value==null && e.Previous=="Hand wash");
+        Assert.Contains(read.History,e=>e.Field=="weight" && e.Value=="250 g" && e.Previous=="0.35 kg");
+        Assert.Equal(HttpStatusCode.NotFound,(await client.GetAsync(path.Replace(ApiFactory.Store.ToString(),Guid.NewGuid().ToString()))).StatusCode);
+    }
+
+    [Fact]
     public void BlockedEditsPreserveAllFactsAndApproval()
     {
         var draft = new ProductDraft(Guid.NewGuid(),Guid.NewGuid());

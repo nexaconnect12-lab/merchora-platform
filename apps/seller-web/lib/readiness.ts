@@ -1,4 +1,4 @@
-import {fields,validGtin,validSku,type Changes,type DuplicateIdentifier,type Facts} from './draft-facts.ts';
+import {extras,factChanges,fields,validGtin,validSku,type Changes,type DuplicateIdentifier,type Facts} from './draft-facts.ts';
 
 type Saved={facts:Facts; name:string; confirmed:boolean; revision:number};
 export type Snapshot={
@@ -41,9 +41,10 @@ export function readiness(snapshot:Snapshot,conflicts:Conflicts={},saveWarning='
   const warnings=rows.filter(r=>r.warning).length;
   const skuConflict=conflicts.sku===identifierKey(snapshot,'sku');
   const validCount=identifiers.filter(r=>!r.warning && (!skuConflict || r.key==='gtin')).length;
-  const unsaved=rows.some(r=>r.changed || r.pending);
+  const unsaved=rows.some(r=>r.changed || r.pending) || factChanges(initial?.facts??{},edits).some(e=>extras.some(k=>k===e.field));
+  const unchecked=extras.filter(k=>initial?.facts[k]?.source==='UserEntered').length;
   const unresolved=identifiers.filter(r=>r.warning || !r.verified || (skuConflict && r.key!=='gtin')).length;
   const complete=!missing && validCount>0 && !warnings && !skuConflict;
-  const ready=complete && !saveWarning && !unsaved && rows.every(r=>!r.value || r.verified);
-  return {rows,missing,warnings,skuConflict,validCount,unresolved,complete,ready,unsaved};
+  const ready=!unchecked && complete && !saveWarning && !unsaved && rows.every(r=>!r.value || r.verified);
+  return {rows,unchecked,missing,warnings,skuConflict,validCount,unresolved,complete,ready,unsaved};
 }

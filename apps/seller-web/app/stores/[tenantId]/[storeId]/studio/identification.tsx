@@ -10,7 +10,7 @@ import LabelReader from './label-reader';
 export default function Identification({saved,current,allowed,apply,capture}:{
   capture:string|null;
   saved:(key:Key)=>string; current:(key:Key)=>string; allowed:(key:Key)=>boolean;
-  apply:(changes:Partial<Record<Key,string>>)=>void;
+  apply:(changes:Partial<Record<Key,string>>,sources:Record<string,string>)=>void;
 }) {
   const dialog=useRef<HTMLDialogElement>(null);
   const [review,setReview]=useState<Review|null>(null);
@@ -85,7 +85,7 @@ export default function Identification({saved,current,allowed,apply,capture}:{
         })}
         <p>{pending?pending+' choices remaining. ':''}Apply to the editor only. Confirm separately and save to check for duplicates.</p>
         <button type="button" disabled={!!pending || !count} onClick={()=>{
-          if (!pending && count) {apply(edits);dialog.current?.close();}
+          if (!pending && count) {apply(edits,sources);dialog.current?.close();}
         }}>Apply identification ({count})</button>
         <button type="button" className="secondary" onClick={()=>dialog.current?.close()}>Cancel review</button>
       </>}

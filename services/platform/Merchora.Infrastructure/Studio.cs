@@ -133,7 +133,7 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
             .Select(d => new { Draft = d, Count = db.Set<StudioAngle>().Count(a =>
                 a.TenantId == tenant && a.StoreId == store && a.DraftId == d.Id), Bound = db.Set<StudioOriginal>().Any(o =>
                 o.TenantId == tenant && o.StoreId == store && o.DraftId == d.Id) }).SingleOrDefaultAsync(ct);
-        return data == null ? null : View(data.Draft) with { StorageEnabled = objects.Enabled, OriginalBound = data.Bound, AngleCount = data.Draft.OrderedSlots(data.Count).Length, PrimaryPhoto = data.Draft.PrimaryPhoto };
+        return data == null ? null : View(data.Draft) with { History = await History(data.Draft,ct), StorageEnabled = objects.Enabled, OriginalBound = data.Bound, AngleCount = data.Draft.OrderedSlots(data.Count).Length, PrimaryPhoto = data.Draft.PrimaryPhoto };
     }
 
     private async Task<bool> LockEditor(IdentityKey actor, Guid tenant, Guid store, CancellationToken ct)
@@ -189,7 +189,10 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         foreach (var edit in input.Changes ?? [])
         {
             var saved = row.Facts.SingleOrDefault(f => f.Field == edit.Field);
-            if (!draft.Facts.TryGetValue(edit.Field, out var updated))
+            var next = draft.Facts.GetValueOrDefault(edit.Field);
+            Record(row,edit.Field,saved?.Value,next?.Value,saved?.Source == Provenance.UserConfirmed,
+                next?.Source == Provenance.UserConfirmed,edit.Origin,edit.Evidence);
+            if (next is not { } updated)
             {
                 if (saved != null)
                 {
@@ -206,6 +209,8 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
                 saved.Source = updated.Source;
             }
         }
+        Record(row,"name",row.Revision == 0 ? null : row.Name,fact.Value,row.Confirmed,
+            fact.Source == Provenance.UserConfirmed,input.NameOrigin);
         row.Name = fact.Value;
         row.Confirmed = fact.Source == Provenance.UserConfirmed;
         row.Revision++;
@@ -216,7 +221,8 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
             // The unique index also protects against writers outside this transaction's lock protocol.
             return new(true, null, violation.ConstraintName == "UX_StudioFacts_StoreGtin" ? "gtin" : "sku");
         }
+        var result = View(row) with { History = await History(row,ct) };
         await transaction.CommitAsync(ct);
-        return new(true, View(row));
+        return new(true, result);
     }
 }

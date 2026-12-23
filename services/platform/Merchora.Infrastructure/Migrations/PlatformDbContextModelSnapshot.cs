@@ -2464,6 +2464,52 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.StudioEvidence", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Field")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<bool>("Confirmed")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Evidence")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Previous")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Value")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId", "Revision", "Field");
+
+                    b.ToTable("StudioEvidence", (string)null);
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.StudioFact", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -2512,7 +2558,7 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.ToTable("StudioFacts", null, t =>
                         {
-                            t.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description','sellerSku','manufacturerSku','gtin')");
+                            t.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description','sellerSku','manufacturerSku','gtin','subcategory','unit','tags','color','size','material','condition','length','width','height','weight','capacity','strapDrop','sleeveLength','care','origin','warranty')");
 
                             t.HasCheckConstraint("CK_StudioFacts_Gtin", "CASE WHEN \"Field\" <> 'gtin' THEN TRUE\n     WHEN length(\"Value\") IN (8,12,13,14) AND  \"Value\" COLLATE \"C\" ~ '^[0-9]+$'  AND \"GtinKey\" <> '00000000000000'\n     THEN (CAST(substr(\"GtinKey\", 1, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 2, 1) AS integer) * 1 + CAST(substr(\"GtinKey\", 3, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 4, 1) AS integer) * 1 + CAST(substr(\"GtinKey\", 5, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 6, 1) AS integer) * 1 + CAST(substr(\"GtinKey\", 7, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 8, 1) AS integer) * 1 + CAST(substr(\"GtinKey\", 9, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 10, 1) AS integer) * 1 + CAST(substr(\"GtinKey\", 11, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 12, 1) AS integer) * 1 + CAST(substr(\"GtinKey\", 13, 1) AS integer) * 3 + CAST(substr(\"GtinKey\", 14, 1) AS integer) * 1) % 10 = 0 ELSE FALSE END");
 
@@ -3353,6 +3399,15 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "StoreId")
                         .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.StudioEvidence", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.StudioDraft", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

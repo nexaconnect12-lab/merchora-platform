@@ -32,9 +32,13 @@ public sealed class ProductDraft
         Status = DraftStatus.Draft; // Every change invalidates approval.
     }
 
+    public static readonly IReadOnlyList<string> Details = Array.AsReadOnly(new[] {
+        "brand", "category", "model", "description", "sellerSku", "manufacturerSku", "gtin", "subcategory", "unit", "tags", "color", "size", "material", "condition", "length", "width", "height", "weight", "capacity", "strapDrop", "sleeveLength", "care", "origin", "warranty"
+    });
+
     public void ClearDetail(string field, bool explicitUserEdit = false)
     {
-        if (field is not ("brand" or "category" or "model" or "description" or "sellerSku" or "manufacturerSku" or "gtin"))
+        if (!Details.Contains(field))
             throw new ArgumentException("Only optional details can be cleared.", nameof(field));
         if (facts.TryGetValue(field, out var current) && current.Source == Provenance.UserConfirmed && !explicitUserEdit)
             throw new InvalidOperationException("User-confirmed information requires an explicit user edit.");
