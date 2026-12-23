@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-23 - Phase 2 slice 20 - local QR and mock recognition
+
+[Local QR and recognition](modules/product-studio.md#local-qr-and-recognition) delivered for Seller web. Consolidated acceptance passed. Matching is limited to synthetic references. Evidence is temporary. Paid AI, publication and managed scopes remain disabled.
+
+Next is Slice 21, extended facts and durable provenance. The proposed development boundary and final owner closeout remain pending. Physical devices, identity, Admin operations and release remain separate.
+
 ## 2026-12-22 - Phase 2 slice 19 - guided capture and photo editing
 
 [Guided capture](modules/product-studio.md#guided-capture-and-photo-editing) includes local hints, retakes, batch import and explicit layout sync. The consolidated runner passed with synthetic camera and image fixtures and disposable PostgreSQL and MinIO. No shared migration applied. Physical devices, identity, Admin operations and release stay separate.

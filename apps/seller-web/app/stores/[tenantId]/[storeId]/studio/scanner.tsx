@@ -118,7 +118,7 @@ export default function Scanner({current,locked,onUse,review=false}:{
       const result = decodeBarcode(ctx.getImageData(0,0,frame.width,frame.height));
       if (!result) {
         reset();
-        setMessage('Could not identify a single valid barcode. Center one clear code or enter it manually.');
+        setMessage('Could not identify a single valid barcode. Try another label or enter the digits manually. Unsupported QR content is ignored.');
         return;
       }
       setCandidate(result);
@@ -135,7 +135,7 @@ export default function Scanner({current,locked,onUse,review=false}:{
       onClick={()=>{reset(); dialog.current?.showModal();}}>Scan barcode</button>
     <dialog ref={dialog} className="barcode-scan" aria-label="Scan barcode" onClose={reset}>
       <h3>Scan barcode</h3>
-      <p>Center one EAN-8, UPC-A, EAN-13 or ITF-14 barcode. The image stays on this device.</p>
+      <p>Center one EAN-8, UPC-A, EAN-13 or ITF-14 barcode, or a QR with GTIN digits or an exact id.gs1.org GTIN path. Links never open. The image stays on this device.</p>
       <video ref={video} muted playsInline hidden={state!=='camera' && state!=='starting'}/>
       <canvas ref={canvas} hidden={state!=='review'} aria-label="Scanned barcode image"/>
       {state==='busy' && <p role="status">Preparing scan…</p>}

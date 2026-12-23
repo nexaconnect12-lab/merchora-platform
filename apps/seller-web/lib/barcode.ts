@@ -1,4 +1,4 @@
-import { BarcodeFormat, BinaryBitmap, DecodeHintType, HybridBinarizer, MultiFormatOneDReader, RGBLuminanceSource } from '@zxing/library';
+import { BarcodeFormat, BinaryBitmap, DecodeHintType, HybridBinarizer, MultiFormatOneDReader, QRCodeReader, RGBLuminanceSource } from '@zxing/library';
 import { validGtin } from './draft-facts.ts';
 
 const supported = new Map([
@@ -14,6 +14,14 @@ const hints = new Map([
 
 export type Candidate = {digits:string; format:string};
 
+// Treat QR payloads as untrusted text. Never parse arbitrary URLs or forward raw data.
+export function qrCandidate(payload:string):Candidate|null {
+  if (payload.length>64 || /[^\x21-\x7e]/.test(payload)) return null;
+  const path=/^https:\/\/id\.gs1\.org\/01\/([0-9]{14})$/.exec(payload);
+  const digits=path?.[1] ?? payload;
+  return validGtin(digits) ? {digits,format:path?'QR · GS1 GTIN':'QR · GTIN'} : null;
+}
+
 // Sample both axes and both directions. Never choose between different detected products.
 export function decodeBarcode(image:Pick<ImageData,'width'|'height'|'data'>):Candidate|null {
   const {width,height,data} = image;
@@ -28,6 +36,14 @@ export function decodeBarcode(image:Pick<ImageData,'width'|'height'|'data'>):Can
       gray[y*w+x] = (data[i]+2*data[i+1]+data[i+2]) >> 2;
     }
     const bitmap = new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(gray,w,h)));
+    if (!vertical) {
+      let qr;
+      try { qr=new QRCodeReader().decode(bitmap); } catch { /* No readable QR in this frame. */ }
+      if (qr) {
+        found=qrCandidate(qr.getText());
+        if (!found) return null;
+      }
+    }
     for (let n=1; n<32; n++) {
       const y = Math.floor(n*h/32);
       let row;
@@ -40,7 +56,7 @@ export function decodeBarcode(image:Pick<ImageData,'width'|'height'|'data'>):Can
         const digits = result.getText();
         if (!format || digits.length !== format.length || !validGtin(digits)) continue;
         if (found && found.digits !== digits) return null;
-        found = {digits, format:format.name};
+        found ??= {digits, format:format.name};
       }
     }
   }

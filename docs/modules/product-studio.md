@@ -87,7 +87,7 @@ The editor, API and database validate the [GS1 check digit](https://ref.gs1.org/
 
 Choose **Scan barcode** in the private Seller web editor. Use **Start camera** on a secure origin, center one barcode and choose **Read frame**, or select a JPEG, PNG or WebP photo (10 MB, 24 megapixels maximum). Camera access requests video only. Capture, cancellation and leaving the page release the stream. The scan stays separate from the draft's original media.
 
-Bundled ZXing reads EAN-8, UPC-A, EAN-13 and ITF-14 locally. The browser samples horizontal and vertical lines at up to 1920 pixels per side. Different detected codes, missing codes and invalid GTINs require retry or manual entry. Sampling can miss additional labels. Compare the displayed digits against the intended product, including any leading zeros.
+Bundled ZXing reads EAN-8, UPC-A, EAN-13, ITF-14 and [supported QR payloads](#local-qr-and-recognition) locally. The browser samples horizontal and vertical lines at up to 1920 pixels per side. Different detected codes, missing codes and invalid GTINs require retry or manual entry. Sampling can miss additional labels. Compare the displayed digits against the intended product, including any leading zeros.
 
 **Confirm and use GTIN** stages the value and checks pending confirmation. Cancel leaves the editor unchanged. Confirmed GTINs require explicit replacement permission first. **Save private draft** performs the existing authorized, store-scoped duplicate check and persists the seller's choice. Scan images never accompany that request.
 
@@ -188,3 +188,18 @@ Choose several photos for one product or use **Import separate products** to cre
 Save locally, then explicitly sync. The primary follows its photo during moves. Removing it promotes the first remaining angle. Replacement keeps the position and primary choice. Studio shows the primary next to private downloads. Gallery previews remain separate. The new manifest includes primary index. Probe returns the indices of missing originals so a reorder needs no file upload. Old pending transfers retain their prior manifest. A competing layout edit stops sync and leaves the local draft available for comparison.
 
 Apply `20261222135729_StudioPhotoLayout` after PrivateStudioSync before deploying. Legacy rows use slot order and first primary. Saved layouts reference immutable scoped slots and track the last photo revision. Downgrade refuses to discard populated layouts. Replaced originals remain private and available for reuse by digest.
+
+## Local QR and recognition
+
+In **Review product identification**, choose **Scan barcode**. Center a single QR. Only valid GTIN digits or the exact lowercase HTTPS host id.gs1.org with path /01/ and 14 valid digits are accepted. No query, fragment, redirect, alternate host or encoded parameter is supported. The scanner only returns validated digits and format. It never navigates or displays payload text. Check the label yourself because sampling may miss other codes.
+
+Choose the code and any approved OCR values in review, then select **Local mock catalog** and **Check local references**. Off is the default. A local provider receives the selected GTIN, name, brand, model and editor RGB preview. Only synthetic examples are available.
+
+| Demo | GTIN | Brand and model | Product | 256 × 256 RGB card |
+| --- | --- | --- | --- | --- |
+| DEMO-01 | 2000000000015 | Orchard Demo, OM-01 | Orchard test mug | Red upper half, blue lower half |
+| DEMO-02 | 2000000000022 | Harbor Demo, HT-02 | Harbor test tote | Blue upper half, red lower half |
+
+A valid equivalent GTIN, exact title, brand and model pair or exact test card can match. Medium means one matching signal and High means multiple agreeing signals. These are deterministic demo labels, with no statistical calibration or authenticity assurance. Conflicting evidence or unknown inputs withhold suggestions. Retry with a clearer photo or product label. Compare category and description against the actual product before staging. Choose each field, apply to the editor, then confirm and save separately.
+
+Each review limits uncached calls to 12 including failures, caches successful evaluations in memory and shows model, elapsed time, usage and zero cost. Provider failure allows manual retry. Closing the dialog drops results. No paid adapter, credential, external lookup or publication path is configured. Evidence history remains Slice 21.

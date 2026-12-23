@@ -133,7 +133,7 @@ export default function Editor({ id, initial, save, originalToken }: {
         setReplace(e.target.checked); setName(initial.name); setConfirm(false);
       }}/> Allow replacing my confirmed name on save</label>}
       {!locked && <label><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/> Confirm this product name</label>}
-      <Identification saved={key=>key==='name'?initial?.name ?? '':facts[key]?.value ?? ''}
+      <Identification capture={capture} saved={key=>key==='name'?initial?.name ?? '':facts[key]?.value ?? ''}
         current={key=>key==='name'?name:edits[key]?.value ?? facts[key]?.value ?? ''}
         allowed={key=>key==='gtin'?facts.gtin?.source!=='UserConfirmed' && !edits.gtin?.confirm:allowed(key)}
         apply={selected=>{

@@ -1,5 +1,9 @@
 # Risk register
 
+## 2026-12-23 - Local QR and synthetic recognition
+
+A valid check digit cannot establish identity. A QR may be unrelated to the product and the decoder can miss additional symbols. Keep the scanner restricted to validated GTINs and never navigate payloads. Demo matches can coincide with real identifiers. Confidence counts matching inputs, including potentially correlated evidence. Retain explicit seller review and validate real labels separately before device approval.
+
 ## 2026-12-22 - Guided capture and retained media
 
 Simple edge and brightness measurements may flag a sharp plain product or miss a blurred label. Treat hints as advisory. Validate real indoor, outdoor and shop conditions on phones before device sign-off. Replaced and removed originals stay private and consume storage beyond the six active angles. Review retention, access and capacity before deployment.

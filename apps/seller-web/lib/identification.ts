@@ -16,6 +16,17 @@ export function collect(review:Review,key:Key,value:string,current:string):Revie
   return {...review,[key]:{options:[...options,value]}};
 }
 
+// Changing the lookup inputs invalidates any suggestions derived from the earlier match.
+export function withoutReference(review:Review,sources:Record<string,string>) {
+  const next:Review={};
+  for (const key of Object.keys(review) as Key[]) {
+    const row=review[key]!;
+    const options=row.options.filter(option=>!sources[key+'|'+option]);
+    if (options.length) next[key]={options,choice:row.choice && !options.includes(row.choice)?undefined:row.choice};
+  }
+  return next;
+}
+
 export function resolveReview(review:Review,allowed:(key:Key)=>boolean) {
   const edits:Partial<Record<Key,string>>={};
   let pending=0;

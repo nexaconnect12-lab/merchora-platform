@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23 - Phase 2 local QR and mock recognition
+
+Review checked GTINs from QR images and compare selected identification evidence with two synthetic references. Stage individual mock suggestions for seller review. Unknown and conflicting inputs request more evidence.
+
 ## 2026-12-22 - Phase 2 guided capture and photo editing
 
 Quick capture adds camera framing, local quality warnings, retakes, separate-product batch import and reversible layout edits. Select a primary photo and sync new bindings without replacing stored originals.

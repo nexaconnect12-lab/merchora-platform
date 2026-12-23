@@ -1,17 +1,20 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
-import {collect,resolveReview,type Key,type Review} from '../../../../../lib/identification.ts';
+import {collect,withoutReference,resolveReview,type Key,type Review} from '../../../../../lib/identification.ts';
 import {targets,labels} from '../../../../../lib/label-text.ts';
+import Recognition from './recognition';
 import Scanner from './scanner';
 import LabelReader from './label-reader';
 
-export default function Identification({saved,current,allowed,apply}:{
+export default function Identification({saved,current,allowed,apply,capture}:{
+  capture:string|null;
   saved:(key:Key)=>string; current:(key:Key)=>string; allowed:(key:Key)=>boolean;
   apply:(changes:Partial<Record<Key,string>>)=>void;
 }) {
   const dialog=useRef<HTMLDialogElement>(null);
   const [review,setReview]=useState<Review|null>(null);
+  const [sources,setSources]=useState<Record<string,string>>({});
   const [notice,setNotice]=useState('');
   const {pending,edits}=resolveReview(review ?? {},allowed);
   const count=Object.keys(edits).length;
@@ -23,15 +26,20 @@ export default function Identification({saved,current,allowed,apply}:{
     return ()=>window.removeEventListener('pagehide',leave);
   },[]);
 
-  function add(key:Key,value:string) {
+  function add(key:Key,value:string,source?:string) {
     if (!allowed(key)) return;
+    const id=key+'|'+value;
+    if (!review) return;
+    const reset=!source && ['gtin','name','brand','model'].includes(key);
+    if (reset) setSources({});
+    if(source) setSources(old=>({...old,[id]:source}));
     setNotice('Matching values are skipped. Choose how to handle each difference below.');
-    setReview(previous=>previous && collect(previous,key,value,current(key)));
+    setReview(previous=>previous && collect(reset?withoutReference(previous,sources):previous,key,value,current(key)));
   }
 
   return <>
     <button type="button" onClick={()=>{
-      setReview({});setNotice('');dialog.current?.showModal();
+      setReview({});setSources({});setNotice('');dialog.current?.showModal();
     }}>Review product identification</button>
     <dialog className="barcode-scan identification" aria-label="Product identification review"
       ref={dialog} onClose={event=>{
@@ -43,6 +51,7 @@ export default function Identification({saved,current,allowed,apply}:{
         <p>Scan a barcode or read a label. Repeat to compare multiple readings. Confirmed details are locked.</p>
         <Scanner review current={current('gtin')} locked={!allowed('gtin')} onUse={value=>add('gtin',value)}/>
         <LabelReader review current={current} allowed={allowed} stage={add}/>
+        <Recognition sources={sources} capture={capture} current={current} review={review} allowed={allowed} add={add}/>
         <p role="status">{notice}</p>
         {(['gtin',...targets] as const).map(key=>{
           const row=review[key];
@@ -51,7 +60,13 @@ export default function Identification({saved,current,allowed,apply}:{
           const source=key==='gtin'?'Barcode':'Label';
           if (!before && !now && !row) return null;
           function choose(choice:string|null) {
-            if (row) setReview({...review,[key]:{...row,choice}});
+            if (!row) return;
+            const next={...review,[key]:{...row,choice}};
+            if (['gtin','name','brand','model'].includes(key) &&
+                (row.choice && !sources[key+'|'+row.choice] || choice && !sources[key+'|'+choice])) {
+              setReview(withoutReference(next,sources));
+              setSources({});
+            } else setReview(next);
           }
           return <section key={key} aria-label={title}>
             <h4>{title}</h4>
@@ -63,7 +78,7 @@ export default function Identification({saved,current,allowed,apply}:{
                 onChange={()=>choose(null)}/>Keep editor value</label>
               {row.options.map(value=><label key={value}>
                 <input type="radio" name={'pick-'+key} checked={row.choice===value}
-                  onChange={()=>choose(value)}/>{source} · {value}
+                  onChange={()=>choose(value)}/>{sources[key+'|'+value] ?? source} · {value}
               </label>)}
             </>}
           </section>;

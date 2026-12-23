@@ -1,3 +1,4 @@
+import {QRCodeWriter,BarcodeFormat} from '@zxing/library';
 import { bars } from './barcode-fixture.mjs';
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
@@ -216,6 +217,51 @@ try {
   phase='duplicate SKU feedback retains edits';
   const skuPage = await context.newPage();
   await skuPage.goto(origin+'/stores/'+ids.tenantId+'/'+ids.skuStoreId+'/studio');
+  phase='local QR and mock review';
+  const qrReview=skuPage.locator('dialog.identification[open]');
+  const localRequests=[];
+  const audit=r=>{if(r.method()!=='GET'||new URL(r.url()).origin!==origin) localRequests.push(r.method());};
+  skuPage.on('request',audit);
+  await skuPage.getByText('Review product identification').click();
+  await qrReview.getByText('Scan barcode',{exact:true}).first().click();
+  const qrDialog=qrReview.locator('dialog[open]');
+  async function qrPhoto(payload) {
+    const bits=new QRCodeWriter().encode(payload,BarcodeFormat.QR_CODE,192,192,null);
+    const black=[];
+    for(let i=0;i<192*192;i++) if(bits.get(i%192,Math.floor(i/192))) black.push(i);
+    const png=await skuPage.evaluate(black=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=192;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='white';ctx.fillRect(0,0,192,192);
+      ctx.fillStyle='black';
+      for(const i of black) ctx.fillRect(i%192,Math.floor(i/192),1,1);
+      return canvas.toDataURL().split(',')[1];
+    },black);
+    await qrDialog.getByLabel('Barcode photo').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  }
+  await qrPhoto('https://example.invalid/2000000000015');
+  await qrDialog.getByText(/Unsupported QR/).waitFor({timeout:5000});
+  await qrPhoto('https://id.gs1.org/01/02000000000015');
+  await qrDialog.getByText('Add barcode to review').click({timeout:5000});
+  await qrReview.getByRole('radio',{name:/02000000000015/}).check();
+  await qrReview.getByLabel('Provider').selectOption('mock');
+  const match=qrReview.getByText('Check local references');
+  await match.click();
+  await qrReview.getByText(/Medium confidence/).waitFor({timeout:4000});
+  await match.click();
+  await qrReview.getByText(/Cached/).waitFor({timeout:4000});
+  await qrReview.getByText('Review Category',{exact:true}).click();
+  await qrReview.getByRole('radio',{name:/Mock DEMO-01/}).check();
+  assert.equal(await skuPage.locator('#fact-category').inputValue(),'');
+  await qrReview.getByText('Apply identification (2)').click();
+  assert.equal(await skuPage.locator('#fact-category').inputValue(),'Drinkware');
+  assert.equal(await skuPage.getByLabel('Confirm GTIN on save').isChecked(),false);
+  assert.deepEqual(localRequests,[]);
+  skuPage.off('request',audit);
+  // Keep the local-only review within the existing page and API request budget.
+  await skuPage.locator('#fact-category').fill('');
+  await skuPage.locator('#fact-gtin').fill('');
   await skuPage.locator('#product-name').fill('Unsaved SKU mug');
   await skuPage.getByLabel('Seller SKU',{exact:true}).fill('0007-test');
   await skuPage.getByLabel('Confirm Seller SKU on save').check();
@@ -354,6 +400,7 @@ try {
     await offline.locator('#unlock').click();
     await offline.getByText('Resume sync',{exact:true}).click();
     await offline.getByText(/Sync complete/).waitFor({timeout:15000});
+    phase='resume offset count '+offsets.length+' at '+offsets[0];
     check(offsets.length===1 && offsets[0]===1048576,'Unexpected resume offset');
     phase='read synced photo';
     const synced=await context.newPage();
@@ -370,11 +417,13 @@ try {
     await offline.locator('#save').click();
     await offline.getByText('Sync now',{exact:true}).click();
     await offline.getByText(/Sync complete.*revision 2/).waitFor();
+    phase='reorder append count '+offsets.length;
     check(offsets.length===1,'Reorder uploaded duplicate bytes');
     await synced.reload();
     await synced.locator('li').filter({hasText:'Download angle 2'}).getByText(/Primary/).waitFor();
     const firstLink=await synced.getByText('Download angle 1').getAttribute('href');
     const reordered=await context.request.get(new URL(firstLink,synced.url()).href);
+    phase='reorder download '+reordered.status();
     check((await reordered.body()).equals(second.buffer),'Reordered angle mismatch');
     await synced.close();
   }

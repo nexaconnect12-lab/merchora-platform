@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {collect,resolveReview} from '../lib/identification.ts';
+import {collect,resolveReview,withoutReference} from '../lib/identification.ts';
+
+test('Changed lookup evidence drops old reference choices and preserves manual alternatives',()=>{
+  const updated=withoutReference({
+    category:{options:['Drinkware'],choice:'Drinkware'},
+    model:{options:['OM-01','Other'],choice:'OM-01'},
+    gtin:{options:['96385074'],choice:'96385074'}
+  },{'category|Drinkware':'Mock DEMO-01','model|OM-01':'Mock DEMO-01'});
+  assert.equal(updated.category,undefined);
+  assert.deepEqual(updated.model.options,['Other']);
+  assert.equal(resolveReview(updated,()=>true).pending,1);
+  assert.deepEqual(resolveReview(updated,key=>key!=='model').edits,{gtin:'96385074'});
+});
 
 test('New evidence resets only its own choice and blocks partial application',()=>{
   const start={model:{options:['AB'],choice:'AB'},brand:{options:['Demo'],choice:'Demo'}};
