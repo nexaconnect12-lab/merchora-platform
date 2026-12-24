@@ -29,6 +29,7 @@ export default function Versions({id,sources,primary,initial,create}:{
   const [history,setHistory]=useState(initial);
   const [selected,setSelected]=useState<Version>();
   const [busy,setBusy]=useState(false);
+  const [empty,setEmpty]=useState(false);
   const [retry,setRetry]=useState('');
   const [message,setMessage]=useState('');
   const [blocked,setBlocked]=useState(false);
@@ -40,7 +41,7 @@ export default function Versions({id,sources,primary,initial,create}:{
   const format=selected?.edit?.format ?? 'png';
 
   async function save() {
-    if (!edit || busy || blocked) return;
+    if (!edit || empty || busy || blocked) return;
     const operation=retry || crypto.randomUUID();
     setBusy(true);
     setMessage('Creating a private version…');
@@ -51,6 +52,9 @@ export default function Versions({id,sources,primary,initial,create}:{
       setHistory([result,...history]);
       setSelected(result);
       setMessage('Version '+result.number+' saved privately.');
+    } else if (result===400 && edit.cutout) {
+      setRetry('');
+      setMessage('Could not render this cutout. Check the crop and reduce tolerance before saving again.');
     } else if (result>=500 || result===429) {
       setRetry(operation);
       setMessage('Save unconfirmed. Retry the same request or reload to check history.');
@@ -73,9 +77,9 @@ export default function Versions({id,sources,primary,initial,create}:{
             {choices.map(s=><option key={s} value={s}>{label(s)}{s==='angle-'+primary?' · Primary':''}</option>)}
           </select>
         </label>
-        {source && <PhotoEditor key={source} src={src} edit={edit} change={setEdit} locked={busy || !!retry || blocked}/>}
+        {source && <PhotoEditor key={source} src={src} edit={edit} change={setEdit} onEmpty={setEmpty} locked={busy || !!retry || blocked}/>}
         {history.length>=50 ? <p>All 50 version slots are used.</p> :
-          <button disabled={!edit || busy || blocked} onClick={save}>{retry?'Retry save':'Create private version'}</button>}
+          <button disabled={!edit || empty || busy || blocked} onClick={save}>{retry?'Retry save':'Create private version'}</button>}
         <p role="status">{message}</p>
         {(blocked || retry) && <button className="secondary" onClick={()=>location.reload()}>Reload history</button>}
       </>}
@@ -93,6 +97,7 @@ export default function Versions({id,sources,primary,initial,create}:{
           Version {v.number} · {label(v.source)}
         </button>
         <small>Draft v{v.revision} · {v.width} × {v.height} · {v.method}</small>
+        {v.edit?.cutout && <small>Background {v.edit.cutout.background} · Tolerance {v.edit.cutout.tolerance}</small>}
         {v.edit && <small>{v.edit.rotation}° · Crop {v.edit.width} × {v.edit.height} at ({v.edit.x}, {v.edit.y})</small>}
         <time dateTime={v.createdAt}>{new Date(v.createdAt).toUTCString()}</time>
       </li>)}</ol>

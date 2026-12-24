@@ -2,6 +2,14 @@
 
 ## Phase 3 · Private photo versions
 
+### Isolate a product
+
+Select a photo and leave some backdrop around the product. Under **Isolate product**, choose **Transparent** (PNG or WebP) or **Solid color** and select a color. Choosing transparency switches JPEG to PNG. Pick a corner of the rotated crop that shows the backdrop. Raise tolerance to remove more background or lower it to recover similar product colors. Check the preview against the checkerboard. **Keep original** disables removal. **Create private version** saves a separate result with the settings in history.
+
+The local edge-cutout method samples one output corner and removes pixels connected to any edge through matching neighbors (horizontal or vertical). Each RGB channel must be within tolerance (0–160, default 32). Transparent edges are eligible. A transparent sample matches only transparency. Enclosed details remain. Solid fills composite behind the remaining foreground. Empty results are rejected. This works best on plain backdrops. Shadows, complex scenes, enclosed openings and similar product colors can require a different crop or source. Browser resampling and final server encoding can affect edges. Check the saved version before reusing it.
+
+### Crop, format and save
+
 Save pending draft changes and choose **Open Photo Studio**. Select a private original, saved angle, lower-resolution Gallery preview or earlier version. Drag the crop frame or enter pixel coordinates. Choose a ratio preset or custom dimensions, rotate in quarter turns and set the longest output edge. The preview preserves proportions and limits output to the crop size or 1,024 pixels, whichever is smaller.
 
 Choose PNG, JPEG (white background) or WebP. Check the preview and choose **Create private version**. The server applies encoded orientation, rotation and the crop in rotated coordinates, resizes and encodes without original metadata. JPEG and WebP use quality 90. Earlier PNG versions remain readable. Saving leaves the primary photo, confirmed facts, evidence and readiness unchanged. No paid AI, approval or publication runs.

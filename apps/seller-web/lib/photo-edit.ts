@@ -1,8 +1,14 @@
-export type Edit = {x:number;y:number;width:number;height:number;rotation:number;longEdge:number;format:'png'|'jpeg'|'webp'};
+export type Cutout = {background:string;corner:number;tolerance:number};
+export type Edit = {x:number;y:number;width:number;height:number;rotation:number;longEdge:number;format:'png'|'jpeg'|'webp';cutout?:Cutout|null};
 export type Size = {width:number;height:number};
 
 export function validEdit(e:Edit) {
-  if (!e || typeof e!=='object' || Object.keys(e).length!==7) return false;
+  if (!e || typeof e!=='object' || Object.keys(e).length!==('cutout' in e?8:7)) return false;
+  const m=e.cutout;
+  if (m!=null && (typeof m!=='object' || Object.keys(m).length!==3 ||
+    !Number.isInteger(m.corner) || m.corner<0 || m.corner>3 ||
+    !Number.isInteger(m.tolerance) || m.tolerance<0 || m.tolerance>160 ||
+    typeof m.background!=='string' || (m.background==='transparent'?e.format==='jpeg':!/^#[a-f0-9]{6}$/i.test(m.background)))) return false;
   return [e.x,e.y,e.width,e.height,e.rotation,e.longEdge].every(Number.isInteger) &&
     e.x>=0 && e.y>=0 && e.width>0 && e.height>0 && e.x+e.width<=8192 && e.y+e.height<=8192 &&
     [0,90,180,270].includes(e.rotation) && e.longEdge>0 && e.longEdge<=limit(e) &&

@@ -97,7 +97,8 @@ public sealed partial class Studio : IPhotoVersions
                 TenantId = tenant, StoreId = store, DraftId = id, Number = input.Head!.Value + 1,
                 Operation = input.Operation, Revision = input.Revision, Source = input.Source!,
                 SourceDigest = SHA256.HashData(bytes), Edit = input.Edit,
-                Method = input.Edit == null ? "fit-1024-png-v1" : $"crop-fit-{input.Edit.Format}-v1",
+                Method = input.Edit == null ? "fit-1024-png-v1" : input.Edit.Cutout != null ?
+                    $"edge-cutout-{input.Edit.Format}-v1" : $"crop-fit-{input.Edit.Format}-v1",
                 Width = width, Height = height, CreatedAt = DateTimeOffset.UtcNow,
                 Bytes = output, Digest = SHA256.HashData(output)
             };
@@ -154,7 +155,7 @@ public sealed partial class Studio : IPhotoVersions
         using var output = new SKBitmap(width,height,SKColorType.Rgba8888,SKAlphaType.Premul);
         using (var canvas = new SKCanvas(output))
         {
-            canvas.Clear(edit?.Format == "jpeg" ? SKColors.White : SKColors.Transparent);
+            canvas.Clear(edit is { Format:"jpeg", Cutout:null } ? SKColors.White : SKColors.Transparent);
             canvas.Scale((float)width/cropWidth,(float)height/cropHeight);
             canvas.Translate(-x,-y);
             canvas.Translate(turn is 90 or 180 ? rotatedWidth : 0,turn is 180 or 270 ? rotatedHeight : 0);
@@ -173,6 +174,7 @@ public sealed partial class Studio : IPhotoVersions
             using var image = SKImage.FromBitmap(source);
             canvas.DrawImage(image,0,0,new SKSamplingOptions(SKFilterMode.Linear));
         }
+        if (edit?.Cutout is {} mask && !Isolate(output,mask)) return null;
         var format = edit?.Format switch
         {
             "jpeg" => SKEncodedImageFormat.Jpeg,
@@ -181,5 +183,44 @@ public sealed partial class Studio : IPhotoVersions
         };
         using var encoded = output.Encode(format,format == SKEncodedImageFormat.Png ? 100 : 90);
         return encoded == null || encoded.Size > 5_000_000 ? null : (encoded.ToArray(),width,height);
+    }
+
+    // Match the browser's four-connected edge fill. Only visit each output pixel once.
+    private static bool Isolate(SKBitmap bitmap, Cutout mask)
+    {
+        int w=bitmap.Width, h=bitmap.Height;
+        var pixels=bitmap.Pixels;
+        var sample=pixels[(mask.Corner>=2 ? (h-1)*w : 0)+(mask.Corner%2)*(w-1)];
+        var seen=new bool[pixels.Length];
+        var queue=new int[pixels.Length];
+        int count=0;
+        void Visit(int i)
+        {
+            if (seen[i]) return;
+            seen[i]=true;
+            var p=pixels[i];
+            if (p.Alpha==0 || (sample.Alpha!=0 && Math.Abs(p.Red-sample.Red)<=mask.Tolerance &&
+                Math.Abs(p.Green-sample.Green)<=mask.Tolerance && Math.Abs(p.Blue-sample.Blue)<=mask.Tolerance))
+                queue[count++]=i;
+        }
+        for (int x=0;x<w;x++) { Visit(x); Visit((h-1)*w+x); }
+        for (int y=0;y<h;y++) { Visit(y*w); Visit(y*w+w-1); }
+        for (int n=0;n<count;n++)
+        {
+            int i=queue[n];
+            pixels[i]=SKColors.Transparent;
+            if (i%w>0) Visit(i-1);
+            if (i%w<w-1) Visit(i+1);
+            if (i>=w) Visit(i-w);
+            if (i<pixels.Length-w) Visit(i+w);
+        }
+        if (!pixels.Any(p=>p.Alpha!=0)) return false;
+        bitmap.Pixels=pixels;
+        if (mask.Background!="transparent")
+        {
+            using var canvas=new SKCanvas(bitmap);
+            canvas.DrawColor(SKColor.Parse(mask.Background),SKBlendMode.DstOver);
+        }
+        return true;
     }
 }

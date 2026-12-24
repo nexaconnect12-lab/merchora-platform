@@ -3,14 +3,23 @@ using System.Text.Json.Serialization;
 namespace Merchora.Application;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record Cutout(string Background, [property: JsonRequired] int Corner, [property: JsonRequired] int Tolerance)
+{
+    public bool Accepts(string format) => Corner is >= 0 and <= 3 && Tolerance is >= 0 and <= 160 &&
+        (Background == "transparent" ? format != "jpeg" :
+            Background is {Length:7} && Background[0]=='#' && Background.Skip(1).All(char.IsAsciiHexDigit));
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PhotoEdit(
     [property: JsonRequired] int X, [property: JsonRequired] int Y, int Width, int Height,
-    [property: JsonRequired] int Rotation, int LongEdge, string Format)
+    [property: JsonRequired] int Rotation, int LongEdge, string Format, Cutout? Cutout = null)
 {
     [JsonIgnore]
     public bool Valid => X is >= 0 and < 8192 && Y is >= 0 and < 8192 &&
         Width is > 0 and <= 8192 && Height is > 0 and <= 8192 && Rotation is 0 or 90 or 180 or 270 &&
-        LongEdge is > 0 and <= 1024 && LongEdge <= Math.Max(Width,Height) && Format is "png" or "jpeg" or "webp";
+        LongEdge is > 0 and <= 1024 && LongEdge <= Math.Max(Width,Height) && Format is "png" or "jpeg" or "webp" &&
+        (Cutout == null || Cutout.Accepts(Format));
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

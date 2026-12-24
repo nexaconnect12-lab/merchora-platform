@@ -12,6 +12,46 @@ namespace Merchora.Tests;
 public sealed class StudioTests
 {
     [Fact]
+    public async Task EdgeCutoutsKeepEnclosedDetailsAndBindBackgroundToImmutableHistory()
+    {
+        await using var factory = new ApiFactory { SeedStore = true };
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+        var path = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts/{Guid.NewGuid()}";
+        var rgb = new byte[256*256*3];
+        for (int y=50;y<200;y++)
+            for (int x=50;x<200;x++)
+                if (x<90 || x>150 || y<90 || y>150) rgb[(y*256+x)*3]=150;
+        (await client.PutAsJsonAsync(path,new SaveDraft(0,"Ring",true,false,rgb))).EnsureSuccessStatusCode();
+        var before=await client.GetStringAsync(path);
+        var versions=path+"/versions";
+        var mask=new Cutout("transparent",0,32);
+        var edit=new PhotoEdit(0,0,256,256,0,256,"png",mask);
+        var request=new CreatePhotoVersion(Guid.NewGuid(),1,0,"preview",edit);
+        foreach (var bad in new[]{edit with {Format="jpeg"},edit with {Cutout=mask with {Corner=4}},
+            edit with {Cutout=mask with {Background="#bad"}},edit with {Cutout=mask with {Tolerance=161}},
+            edit with {Cutout=mask with {Tolerance=150}}})
+            Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync(versions,request with {Edit=bad})).StatusCode);
+        (await client.PostAsJsonAsync(versions,request)).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync(versions,request)).EnsureSuccessStatusCode();
+        var png=await client.GetByteArrayAsync(versions+"/1");
+        using var first=SkiaSharp.SKBitmap.Decode(png);
+        Assert.Equal(0,first.GetPixel(10,10).Alpha);
+        Assert.Equal(150,first.GetPixel(60,60).Red);
+        Assert.Equal(SkiaSharp.SKColors.Black,first.GetPixel(120,120));
+        var solid=edit with {Cutout=mask with {Background="#123456"}};
+        Assert.Equal(HttpStatusCode.Conflict,(await client.PostAsJsonAsync(versions,request with {Edit=solid})).StatusCode);
+        (await client.PostAsJsonAsync(versions,new CreatePhotoVersion(Guid.NewGuid(),1,1,"version-1",solid))).EnsureSuccessStatusCode();
+        using var second=SkiaSharp.SKBitmap.Decode(await client.GetByteArrayAsync(versions+"/2"));
+        Assert.Equal(new SkiaSharp.SKColor(18,52,86),second.GetPixel(10,10));
+        Assert.Equal(first.GetPixel(60,60),second.GetPixel(60,60));
+        var history=(await client.GetFromJsonAsync<VersionInfo[]>(versions))!;
+        Assert.Equal(new[]{solid,edit},history.Select(v=>v.Edit));
+        Assert.Equal(png,await client.GetByteArrayAsync(versions+"/1"));
+        Assert.Equal(before,await client.GetStringAsync(path));
+    }
+
+    [Fact]
     public async Task EditsRotateBeforeCroppingAndBindTheExactRecipeToTheVersion()
     {
         await using var factory = new ApiFactory { SeedStore = true };

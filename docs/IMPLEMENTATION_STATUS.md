@@ -1,5 +1,13 @@
 # Implementation status
 
+## Phase 3 · Slice 3 — Local foreground isolation
+
+Seller web and the server renderer support [edge-connected background removal](modules/product-studio.md#isolate-a-product). Optional corner, tolerance and background settings use the existing immutable edit record. No schema change is required. Update the API and Seller web together. Paid AI, publication and managed scopes remain disabled.
+
+All 654 non-live .NET tests and 99 Seller tests passed, along with the production Seller build. API tests decoded saved versions, checked foreground and enclosed details, replay conflicts, empty-mask rejection, unchanged drafts and prior bytes. From apps/seller-web, run `node tests/cutout-browser.mjs` to check the editor at 390 px with a synthetic image and simulated save. This passed separately from API persistence tests. Live stack, real product accuracy and physical devices were not exercised in this slice.
+
+Phase 3 remains open pending later slices and owner closeout. Local product-preserving enhancement is proposed next.
+
 ## Phase 3 · Slice 2 — Interactive photo editing
 
 Seller web now saves cropped, rotated and resized PNG, JPEG and WebP images as immutable private versions. See [Photo Studio](modules/product-studio.md#phase-3--private-photo-versions) for usage and migration order.
