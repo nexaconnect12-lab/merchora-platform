@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Phase 3 · Slice 1 complete.** [Private Photo Studio versions](modules/product-studio.md#phase-3--private-photo-versions) are available in Seller web. The [Phase 2 private development boundary](PHASE_2_ACCEPTANCE.md) remains closed. Paid AI, publication and managed scopes remain disabled.
+**Phase 3 · Slice 2 complete.** Seller web supports [interactive editing and private photo versions](modules/product-studio.md#phase-3--private-photo-versions). The [Phase 2 private development boundary](PHASE_2_ACCEPTANCE.md) remains closed. Paid AI, publication and managed scopes remain disabled.
 
 **Phase 2 delivery summary.** [Private Seller draft capture](modules/product-studio.md) is delivered. [Private original storage and retrieval](modules/product-studio.md#phase-2--private-originals) are delivered. The [private Studio Gallery](modules/product-studio.md#phase-2--private-studio-gallery) supports paging, combined name search and filters, name ordering and authorized previews. [Multi-selection and read-only batch review](modules/product-studio.md#phase-2--read-only-batch-review) are delivered. [Structured draft facts](modules/product-studio.md#phase-2--structured-draft-facts) include brand, category, model, description and individual seller confirmation. [Seller and manufacturer SKU management](modules/product-studio.md#phase-2--product-identification) supports separate confirmation and store-scoped duplicate detection. [Manual barcode entry](modules/product-studio.md#phase-2--manual-barcode-entry) validates GTINs and detects equivalent codes within a store. [Local barcode scanning](modules/product-studio.md#phase-2---local-barcode-scanning) adds camera and photo review. [Phone acceptance](modules/product-studio.md#phone-acceptance) has Android emulator evidence. Both physical browsers remain pending. [Local English label OCR](modules/product-studio.md#local-label-ocr) supports individual approval of product name, brand, model and SKU suggestions. [Unified identification review](modules/product-studio.md#unified-identification-review) combines local readings with draft edits and explicit conflict choices. [Identification readiness](modules/product-studio.md#identification-readiness) provides advisory checks in the private editor. [Gallery readiness](modules/product-studio.md#gallery-readiness) includes saved status filters, missing facts and read-only batch summaries. [Phase 1](PHASE_1_ACCEPTANCE.md) remains complete. [Admin approvals](deployment/admin-s6-operations.md) remain open and managed scopes stay disabled.
 
@@ -195,7 +195,7 @@ See the [ten-area gap review](PHASE_2_ACCEPTANCE.md#roadmap-reconciliation) and 
 
 ### Phase 3 — Professional photo studio
 
-Slice 1 delivers private source selection, a local PNG rendering method, immutable version storage, history and authorized retrieval. Next proposed slice is seller-controlled crop, resize and rotation. Explicit approval and restoration are later work.
+Slices 1 and 2 deliver private source selection, crop presets, resize, rotation, PNG/JPEG/WebP formatting, immutable history and authorized retrieval. Slice 3 is proposed for local background removal and product segmentation. Explicit approval and restoration are later work.
 
 - Background removal.
 - Product segmentation.

@@ -1,11 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import PhotoEditor from './photo-editor';
+import type { Edit } from '../../../../../../lib/photo-edit.ts';
 
 export type Version = {number:number; revision:number; source:string; method:string;
-  width:number; height:number; createdAt:string};
+  width:number; height:number; createdAt:string; edit:Edit|null};
 
 function label(source:string) {
+  if (source.startsWith('version-')) return 'Saved version '+source.slice(8);
   if (source==='preview') return 'Gallery preview';
   if (source==='original') return 'Private original';
   return 'Angle '+source.slice(6);
@@ -19,26 +22,29 @@ function Picture({src,alt,ready}:{src:string;alt:string;ready?:()=>void}) {
 
 export default function Versions({id,sources,primary,initial,create}:{
   id:string; sources:string[]; primary:number; initial:Version[];
-  create:(source:string,operation:string,head:number)=>Promise<Version|number>;
+  create:(source:string,operation:string,head:number,edit:Edit)=>Promise<Version|number>;
 }) {
   const [source,setSource]=useState('');
-  const [loaded,setLoaded]=useState(false);
+  const [edit,setEdit]=useState<Edit>();
   const [history,setHistory]=useState(initial);
   const [selected,setSelected]=useState<Version>();
   const [busy,setBusy]=useState(false);
   const [retry,setRetry]=useState('');
   const [message,setMessage]=useState('');
   const [blocked,setBlocked]=useState(false);
-  const src=source==='preview' ? 'preview?id='+id+'&size=preview' :
-    'original?draft='+id+(source==='original'?'':'&angle='+(Number(source.slice(6))-1));
   const image=(n:number)=>'preview?id='+id+'&version='+n;
+  const choices=[...sources,...history.map(v=>'version-'+v.number)];
+  const src=source.startsWith('version-') ? image(Number(source.slice(8))) :
+    source==='preview' ? 'preview?id='+id+'&size=preview' :
+    'original?draft='+id+(source==='original'?'':'&angle='+(Number(source.slice(6))-1));
+  const format=selected?.edit?.format ?? 'png';
 
   async function save() {
-    if (!loaded || busy || blocked) return;
+    if (!edit || busy || blocked) return;
     const operation=retry || crypto.randomUUID();
     setBusy(true);
-    setMessage('Creating a private PNG…');
-    const result=await create(source,operation,history[0]?.number ?? 0).catch(()=>503);
+    setMessage('Creating a private version…');
+    const result=await create(source,operation,history[0]?.number ?? 0,edit).catch(()=>503);
     setBusy(false);
     if (typeof result!=='number') {
       setRetry('');
@@ -58,19 +64,18 @@ export default function Versions({id,sources,primary,initial,create}:{
   return <div className="photo-workspace">
     <section className="form-panel">
       <h2>Create a version</h2>
-      {!sources.length ? <p>Add a preview or private photo to the draft first.</p> : <>
+      {!choices.length ? <p>Add a preview or private photo to the draft first.</p> : <>
         <label>Source photo
           <select value={source} disabled={busy || !!retry || blocked} onChange={e=>{
-            setSource(e.target.value);setLoaded(false);setMessage('');
+            setSource(e.target.value);setEdit(undefined);setMessage('');
           }}>
             <option value="">Choose a saved photo</option>
-            {sources.map(s=><option key={s} value={s}>{label(s)}{s==='angle-'+primary?' · Primary':''}</option>)}
+            {choices.map(s=><option key={s} value={s}>{label(s)}{s==='angle-'+primary?' · Primary':''}</option>)}
           </select>
         </label>
-        {source && <Picture key={source} src={src} alt={label(source)} ready={()=>setLoaded(true)}/>}
-        <p>Fit within 1,024 × 1,024 pixels. Keeps proportions, removes metadata and never enlarges the image.</p>
+        {source && <PhotoEditor key={source} src={src} edit={edit} change={setEdit} locked={busy || !!retry || blocked}/>}
         {history.length>=50 ? <p>All 50 version slots are used.</p> :
-          <button disabled={!loaded || busy || blocked} onClick={save}>{retry?'Retry save':'Create private version'}</button>}
+          <button disabled={!edit || busy || blocked} onClick={save}>{retry?'Retry save':'Create private version'}</button>}
         <p role="status">{message}</p>
         {(blocked || retry) && <button className="secondary" onClick={()=>location.reload()}>Reload history</button>}
       </>}
@@ -80,14 +85,15 @@ export default function Versions({id,sources,primary,initial,create}:{
       {!history.length && <p>Saved versions will appear here, newest first.</p>}
       {selected && <figure>
         <Picture key={selected.number} src={image(selected.number)} alt={'Version '+selected.number}/>
-        <figcaption>Version {selected.number} · <a className="text-link" download={'version-'+selected.number+'.png'}
-          href={image(selected.number)}>Download PNG</a></figcaption>
+        <figcaption>Version {selected.number} · <a className="text-link" download={'version-'+selected.number+'.'+format}
+          href={image(selected.number)}>Download {format.toUpperCase()}</a></figcaption>
       </figure>}
       <ol>{history.map(v=><li key={v.number}>
         <button className="secondary" aria-pressed={selected?.number===v.number} onClick={()=>setSelected(v)}>
           Version {v.number} · {label(v.source)}
         </button>
         <small>Draft v{v.revision} · {v.width} × {v.height} · {v.method}</small>
+        {v.edit && <small>{v.edit.rotation}° · Crop {v.edit.width} × {v.edit.height} at ({v.edit.x}, {v.edit.y})</small>}
         <time dateTime={v.createdAt}>{new Date(v.createdAt).toUTCString()}</time>
       </li>)}</ol>
     </section>

@@ -278,12 +278,20 @@ namespace Merchora.Infrastructure.Migrations
                     b.Property<int>("Number")
                         .HasColumnType("integer");
 
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<byte[]>("Digest")
                         .IsRequired()
                         .HasColumnType("bytea");
+
+                    b.Property<string>("Edit")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<int>("Height")
                         .HasColumnType("integer");
@@ -295,10 +303,6 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.Property<Guid>("Operation")
                         .HasColumnType("uuid");
-
-                    b.Property<byte[]>("Png")
-                        .IsRequired()
-                        .HasColumnType("bytea");
 
                     b.Property<int>("Revision")
                         .HasColumnType("integer");
@@ -322,7 +326,7 @@ namespace Merchora.Infrastructure.Migrations
 
                     b.ToTable("PhotoVersions", null, t =>
                         {
-                            t.HasCheckConstraint("CK_PhotoVersion", " \"Number\" BETWEEN 1 AND 50 AND \"Revision\" > 0 AND \"Width\" BETWEEN 1 AND 1024 AND \"Height\" BETWEEN 1 AND 1024 AND length(\"Png\") BETWEEN 1 AND 5000000 AND length(\"SourceDigest\") = 32 AND length(\"Digest\") = 32 ");
+                            t.HasCheckConstraint("CK_PhotoVersion", " \"Number\" BETWEEN 1 AND 50 AND \"Revision\" > 0 AND \"Width\" BETWEEN 1 AND 1024 AND \"Height\" BETWEEN 1 AND 1024 AND length(\"Bytes\") BETWEEN 1 AND 5000000 AND length(\"SourceDigest\") = 32 AND length(\"Digest\") = 32 ");
                         });
                 });
 

@@ -19,7 +19,8 @@ internal sealed class PhotoVersion
     public int Width { get; init; }
     public int Height { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
-    public required byte[] Png { get; init; }
+    public PhotoEdit? Edit { get; init; }
+    public required byte[] Bytes { get; init; }
     public required byte[] Digest { get; init; }
 }
 
@@ -33,7 +34,7 @@ public sealed partial class Studio : IPhotoVersions
     }
 
     private static readonly System.Linq.Expressions.Expression<Func<PhotoVersion,VersionInfo>> Metadata =
-        v => new VersionInfo(v.Number,v.Revision,v.Source,v.Method,v.Width,v.Height,v.CreatedAt);
+        v => new VersionInfo(v.Number,v.Revision,v.Source,v.Method,v.Width,v.Height,v.CreatedAt,v.Edit);
 
     public async Task<VersionInfo[]?> ListVersions(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct)
     {
@@ -41,11 +42,12 @@ public sealed partial class Studio : IPhotoVersions
         return await Versions(actor,tenant,store,id).OrderByDescending(v => v.Number).Select(Metadata).ToArrayAsync(ct);
     }
 
-    public async Task<byte[]?> VersionBytes(IdentityKey actor, Guid tenant, Guid store, Guid id, int number, CancellationToken ct)
+    public async Task<OriginalFile?> VersionBytes(IdentityKey actor, Guid tenant, Guid store, Guid id, int number, CancellationToken ct)
     {
         var result = await Versions(actor,tenant,store,id).Where(v => v.Number == number)
-            .Select(v => new { v.Png,v.Digest }).SingleOrDefaultAsync(ct);
-        return result != null && SHA256.HashData(result.Png).SequenceEqual(result.Digest) ? result.Png : null;
+            .Select(v => new { v.Bytes,v.Digest,v.Edit }).SingleOrDefaultAsync(ct);
+        if (result == null || !SHA256.HashData(result.Bytes).SequenceEqual(result.Digest)) return null;
+        return new(result.Bytes,"image/"+(result.Edit?.Format ?? "png"));
     }
 
     public async Task<(OriginalResult Status, VersionInfo? Version)> CreateVersion(IdentityKey actor, Guid tenant,
@@ -57,7 +59,7 @@ public sealed partial class Studio : IPhotoVersions
         {
             var prior = await versions.Where(v => v.Operation == input.Operation).Select(Metadata).SingleOrDefaultAsync(ct);
             if (prior == null) return null;
-            return prior.Source == input.Source && prior.Revision == input.Revision && prior.Number == input.Head + 1
+            return prior.Source == input.Source && prior.Revision == input.Revision && prior.Number == input.Head + 1 && prior.Edit == input.Edit
                 ? (OriginalResult.Saved,prior) : (OriginalResult.Conflict,null);
         }
         if (await Existing() is { } replay) return replay;
@@ -68,7 +70,8 @@ public sealed partial class Studio : IPhotoVersions
 
         // No store locks during private object reads or decoding. The draft revision pins angle order.
         byte[]? bytes;
-        if (input.Source == "preview") bytes = draft.Capture;
+        if (input.Parent > 0) bytes = (await VersionBytes(actor,tenant,store,id,input.Parent,ct))?.Bytes;
+        else if (input.Source == "preview") bytes = draft.Capture;
         else if (input.Source == "original")
         {
             if (!draft.OriginalDelivered) return (OriginalResult.Missing,null);
@@ -86,16 +89,17 @@ public sealed partial class Studio : IPhotoVersions
         PhotoVersion version;
         try
         {
-            var image = Render(bytes,input.Source == "preview");
+            var image = Render(bytes,input.Source == "preview",input.Edit);
             if (image == null) return (OriginalResult.Invalid,null);
-            var (png,width,height) = image.Value;
+            var (output,width,height) = image.Value;
             version = new PhotoVersion
             {
                 TenantId = tenant, StoreId = store, DraftId = id, Number = input.Head!.Value + 1,
                 Operation = input.Operation, Revision = input.Revision, Source = input.Source!,
-                SourceDigest = SHA256.HashData(bytes), Method = "fit-1024-png-v1",
+                SourceDigest = SHA256.HashData(bytes), Edit = input.Edit,
+                Method = input.Edit == null ? "fit-1024-png-v1" : $"crop-fit-{input.Edit.Format}-v1",
                 Width = width, Height = height, CreatedAt = DateTimeOffset.UtcNow,
-                Png = png, Digest = SHA256.HashData(png)
+                Bytes = output, Digest = SHA256.HashData(output)
             };
         }
         finally { Decoders.Release(); }
@@ -115,7 +119,7 @@ public sealed partial class Studio : IPhotoVersions
         return (OriginalResult.Saved,saved);
     }
 
-    private static (byte[] Png,int Width,int Height)? Render(byte[] bytes, bool preview)
+    private static (byte[] Bytes,int Width,int Height)? Render(byte[] bytes, bool preview, PhotoEdit? edit)
     {
         using var data = preview ? null : SKData.CreateCopy(bytes);
         using var codec = data == null ? null : SKCodec.Create(data);
@@ -137,13 +141,24 @@ public sealed partial class Studio : IPhotoVersions
         // Normalize all eight EXIF orientations before dropping source metadata.
         var origin = codec?.EncodedOrigin ?? SKEncodedOrigin.TopLeft;
         var swap = (int)origin >= 5;
-        var scale = Math.Min(1d,1024d/Math.Max(w,h));
-        int width = Math.Max(1,(int)Math.Round((swap?h:w)*scale)), height = Math.Max(1,(int)Math.Round((swap?w:h)*scale));
+        int uprightWidth = swap?h:w, uprightHeight = swap?w:h;
+        var turn = edit?.Rotation ?? 0;
+        int rotatedWidth = turn%180 == 0 ? uprightWidth : uprightHeight;
+        int rotatedHeight = turn%180 == 0 ? uprightHeight : uprightWidth;
+        int x = edit?.X ?? 0, y = edit?.Y ?? 0;
+        int cropWidth = edit?.Width ?? rotatedWidth, cropHeight = edit?.Height ?? rotatedHeight;
+        if (x+cropWidth > rotatedWidth || y+cropHeight > rotatedHeight) return null;
+        var scale = Math.Min(1d,(double)(edit?.LongEdge ?? 1024)/Math.Max(cropWidth,cropHeight));
+        int Size(int length) => Math.Max(1,(int)Math.Round(length*scale,MidpointRounding.AwayFromZero));
+        int width = Size(cropWidth), height = Size(cropHeight);
         using var output = new SKBitmap(width,height,SKColorType.Rgba8888,SKAlphaType.Premul);
         using (var canvas = new SKCanvas(output))
         {
-            canvas.Clear(SKColors.Transparent);
-            canvas.Scale((float)width/(swap?h:w),(float)height/(swap?w:h));
+            canvas.Clear(edit?.Format == "jpeg" ? SKColors.White : SKColors.Transparent);
+            canvas.Scale((float)width/cropWidth,(float)height/cropHeight);
+            canvas.Translate(-x,-y);
+            canvas.Translate(turn is 90 or 180 ? rotatedWidth : 0,turn is 180 or 270 ? rotatedHeight : 0);
+            canvas.RotateDegrees(turn);
             if (origin is SKEncodedOrigin.TopRight or SKEncodedOrigin.BottomRight or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom)
             {
                 canvas.Translate(swap?h:w,0);
@@ -158,7 +173,13 @@ public sealed partial class Studio : IPhotoVersions
             using var image = SKImage.FromBitmap(source);
             canvas.DrawImage(image,0,0,new SKSamplingOptions(SKFilterMode.Linear));
         }
-        using var encoded = output.Encode(SKEncodedImageFormat.Png,100);
+        var format = edit?.Format switch
+        {
+            "jpeg" => SKEncodedImageFormat.Jpeg,
+            "webp" => SKEncodedImageFormat.Webp,
+            _ => SKEncodedImageFormat.Png
+        };
+        using var encoded = output.Encode(format,format == SKEncodedImageFormat.Png ? 100 : 90);
         return encoded == null || encoded.Size > 5_000_000 ? null : (encoded.ToArray(),width,height);
     }
 }

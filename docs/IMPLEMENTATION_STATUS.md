@@ -1,5 +1,15 @@
 # Implementation status
 
+## Phase 3 · Slice 2 — Interactive photo editing
+
+Seller web now saves cropped, rotated and resized PNG, JPEG and WebP images as immutable private versions. See [Photo Studio](modules/product-studio.md#phase-3--private-photo-versions) for usage and migration order.
+
+Release build, EF model check, 653 non-live .NET tests, 98 Seller tests and production Seller build passed. Tests cover crop pixels, invalid edits, changed-operation conflicts, parent versions and format handling.
+
+In the isolated development store, mobile-width Chromium at 412 px saved Canvas pouch versions 3–5 as JPEG (480 × 384), WebP (240 × 240) and PNG (180 × 120). All five reopened after reload. Database fingerprints matched the baseline for the 17 products, facts, evidence, source media and all three pre-existing version payloads. Only the isolated database received the migration. Physical-device validation remains separate.
+
+Phase 3 remains open. Next proposed work is local background removal and product segmentation. Paid AI, publication and managed scopes remain disabled.
+
 ## Phase 3 · Slice 1 — Professional Photo Studio
 
 [Private photo versions](modules/product-studio.md#phase-3--private-photo-versions) are implemented. The development database received the additive migration. Release solution and production Seller builds passed, as did 652 non-live .NET tests, 95 Seller tests and EF model alignment. API checks cover exact replay, stale revisions, replaced angles, corrupt sources, immutable retrieval, scope isolation and revoked edit access.

@@ -26,10 +26,12 @@ export async function GET(request:Request, context:{params:Promise<{tenantId:str
     const response = await fetch(settings().api+path, {
       headers:{Authorization:'Bearer '+session.accessToken}, cache:'no-store', redirect:'error', signal:AbortSignal.timeout(5000)
     });
-    if (response.status !== 200 || response.headers.get('content-type') !== 'image/png') {
+    const type=response.headers.get('content-type') ?? '';
+    const permitted=type==='image/png' || (number!==null && ['image/jpeg','image/webp'].includes(type));
+    if (response.status !== 200 || !permitted) {
       await response.body?.cancel();
       return empty([401,403,404,429].includes(response.status) ? response.status : 503);
     }
-    return new Response(response.body,{headers:{...headers,'Content-Type':'image/png'}});
+    return new Response(response.body,{headers:{...headers,'Content-Type':type}});
   } catch { return empty(503); }
 }

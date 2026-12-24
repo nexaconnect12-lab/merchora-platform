@@ -103,8 +103,11 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             .OnDelete(DeleteBehavior.Restrict);
         version.Property(x => x.Source).HasMaxLength(16);
         version.Property(x => x.Method).HasMaxLength(40);
+        version.Property(x => x.Edit).HasMaxLength(256).HasConversion(
+            edit => System.Text.Json.JsonSerializer.Serialize(edit, (System.Text.Json.JsonSerializerOptions?)null),
+            json => System.Text.Json.JsonSerializer.Deserialize<PhotoEdit>(json, (System.Text.Json.JsonSerializerOptions?)null));
         version.ToTable("PhotoVersions", t => t.HasCheckConstraint("CK_PhotoVersion",
-            """ "Number" BETWEEN 1 AND 50 AND "Revision" > 0 AND "Width" BETWEEN 1 AND 1024 AND "Height" BETWEEN 1 AND 1024 AND length("Png") BETWEEN 1 AND 5000000 AND length("SourceDigest") = 32 AND length("Digest") = 32 """));
+            """ "Number" BETWEEN 1 AND 50 AND "Revision" > 0 AND "Width" BETWEEN 1 AND 1024 AND "Height" BETWEEN 1 AND 1024 AND length("Bytes") BETWEEN 1 AND 5000000 AND length("SourceDigest") = 32 AND length("Digest") = 32 """));
 
         var history = model.Entity<StudioEvidence>();
         history.ToTable("StudioEvidence");

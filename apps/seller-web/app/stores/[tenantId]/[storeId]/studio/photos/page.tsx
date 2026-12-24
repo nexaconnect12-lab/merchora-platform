@@ -5,6 +5,7 @@ import { matchesToken, isId } from '../../../../../../lib/setup-validation.ts';
 import { ApiFailure, sellerApi, sellerCommand, settings } from '../../../../../../lib/server.ts';
 import type { Draft } from '../editor';
 import Versions, { type Version } from './versions';
+import { validEdit, type Edit } from '../../../../../../lib/photo-edit.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,16 +34,17 @@ export default async function PhotoStudio({params,searchParams}:{
   if (product.storageEnabled) for (let i=1;i<=product.angleCount;i++) sources.push('angle-'+i);
   if (product.capture) sources.push('preview');
   const revision=product.revision, token=auth.csrf;
-  async function create(source:string,operation:string,head:number) {
+  async function create(source:string,operation:string,head:number,edit:Edit) {
     'use server';
     const active=await formContext(path);
     const request=await headers();
     if (!active || !matchesToken(active.csrf,token) || request.get('origin')!==settings().origin ||
         request.get('sec-fetch-site')==='cross-site') return 403;
-    if (typeof source!=='string' || !sources.includes(source) || typeof operation!=='string' ||
-        !isId(operation) || !Number.isInteger(head) || head<0 || head>=50) return 400;
+    if (typeof source!=='string' || typeof operation!=='string' || !isId(operation) ||
+        !Number.isInteger(head) || head<0 || head>=50 || !validEdit(edit)) return 400;
+    if (!sources.includes(source) && !(/^version-[1-9]\d?$/.test(source) && Number(source.slice(8))<=head)) return 400;
     try {
-      return await sellerCommand<Version>(path,active.session,'POST',{source,operation,head,revision});
+      return await sellerCommand<Version>(path,active.session,'POST',{source,operation,head,revision,edit});
     } catch (error) { return error instanceof ApiFailure ? error.status : 503; }
   }
   return <main>
