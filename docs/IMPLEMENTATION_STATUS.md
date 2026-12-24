@@ -1,5 +1,13 @@
 # Implementation status
 
+## Phase 3 · Slice 4 — Local photo enhancement
+
+[Photo Studio](modules/product-studio.md#enhance-a-photo) now compares brightness, contrast, saturation and sharpening adjustments against the same cropped and isolated source. The private version record stores the four settings alongside any cutout. The combined recipe fits the existing 256-character column. Deploy Seller web and API together. No migration is required.
+
+The production Seller build, 655 non-live .NET tests and 100 Seller tests passed. API tests covered decoded pixels, transparent edges, solid fills, replay conflicts for each setting, unchanged draft and parent bytes, and recipe serialization. Running `node tests/cutout-browser.mjs` in apps/seller-web verified comparison pixels, reset and the save request in 390 px Chromium using synthetic input and a simulated save. Live stack, physical devices and real product color accuracy remain unverified for this slice.
+
+Phase 3 remains open pending later work and owner closeout. Photo review and explicit approval are proposed next. Paid AI, publication and managed scopes remain disabled.
+
 ## Phase 3 · Slice 3 — Local foreground isolation
 
 Seller web and the server renderer support [edge-connected background removal](modules/product-studio.md#isolate-a-product). Optional corner, tolerance and background settings use the existing immutable edit record. No schema change is required. Update the API and Seller web together. Paid AI, publication and managed scopes remain disabled.

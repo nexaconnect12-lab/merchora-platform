@@ -98,6 +98,7 @@ export default function Versions({id,sources,primary,initial,create}:{
         </button>
         <small>Draft v{v.revision} · {v.width} × {v.height} · {v.method}</small>
         {v.edit?.cutout && <small>Background {v.edit.cutout.background} · Tolerance {v.edit.cutout.tolerance}</small>}
+        {v.edit?.enhance && <small>Brightness {v.edit.enhance.brightness} · Contrast {v.edit.enhance.contrast} · Saturation {v.edit.enhance.saturation} · Sharpening {v.edit.enhance.sharpen}</small>}
         {v.edit && <small>{v.edit.rotation}° · Crop {v.edit.width} × {v.edit.height} at ({v.edit.x}, {v.edit.y})</small>}
         <time dateTime={v.createdAt}>{new Date(v.createdAt).toUTCString()}</time>
       </li>)}</ol>

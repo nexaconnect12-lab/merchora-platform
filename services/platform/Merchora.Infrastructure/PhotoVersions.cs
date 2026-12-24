@@ -97,7 +97,8 @@ public sealed partial class Studio : IPhotoVersions
                 TenantId = tenant, StoreId = store, DraftId = id, Number = input.Head!.Value + 1,
                 Operation = input.Operation, Revision = input.Revision, Source = input.Source!,
                 SourceDigest = SHA256.HashData(bytes), Edit = input.Edit,
-                Method = input.Edit == null ? "fit-1024-png-v1" : input.Edit.Cutout != null ?
+                Method = input.Edit == null ? "fit-1024-png-v1" : input.Edit.Enhance != null ?
+                    $"enhance-{input.Edit.Format}-v1" : input.Edit.Cutout != null ?
                     $"edge-cutout-{input.Edit.Format}-v1" : $"crop-fit-{input.Edit.Format}-v1",
                 Width = width, Height = height, CreatedAt = DateTimeOffset.UtcNow,
                 Bytes = output, Digest = SHA256.HashData(output)
@@ -155,7 +156,7 @@ public sealed partial class Studio : IPhotoVersions
         using var output = new SKBitmap(width,height,SKColorType.Rgba8888,SKAlphaType.Premul);
         using (var canvas = new SKCanvas(output))
         {
-            canvas.Clear(edit is { Format:"jpeg", Cutout:null } ? SKColors.White : SKColors.Transparent);
+            canvas.Clear(edit is { Format:"jpeg", Cutout:null, Enhance:null } ? SKColors.White : SKColors.Transparent);
             canvas.Scale((float)width/cropWidth,(float)height/cropHeight);
             canvas.Translate(-x,-y);
             canvas.Translate(turn is 90 or 180 ? rotatedWidth : 0,turn is 180 or 270 ? rotatedHeight : 0);
@@ -175,6 +176,10 @@ public sealed partial class Studio : IPhotoVersions
             canvas.DrawImage(image,0,0,new SKSamplingOptions(SKFilterMode.Linear));
         }
         if (edit?.Cutout is {} mask && !Isolate(output,mask)) return null;
+        if (edit?.Enhance is {} settings) Enhance(output,settings);
+        if (edit?.Cutout is { Background: not "transparent" } fill)
+            Composite(output,SKColor.Parse(fill.Background));
+        else if (edit is { Format:"jpeg", Enhance:not null }) Composite(output,SKColors.White);
         var format = edit?.Format switch
         {
             "jpeg" => SKEncodedImageFormat.Jpeg,
@@ -216,11 +221,44 @@ public sealed partial class Studio : IPhotoVersions
         }
         if (!pixels.Any(p=>p.Alpha!=0)) return false;
         bitmap.Pixels=pixels;
-        if (mask.Background!="transparent")
-        {
-            using var canvas=new SKCanvas(bitmap);
-            canvas.DrawColor(SKColor.Parse(mask.Background),SKBlendMode.DstOver);
-        }
         return true;
+    }
+
+    private static void Composite(SKBitmap bitmap, SKColor color)
+    {
+        using var canvas=new SKCanvas(bitmap);
+        canvas.DrawColor(color,SKBlendMode.DstOver);
+    }
+
+    // Keep rounding and operation order in sync with Seller web's enhance.ts.
+    private static void Enhance(SKBitmap bitmap, Enhancement settings)
+    {
+        var pixels=bitmap.Pixels;
+        int w=bitmap.Width;
+        static byte Clip(double value) => (byte)Math.Clamp(Math.Floor(value+0.5),0,255);
+        for (int i=0;i<pixels.Length;i++)
+        {
+            var p=pixels[i];
+            if (p.Alpha==0) continue;
+            int gray=(299*p.Red+587*p.Green+114*p.Blue+500)/1000;
+            byte Tone(int c) => Clip(128+settings.Brightness+
+                ((c-128)*100+(c-gray)*settings.Saturation)*(100+settings.Contrast)/10000d);
+            pixels[i]=new SKColor(Tone(p.Red),Tone(p.Green),Tone(p.Blue),p.Alpha);
+        }
+        if (settings.Sharpen>0)
+        {
+            var source=(SKColor[])pixels.Clone();
+            for (int i=w;i<source.Length-w;i++)
+            {
+                if (i%w==0 || i%w==w-1) continue;
+                var p=source[i];
+                var l=source[i-1]; var r=source[i+1]; var t=source[i-w]; var b=source[i+w];
+                if (p.Alpha!=255 || l.Alpha!=255 || r.Alpha!=255 || t.Alpha!=255 || b.Alpha!=255) continue;
+                byte Sharp(int c,int sum) => Clip(c+(4*c-sum)*settings.Sharpen/400d);
+                pixels[i]=new SKColor(Sharp(p.Red,l.Red+r.Red+t.Red+b.Red),
+                    Sharp(p.Green,l.Green+r.Green+t.Green+b.Green),Sharp(p.Blue,l.Blue+r.Blue+t.Blue+b.Blue));
+            }
+        }
+        bitmap.Pixels=pixels;
     }
 }

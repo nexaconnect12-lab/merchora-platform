@@ -1,6 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isolate} from '../lib/cutout.ts';
+import {enhance,neutral} from '../lib/enhance.ts';
+
+test('enhancement matches server pixels and skips sharpening across alpha boundaries',()=>{
+  const data=new Uint8ClampedArray(Array.from({length:25},(_,i)=>[i===12?200:150,0,0,255]).flat());
+  data[3]=0;
+  data[7]=128;
+  const original=data.slice();
+  enhance(data,5,neutral);
+  assert.deepEqual(data,original);
+  const settings={brightness:10,contrast:20,saturation:-100,sharpen:50};
+  enhance(data,5,settings);
+  assert.deepEqual([...data.slice(48,52)],[65,65,65,255]);
+  assert.deepEqual([...data.slice(24,28)],[38,38,38,255]);
+  assert.deepEqual([...data.slice(0,8)],[150,0,0,0,38,38,38,128]);
+  const e=initial({width:100,height:100});
+  assert.ok(validEdit({...e,enhance:settings}));
+  for(const bad of [{brightness:51},{contrast:-51},{saturation:51},{sharpen:-1},{brightness:1.5},{extra:true}])
+    assert.equal(validEdit({...e,enhance:{...settings,...bad}}),false);
+});
 
 test('cutouts preserve enclosed details, respect sample corner and detect empty output',()=>{
   const mask={corner:0,tolerance:10,background:'transparent'};

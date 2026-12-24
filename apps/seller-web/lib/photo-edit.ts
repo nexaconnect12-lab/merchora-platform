@@ -1,9 +1,15 @@
 export type Cutout = {background:string;corner:number;tolerance:number};
-export type Edit = {x:number;y:number;width:number;height:number;rotation:number;longEdge:number;format:'png'|'jpeg'|'webp';cutout?:Cutout|null};
+export type Enhancement={brightness:number;contrast:number;saturation:number;sharpen:number};
+export type Edit = {x:number;y:number;width:number;height:number;rotation:number;longEdge:number;format:'png'|'jpeg'|'webp';cutout?:Cutout|null;enhance?:Enhancement|null};
 export type Size = {width:number;height:number};
 
 export function validEdit(e:Edit) {
-  if (!e || typeof e!=='object' || Object.keys(e).length!==('cutout' in e?8:7)) return false;
+  if (!e || typeof e!=='object' || Object.keys(e).length!==7+Number('cutout' in e)+Number('enhance' in e)) return false;
+  const a=e.enhance;
+  if(a!=null && (typeof a!=='object' || Object.keys(a).length!==4 ||
+    ![a.brightness,a.contrast,a.saturation,a.sharpen].every(Number.isInteger) ||
+    Math.abs(a.brightness)>50 || Math.abs(a.contrast)>50 || a.saturation< -100 || a.saturation>50 ||
+    a.sharpen<0 || a.sharpen>100)) return false;
   const m=e.cutout;
   if (m!=null && (typeof m!=='object' || Object.keys(m).length!==3 ||
     !Number.isInteger(m.corner) || m.corner<0 || m.corner>3 ||

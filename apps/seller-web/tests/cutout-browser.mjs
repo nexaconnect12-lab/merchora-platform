@@ -50,8 +50,24 @@ try {
   await mode.selectOption('solid');
   await page.getByLabel('Background color').fill('#123456');
   await expect.poll(pixels).toEqual([[18,52,86,255],[170,170,170,255]]);
+  const brightness=page.getByLabel(/Brightness/);
+  await brightness.fill('10');
+  await expect.poll(()=>page.getByLabel('Edited photo').evaluate(c=>c.getContext('2d').getImageData(50,50,1,1).data[0])).toBe(180);
+  await page.getByRole('button',{name:'Reset enhancements'}).click();
+  await expect.poll(pixels).toEqual([[18,52,86,255],[170,170,170,255]]);
+  await brightness.fill('10');
+  await page.getByLabel(/Contrast/).fill('20');
+  await page.getByLabel(/Saturation/).fill('-100');
+  await page.getByLabel(/Sharpening/).fill('50');
+  const sample=label=>page.getByLabel(label).evaluate(c=>{
+    const ctx=c.getContext('2d');
+    return [0,50].map(p=>Array.from(ctx.getImageData(p,p,1,1).data));
+  });
+  await expect.poll(()=>sample('Before enhancement')).toEqual([[18,52,86,255],[170,170,170,255]]);
+  await expect.poll(()=>sample('Edited photo')).toEqual([[18,52,86,255],[188,188,188,255]]);
   await save.click();
   await expect(page.getByText('Version 1 saved privately.')).toBeVisible();
   expect(await page.evaluate(()=>window.saved.cutout)).toEqual({corner:0,tolerance:20,background:'#123456'});
-  console.log('Mobile-width cutout preview, blank guard and save recipe passed');
+  expect(await page.evaluate(()=>window.saved.enhance)).toEqual({brightness:10,contrast:20,saturation:-100,sharpen:50});
+  console.log('Mobile-width cutout, comparison, enhancement reset and save recipe passed');
 } finally { await browser.close(); }

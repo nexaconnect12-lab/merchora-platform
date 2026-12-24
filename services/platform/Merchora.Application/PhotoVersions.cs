@@ -11,15 +11,24 @@ public sealed record Cutout(string Background, [property: JsonRequired] int Corn
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record Enhancement([property: JsonRequired] int Brightness, [property: JsonRequired] int Contrast,
+    [property: JsonRequired] int Saturation, [property: JsonRequired] int Sharpen)
+{
+    [JsonIgnore]
+    public bool Valid => Brightness is >= -50 and <= 50 && Contrast is >= -50 and <= 50 &&
+        Saturation is >= -100 and <= 50 && Sharpen is >= 0 and <= 100;
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PhotoEdit(
     [property: JsonRequired] int X, [property: JsonRequired] int Y, int Width, int Height,
-    [property: JsonRequired] int Rotation, int LongEdge, string Format, Cutout? Cutout = null)
+    [property: JsonRequired] int Rotation, int LongEdge, string Format, Cutout? Cutout = null, Enhancement? Enhance = null)
 {
     [JsonIgnore]
     public bool Valid => X is >= 0 and < 8192 && Y is >= 0 and < 8192 &&
         Width is > 0 and <= 8192 && Height is > 0 and <= 8192 && Rotation is 0 or 90 or 180 or 270 &&
         LongEdge is > 0 and <= 1024 && LongEdge <= Math.Max(Width,Height) && Format is "png" or "jpeg" or "webp" &&
-        (Cutout == null || Cutout.Accepts(Format));
+        (Cutout == null || Cutout.Accepts(Format)) && Enhance is not { Valid:false };
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

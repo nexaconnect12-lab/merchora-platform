@@ -12,6 +12,52 @@ namespace Merchora.Tests;
 public sealed class StudioTests
 {
     [Fact]
+    public async Task EnhancedVersionsPreserveMaskAndParentAndBindEveryAdjustment()
+    {
+        await using var factory = new ApiFactory { SeedStore = true };
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+        var path = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts/{Guid.NewGuid()}";
+        var rgb = new byte[256*256*3];
+        for (int y=50;y<200;y++)
+            for (int x=50;x<200;x++) rgb[(y*256+x)*3]=150;
+        rgb[(100*256+100)*3]=200;
+        (await client.PutAsJsonAsync(path,new SaveDraft(0,"Case",true,false,rgb))).EnsureSuccessStatusCode();
+        var before=await client.GetStringAsync(path);
+        var versions=path+"/versions";
+        var tones=new Enhancement(10,20,-100,50);
+        var edit=new PhotoEdit(0,0,256,256,0,256,"png",new Cutout("transparent",0,10),tones);
+        var request=new CreatePhotoVersion(Guid.NewGuid(),1,0,"preview",edit);
+        foreach (var bad in new[]{tones with {Brightness=51},tones with {Contrast=-51},
+            tones with {Saturation=-101},tones with {Sharpen=101}})
+            Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync(versions,
+                request with {Edit=edit with {Enhance=bad}})).StatusCode);
+        (await client.PostAsJsonAsync(versions,request)).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync(versions,request)).EnsureSuccessStatusCode();
+        foreach (var changed in new[]{tones with {Brightness=0},tones with {Contrast=0},
+            tones with {Saturation=0},tones with {Sharpen=0}})
+            Assert.Equal(HttpStatusCode.Conflict,(await client.PostAsJsonAsync(versions,
+                request with {Edit=edit with {Enhance=changed}})).StatusCode);
+        var png=await client.GetByteArrayAsync(versions+"/1");
+        using var first=SkiaSharp.SKBitmap.Decode(png);
+        Assert.Equal(0,first.GetPixel(10,10).Alpha);
+        Assert.Equal(new SkiaSharp.SKColor(38,38,38),first.GetPixel(50,50));
+        Assert.Equal(new SkiaSharp.SKColor(65,65,65),first.GetPixel(100,100));
+        var solid=edit with {Cutout=new Cutout("#123456",0,10)};
+        (await client.PostAsJsonAsync(versions,new CreatePhotoVersion(Guid.NewGuid(),1,1,"version-1",solid))).EnsureSuccessStatusCode();
+        using var second=SkiaSharp.SKBitmap.Decode(await client.GetByteArrayAsync(versions+"/2"));
+        Assert.Equal(new SkiaSharp.SKColor(18,52,86),second.GetPixel(10,10));
+        var history=(await client.GetFromJsonAsync<VersionInfo[]>(versions))!;
+        Assert.Equal(new[]{solid,edit},history.Select(v=>v.Edit));
+        Assert.Equal(png,await client.GetByteArrayAsync(versions+"/1"));
+        Assert.Equal(before,await client.GetStringAsync(path));
+        var longest=new PhotoEdit(4000,4000,4000,4000,270,1024,"webp",new Cutout("transparent",3,160),new Enhancement(-50,-50,-100,100));
+        var json=System.Text.Json.JsonSerializer.Serialize(longest);
+        Assert.True(json.Length<=256);
+        Assert.Equal(longest,System.Text.Json.JsonSerializer.Deserialize<PhotoEdit>(json));
+    }
+
+    [Fact]
     public async Task EdgeCutoutsKeepEnclosedDetailsAndBindBackgroundToImmutableHistory()
     {
         await using var factory = new ApiFactory { SeedStore = true };

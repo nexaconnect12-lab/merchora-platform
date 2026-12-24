@@ -2,6 +2,7 @@
 
 import { useEffect,useRef,useState } from 'react';
 import { isolate } from '../../../../../../lib/cutout.ts';
+import { enhance,neutral } from '../../../../../../lib/enhance.ts';
 import { bounds,clamp,crop,initial,limit,output,position,preset,turn,type Edit } from '../../../../../../lib/photo-edit.ts';
 
 function Pixels({title,value,max,update,min=1}:{title:string;value:number;max:number;min?:number;update:(v:number)=>void}) {
@@ -24,6 +25,7 @@ export default function PhotoEditor({src,edit,change,locked,onEmpty}:{
   const [percent,setPercent]=useState(100);
   const [empty,setEmpty]=useState(false);
   const source=useRef<HTMLCanvasElement>(null),result=useRef<HTMLCanvasElement>(null);
+  const before=useRef<HTMLCanvasElement>(null);
   const drag=useRef<{x:number;y:number;left:number;top:number;id:number}|null>(null);
 
   useEffect(()=>{
@@ -45,7 +47,7 @@ export default function PhotoEditor({src,edit,change,locked,onEmpty}:{
       const ctx=canvas.getContext('2d')!;
       ctx.save();
       ctx.clearRect(0,0,canvas.width,canvas.height);
-      if (!overview && frame.format==='jpeg' && !frame.cutout) {
+      if (!overview && frame.format==='jpeg' && !frame.cutout && !frame.enhance) {
         ctx.fillStyle='white';
         ctx.fillRect(0,0,canvas.width,canvas.height);
       }
@@ -59,19 +61,24 @@ export default function PhotoEditor({src,edit,change,locked,onEmpty}:{
     paint(source.current,edit,true,photo);
     paint(result.current,edit,false,photo);
     let blank=false;
-    if(edit.cutout){
+    if(edit.cutout || edit.enhance){
       const {width,height}=result.current;
       const ctx=result.current.getContext('2d')!;
       const image=ctx.getImageData(0,0,width,height);
-      blank=!isolate(image.data,width,height,edit.cutout);
-      ctx.putImageData(image,0,0);
-      if(edit.cutout.background!=='transparent'){
-        ctx.save();
-        ctx.globalCompositeOperation='destination-over';
-        ctx.fillStyle=edit.cutout.background;
-        ctx.fillRect(0,0,width,height);
-        ctx.restore();
+      if(edit.cutout) blank=!isolate(image.data,width,height,edit.cutout);
+      const fill=edit.cutout?.background ?? (edit.format==='jpeg'?'#ffffff':'transparent');
+      function display(target:CanvasRenderingContext2D){
+        target.putImageData(image,0,0);
+        if(fill==='transparent') return;
+        target.save();
+        target.globalCompositeOperation='destination-over';
+        target.fillStyle=fill;
+        target.fillRect(0,0,width,height);
+        target.restore();
       }
+      if(before.current) display(before.current.getContext('2d')!);
+      if(edit.enhance) enhance(image.data,width,edit.enhance);
+      display(ctx);
     }
     setEmpty(blank);
     onEmpty(blank);
@@ -82,6 +89,7 @@ export default function PhotoEditor({src,edit,change,locked,onEmpty}:{
   const size={width:photo.naturalWidth,height:photo.naturalHeight},b=bounds(size,edit.rotation);
   const out=output(edit);
   const mask=edit.cutout;
+  const tones=edit.enhance??neutral;
   const scale=Math.min(1,1024/Math.max(b.width,b.height));
   const custom=(next:Edit)=>{setRatio('custom');change(next);};
   const frame={left:100*edit.x/b.width+'%',top:100*edit.y/b.height+'%',
@@ -162,8 +170,27 @@ export default function PhotoEditor({src,edit,change,locked,onEmpty}:{
         onChange={e=>change({...edit,cutout:{...mask,tolerance:+e.target.value}})}/></label>
       {empty && <p role="alert">No foreground remains. Reduce tolerance, change the crop or keep the original background.</p>}
     </>}
+    <h3>Enhance photo</h3>
+    <p className="help">Compare the product color and detail before saving. Adjustments apply to all visible pixels before adding a new background.</p>
+    {([['brightness','Brightness',-50,50],['contrast','Contrast',-50,50],
+      ['saturation','Saturation',-100,50],['sharpen','Sharpening',0,100]] as const).map(([key,title,min,max])=>
+      <label key={key}>{title} · {tones[key]}
+        <input type="range" min={min} max={max} value={tones[key]} onChange={e=>{
+          const next={...tones,[key]:+e.target.value};
+          change({...edit,enhance:Object.values(next).some(Boolean)?next:null});
+        }}/>
+      </label>)}
+    <button type="button" className="secondary" disabled={!edit.enhance}
+      onClick={()=>change({...edit,enhance:null})}>Reset enhancements</button>
     <h3>Output preview</h3>
-    <canvas className="photo-result" aria-label="Edited photo" ref={result} width={out.width} height={out.height}/>
+    <div className={edit.enhance?'photo-grid':''}>
+      {edit.enhance && <div>Before
+        <canvas className="photo-result" aria-label="Before enhancement" ref={before} width={out.width} height={out.height}/>
+      </div>}
+      <div>{edit.enhance && 'After'}
+        <canvas className="photo-result" aria-label="Edited photo" ref={result} width={out.width} height={out.height}/>
+      </div>
+    </div>
     <p aria-live="polite">{out.width} × {out.height} px · {edit.rotation}° · {edit.format.toUpperCase()}</p>
   </fieldset>;
 }

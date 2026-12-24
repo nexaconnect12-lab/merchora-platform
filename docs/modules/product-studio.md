@@ -2,6 +2,12 @@
 
 ## Phase 3 · Private photo versions
 
+### Enhance a photo
+
+Choose a source and set the crop and optional cutout. Move any slider under **Enhance photo** to see **Before** and **After** with the same framing and background. Brightness offsets channels by up to 50 levels. Contrast changes the distance from mid-gray by up to 50%. Saturation ranges from grayscale (−100) to +50%. Sharpening ranges from 0 to 100 and skips image borders and neighborhoods with transparency.
+
+Adjustments affect all visible source pixels, including any background already baked into the source. A new solid fill is added afterward. Compare the result against the product for accurate color and detail. **Reset enhancements** keeps the crop and cutout. **Create private version** saves the adjusted output and settings without changing earlier versions or the draft. Selecting an enhanced version as a source applies further edits to its saved pixels.
+
 ### Isolate a product
 
 Select a photo and leave some backdrop around the product. Under **Isolate product**, choose **Transparent** (PNG or WebP) or **Solid color** and select a color. Choosing transparency switches JPEG to PNG. Pick a corner of the rotated crop that shows the backdrop. Raise tolerance to remove more background or lower it to recover similar product colors. Check the preview against the checkerboard. **Keep original** disables removal. **Create private version** saves a separate result with the settings in history.
