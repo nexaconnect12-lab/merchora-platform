@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 3 · Slice 7 — PR #1 database permission correction
+
+The Studio original, evidence and photo version trigger functions inherited PostgreSQL's default PUBLIC execution grant. This caused the Admin database checks to reject the schema. Apply `20261224100157_RestrictStudioTriggerExecution` after PhotoApprovals. It removes those three grants without replacing triggers or changing saved data. Downgrade intentionally keeps the narrower permissions. No Admin role checks or activation settings changed.
+
 ## Phase 3 · Slice 7 — Consolidated acceptance and gap review
 
 The [acceptance ledger and fixed finish plan](PHASE_3_ACCEPTANCE.md) record the six-slice workflow on Android emulator Chrome against the isolated live stack. Version 6 of the Canvas pouch was approved. Version 7 restored version 5 exactly. Restart checks, anonymous denial, database fingerprints, 657 backend tests, 100 Seller tests and controlled browser recovery passed.
