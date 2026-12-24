@@ -8,6 +8,13 @@ const bundle=await build({bundle:true,write:false,jsx:'automatic',stdin:{
     import Versions from './app/stores/[tenantId]/[storeId]/studio/photos/versions';
     createRoot(document.querySelector('main')).render(
       <Versions id="sample" initial={[]} sources={['preview']} primary={0} review={{canApprove:true,history:[]}}
+        restore={async (number,head,operation,confirmed)=>{
+          window.restores??=[];
+          window.restores.push({number,head,operation,confirmed});
+          if(window.restores.length===1) return 503;
+          return {source:'version-'+number,number:head+1,method:'restore-v1',revision:1,
+            edit:window.saved,width:100,height:100,createdAt:new Date().toISOString()};
+        }}
         approve={async (number,head,operation,confirmed)=>{
           window.requests??=[];
           window.requests.push({number,head,operation,confirmed});
@@ -102,4 +109,32 @@ try {
   await expect(page.getByRole('button',{name:'Approve version 1'})).toBeDisabled();
   await expect(page.getByText('Approved by you')).toBeVisible();
   console.log('Comparison, confirmation reset, exact approval retry and retained history passed');
+  await save.click();
+  await expect(page.getByText('Version 3 saved privately.')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Restore version 3'})).toHaveCount(0);
+  const previous=page.getByRole('button',{name:/Version 2 · Gallery preview · Approved/});
+  await previous.click();
+  const restore=page.getByRole('button',{name:'Restore version 2'});
+  await restore.click();
+  const confirm=page.getByRole('button',{name:'Confirm restoration'});
+  await expect(confirm).toBeDisabled();
+  await check.check();
+  await page.getByRole('button',{name:'Cancel restoration'}).click();
+  await restore.click();
+  await expect(check).not.toBeChecked();
+  await check.check();
+  await confirm.click();
+  await expect(previous).toBeDisabled();
+  await expect(save).toBeDisabled();
+  await page.getByRole('button',{name:'Retry restoration'}).click();
+  await expect(page.getByText('Restored version 2 as version 4. The new copy is unapproved.')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Version 4 · Restored from version 2'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Approve version 4'})).toBeDisabled();
+  await expect(previous).toBeVisible();
+  await expect(page.getByText('Approved by you')).toBeVisible();
+  const restores=await page.evaluate(()=>window.restores);
+  expect(restores).toHaveLength(2);
+  expect(restores[0]).toMatchObject({number:2,head:3,confirmed:true});
+  expect(restores[1]).toEqual(restores[0]);
+  console.log('Restoration, cancellation, exact retry and preserved approval passed');
 } finally { await browser.close(); }

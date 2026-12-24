@@ -51,6 +51,20 @@ internal static class StudioEndpoints
             var file = await versions.VersionBytes(actor, tenantId, storeId, id, number, ct);
             return file == null ? Results.NotFound() : Results.File(file.Bytes, file.Type);
         }).RequireRateLimiting("studio-images");
+        group.MapPost("/{id:guid}/versions/restore", async (Guid tenantId, Guid storeId, Guid id, RestorePhoto input,
+            HttpContext context, IPhotoVersions versions, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            if (!input.Valid || id==Guid.Empty) return Results.BadRequest();
+            var result=await versions.RestoreVersion(actor,tenantId,storeId,id,input,ct);
+            return result.Status switch
+            {
+                OriginalResult.Saved => Results.Ok(result.Version),
+                OriginalResult.Conflict => Results.Conflict(),
+                OriginalResult.Missing => Results.NotFound(),
+                _ => Results.BadRequest()
+            };
+        }).WithMetadata(new RequestSizeLimitAttribute(512));
         group.MapPost("/{id:guid}/versions", async (Guid tenantId, Guid storeId, Guid id, CreatePhotoVersion input,
             HttpContext context, IPhotoVersions versions, CancellationToken ct) =>
         {

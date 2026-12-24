@@ -2,6 +2,14 @@
 
 ## Phase 3 · Private photo versions
 
+### Restore an earlier photo
+
+Select an earlier entry in **Version history**, check its image and choose **Restore version**. Confirm the source and new version numbers, tick the checkbox and choose **Confirm restoration**. Cancel or change the selection to clear confirmation. The latest entry cannot be restored until there is a newer version. Each copy uses one of the draft's 50 slots.
+
+Restoration copies the exact encoded image, dimensions and format without reapplying edits. History identifies the source version, new number, draft revision and time. The copy starts unapproved. All prior images and approvals remain in place. The Gallery preview, product facts and readiness stay unchanged.
+
+POST `/versions/restore` requires current scoped editing permission, explicit confirmation, the source number, draft revision, version count and operation UUID. The API locks membership and the draft and checks the stored digest before appending a restore-v1 entry. **Retry restoration** reuses the same request after an uncertain response. If you reload, check for the copy in history before starting another operation. A stale draft or version count requires a fresh review.
+
 ### Review and approve a private photo
 
 Choose a saved version in **Version history**. Use **Compare with** to show a second version as a reference. Only the selected version can be approved. After the image loads, check the product details, tick the confirmation and choose **Approve version**. Changing the selection or reference clears confirmation. The approval is permanent for that version. Other approvals remain valid as historical records. New versions start unapproved. Nothing changes the Gallery preview, product facts, readiness or publication state.

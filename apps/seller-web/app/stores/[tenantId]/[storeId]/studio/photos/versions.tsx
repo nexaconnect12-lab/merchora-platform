@@ -23,7 +23,8 @@ function Picture({src,alt,ready}:{src:string;alt:string;ready?:()=>void}) {
     <img src={src} alt={alt} onLoad={ready} onError={()=>setFailed(true)}/>;
 }
 
-export default function Versions({id,sources,primary,initial,create,review,approve}:{
+export default function Versions({id,sources,primary,initial,create,review,approve,restore}:{
+  restore:(number:number,head:number,operation:string,confirmed:boolean)=>Promise<Version|number>;
   review:Review;
   approve:(number:number,head:number,operation:string,confirmed:boolean)=>Promise<Approval|number>;
   id:string; sources:string[]; primary:number; initial:Version[];
@@ -38,14 +39,43 @@ export default function Versions({id,sources,primary,initial,create,review,appro
   const [ready,setReady]=useState(false);
   const [confirmed,setConfirmed]=useState(false);
   const [pending,setPending]=useState('');
+  const [restoring,setRestoring]=useState(false);
+  const [restoreConfirmed,setRestoreConfirmed]=useState(false);
+  const [restoreRetry,setRestoreRetry]=useState('');
   const [notice,setNotice]=useState('');
   const approved=(n:number)=>approvals.some(a=>a.number===n);
   function selectVersion(v:Version){
     if(selected?.number!==v.number) setReady(false);
     setSelected(v);
+    setRestoring(false);
+    setRestoreConfirmed(false);
     setCompare(0);
     setConfirmed(false);
     setNotice('');
+  }
+  async function confirmRestore(){
+    if(!selected || !restoring || !restoreConfirmed || !ready || busy || blocked || pending || retry) return;
+    const head=history[0].number;
+    if(selected.number>=head || head>=50) return;
+    const operation=restoreRetry || crypto.randomUUID();
+    setBusy(true);
+    setNotice('Restoring private image…');
+    const result=await restore(selected.number,head,operation,restoreConfirmed).catch(()=>503);
+    setBusy(false);
+    if(typeof result!=='number'){
+      setRestoreRetry('');
+      setHistory([result,...history]);
+      selectVersion(result);
+      setMessage('');
+      setNotice('Restored version '+selected.number+' as version '+result.number+'. The new copy is unapproved.');
+    }else if(result>=500 || result===429){
+      setRestoreRetry(operation);
+      setNotice('Restoration unconfirmed. Retry this operation or reload history to check for the copy.');
+    }else{
+      setRestoreRetry('');
+      setBlocked(true);
+      setNotice(result===409?'The draft or versions changed. Reload history before restoring.':'Restoration unavailable. Reload to check access.');
+    }
   }
   async function confirmApproval(){
     if(!selected || !ready || !confirmed || busy || blocked || retry || !review.canApprove || approved(selected.number)) return;
@@ -81,7 +111,7 @@ export default function Versions({id,sources,primary,initial,create,review,appro
   const format=selected?.edit?.format ?? 'png';
 
   async function save() {
-    if (!edit || empty || busy || blocked || pending) return;
+    if (!edit || empty || busy || blocked || pending || restoring) return;
     const operation=retry || crypto.randomUUID();
     setBusy(true);
     setMessage('Creating a private version…');
@@ -119,7 +149,7 @@ export default function Versions({id,sources,primary,initial,create,review,appro
         </label>
         {source && <PhotoEditor key={source} src={src} edit={edit} change={setEdit} onEmpty={setEmpty} locked={busy || !!retry || blocked}/>}
         {history.length>=50 ? <p>All 50 version slots are used.</p> :
-          <button disabled={!edit || empty || busy || blocked || !!pending} onClick={save}>{retry?'Retry save':'Create private version'}</button>}
+          <button disabled={!edit || empty || busy || blocked || !!pending || restoring} onClick={save}>{retry?'Retry save':'Create private version'}</button>}
         <p role="status">{message}</p>
         {(blocked || retry) && <button className="secondary" onClick={()=>location.reload()}>Reload history</button>}
       </>}
@@ -129,7 +159,7 @@ export default function Versions({id,sources,primary,initial,create,review,appro
       {!history.length && <p>Saved versions will appear here, newest first.</p>}
       {selected && <>
         {history.length>1 && <label>Compare with
-          <select disabled={busy || !!pending} value={compare} onChange={e=>{setCompare(+e.target.value);setConfirmed(false);}}>
+          <select disabled={busy || !!pending || !!restoreRetry} value={compare} onChange={e=>{setCompare(+e.target.value);setConfirmed(false);setRestoreConfirmed(false);}}>
             <option value={0}>No comparison</option>
             {history.filter(v=>v.number!==selected.number).map(v=>
               <option key={v.number} value={v.number}>Version {v.number}{approved(v.number)?' · Approved':''}</option>)}
@@ -146,7 +176,18 @@ export default function Versions({id,sources,primary,initial,create,review,appro
           <figcaption>Reference · Version {compare}</figcaption>
         </figure>}
         </div>
-        {approved(selected.number)?<p>Approved privately</p>:!review.canApprove?<p>Product approval permission required.</p>:
+        {selected.number<history[0].number && history.length<50 && !restoring &&
+          <button className="secondary" disabled={!ready || busy || blocked || !!pending || !!retry}
+            onClick={()=>{setRestoring(true);setConfirmed(false);setNotice('');}}>Restore version {selected.number}</button>}
+        {restoring?<fieldset disabled={busy || blocked || !ready}>
+          <legend>Restore version {selected.number} as version {history[0].number+1}</legend>
+          <p>This creates an exact private copy. Previous images and approvals stay in history. The copy needs its own approval and does not change the Gallery preview.</p>
+          <label className="photo-confirm"><input type="checkbox" disabled={!!restoreRetry} checked={restoreConfirmed}
+            onChange={e=>setRestoreConfirmed(e.target.checked)}/>I want to restore version {selected.number} as a new copy.</label>
+          <button disabled={!restoreConfirmed} onClick={confirmRestore}>{restoreRetry?'Retry restoration':'Confirm restoration'}</button>
+          {restoreRetry?<button className="secondary" onClick={()=>location.reload()}>Reload restoration history</button>:
+            <button className="secondary" onClick={()=>{setRestoring(false);setRestoreConfirmed(false);}}>Cancel restoration</button>}
+        </fieldset>:approved(selected.number)?<p>Approved privately</p>:!review.canApprove?<p>Product approval permission required.</p>:
           <fieldset disabled={!ready || busy || blocked || !!retry}>
             <legend>Private review · Version {selected.number}</legend>
             <p>Approval is permanent for this version. Other approvals and the Gallery preview stay unchanged. Nothing is published.</p>
@@ -158,8 +199,8 @@ export default function Versions({id,sources,primary,initial,create,review,appro
         {!!pending && <button className="secondary" onClick={()=>location.reload()}>Reload approval history</button>}
       </>}
       <ol>{history.map(v=><li key={v.number}>
-        <button className="secondary" disabled={busy || !!pending || blocked} aria-pressed={selected?.number===v.number} onClick={()=>selectVersion(v)}>
-          Version {v.number} · {label(v.source)}{approved(v.number)?' · Approved':''}
+        <button className="secondary" disabled={busy || !!pending || !!restoreRetry || blocked} aria-pressed={selected?.number===v.number} onClick={()=>selectVersion(v)}>
+          Version {v.number} · {v.method==='restore-v1'?'Restored from version '+v.source.slice(8):label(v.source)}{approved(v.number)?' · Approved':''}
         </button>
         <small>Draft v{v.revision} · {v.width} × {v.height} · {v.method}</small>
         {v.edit?.cutout && <small>Background {v.edit.cutout.background} · Tolerance {v.edit.cutout.tolerance}</small>}

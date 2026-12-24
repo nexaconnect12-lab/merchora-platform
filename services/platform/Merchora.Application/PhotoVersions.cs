@@ -55,8 +55,17 @@ public sealed record ApprovePhoto(Guid Operation, int Revision, int Head, int Nu
 public sealed record ApprovalInfo(int Number,int Revision,DateTimeOffset ApprovedAt,bool ByYou);
 public sealed record PhotoReview(bool CanApprove,ApprovalInfo[] History);
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RestorePhoto(Guid Operation,int Revision,int Head,int Number,bool Confirmed)
+{
+    [JsonIgnore]
+    public bool Valid => Confirmed && Operation!=Guid.Empty && Revision>0 && Head is >=2 and <50 && Number>=1 && Number<Head;
+}
+
 public interface IPhotoVersions
 {
+    Task<(OriginalResult Status,VersionInfo? Version)> RestoreVersion(IdentityKey actor,Guid tenant,Guid store,
+        Guid id,RestorePhoto input,CancellationToken ct);
     Task<PhotoReview?> ReviewPhotos(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct);
     Task<(OriginalResult Status,ApprovalInfo? Approval)> Approve(IdentityKey actor, Guid tenant, Guid store,
         Guid id, ApprovePhoto input, CancellationToken ct);

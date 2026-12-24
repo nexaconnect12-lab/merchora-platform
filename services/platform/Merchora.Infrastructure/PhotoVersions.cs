@@ -50,6 +50,41 @@ public sealed partial class Studio : IPhotoVersions
         return new(result.Bytes,"image/"+(result.Edit?.Format ?? "png"));
     }
 
+    private const string Restoration="restore-v1";
+
+    public async Task<(OriginalResult Status,VersionInfo? Version)> RestoreVersion(IdentityKey actor,Guid tenant,
+        Guid store,Guid id,RestorePhoto input,CancellationToken ct)
+    {
+        if (!input.Valid) return (OriginalResult.Invalid,null);
+        await using var tx=await db.Database.BeginTransactionAsync(ct);
+        if (!await LockEditor(actor,tenant,store,ct)) return (OriginalResult.Missing,null);
+        if (db.Database.IsNpgsql())
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM \"StudioDrafts\" WHERE \"TenantId\"={tenant} AND \"StoreId\"={store} AND \"Id\"={id} FOR UPDATE",ct);
+        var revision=await Scoped(actor,tenant,store).Where(d=>d.Id==id).Select(d=>d.Revision).SingleOrDefaultAsync(ct);
+        if (revision==0) return (OriginalResult.Missing,null);
+        var versions=Versions(actor,tenant,store,id);
+        var source=$"version-{input.Number}";
+        var prior=await versions.Where(v=>v.Operation==input.Operation).Select(Metadata).SingleOrDefaultAsync(ct);
+        if (prior!=null)
+            return prior.Method==Restoration && prior.Source==source && prior.Revision==input.Revision && prior.Number==input.Head+1
+                ? (OriginalResult.Saved,prior) : (OriginalResult.Conflict,null);
+        if (revision!=input.Revision || await versions.CountAsync(ct)!=input.Head) return (OriginalResult.Conflict,null);
+        var original=await versions.SingleOrDefaultAsync(v=>v.Number==input.Number,ct);
+        if (original==null || !SHA256.HashData(original.Bytes).SequenceEqual(original.Digest))
+            return (OriginalResult.Missing,null);
+        // Copy encoded bytes exactly. The source recipe retains format metadata and is never rendered again.
+        db.Add(new PhotoVersion {
+            TenantId=tenant,StoreId=store,DraftId=id,Number=input.Head+1,Revision=revision,Operation=input.Operation,
+            Source=source,SourceDigest=original.Digest,Method=Restoration,CreatedAt=DateTimeOffset.UtcNow,
+            Width=original.Width,Height=original.Height,Edit=original.Edit,Bytes=original.Bytes,Digest=original.Digest
+        });
+        await db.SaveChangesAsync(ct);
+        var saved=await versions.Where(v=>v.Operation==input.Operation).Select(Metadata).SingleAsync(ct);
+        await tx.CommitAsync(ct);
+        return (OriginalResult.Saved,saved);
+    }
+
     public async Task<(OriginalResult Status, VersionInfo? Version)> CreateVersion(IdentityKey actor, Guid tenant,
         Guid store, Guid id, CreatePhotoVersion input, CancellationToken ct)
     {
@@ -59,7 +94,7 @@ public sealed partial class Studio : IPhotoVersions
         {
             var prior = await versions.Where(v => v.Operation == input.Operation).Select(Metadata).SingleOrDefaultAsync(ct);
             if (prior == null) return null;
-            return prior.Source == input.Source && prior.Revision == input.Revision && prior.Number == input.Head + 1 && prior.Edit == input.Edit
+            return prior.Method != Restoration && prior.Source == input.Source && prior.Revision == input.Revision && prior.Number == input.Head + 1 && prior.Edit == input.Edit
                 ? (OriginalResult.Saved,prior) : (OriginalResult.Conflict,null);
         }
         if (await Existing() is { } replay) return replay;

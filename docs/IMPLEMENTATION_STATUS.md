@@ -1,5 +1,13 @@
 # Implementation status
 
+## Phase 3 · Slice 6 — Private photo restoration and recovery
+
+[Restoration](modules/product-studio.md#restore-an-earlier-photo) appends a byte-identical unapproved copy to immutable photo history. Scoped editors can restore an earlier version without approval permission. The original approvals remain attached to their original versions. No new schema change is required beyond Slice 5.
+
+The Seller production build, 657 non-live .NET tests and 100 Seller tests passed. API coverage includes exact JPEG and PNG recovery, stale requests, cross-store denial, edit permission loss, replay after history advances, create/restore operation conflicts, and unchanged draft and approvals. In apps/seller-web, `node tests/cutout-browser.mjs` verified cancellation, explicit confirmation, interrupted-response retry and retained approval labels at 390 px using simulated responses. Live-stack and device validation remain outstanding.
+
+Phase 3 remains open pending consolidated acceptance and owner closeout. Paid AI, publication and managed scopes remain disabled.
+
 ## Phase 3 · Slice 5 — Private photo review and approval
 
 Seller web supports [side-by-side comparison and explicit approval](modules/product-studio.md#review-and-approve-a-private-photo). Approval belongs to one immutable version. No automatic promotion or publication occurs. Apply migration `20261224070834_PhotoApprovals` before rollout.

@@ -12,6 +12,70 @@ namespace Merchora.Tests;
 public sealed class StudioTests
 {
     [Fact]
+    public async Task RestoreCopiesApprovedBytesExactlyAndNeverTransfersApproval()
+    {
+        await using var factory=new ApiFactory {SeedStore=true};
+        using var client=factory.CreateClient();
+        var path=$"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts/{Guid.NewGuid()}";
+        var versions=path+"/versions";
+        var approvals=path+"/photo-approvals";
+        var route=versions+"/restore";
+        var request=new RestorePhoto(Guid.NewGuid(),1,2,1,true);
+        async Task<HttpStatusCode> Post(RestorePhoto input) => (await client.PostAsJsonAsync(route,input)).StatusCode;
+        Assert.Equal(HttpStatusCode.Unauthorized,await Post(request));
+        client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+        var rgb=new byte[256*256*3];
+        new Random(35).NextBytes(rgb);
+        (await client.PutAsJsonAsync(path,new SaveDraft(0,"Bag",true,false,rgb))).EnsureSuccessStatusCode();
+        var draft=await client.GetStringAsync(path);
+        var edit=new PhotoEdit(4,8,120,100,90,96,"jpeg");
+        var first=new CreatePhotoVersion(Guid.NewGuid(),1,0,"preview",edit);
+        (await client.PostAsJsonAsync(versions,first)).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync(approvals,new ApprovePhoto(Guid.NewGuid(),1,1,1,true))).EnsureSuccessStatusCode();
+        var previous=await client.GetStringAsync(approvals);
+        var original=await client.GetByteArrayAsync(versions+"/1");
+        Assert.Equal(HttpStatusCode.Conflict,await Post(request));
+        (await client.PostAsJsonAsync(versions,new CreatePhotoVersion(Guid.NewGuid(),1,1,"preview"))).EnsureSuccessStatusCode();
+        var second=await client.GetByteArrayAsync(versions+"/2");
+        foreach(var bad in new[]{request with {Confirmed=false},request with {Number=2},request with {Number=0},
+            request with {Head=50},request with {Operation=Guid.Empty}})
+            Assert.Equal(HttpStatusCode.BadRequest,await Post(bad));
+        Assert.Equal(HttpStatusCode.Conflict,await Post(request with {Revision=2}));
+        Assert.Equal(HttpStatusCode.Conflict,await Post(request with {Operation=first.Operation}));
+        Assert.Equal(HttpStatusCode.NotFound,(await client.PostAsJsonAsync(route.Replace(ApiFactory.Store.ToString(),Guid.NewGuid().ToString()),request)).StatusCode);
+        using var scope=factory.Services.CreateScope();
+        var db=scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var member=await db.StoreMembers.SingleAsync();
+        member.CanApproveProducts=false;
+        await db.SaveChangesAsync();
+        var restored=await client.PostAsJsonAsync(route,request);
+        restored.EnsureSuccessStatusCode();
+        var info=(await restored.Content.ReadFromJsonAsync<VersionInfo>())!;
+        Assert.Equal((3,"version-1","restore-v1",96,80,edit),(info.Number,info.Source,info.Method,info.Width,info.Height,info.Edit));
+        var copy=await client.GetAsync(versions+"/3");
+        Assert.Equal("image/jpeg",copy.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(original,await copy.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.Conflict,await Post(request with {Operation=Guid.NewGuid()}));
+        Assert.Equal(HttpStatusCode.Conflict,await Post(request with {Head=3,Number=2}));
+        Assert.Equal(HttpStatusCode.Conflict,(await client.PostAsJsonAsync(versions,
+            new CreatePhotoVersion(request.Operation,1,2,"version-1",edit))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,await Post(request with {Head=3,Number=2,Operation=Guid.NewGuid()}));
+        Assert.Equal(info,await (await client.PostAsJsonAsync(route,request)).Content.ReadFromJsonAsync<VersionInfo>());
+        Assert.Equal(4,(await client.GetFromJsonAsync<VersionInfo[]>(versions))!.Length);
+        Assert.Equal(original,await client.GetByteArrayAsync(versions+"/1"));
+        Assert.Equal(second,await client.GetByteArrayAsync(versions+"/2"));
+        Assert.Equal(second,await client.GetByteArrayAsync(versions+"/4"));
+        Assert.Equal(draft,await client.GetStringAsync(path));
+        member.CanApproveProducts=true;
+        await db.SaveChangesAsync();
+        Assert.Equal(previous,await client.GetStringAsync(approvals));
+        member.CanEditProducts=false;
+        await db.SaveChangesAsync();
+        Assert.Equal(HttpStatusCode.NotFound,await Post(request));
+        Assert.Equal(HttpStatusCode.NotFound,await Post(request with {Operation=Guid.NewGuid(),Head=4}));
+    }
+
+    [Fact]
     public async Task PhotoApprovalsRequireFreshRightsAndRetainEveryPrivateApproval()
     {
         await using var factory=new ApiFactory {SeedStore=true};

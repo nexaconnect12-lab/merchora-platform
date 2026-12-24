@@ -38,6 +38,20 @@ export default async function PhotoStudio({params,searchParams}:{
   if (product.capture) sources.push('preview');
   const revision=product.revision, token=auth.csrf;
   const reviewToken=reviewAuth.csrf;
+  const restoration=path+'/restore';
+  const restoreToken=(await formContext(restoration))?.csrf;
+  async function restore(number:number,head:number,operation:string,confirmed:boolean) {
+    'use server';
+    const active=await formContext(restoration);
+    const request=await headers();
+    if (!active || !restoreToken || !matchesToken(active.csrf,restoreToken) || request.get('origin')!==settings().origin ||
+        request.get('sec-fetch-site')==='cross-site') return 403;
+    if (confirmed!==true || typeof operation!=='string' || !isId(operation) || !Number.isInteger(number) ||
+        !Number.isInteger(head) || number<1 || number>=head || head>=50) return 400;
+    try {
+      return await sellerCommand<Version>(restoration,active.session,'POST',{operation,number,revision,head,confirmed});
+    } catch (error) { return error instanceof ApiFailure ? error.status : 503; }
+  }
   async function approve(number:number,head:number,operation:string,confirmed:boolean) {
     'use server';
     const active=await formContext(approvals);
@@ -71,6 +85,6 @@ export default async function PhotoStudio({params,searchParams}:{
       <p>Saved draft v{revision} · Versions keep your original photos and product details unchanged.</p>
     </div>
     <Versions id={draft} sources={sources} primary={product.primaryPhoto+1} initial={history} create={create}
-      review={review} approve={approve}/>
+      review={review} approve={approve} restore={restore}/>
   </main>;
 }
