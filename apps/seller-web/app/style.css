@@ -82,6 +82,9 @@
 .barcode-scan strong{font:600 22px monospace;letter-spacing:1px}
 .barcode-scan button,.studio #gtin-help{margin:8px 8px 8px 0}
 .photo-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;align-items:start}
+.photo-workspace label.photo-confirm{display:flex;flex-direction:row;align-items:center;gap:10px;margin:12px 0}
+.photo-workspace .photo-confirm input{width:20px;height:20px;flex:none;accent-color:var(--ink)}
+.photo-workspace fieldset{min-width:0}
 .photo-workspace .form-panel{margin:0;min-width:0}
 .photo-workspace img{display:block;width:100%;height:clamp(180px,34vh,370px);object-fit:contain;background:var(--paper);border-radius:10px}
 .photo-workspace figure,.photo-workspace ol{margin:0;padding:0}

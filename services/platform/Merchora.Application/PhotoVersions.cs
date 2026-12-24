@@ -45,8 +45,21 @@ public sealed record CreatePhotoVersion(Guid Operation, int Revision, int? Head,
 public sealed record VersionInfo(int Number, int Revision, string Source, string Method,
     int Width, int Height, DateTimeOffset CreatedAt, PhotoEdit? Edit);
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ApprovePhoto(Guid Operation, int Revision, int Head, int Number, bool Confirmed)
+{
+    [JsonIgnore]
+    public bool Valid => Confirmed && Operation!=Guid.Empty && Revision>0 && Head is >=1 and <=50 && Number>=1 && Number<=Head;
+}
+
+public sealed record ApprovalInfo(int Number,int Revision,DateTimeOffset ApprovedAt,bool ByYou);
+public sealed record PhotoReview(bool CanApprove,ApprovalInfo[] History);
+
 public interface IPhotoVersions
 {
+    Task<PhotoReview?> ReviewPhotos(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct);
+    Task<(OriginalResult Status,ApprovalInfo? Approval)> Approve(IdentityKey actor, Guid tenant, Guid store,
+        Guid id, ApprovePhoto input, CancellationToken ct);
     Task<VersionInfo[]?> ListVersions(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct);
     Task<(OriginalResult Status, VersionInfo? Version)> CreateVersion(IdentityKey actor, Guid tenant, Guid store,
         Guid id, CreatePhotoVersion input, CancellationToken ct);

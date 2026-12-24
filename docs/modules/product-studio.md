@@ -2,6 +2,14 @@
 
 ## Phase 3 · Private photo versions
 
+### Review and approve a private photo
+
+Choose a saved version in **Version history**. Use **Compare with** to show a second version as a reference. Only the selected version can be approved. After the image loads, check the product details, tick the confirmation and choose **Approve version**. Changing the selection or reference clears confirmation. The approval is permanent for that version. Other approvals remain valid as historical records. New versions start unapproved. Nothing changes the Gallery preview, product facts, readiness or publication state.
+
+Editors can read history. Approving also requires current product approval permission in the same store. History shows the version, draft revision at approval, UTC time and whether you approved it. **Retry approval** repeats the same operation after an uncertain response. Reload history if the draft or version list changes.
+
+Apply `20261224070834_PhotoApprovals` after PhotoEdits before deploying the updated API and Seller web. Include PhotoApprovals in private backups. GET and POST on draft-scoped `/photo-approvals` read and append respectively. Writes lock current memberships and the draft, check the draft revision and version count, verify the stored image digest and bind the approver profile and operation to the exact version. Exact replay requires current permission. Each version permits one approval. PostgreSQL blocks mutation and populated downgrade.
+
 ### Enhance a photo
 
 Choose a source and set the crop and optional cutout. Move any slider under **Enhance photo** to see **Before** and **After** with the same framing and background. Brightness offsets channels by up to 50 levels. Contrast changes the distance from mid-gray by up to 50%. Saturation ranges from grayscale (−100) to +50%. Sharpening ranges from 0 to 100 and skips image borders and neighborhoods with transparency.

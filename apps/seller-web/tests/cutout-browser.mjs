@@ -7,10 +7,16 @@ const bundle=await build({bundle:true,write:false,jsx:'automatic',stdin:{
     import {createRoot} from 'react-dom/client';
     import Versions from './app/stores/[tenantId]/[storeId]/studio/photos/versions';
     createRoot(document.querySelector('main')).render(
-      <Versions id="sample" initial={[]} sources={['preview']} primary={0}
+      <Versions id="sample" initial={[]} sources={['preview']} primary={0} review={{canApprove:true,history:[]}}
+        approve={async (number,head,operation,confirmed)=>{
+          window.requests??=[];
+          window.requests.push({number,head,operation,confirmed});
+          if(window.requests.length===1) return 503;
+          return {number,revision:1,byYou:true,approvedAt:new Date().toISOString()};
+        }}
         create={async (source,operation,head,edit)=>{
           window.saved=edit;
-          return {source,number:1,revision:1,edit,width:100,height:100,createdAt:new Date().toISOString()};
+          return {source,number:head+1,revision:1,edit,width:100,height:100,createdAt:new Date().toISOString()};
         }}/>);
   `
 }});
@@ -70,4 +76,30 @@ try {
   expect(await page.evaluate(()=>window.saved.cutout)).toEqual({corner:0,tolerance:20,background:'#123456'});
   expect(await page.evaluate(()=>window.saved.enhance)).toEqual({brightness:10,contrast:20,saturation:-100,sharpen:50});
   console.log('Mobile-width cutout, comparison, enhancement reset and save recipe passed');
+  await brightness.fill('5');
+  await save.click();
+  await expect(page.getByText('Version 2 saved privately.')).toBeVisible();
+  await page.getByLabel('Compare with').selectOption('1');
+  await expect(page.getByAltText('Comparison version 1')).toBeVisible();
+  const check=page.getByRole('checkbox');
+  const approve=page.getByRole('button',{name:'Approve version 2'});
+  await expect(approve).toBeDisabled();
+  await check.check();
+  await page.getByRole('button',{name:/Version 1 · Gallery preview/}).click();
+  await expect(check).not.toBeChecked();
+  await page.getByRole('button',{name:/Version 2 · Gallery preview/}).click();
+  await check.check();
+  await approve.click();
+  await expect(check).toBeDisabled();
+  await page.getByRole('button',{name:'Retry approval'}).click();
+  await expect(page.getByText('Version 2 approved privately.')).toBeVisible();
+  await expect(page.getByText('Approved by you')).toBeVisible();
+  const requests=await page.evaluate(()=>window.requests);
+  expect(requests).toHaveLength(2);
+  expect(requests[0]).toMatchObject({number:2,head:2,confirmed:true});
+  expect(requests[1]).toEqual(requests[0]);
+  await page.getByRole('button',{name:/Version 1 · Gallery preview/}).click();
+  await expect(page.getByRole('button',{name:'Approve version 1'})).toBeDisabled();
+  await expect(page.getByText('Approved by you')).toBeVisible();
+  console.log('Comparison, confirmation reset, exact approval retry and retained history passed');
 } finally { await browser.close(); }

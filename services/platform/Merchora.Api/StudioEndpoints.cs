@@ -14,6 +14,28 @@ internal static class StudioEndpoints
             context.HttpContext.Response.Headers.CacheControl = "no-store";
             return await next(context);
         });
+        group.MapGet("/{id:guid}/photo-approvals", async (Guid tenantId, Guid storeId, Guid id, HttpContext context,
+            IPhotoVersions versions, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            context.Response.Headers.CacheControl="private, no-store";
+            var review=await versions.ReviewPhotos(actor,tenantId,storeId,id,ct);
+            return review==null ? Results.NotFound() : Results.Ok(review);
+        });
+        group.MapPost("/{id:guid}/photo-approvals", async (Guid tenantId, Guid storeId, Guid id, ApprovePhoto input,
+            HttpContext context, IPhotoVersions versions, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            if (!input.Valid || id==Guid.Empty) return Results.BadRequest();
+            var result=await versions.Approve(actor,tenantId,storeId,id,input,ct);
+            return result.Status switch
+            {
+                OriginalResult.Saved => Results.Ok(result.Approval),
+                OriginalResult.Conflict => Results.Conflict(),
+                OriginalResult.Missing => Results.NotFound(),
+                _ => Results.BadRequest()
+            };
+        }).WithMetadata(new RequestSizeLimitAttribute(512));
         group.MapGet("/{id:guid}/versions", async (Guid tenantId, Guid storeId, Guid id, HttpContext context,
             IPhotoVersions versions, CancellationToken ct) =>
         {

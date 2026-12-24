@@ -96,6 +96,14 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             table.HasCheckConstraint("CK_Studio_Capture", "length(\"Capture\") = 196608");
         });
 
+        var approval=model.Entity<PhotoApproval>();
+        approval.HasKey(a=>new {a.TenantId,a.StoreId,a.DraftId,a.Number});
+        approval.HasIndex(a=>new {a.TenantId,a.StoreId,a.DraftId,a.Operation}).IsUnique();
+        approval.HasOne<PhotoVersion>().WithMany().HasForeignKey(a=>new {a.TenantId,a.StoreId,a.DraftId,a.Number})
+            .OnDelete(DeleteBehavior.Restrict);
+        approval.ToTable("PhotoApprovals",t=>t.HasCheckConstraint("CK_PhotoApproval",
+            """ "Number" BETWEEN 1 AND "Head" AND "Head" <= 50 AND "Revision" > 0 AND length("Digest") = 32 """));
+
         var version = model.Entity<PhotoVersion>();
         version.HasKey(x => new { x.TenantId, x.StoreId, x.DraftId, x.Number });
         version.HasIndex(x => new { x.TenantId, x.StoreId, x.DraftId, x.Operation }).IsUnique();

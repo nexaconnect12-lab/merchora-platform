@@ -12,6 +12,59 @@ namespace Merchora.Tests;
 public sealed class StudioTests
 {
     [Fact]
+    public async Task PhotoApprovalsRequireFreshRightsAndRetainEveryPrivateApproval()
+    {
+        await using var factory=new ApiFactory {SeedStore=true};
+        using var client=factory.CreateClient();
+        var path=$"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts/{Guid.NewGuid()}";
+        var versions=path+"/versions";
+        var route=path+"/photo-approvals";
+        var request=new ApprovePhoto(Guid.NewGuid(),1,1,1,true);
+        Assert.Equal(HttpStatusCode.Unauthorized,(await client.PostAsJsonAsync(route,request)).StatusCode);
+        client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+        (await client.PutAsJsonAsync(path,new SaveDraft(0,"Bag",true,false,new byte[256*256*3]))).EnsureSuccessStatusCode();
+        var draft=await client.GetStringAsync(path);
+        async Task Add(int head) => (await client.PostAsJsonAsync(versions,
+            new CreatePhotoVersion(Guid.NewGuid(),1,head,"preview"))).EnsureSuccessStatusCode();
+        async Task<HttpStatusCode> Post(ApprovePhoto input) => (await client.PostAsJsonAsync(route,input)).StatusCode;
+        await Add(0);
+        var bytes=await client.GetByteArrayAsync(versions+"/1");
+        Assert.Equal(HttpStatusCode.BadRequest,await Post(request with {Confirmed=false}));
+        Assert.Equal(HttpStatusCode.Conflict,await Post(request with {Revision=2}));
+        Assert.Equal(HttpStatusCode.NotFound,(await client.PostAsJsonAsync(route.Replace(ApiFactory.Store.ToString(),Guid.NewGuid().ToString()),request)).StatusCode);
+        using var scope=factory.Services.CreateScope();
+        var db=scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var member=await db.StoreMembers.SingleAsync();
+        Assert.True((await client.GetFromJsonAsync<PhotoReview>(route))!.CanApprove);
+        member.CanApproveProducts=false;
+        await db.SaveChangesAsync();
+        Assert.False((await client.GetFromJsonAsync<PhotoReview>(route))!.CanApprove);
+        Assert.Equal(HttpStatusCode.NotFound,await Post(request));
+        member.CanApproveProducts=true;
+        await db.SaveChangesAsync();
+        await Add(1);
+        Assert.Equal(HttpStatusCode.Conflict,await Post(request));
+        request=request with {Head=2};
+        Assert.Equal(HttpStatusCode.OK,await Post(request));
+        Assert.Equal(HttpStatusCode.Conflict,await Post(request with {Number=2}));
+        Assert.Equal(HttpStatusCode.Conflict,await Post(request with {Operation=Guid.NewGuid()}));
+        Assert.Equal(HttpStatusCode.OK,await Post(request with {Number=2,Operation=Guid.NewGuid()}));
+        await Add(2);
+        Assert.Equal(HttpStatusCode.OK,await Post(request));
+        var history=(await client.GetFromJsonAsync<PhotoReview>(route))!.History;
+        Assert.Equal(new[]{2,1},history.Select(a=>a.Number));
+        Assert.All(history,a=>Assert.True(a.ByYou));
+        Assert.Equal(bytes,await client.GetByteArrayAsync(versions+"/1"));
+        Assert.Equal(draft,await client.GetStringAsync(path));
+        member.CanApproveProducts=false;
+        await db.SaveChangesAsync();
+        Assert.Equal(HttpStatusCode.NotFound,await Post(request));
+        member.CanEditProducts=false;
+        await db.SaveChangesAsync();
+        Assert.Equal(HttpStatusCode.NotFound,(await client.GetAsync(route)).StatusCode);
+    }
+
+    [Fact]
     public async Task EnhancedVersionsPreserveMaskAndParentAndBindEveryAdjustment()
     {
         await using var factory = new ApiFactory { SeedStore = true };

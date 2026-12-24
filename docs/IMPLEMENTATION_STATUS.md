@@ -1,5 +1,13 @@
 # Implementation status
 
+## Phase 3 · Slice 5 — Private photo review and approval
+
+Seller web supports [side-by-side comparison and explicit approval](modules/product-studio.md#review-and-approve-a-private-photo). Approval belongs to one immutable version. No automatic promotion or publication occurs. Apply migration `20261224070834_PhotoApprovals` before rollout.
+
+The production Seller build, 656 non-live .NET tests, 100 Seller tests and rebuilt EF model check passed. API tests covered revocation, stale revision and version count, scoped denial, replay, duplicate protection and retained history. In apps/seller-web, `node tests/cutout-browser.mjs` verified comparison, confirmation reset, exact retry and history in 390 px Chromium with simulated responses. A disposable PostgreSQL 17 fixture with a minimal draft table exercised the three photo migrations, immutable approval and version guards, and populated downgrade refusal. The complete live stack and devices were not tested. No shared migration was applied.
+
+Phase 3 remains open pending later work and owner closeout. Private restoration is proposed next. Paid AI, publication and managed scopes remain disabled.
+
 ## Phase 3 · Slice 4 — Local photo enhancement
 
 [Photo Studio](modules/product-studio.md#enhance-a-photo) now compares brightness, contrast, saturation and sharpening adjustments against the same cropped and isolated source. The private version record stores the four settings alongside any cutout. The combined recipe fits the existing 256-character column. Deploy Seller web and API together. No migration is required.

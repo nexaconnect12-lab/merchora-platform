@@ -264,6 +264,50 @@ namespace Merchora.Infrastructure.Migrations
                     b.ToTable("UserProfiles");
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.PhotoApproval", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("Digest")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("Head")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("Operation")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId", "Number");
+
+                    b.HasIndex("TenantId", "StoreId", "DraftId", "Operation")
+                        .IsUnique();
+
+                    b.ToTable("PhotoApprovals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PhotoApproval", " \"Number\" BETWEEN 1 AND \"Head\" AND \"Head\" <= 50 AND \"Revision\" > 0 AND length(\"Digest\") = 32 ");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.PhotoVersion", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -2860,6 +2904,15 @@ namespace Merchora.Infrastructure.Migrations
                     b.HasOne("Merchora.Domain.UserProfile", null)
                         .WithMany()
                         .HasForeignKey("UserProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.PhotoApproval", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.PhotoVersion", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId", "Number")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
