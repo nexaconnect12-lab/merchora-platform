@@ -3,8 +3,20 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync, existsSync, rmSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkDatabaseOwner, removeOwnedDatabase } from './admin-postgres-fixture.mjs';
+import { checkDatabaseOwner, removeOwnedDatabase, waitForOwnedPostgres } from './admin-postgres-fixture.mjs';
 import { removeAdminArtifacts } from './admin-fixture-cleanup.mjs';
+
+test('database readiness waits through socket-only initialization for the owned TCP listener', async () => {
+  const owner = 'a'.repeat(32), resource = { owner, name: 'merchora-admin-pg-' + owner };
+  let probes = 0;
+  await waitForOwnedPostgres(resource, async args => {
+    if (args[0] === 'inspect') return { code: 0, text: owner };
+    assert.deepEqual(args, ['exec', resource.name, 'pg_isready', '-h', '127.0.0.1', '-p', '5432',
+      '-U', 'postgres', '-d', 'admin_disposable']);
+    return { code: ++probes === 1 ? 2 : 0 };
+  });
+  assert.equal(probes, 2);
+});
 
 test('container cleanup refuses malformed scope and wrong labels before deletion', async () => {
   const owner = 'a'.repeat(32), resource = { owner, name: 'merchora-admin-pg-' + owner }; let deletes = 0;

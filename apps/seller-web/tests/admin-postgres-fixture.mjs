@@ -20,6 +20,19 @@ export async function checkDatabaseOwner(resource, execute = docker) {
   const result = await execute(['inspect', '--format', `{{index .Config.Labels "${label}"}}`, resource.name]);
   if (result.code !== 0 || result.text.replace(/\r?\n$/, '') !== resource.owner) throw Error('Database ownership refused.');
 }
+export async function waitForOwnedPostgres(resource, execute = docker) {
+  await checkDatabaseOwner(resource, execute);
+  // The image starts a temporary Unix-socket-only server during initdb.
+  // Only the final server listens on the TCP port used by the fixture clients.
+  for (let i = 0; i < 80; i++) {
+    const probe = await execute(['exec', resource.name, 'pg_isready', '-h', '127.0.0.1', '-p', '5432',
+      '-U', 'postgres', '-d', 'admin_disposable']);
+    if (probe.code === 0) return;
+    await delay(250);
+  }
+  throw Error('Owned PostgreSQL deadline.');
+}
+
 export async function removeOwnedDatabase(resource, execute = docker) {
   await checkDatabaseOwner(resource, execute);
   if ((await execute(['rm', '--force', resource.name])).code !== 0) throw Error('Database cleanup failed.');
@@ -40,21 +53,13 @@ export async function startAdminPostgres() {
       '--env', 'POSTGRES_PASSWORD', '--env', 'POSTGRES_DB=admin_disposable', '--publish', `127.0.0.1:${hostPort}:5432`,
       'postgres:17.7'], { ...process.env, POSTGRES_PASSWORD: password });
     if (start.code !== 0) throw Error('Owned PostgreSQL start failed.');
-    const available = async () => {
-      await checkDatabaseOwner(resource);
-      for (let i = 0; i < 80; i++) {
-        if ((await docker(['exec', name, 'pg_isready', '-U', 'postgres', '-d', 'admin_disposable'])).code === 0) return;
-        await delay(250);
-      }
-      throw Error('Owned PostgreSQL deadline.');
-    };
-    await available();
+    await waitForOwnedPostgres(resource);
     const port = await docker(['port', name, '5432/tcp']), match = /^127\.0\.0\.1:(\d+)\s*$/.exec(port.text);
     if (port.code !== 0 || !match) throw Error('Database loopback port required.');
     return { resource, close,
       connection: `Host=127.0.0.1;Port=${match[1]};Database=admin_disposable;Username=postgres;Password=${password};Include Error Detail=false;Log Parameters=false;Pooling=false`,
       async unavailable() { await checkDatabaseOwner(resource); if ((await docker(['stop', '--time', '1', name])).code !== 0) throw Error('Database stop failed.'); },
-      async recover() { await checkDatabaseOwner(resource); if ((await docker(['start', name])).code !== 0) throw Error('Database recovery failed.'); await available(); }
+      async recover() { await checkDatabaseOwner(resource); if ((await docker(['start', name])).code !== 0) throw Error('Database recovery failed.'); await waitForOwnedPostgres(resource); }
     };
   } catch {
     // Failed creation may leave an owned container. Never remove an unverified name.

@@ -74,7 +74,8 @@ try {
                 $defines += "--dart-define=$name=$value"
             }
         }
-        & $flutter test $testFile -d $device @defines 2>&1 | ForEach-Object {
+        # Connect the integration runner directly to the VM service without a second DDS listener.
+        & $flutter test --no-dds $testFile -d $device @defines 2>&1 | ForEach-Object {
             if ($phase -eq 'Flutter native integration test' -and [string]$_ -match 'ConnectException|Connection timed out|Network is unreachable|UnknownHostException') { $buildFailure = 'network-failure' }
             elseif ($phase -eq 'Flutter native integration test' -and -not $buildFailure -and [string]$_ -match 'Gradle task .+failed|assembleDebug failed') { $buildFailure = 'build-failure' }
             $safePhase = [regex]::Match([string]$_, 'MOBILE_NATIVE_PHASE: (start|sign-in|discovery|pagination|secure-restore|provider-logout)\b')

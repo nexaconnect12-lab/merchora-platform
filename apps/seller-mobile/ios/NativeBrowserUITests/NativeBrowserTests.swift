@@ -108,20 +108,35 @@ final class NativeBrowserTests: XCTestCase {
         if !returned { diagnoseBrowser() }
         XCTAssertTrue(returned)
         XCTAssertTrue([XCUIApplication.State.runningForeground, .runningBackground, .runningBackgroundSuspended].contains(app.state), "Application must survive browser handoff")
-        app.activate()
+        if app.state != .runningForeground { app.activate() }
     }
 
     private func callbackPromptIfPresent() {
-        // The main app mirrors the observed password/callback prompt and survives dismissal.
+        // Safari can vanish while XCTest resolves a button on the app's mirrored alert.
+        // Inspect one snapshot, then dispatch through the surviving app, never the remote element.
         let alert = app.alerts.firstMatch
-        guard alert.exists else { return }
-        let password = alert.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'password'")).firstMatch.exists
-        let merchora = alert.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Merchora'")).firstMatch.exists
-        let later = alert.buttons["Not Now"]
-        let open = alert.buttons["Open"]
-        print("IOS_ALERT_DIAGNOSTIC: host=0 passwordPrompt=\(password ? 1 : 0) merchoraPrompt=\(merchora ? 1 : 0) later=\(later.exists ? 1 : 0) open=\(open.exists ? 1 : 0)")
-        if password && later.exists && later.isHittable { later.tap(); return }
-        if merchora && open.exists && open.isHittable { open.tap(); return }
+        guard alert.exists, let snapshot = try? alert.snapshot() else { return }
+        var nodes = [snapshot]
+        var password = false, merchora = false
+        var later: CGRect?, open: CGRect?
+        while let node = nodes.popLast() {
+            nodes.append(contentsOf: node.children)
+            if node.elementType == .staticText {
+                password = password || node.label.localizedCaseInsensitiveContains("password")
+                merchora = merchora || node.label.localizedCaseInsensitiveContains("Merchora")
+            }
+            if node.elementType == .button && node.isEnabled {
+                if node.label == "Not Now" { later = node.frame }
+                if node.label == "Open" { open = node.frame }
+            }
+        }
+        print("IOS_ALERT_DIAGNOSTIC: host=0 passwordPrompt=\(password ? 1 : 0) merchoraPrompt=\(merchora ? 1 : 0) later=\(later != nil ? 1 : 0) open=\(open != nil ? 1 : 0)")
+        guard let target = password ? later : (merchora ? open : nil), !target.isEmpty,
+              snapshot.frame.contains(target), alert.exists else { return }
+        let frame = app.frame
+        guard frame.contains(target) else { return }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: target.midX - frame.minX, dy: target.midY - frame.minY)).tap()
     }
 
     private func focusTextArea(_ field: XCUIElement, browser: XCUIApplication) {

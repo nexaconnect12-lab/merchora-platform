@@ -84,11 +84,11 @@ export async function prepareAdminBff(directory, { postgres = false, commands = 
   const web = proxy('web'), api = proxy('api');
   const origin = `https://localhost:${await listen(web)}`, apiOrigin = `https://localhost:${await listen(api)}`;
   let apiHost, gateway, next, database, lines, pending = [], waiters = [], hostEnded = false;
-  async function receive() {
+  async function receive(timeout = 15000) {
     if (pending.length) return pending.shift();
     if (hostEnded) throw Error('Owned API host ended.');
     return await new Promise((res, rej) => {
-      const timer = setTimeout(() => rej(Error('Owned host deadline.')), 15000);
+      const timer = setTimeout(() => rej(Error('Owned host deadline.')), timeout);
       waiters.push(value => { clearTimeout(timer); res(value); });
     });
   }
@@ -125,7 +125,8 @@ export async function prepareAdminBff(directory, { postgres = false, commands = 
           try { const value = JSON.parse(line); const waiter = waiters.shift(); if (waiter) waiter(value); else pending.push(value); } catch { /* Suppress private diagnostics. */ }
         });
         apiHost.stdin.write(JSON.stringify({ issuer, publicIssuer, client, subject, readerSubject, ca: ca.toString('base64'), database: database?.connection }) + '\n');
-        const host = await receive(); assert.equal(host.kind, 'ready'); const address = new URL(host.origin);
+        // PostgreSQL startup applies the full migration chain before announcing readiness.
+        const host = await receive(postgres ? 60000 : 15000); assert.equal(host.kind, 'ready'); const address = new URL(host.origin);
         assert.equal(host.database, commands ? 'postgres-three-role-commands' : postgres ? 'postgres-select-only' : 'sqlite');
         assert.equal(address.protocol, 'http:'); assert.ok(['127.0.0.1', 'localhost'].includes(address.hostname)); assert.ok(Number(address.port) > 1024);
         const gatewayPort = await freePort(); gatewayOrigin = `http://127.0.0.1:${gatewayPort}`;

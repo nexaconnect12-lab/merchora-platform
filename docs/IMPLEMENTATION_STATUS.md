@@ -1,5 +1,11 @@
 # Implementation status
 
+## Phase 3 · Slice 7 — Hosted fixture reliability
+
+PR #1 reached a real iOS token exchange and two API reads before a stale accessibility snapshot during handoff. The UI test now inspects the mirrored prompt in one snapshot. The three macOS checks run sequentially within each workflow to limit queue contention. Android integration uses the pinned Flutter runner's direct VM service connection after the parallel push reported a Dart Development Service startup failure.
+
+Disposable PostgreSQL setup and recovery wait for TCP rather than accepting the initialization socket. The Admin browser host has a separate migration startup deadline. Local checks covered 102 Seller tests, five fixture operations, generated candidate MFA, 15 Admin read and 10 command browser cases. The read run began before the readiness change. These are local results. Hosted native validation and Phase 3 owner closeout remain separate.
+
 ## Phase 3 · Slice 7 — PR #1 follow-up
 
 The permission migration refuses downgrade before EF can remove its history row. It preserves the specific retained-consent refusal ahead of the general staged or quarantined schema check. All 28 disposable operation-consent and seven withdrawal sweep cases passed locally. The source persistence job now allows 35 minutes for the full sequence with unchanged per-suite deadlines. The informed consent network test passed locally and in PR run 51613228278.
