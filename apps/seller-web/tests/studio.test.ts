@@ -7,6 +7,12 @@ test('Studio permits only scoped summary and individual draft reads and explicit
   const id = 'aa000000-0000-0000-0000-000000000001';
   const list = `/api/tenants/${id}/stores/${id}/studio/drafts`;
   const item = list + '/' + id;
+  for (const method of ['GET','POST']) assert.ok(allowedApiRequest(method,item+'/versions'));
+  assert.ok(allowedApiRequest('GET',item+'/versions/50'));
+  assert.ok(!allowedApiRequest('POST',item+'/versions/1'));
+  assert.ok(!allowedApiRequest('PUT',item+'/versions'));
+  for (const suffix of ['/0','/01','/51','?all=true','/1/approve','/../','/1.png'])
+    assert.ok(!allowedApiRequest('GET',item+'/versions'+suffix));
   assert.ok(allowedApiRequest('POST',list+'/retry-transfer'));
   assert.ok(!allowedApiRequest('GET',list+'/retry-transfer'));
   assert.ok(!allowedApiRequest('POST',list+'/retry-transfer?all=1'));

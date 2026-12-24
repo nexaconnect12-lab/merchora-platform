@@ -264,6 +264,68 @@ namespace Merchora.Infrastructure.Migrations
                     b.ToTable("UserProfiles");
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.PhotoVersion", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("Digest")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("Operation")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Png")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<byte[]>("SourceDigest")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId", "Number");
+
+                    b.HasIndex("TenantId", "StoreId", "DraftId", "Operation")
+                        .IsUnique();
+
+                    b.ToTable("PhotoVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PhotoVersion", " \"Number\" BETWEEN 1 AND 50 AND \"Revision\" > 0 AND \"Width\" BETWEEN 1 AND 1024 AND \"Height\" BETWEEN 1 AND 1024 AND length(\"Png\") BETWEEN 1 AND 5000000 AND length(\"SourceDigest\") = 32 AND length(\"Digest\") = 32 ");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.ReviewAuditRow", b =>
                 {
                     b.Property<Guid>("EventId")
@@ -2794,6 +2856,15 @@ namespace Merchora.Infrastructure.Migrations
                     b.HasOne("Merchora.Domain.UserProfile", null)
                         .WithMany()
                         .HasForeignKey("UserProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.PhotoVersion", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.StudioDraft", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

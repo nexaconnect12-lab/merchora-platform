@@ -1,5 +1,15 @@
 # Smart Product Studio
 
+## Phase 3 · Private photo versions
+
+Save any pending edits, then choose **Open Photo Studio** on a saved draft. Choose a private original, a saved angle or the Gallery preview. The preview is a lower-resolution source. Check the displayed image and choose **Create private version**. The new entry opens with its PNG download. Select an earlier entry to read it again. This does not change the draft, its primary photo, readiness, confirmed facts or evidence. There is no approval or publication action.
+
+The local `fit-1024-png-v1` renderer applies encoded orientation, fits the image inside 1,024 × 1,024 without upscaling, and encodes a fresh PNG without original metadata. This step does not run AI. Each draft has space for 50 versions of at most 5,000,000 bytes each. Source positions refer to the recorded draft revision. Later reordering cannot alter older outputs.
+
+Apply the additive EF migration `20261223224613_PhotoVersions` before deploying the API. Private PostgreSQL rows hold output bytes, source and output SHA-256 digests, source kind or angle, draft revision, method, dimensions, UTC time and version number. Include this table in private database backups and capacity planning. Original object storage is unchanged. PostgreSQL rejects updates, deletes and truncation. Downgrade refuses populated history.
+
+The draft-scoped `/versions` endpoint lists metadata on GET and creates on POST. The command carries the draft revision, latest known version number, source and operation UUID. Creation rechecks current editor access and revision under lock after rendering. A retry of the same operation returns its existing result. A different request against stale history requires reloading. For an uncertain response, use **Retry save** or reload history before starting another save. GET `/versions/{number}` checks current scoped access and the stored digest. The Seller server streams the private PNG through its no-store preview route without exposing object keys or bearer tokens.
+
 See the [Phase 2 acceptance ledger](../PHASE_2_ACCEPTANCE.md) for tested scope, reproduction steps and the fixed finish plan.
 
 ### Equivalent barcode and QR readings

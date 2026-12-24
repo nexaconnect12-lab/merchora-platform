@@ -14,6 +14,42 @@ internal static class StudioEndpoints
             context.HttpContext.Response.Headers.CacheControl = "no-store";
             return await next(context);
         });
+        group.MapGet("/{id:guid}/versions", async (Guid tenantId, Guid storeId, Guid id, HttpContext context,
+            IPhotoVersions versions, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            var history = await versions.ListVersions(actor, tenantId, storeId, id, ct);
+            return history == null ? Results.NotFound() : Results.Ok(history);
+        });
+        group.MapGet("/{id:guid}/versions/{number:int:min(1):max(50)}", async (Guid tenantId, Guid storeId, Guid id,
+            int number, HttpContext context, IPhotoVersions versions, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            var bytes = await versions.VersionBytes(actor, tenantId, storeId, id, number, ct);
+            return bytes == null ? Results.NotFound() : Results.File(bytes, "image/png");
+        }).RequireRateLimiting("studio-images");
+        group.MapPost("/{id:guid}/versions", async (Guid tenantId, Guid storeId, Guid id, CreatePhotoVersion input,
+            HttpContext context, IPhotoVersions versions, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            if (!input.Valid || id == Guid.Empty) return Results.BadRequest();
+            try
+            {
+                var result = await versions.CreateVersion(actor, tenantId, storeId, id, input, ct);
+                return result.Status switch
+                {
+                    OriginalResult.Saved => Results.Ok(result.Version),
+                    OriginalResult.Missing => Results.NotFound(),
+                    OriginalResult.Conflict => Results.Conflict(),
+                    OriginalResult.Invalid => Results.BadRequest(),
+                    _ => Results.StatusCode(503)
+                };
+            }
+            catch (Exception ex) when (ex is Amazon.Runtime.AmazonClientException or Amazon.Runtime.AmazonServiceException
+                or IOException or HttpRequestException or OperationCanceledException)
+            { return Results.StatusCode(503); }
+        }).WithMetadata(new RequestSizeLimitAttribute(1024));
         group.MapMethods("/{id:guid}/original", ["GET", "PUT"], Original)
             .WithMetadata(new RequestSizeLimitAttribute(OriginalLimits.Bytes));
         group.MapPost("/retry-transfer", async (Guid tenantId, Guid storeId, DraftReference item,

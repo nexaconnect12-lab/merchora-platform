@@ -81,3 +81,12 @@
 .barcode-scan [hidden]{display:none}
 .barcode-scan strong{font:600 22px monospace;letter-spacing:1px}
 .barcode-scan button,.studio #gtin-help{margin:8px 8px 8px 0}
+.photo-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;align-items:start}
+.photo-workspace .form-panel{margin:0;min-width:0}
+.photo-workspace img{display:block;width:100%;height:clamp(180px,34vh,370px);object-fit:contain;background:var(--paper);border-radius:10px}
+.photo-workspace figure,.photo-workspace ol{margin:0;padding:0}
+.photo-workspace figcaption{margin-top:8px}
+.photo-workspace li{display:grid;justify-items:start;gap:5px;border-top:1px solid var(--line);margin-top:18px;padding-top:18px}
+.photo-workspace time{font-size:13px;color:var(--muted)}
+.photo-workspace button[aria-pressed=true]{background:var(--accent)}
+.photo-workspace button:disabled{opacity:.55;cursor:default}

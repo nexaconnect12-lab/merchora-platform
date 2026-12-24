@@ -1,5 +1,13 @@
 # Implementation status
 
+## Phase 3 · Slice 1 — Professional Photo Studio
+
+[Private photo versions](modules/product-studio.md#phase-3--private-photo-versions) are implemented. The development database received the additive migration. Release solution and production Seller builds passed, as did 652 non-live .NET tests, 95 Seller tests and EF model alignment. API checks cover exact replay, stale revisions, replaced angles, corrupt sources, immutable retrieval, scope isolation and revoked edit access.
+
+In the isolated store, mobile-width Chromium created two versions for Canvas pouch (Gallery sample) and one for Harbor test tote. Verified original, preview and second-angle selection, saved history after reload, older image retrieval, anonymous denial and PostgreSQL mutation guards. All 17 drafts remained Ready with previews. Database fingerprints for drafts, 199 confirmed details, 239 evidence entries, 13 original bindings and seven angles were unchanged.
+
+Android Chrome rejected the local issuer certificate. Browser acceptance used a separate Chromium process pinned to the development certificate. Emulator and physical-device validation remain open for this slice. Next proposed work is seller-controlled crop, resize and rotation. Phase 3 remains in progress. Paid AI, publication and managed scopes stay disabled.
+
 ## Phase 2 post-closeout - First preview on a saved draft
 
 Seller web supports one explicit preview attachment to a saved draft without a preview. The API and Seller builds, 9 Studio tests and 95 Seller tests passed. In Android emulator Chrome, removing the staged photo kept the test pouch at revision 1. Saving it advanced to revision 2 with identical six-field evidence history, Ready status and working thumbnail and enlarged preview. Batch review reported 15 Ready with previews. Physical camera acceptance remains separate. No owner closeout is pending for the private development scope.
@@ -16,7 +24,7 @@ The standard development TLS proxy now supports Studio preview saves, original u
 
 **Phase 2 private Seller web development is closed.** The owner conditioned closeout on pinned validation. Candidate `ecf60b6d9ec2cc2a2486744c9e17ea707c3a7f95` passed 650 non-live .NET cases, 93 Seller cases, type and build checks, EF alignment, offline Chromium, one live Seller workflow and owned storage cleanup. See the [22-slice ledger, limitations and owner decision](PHASE_2_ACCEPTANCE.md). No further closeout decision remains for this scope.
 
-Phase 3 professional photo studio is next, pending implementation direction. Physical devices, native clients, real provider and independent verification, identity, Admin operations and release remain separate. Paid AI, publication and managed scopes stay disabled. Earlier progress entries below are historical.
+Physical devices, native clients, real provider and independent verification, identity, Admin operations and release remain separate. Paid AI, publication and managed scopes stay disabled. Earlier progress entries below are historical.
 
 ## 2026-12-23 - Phase 2 slice 22 - integrated Gallery status and recovery
 

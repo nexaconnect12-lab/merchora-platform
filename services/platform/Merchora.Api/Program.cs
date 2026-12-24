@@ -40,6 +40,7 @@ builder.Services.AddScoped<ISellerOnboarding, SellerOnboarding>();
 builder.Services.AddScoped<IStores, Stores>();
 builder.Services.AddScoped<IStoreConfigurations, StoreConfigurations>();
 builder.Services.AddScoped<IStudio, Studio>();
+builder.Services.AddScoped<IPhotoVersions, Studio>();
 builder.Services.AddScoped<IOriginals, Studio>();
 builder.Services.AddScoped<IQuickSync, Studio>();
 var media = builder.Configuration.GetSection("StudioStorage");

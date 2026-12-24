@@ -139,6 +139,11 @@ public sealed class OriginalTests
         Assert.Equal(2,storage.Data.Count);
         await Send(reorder with { Primary=2 },HttpStatusCode.BadRequest);
         await Send(reorder with { Primary=0 },HttpStatusCode.Conflict);
+        var angleVersion = new CreatePhotoVersion(Guid.NewGuid(),3,0,"angle-1");
+        var created = await client.PostAsJsonAsync(root+"/versions",angleVersion);
+        Assert.Equal(HttpStatusCode.OK,created.StatusCode);
+        Assert.Equal(3,(await created.Content.ReadFromJsonAsync<VersionInfo>())!.Width);
+        var snapshot = await client.GetByteArrayAsync(root+"/versions/1");
         var third=Image(SKEncodedImageFormat.Jpeg);
         var replace=reorder with { ExpectedRevision=3, Primary=0,
             Photos=[Describe(third) with { Type="image/jpeg" },Describe(first)] };
@@ -146,6 +151,9 @@ public sealed class OriginalTests
         await Send(replace with { Action="append",Chunk=third });
         Assert.Equal(4,(await Send(replace))!.Revision);
         Assert.Equal(third,await client.GetByteArrayAsync(root+"/angles/0"));
+        Assert.Equal(snapshot,await client.GetByteArrayAsync(root+"/versions/1"));
+        Assert.Equal(HttpStatusCode.Conflict,(await client.PostAsJsonAsync(root+"/versions",
+            angleVersion with { Operation=Guid.NewGuid(),Head=1 })).StatusCode);
         Assert.Equal(3,storage.Data.Count);
         Assert.Equal(5,(await Send(reorder with { ExpectedRevision=4 }))!.Revision);
         Assert.Equal(second,await client.GetByteArrayAsync(root+"/angles/0"));
@@ -209,7 +217,17 @@ public sealed class OriginalTests
         var row = (await client.GetFromJsonAsync<DraftView>(draft))!;
         Assert.True(row.OriginalBound && row.Confirmed);
         Assert.Equal(1,row.Revision);
+        var version = new CreatePhotoVersion(Guid.NewGuid(),1,0,"original");
+        (await client.PostAsJsonAsync(draft+"/versions",version)).EnsureSuccessStatusCode();
+        var png = await client.GetByteArrayAsync(draft+"/versions/1");
+        using var rendered = SKBitmap.Decode(png);
+        Assert.Equal(3,rendered.Width);
+        Assert.Equal(photo,storage.Data[entry.Key]);
         storage.Data[entry.Key][0] ^= 1;
+        Assert.Equal(HttpStatusCode.ServiceUnavailable,(await client.PostAsJsonAsync(draft+"/versions",
+            version with { Operation=Guid.NewGuid(),Head=1 })).StatusCode);
+        Assert.Equal(png,await client.GetByteArrayAsync(draft+"/versions/1"));
+        Assert.Single((await client.GetFromJsonAsync<VersionInfo[]>(draft+"/versions"))!);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync(path)).StatusCode);
         storage.Data.Clear();
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync(path)).StatusCode);

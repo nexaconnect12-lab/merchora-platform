@@ -1,5 +1,6 @@
 import { currentSession, settings } from '../../../../../../lib/server.ts';
 import { isId } from '../../../../../../lib/setup-validation.ts';
+import { allowedApiRequest } from '../../../../../../lib/api-policy.ts';
 
 const headers = {
   'Cache-Control':'private, no-store',
@@ -13,10 +14,14 @@ export async function GET(request:Request, context:{params:Promise<{tenantId:str
   const query = new URL(request.url).searchParams;
   const id = query.get('id') ?? '';
   const size = query.get('size');
-  if (query.size !== 2 || ![tenantId,storeId,id].every(isId) || (size !== 'thumbnail' && size !== 'preview')) return empty(404);
+  if (![tenantId,storeId,id].every(isId)) return empty(404);
+  const root = `/api/tenants/${tenantId}/stores/${storeId}/studio/drafts/${id}`;
+  const number = query.get('version');
+  const path = number === null ? root+'/'+size : root+'/versions/'+number;
+  if (query.size !== 2 || (number === null ? size !== 'thumbnail' && size !== 'preview'
+    : !/^(?:[1-9]|[1-4][0-9]|50)$/.test(number) || !allowedApiRequest('GET',path))) return empty(404);
   const session = await currentSession();
   if (!session) return empty(401);
-  const path = `/api/tenants/${tenantId}/stores/${storeId}/studio/drafts/${id}/${size}`;
   try {
     const response = await fetch(settings().api+path, {
       headers:{Authorization:'Bearer '+session.accessToken}, cache:'no-store', redirect:'error', signal:AbortSignal.timeout(5000)

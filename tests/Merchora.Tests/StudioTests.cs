@@ -12,6 +12,62 @@ namespace Merchora.Tests;
 public sealed class StudioTests
 {
     [Fact]
+    public async Task PrivateVersionsAreScopedReplayableAndIndependentOfConfirmedDrafts()
+    {
+        await using var factory = new ApiFactory { SeedStore = true };
+        using var client = factory.CreateClient();
+        var list = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts";
+        var path = $"{list}/{Guid.NewGuid()}";
+        var versions = path+"/versions";
+        var request = new CreatePhotoVersion(Guid.NewGuid(),1,0,"preview");
+        Assert.Equal(HttpStatusCode.Unauthorized,(await client.PostAsJsonAsync(versions,request)).StatusCode);
+        client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+        var rgb = new byte[256*256*3];
+        rgb[0]=255;
+        var draft = new SaveDraft(0,"Cup",true,false,rgb,
+            [new("brand","Demo",true),new("category","Drinkware",true),new("model","M1",true),
+             new("description","Small cup",true),new("sellerSku","C-1",true)]);
+        (await client.PutAsJsonAsync(path,draft)).EnsureSuccessStatusCode();
+        var before = await client.GetStringAsync(path);
+        Assert.Empty((await client.GetFromJsonAsync<VersionInfo[]>(versions))!);
+        foreach (var invalid in new[] {request with { Source="../preview" },request with { Head=null },
+            request with { Operation=Guid.Empty },request with { Source="angle-7" },request with { Head=50 }})
+            Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync(versions,invalid)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,(await client.PostAsJsonAsync(versions,request with { Source="original" })).StatusCode);
+        var saved = await client.PostAsJsonAsync(versions,request);
+        saved.EnsureSuccessStatusCode();
+        var first = await saved.Content.ReadFromJsonAsync<VersionInfo>();
+        Assert.Equal(1,first!.Number);
+        var replay = await client.PostAsJsonAsync(versions,request);
+        Assert.Equal(first,await replay.Content.ReadFromJsonAsync<VersionInfo>());
+        foreach (var conflict in new[] {request with { Source="original" },request with { Operation=Guid.NewGuid() }})
+            Assert.Equal(HttpStatusCode.Conflict,(await client.PostAsJsonAsync(versions,conflict)).StatusCode);
+        var second = request with { Operation=Guid.NewGuid(), Head=1 };
+        (await client.PostAsJsonAsync(versions,second)).EnsureSuccessStatusCode();
+        Assert.Equal(new[]{2,1},(await client.GetFromJsonAsync<VersionInfo[]>(versions))!.Select(v=>v.Number));
+        var image = await client.GetAsync(versions+"/1");
+        Assert.True(image.Headers.CacheControl?.NoStore);
+        Assert.Equal("image/png",image.Content.Headers.ContentType?.MediaType);
+        using var decoded = SkiaSharp.SKBitmap.Decode(await image.Content.ReadAsByteArrayAsync());
+        Assert.Equal(SkiaSharp.SKColors.Red,decoded.GetPixel(0,0));
+        Assert.Equal(before,await client.GetStringAsync(path));
+        Assert.True(Assert.Single((await client.GetFromJsonAsync<DraftSummary[]>(list))!).Ready);
+        async Task Denied(string route)
+        {
+            Assert.Equal(HttpStatusCode.NotFound,(await client.GetAsync(route)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,(await client.GetAsync(route+"/1")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,(await client.PostAsJsonAsync(route,request)).StatusCode);
+        }
+        await Denied(versions.Replace(ApiFactory.Store.ToString(),Guid.NewGuid().ToString()));
+        await Denied(versions.Replace(ApiFactory.Tenant.ToString(),Guid.NewGuid().ToString()));
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        (await db.StoreMembers.SingleAsync()).CanEditProducts=false;
+        await db.SaveChangesAsync();
+        await Denied(versions);
+    }
+
+    [Fact]
     public async Task ReadyDraftAcceptsOnePreviewAtCurrentRevisionWithoutChangingConfirmedFacts()
     {
         await using var factory = new ApiFactory { SeedStore = true };
