@@ -2,7 +2,7 @@
 
 ## Phase 3 · Slice 7 — PR #1 follow-up
 
-The permission migration now refuses downgrade in a staged or quarantined source schema before EF can remove its history row. All seven disposable withdrawal sweep cases passed. The informed consent network test also passed locally and on the parallel push for 599afe1. Its PR attempt failed during private fixture startup without a specific cause.
+The permission migration refuses downgrade before EF can remove its history row. It preserves the specific retained-consent refusal ahead of the general staged or quarantined schema check. All 28 disposable operation-consent and seven withdrawal sweep cases passed locally. The source persistence job now allows 35 minutes for the full sequence with unchanged per-suite deadlines. The informed consent network test passed locally and in PR run 51613228278.
 
 The iOS fixture reuses only warmed public Keycloak styles and scripts. The simulator test refreshes a stalled browser viewport before entering credentials in the same authorization session. All 101 Seller tests passed locally. Native execution requires the hosted macOS check. No login, permission or withdrawal assertion was removed.
 

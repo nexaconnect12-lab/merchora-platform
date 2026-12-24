@@ -35,7 +35,8 @@ jobs:
   source-persistence:
     needs: build-test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Each suite owns a fresh database. Keep the per-suite deadlines in the driver.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
