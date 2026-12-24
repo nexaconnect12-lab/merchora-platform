@@ -57,7 +57,7 @@ async function control(command) { host.stdin.write(JSON.stringify({ command }) +
 async function ready(url) { for (let i = 0; i < 120; i++) { try { if ((await request(url, { timeout: 1000 })).status === 200) return; } catch {} await delay(100); } throw Error(); }
 function proxy(tls, destination, identity = false) {
   return https.createServer(tls, (incoming, response) => {
-    const ownHost = 'localhost:' + response.socket.localPort;
+    const ownHost = 'localhost:' + incoming.socket.localPort;
     if (incoming.headers.host !== ownHost || typeof incoming.url !== 'string' || incoming.url.length > 8192) { response.writeHead(404).end(); return; }
     if (identity && incoming.url.startsWith('/callback?')) { response.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'" }).end('Disposable callback.'); return; }
     if (identity ? ![`/realms/${realm}/`, `/realms/${publicRealm}/`, '/resources/'].some(prefix => incoming.url.startsWith(prefix)) : !incoming.url.startsWith('/api/')) { response.writeHead(404).end(); return; }
@@ -68,7 +68,7 @@ function proxy(tls, destination, identity = false) {
       if(denyNextDecision){observation.statusCode=503;denyNextDecision=false;incoming.resume();incoming.on('end',()=>response.writeHead(503,{'content-type':'application/json','cache-control':'no-store'}).end('{"error":"operation_unavailable"}'));return;}
     }
     const upstream = destination(); if (!upstream) { response.writeHead(503).end(); return; }
-    const headers = { ...incoming.headers, host: ownHost, 'x-forwarded-host': ownHost, 'x-forwarded-proto': 'https', 'x-forwarded-port': String(response.socket.localPort), 'x-forwarded-for': '127.0.0.1' }; delete headers.forwarded;
+    const headers = { ...incoming.headers, host: ownHost, 'x-forwarded-host': ownHost, 'x-forwarded-proto': 'https', 'x-forwarded-port': String(incoming.socket.localPort), 'x-forwarded-for': '127.0.0.1' }; delete headers.forwarded;
     const outgoing = http.request(upstream + incoming.url, { method: incoming.method, headers, timeout: 15000 }, result => { observation.statusCode=result.statusCode; if(!identity && incoming.method === 'POST' && ((dropCompletion && incoming.url.endsWith('/completions')) || (dropDecision && incoming.url.endsWith('/decisions'))) && result.statusCode === 200) {dropCompletion=false;dropDecision=false;result.resume();result.on('end',()=>response.destroy());return;} response.writeHead(result.statusCode, { ...result.headers, 'cache-control': 'no-store' }); result.pipe(response); });
     let size = 0; incoming.on('data', chunk => { size += chunk.length; if (size > 65536) outgoing.destroy(); }); incoming.on('aborted', () => outgoing.destroy());
     outgoing.on('timeout', () => outgoing.destroy()); outgoing.on('error', () => { if (!response.headersSent) response.writeHead(502); response.end(); }); incoming.pipe(outgoing);

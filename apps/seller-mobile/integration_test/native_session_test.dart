@@ -15,7 +15,16 @@ class _CheckedIdentity implements IdentityProvider {
   @override
   Future<Session?> signIn() async {
     try {
-      final result = await native.signIn();
+      Session? result;
+      try {
+        result = await native.signIn();
+      } on PlatformException catch (error) {
+        // AppAuth reports discovery failure before opening the authorization
+        // page. Never retry a callback, token exchange or cancellation.
+        if (error.code != 'discovery_failed') rethrow;
+        await Future<void>.delayed(const Duration(seconds: 1));
+        result = await native.signIn();
+      }
       phase = result == null ? 'cancelled' : 'token-returned';
       return result;
     } on PlatformException catch (error) {

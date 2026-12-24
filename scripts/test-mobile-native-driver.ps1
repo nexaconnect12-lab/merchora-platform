@@ -27,7 +27,9 @@ try {
     $env:DART_SUPPRESS_ANALYTICS = 'true'
     $env:CI = 'true'
     & $adb -s $device reverse tcp:8080 tcp:8080 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Generated issuer reverse tunnel failed.' }
     & $adb -s $device reverse tcp:5000 "tcp:$env:MERCHORA_MOBILE_GATEWAY_PORT" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Generated API reverse tunnel failed.' }
     & $adb -s $device forward tcp:9223 localabstract:chrome_devtools_remote | Out-Null
     $phase = 'ready Chrome and emulator storage preflight'
     & $adb -s $device shell mkdir -p /sdcard/Android

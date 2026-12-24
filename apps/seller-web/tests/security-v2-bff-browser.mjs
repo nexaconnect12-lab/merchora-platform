@@ -23,8 +23,8 @@ export async function prepareSecurityBff(directory,tls,audit,remember){
   let next,upstream,input,apiEdge,browser,stage='start',unexpected=0,drop=false,blocked=false;
   const observations=[],key=randomBytes(32).toString('hex');remember(key);
   const edge=https.createServer(tls,(incoming,response)=>{
-    if(!upstream||incoming.headers.host!=='localhost:'+response.socket.localPort){response.writeHead(503).end();return;}
-    const headers={...incoming.headers,host:'localhost:'+response.socket.localPort};delete headers.forwarded;
+    if(!upstream||incoming.headers.host!=='localhost:'+incoming.socket.localPort){response.writeHead(503).end();return;}
+    const headers={...incoming.headers,host:'localhost:'+incoming.socket.localPort};delete headers.forwarded;
     const outgoing=http.request(upstream+incoming.url,{method:incoming.method,headers,timeout:15000},result=>{response.writeHead(result.statusCode,result.headers);result.pipe(response);});
     outgoing.on('error',()=>{if(!response.headersSent)response.writeHead(502);response.end();});outgoing.on('timeout',()=>outgoing.destroy());incoming.pipe(outgoing);
   });
@@ -56,7 +56,7 @@ export async function prepareSecurityBff(directory,tls,audit,remember){
     try{
       writeFileSync(join(directory,'security-api-ca.pem'),Buffer.concat([input.ca,Buffer.from('\n'+input.serverCa)]),{mode:0o600});
       apiEdge=https.createServer(tls,(incoming,response)=>{
-        const route=incoming.url??'';if(incoming.headers.host!=='localhost:'+response.socket.localPort||!(route==='/private/security-web'||/^\/api\/admin\/v2\/reviewer-enrollments\/[a-f0-9-]{36}\/(transition-context|confirmation-context|transitions|operations\/[a-f0-9-]{36})$/.test(route))){response.writeHead(404).end();return;}
+        const route=incoming.url??'';if(incoming.headers.host!=='localhost:'+incoming.socket.localPort||!(route==='/private/security-web'||/^\/api\/admin\/v2\/reviewer-enrollments\/[a-f0-9-]{36}\/(transition-context|confirmation-context|transitions|operations\/[a-f0-9-]{36})$/.test(route))){response.writeHead(404).end();return;}
         if(blocked){response.writeHead(503,{'cache-control':'no-store','content-type':'application/json'}).end('{"error":"operation_unavailable"}');return;}
         const observation={method:incoming.method,path:route,body:''};observations.push(observation);
         incoming.on('data',chunk=>{observation.body+=chunk;if(observation.body.length>20000)incoming.destroy();});

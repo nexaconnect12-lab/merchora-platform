@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 3 · Slice 7 — PR fixture follow-up
+
+The iOS browser and process restoration check passed on PR run 51618300125. Android storage passed with DDS restored. The discovery scenario now retries only an initial AppAuth discovery failure once. Both ADB reverse mappings must succeed. A parallel consent run also exposed a null response socket during pipelined traffic. Owned proxies take the local port from the incoming request socket while retaining exact host checks. The real disposable consent workflow, 102 Seller tests, syntax checks and Dart analysis passed locally.
+
 ## Phase 3 · Slice 7 — Hosted fixture reliability
 
 PR #1 reached a real iOS token exchange and two API reads before a stale accessibility snapshot during handoff. The UI test now inspects the mirrored prompt in one snapshot. The three macOS checks run sequentially within each workflow to limit queue contention. Android retains DDS because Flutter's integration test comparator stream requires it. Allow one retry for an explicit DDS startup failure before test interaction. Assertion failures remain fatal.

@@ -23,8 +23,8 @@ export async function prepareReviewBff(directory, tls, audit, remember) {
   let next, upstream, context, page, phase='prepare', passed=0, currentKey;
   const sessionKey=randomBytes(32).toString('hex'), database=join(directory,'review-v2-sessions.sqlite'); remember(sessionKey);
   const edge=https.createServer(tls,(incoming,response)=>{
-    if(incoming.headers.host!=='localhost:'+response.socket.localPort||!upstream){response.writeHead(503).end();return;}
-    const headers={...incoming.headers,host:'localhost:'+response.socket.localPort}; delete headers.forwarded;
+    if(incoming.headers.host!=='localhost:'+incoming.socket.localPort||!upstream){response.writeHead(503).end();return;}
+    const headers={...incoming.headers,host:'localhost:'+incoming.socket.localPort}; delete headers.forwarded;
     const outgoing=http.request(upstream+incoming.url,{method:incoming.method,headers,timeout:15000},result=>{response.writeHead(result.statusCode,result.headers);result.pipe(response);});
     outgoing.on('timeout',()=>outgoing.destroy());outgoing.on('error',()=>{if(!response.headersSent)response.writeHead(502);response.end();});incoming.pipe(outgoing);
   });

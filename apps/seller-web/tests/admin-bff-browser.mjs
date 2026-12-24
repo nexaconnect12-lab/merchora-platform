@@ -51,7 +51,7 @@ export async function prepareAdminBff(directory, { postgres = false, commands = 
   let fault = 'none', faultObserved, windowStart = 0, windowRequests = 0;
   function proxy(kind) {
     return https.createServer(tls, (incoming, response) => {
-      const host = `localhost:${response.socket.localPort}`;
+      const host = `localhost:${incoming.socket.localPort}`;
       if (incoming.headers.host !== host) { response.writeHead(404).end(); return; }
       if (kind === 'api') {
         apiRequests++;

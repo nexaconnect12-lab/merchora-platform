@@ -59,12 +59,12 @@ function receive() {
 async function control(command) { host.stdin.write(JSON.stringify({ command, ...(command==='verify'?{action:String(committed)}:{}) }) + '\n'); assert.equal((await receive()).kind, 'ok'); }
 function proxy(tls,destination) {
   return https.createServer(tls,(incoming,response)=>{
-    const ownHost='localhost:'+response.socket.localPort;
+    const ownHost='localhost:'+incoming.socket.localPort;
     if(incoming.headers.host!==ownHost || typeof incoming.url!=='string' || incoming.url.length>8192){response.writeHead(404).end();return;}
     if(incoming.url.startsWith('/callback?')){response.writeHead(200,{'content-type':'text/plain','cache-control':'no-store','referrer-policy':'no-referrer','content-security-policy':"default-src 'none'; frame-ancestors 'none'"}).end('Disposable callback.');return;}
     if(![`/realms/${realm}/`,`/realms/${publicRealm}/`,'/resources/'].some(prefix=>incoming.url.startsWith(prefix))){response.writeHead(404).end();return;}
     const upstream=destination();if(!upstream){response.writeHead(503).end();return;}
-    const headers={...incoming.headers,host:ownHost,'x-forwarded-host':ownHost,'x-forwarded-proto':'https','x-forwarded-port':String(response.socket.localPort),'x-forwarded-for':'127.0.0.1'};delete headers.forwarded;
+    const headers={...incoming.headers,host:ownHost,'x-forwarded-host':ownHost,'x-forwarded-proto':'https','x-forwarded-port':String(incoming.socket.localPort),'x-forwarded-for':'127.0.0.1'};delete headers.forwarded;
     const outgoing=http.request(upstream+incoming.url,{method:incoming.method,headers,timeout:15000},result=>{response.writeHead(result.statusCode,{...result.headers,'cache-control':'no-store'});result.pipe(response);});
     let size=0;incoming.on('data',chunk=>{size+=chunk.length;if(size>65536)outgoing.destroy();});incoming.on('aborted',()=>outgoing.destroy());outgoing.on('timeout',()=>outgoing.destroy());outgoing.on('error',()=>{if(!response.headersSent)response.writeHead(502);response.end();});incoming.pipe(outgoing);
   });

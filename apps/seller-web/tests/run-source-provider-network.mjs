@@ -56,12 +56,12 @@ try{
   }
   const realms=sourcePurposes.map(p=>sourceRealmName(id,p));
   edge=https.createServer(tls,(incoming,response)=>{
-    const own='localhost:'+response.socket.localPort;
+    const own='localhost:'+incoming.socket.localPort;
     if(incoming.headers.host!==own||typeof incoming.url!=='string'||incoming.url.length>8192){response.writeHead(404).end();return;}
     if(incoming.url.startsWith('/callback?')){response.writeHead(200,{'content-type':'text/plain','cache-control':'no-store','referrer-policy':'no-referrer','content-security-policy':"default-src 'none'; frame-ancestors 'none'"}).end('Owned callback.');return;}
     if(![...realms.map(r=>'/realms/'+r+'/'),'/resources/'].some(p=>incoming.url.startsWith(p))){response.writeHead(404).end();return;}
     if(!backend){response.writeHead(503).end();return;}
-    const headers={...incoming.headers,host:own,'x-forwarded-host':own,'x-forwarded-proto':'https','x-forwarded-port':String(response.socket.localPort),'x-forwarded-for':'127.0.0.1'};delete headers.forwarded;
+    const headers={...incoming.headers,host:own,'x-forwarded-host':own,'x-forwarded-proto':'https','x-forwarded-port':String(incoming.socket.localPort),'x-forwarded-for':'127.0.0.1'};delete headers.forwarded;
     const upstream=http.request(backend+incoming.url,{method:incoming.method,headers,timeout:15000},r=>{response.writeHead(r.statusCode,{...r.headers,'cache-control':'no-store'});r.pipe(response);});
     let size=0;incoming.on('data',c=>{size+=c.length;if(size>65536)upstream.destroy();});incoming.on('aborted',()=>upstream.destroy());upstream.on('timeout',()=>upstream.destroy());upstream.on('error',()=>{if(!response.headersSent)response.writeHead(502);response.end();});incoming.pipe(upstream);
   });
