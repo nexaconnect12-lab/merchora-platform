@@ -263,7 +263,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 2560 -cores 2
           disable-animations: true
           script: |
-            (cd apps/seller-mobile && flutter pub get --enforce-lockfile && flutter test --no-dds integration_test/platform_storage_test.dart -d emulator-5580)
+            (cd apps/seller-mobile && flutter pub get --enforce-lockfile && pwsh -NoProfile -File ../../scripts/test-android-storage.ps1)
             pwsh -NoProfile -File ./scripts/test-live.ps1 -NativeMobile -Filter 'FullyQualifiedName~SellerMobileUsesAndroidSystemBrowserAndSecureStorage'
             pwsh -NoProfile -File ./scripts/test-live.ps1 -NoBuild -NativeMobile -Filter 'FullyQualifiedName~SellerMobileCompletesNativeSetupAndRevisionConflict'
       - name: Stop job-owned native development stack

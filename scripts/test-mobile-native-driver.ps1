@@ -74,25 +74,34 @@ try {
                 $defines += "--dart-define=$name=$value"
             }
         }
-        # Connect the integration runner directly to the VM service without a second DDS listener.
-        & $flutter test --no-dds $testFile -d $device @defines 2>&1 | ForEach-Object {
-            if ($phase -eq 'Flutter native integration test' -and [string]$_ -match 'ConnectException|Connection timed out|Network is unreachable|UnknownHostException') { $buildFailure = 'network-failure' }
-            elseif ($phase -eq 'Flutter native integration test' -and -not $buildFailure -and [string]$_ -match 'Gradle task .+failed|assembleDebug failed') { $buildFailure = 'build-failure' }
-            $safePhase = [regex]::Match([string]$_, 'MOBILE_NATIVE_PHASE: (start|sign-in|discovery|pagination|secure-restore|provider-logout)\b')
-            if ($safePhase.Success) {
-                $phase = $safePhase.Value
-                Write-Output "Mobile native phase: $phase"
+        for ($attempt = 1; $attempt -le 2; $attempt++) {
+            $ddsFailed = $false
+            & $flutter test $testFile -d $device @defines 2>&1 | ForEach-Object {
+                if ([string]$_ -match 'Failed to start Dart Development Service') { $ddsFailed = $true }
+                if ($phase -eq 'Flutter native integration test' -and [string]$_ -match 'ConnectException|Connection timed out|Network is unreachable|UnknownHostException') { $buildFailure = 'network-failure' }
+                elseif ($phase -eq 'Flutter native integration test' -and -not $buildFailure -and [string]$_ -match 'Gradle task .+failed|assembleDebug failed') { $buildFailure = 'build-failure' }
+                $safePhase = [regex]::Match([string]$_, 'MOBILE_NATIVE_PHASE: (start|sign-in|discovery|pagination|secure-restore|provider-logout)\b')
+                if ($safePhase.Success) {
+                    $phase = $safePhase.Value
+                    Write-Output "Mobile native phase: $phase"
+                }
+                $setupPhase = [regex]::Match([string]$_, 'MOBILE_SETUP_PHASE: (start|sign-in|account|business|slug-conflict|store|isolation|settings|settings-conflict|secure-restore|provider-logout|signed-out-relaunch|complete)\b')
+                if ($setupPhase.Success) { $phase=$setupPhase.Value; Write-Output "Mobile native phase: $phase" }
+                $setupLocation = [regex]::Match([string]$_, 'native_setup_test\.dart:(\d+):\d+')
+                if ($setupLocation.Success) { Write-Output "Mobile native phase: MOBILE_SETUP_LOCATION: line=$($setupLocation.Groups[1].Value)" }
+                $setupResult = [regex]::Match([string]$_, 'MOBILE_SETUP_STORE_RESULT: signedIn=[01] ready=[01] review=[01] receipt=[01] name=[01] slug=[01] message=[0-6]')
+                if ($setupResult.Success) { Write-Output "Mobile native phase: $($setupResult.Value)" }
+                $authResult = [regex]::Match([string]$_, 'MOBILE_AUTH_RESULT: (waiting|cancelled|token-returned|discovery_failed|authorize_and_exchange_code_failed|authorize_failed|token_failed|no_browser_available|null_intent|null_activity|platform-failure|provider-failure|api-session-rejected)\b')
+                if ($authResult.Success) { Write-Output "Mobile native phase: $($authResult.Value)" }
             }
-            $setupPhase = [regex]::Match([string]$_, 'MOBILE_SETUP_PHASE: (start|sign-in|account|business|slug-conflict|store|isolation|settings|settings-conflict|secure-restore|provider-logout|signed-out-relaunch|complete)\b')
-            if ($setupPhase.Success) { $phase=$setupPhase.Value; Write-Output "Mobile native phase: $phase" }
-            $setupLocation = [regex]::Match([string]$_, 'native_setup_test\.dart:(\d+):\d+')
-            if ($setupLocation.Success) { Write-Output "Mobile native phase: MOBILE_SETUP_LOCATION: line=$($setupLocation.Groups[1].Value)" }
-            $setupResult = [regex]::Match([string]$_, 'MOBILE_SETUP_STORE_RESULT: signedIn=[01] ready=[01] review=[01] receipt=[01] name=[01] slug=[01] message=[0-6]')
-            if ($setupResult.Success) { Write-Output "Mobile native phase: $($setupResult.Value)" }
-            $authResult = [regex]::Match([string]$_, 'MOBILE_AUTH_RESULT: (waiting|cancelled|token-returned|discovery_failed|authorize_and_exchange_code_failed|authorize_failed|token_failed|no_browser_available|null_intent|null_activity|platform-failure|provider-failure|api-session-rejected)\b')
-            if ($authResult.Success) { Write-Output "Mobile native phase: $($authResult.Value)" }
+            $testExit = $LASTEXITCODE
+            if ($testExit -eq 0 -or !$ddsFailed -or $attempt -eq 2 -or $buildFailure -or
+                $phase -ne 'Flutter native integration test' -or $browser.HasExited) { break }
+            $events = @(Get-Content -LiteralPath $browserLog)
+            if ($events | Where-Object { $_ -notmatch '^MOBILE_BROWSER_PHASE: (waiting-for-browser|connected)$' }) { break }
+            Write-Output 'Retrying DDS startup before native interaction.'
+            Start-Sleep -Seconds 3
         }
-        $testExit = $LASTEXITCODE
         if ($testExit -ne 0 -and $buildFailure) { Write-Output "Mobile native phase: MOBILE_BUILD_RESULT: $buildFailure" }
     } finally { Pop-Location }
     if ($testExit -eq 0) { $browser.WaitForExit(10000) | Out-Null }

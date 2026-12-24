@@ -2,7 +2,7 @@
 
 ## Phase 3 · Slice 7 — Hosted fixture reliability
 
-PR #1 reached a real iOS token exchange and two API reads before a stale accessibility snapshot during handoff. The UI test now inspects the mirrored prompt in one snapshot. The three macOS checks run sequentially within each workflow to limit queue contention. Android integration uses the pinned Flutter runner's direct VM service connection after the parallel push reported a Dart Development Service startup failure.
+PR #1 reached a real iOS token exchange and two API reads before a stale accessibility snapshot during handoff. The UI test now inspects the mirrored prompt in one snapshot. The three macOS checks run sequentially within each workflow to limit queue contention. Android retains DDS because Flutter's integration test comparator stream requires it. Allow one retry for an explicit DDS startup failure before test interaction. Assertion failures remain fatal.
 
 Disposable PostgreSQL setup and recovery wait for TCP rather than accepting the initialization socket. The Admin browser host has a separate migration startup deadline. Local checks covered 102 Seller tests, five fixture operations, generated candidate MFA, 15 Admin read and 10 command browser cases. The read run began before the readiness change. These are local results. Hosted native validation and Phase 3 owner closeout remain separate.
 
