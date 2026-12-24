@@ -1,5 +1,11 @@
 # Implementation status
 
+## Phase 3 · Slice 7 — Consolidated acceptance and gap review
+
+The [acceptance ledger and fixed finish plan](PHASE_3_ACCEPTANCE.md) record the six-slice workflow on Android emulator Chrome against the isolated live stack. Version 6 of the Canvas pouch was approved. Version 7 restored version 5 exactly. Restart checks, anonymous denial, database fingerprints, 657 backend tests, 100 Seller tests and controlled browser recovery passed.
+
+Next is Slice 8 for guided framing and product protection. Phase 3 remains open through Slice 11 and explicit owner closeout. Paid AI, publication and managed scopes remain disabled.
+
 ## Phase 3 · Slice 6 — Private photo restoration and recovery
 
 [Restoration](modules/product-studio.md#restore-an-earlier-photo) appends a byte-identical unapproved copy to immutable photo history. Scoped editors can restore an earlier version without approval permission. The original approvals remain attached to their original versions. No new schema change is required beyond Slice 5.

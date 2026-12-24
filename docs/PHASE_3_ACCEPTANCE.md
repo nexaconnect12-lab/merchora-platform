@@ -1,0 +1,43 @@
+# Phase 3 · Photo Studio acceptance and finish plan
+
+**Slice 7 passed the six-slice private workflow. Phase 3 remains open.** The [roadmap](DEVELOPMENT_ROADMAP.md) and [project agreement, sections 7–9](PROJECT_AGREEMENT.md) also require work beyond the editor. Owner closeout is pending. Paid AI, managed scopes and publication stay disabled.
+
+## Acceptance ledger
+
+Application candidate [1cf9b1a](https://github.com/nexaconnect12-lab/merchora-platform/commit/1cf9b1a8cf7533af5eff944d84699ab6628ce504) ran against local Keycloak, Seller web, TLS gateway, .NET API, isolated PostgreSQL and private object storage. Android emulator Chrome 145 used the real Seller sign-in and web UI at 411 CSS pixels. The additive PhotoApprovals migration was applied to the isolated Phase 2 test database only.
+
+| Slice and introduction | Observed on the synthetic Canvas pouch (Gallery sample) |
+| --- | --- |
+| 1 · d6050d7 · Private history | Opened five existing versions, selected the private original and read saved images. After restart, responses had no-store caching and an anonymous request returned a denial with zero bytes. |
+| 2 · 3af173b · Formatting | Chose 4:5, rotated right, set the longest edge to 400 and decoded the saved 400 × 320 PNG. JPEG and WebP coverage comes from prior tests. |
+| 3 · 5aaa4d6 · Isolation | Checked the preview corner against solid #123456, switched to transparency and verified the saved PNG contained both transparent and visible pixels. |
+| 4 · 5b801c7 · Enhancement | Compared before and after. Version 6 stored brightness 12, contrast 10, saturation 8 and sharpening 25 with the crop and mask. |
+| 5 · 569f559 · Approval | Compared 6 with 5, verified the action required confirmation and approved 6. The stored approval digest matched the encoded image. |
+| 6 · 1cf9b1a · Recovery | Cancelled restoration, confirmed the checkbox reset, then restored 5 as 7. The encoded SHA-256 hashes matched. Version 6 stayed approved and 7 remained unapproved. |
+
+After restarting the API and Seller web, the read-only verification passed again. The database fingerprints matched before and after for 17 drafts, 199 fact rows, 239 evidence records, 13 original bindings, seven angles and all six pre-existing version records across drafts. These are database checks, not a fresh download of every object. The isolated store retains versions 6 and 7 and the approval of 6.
+
+The API release build passed with zero warnings. All 657 non-live .NET tests, 100 Seller tests and the isolated Chromium editor workflow passed. Revocation, cross-scope denial and replay have backend coverage. Interrupted-response recovery used simulated browser responses. No live outage or physical device test was performed.
+
+## Reproduce on an isolated emulator
+
+Use a local test stack with migrations through PhotoApprovals, an authenticated Android Chrome tab open to the exact synthetic draft's Photo Studio URL, and a temporary ADB forward to chrome_devtools_remote. Keep the debug connection local. From apps/seller-web run the following with the forwarded port, complete URL and original highest version number. The test assumes a private original with the same plain backdrop as this sample, two free version slots and approval rights.
+
+```text
+node tests/photo-acceptance.mjs <stage> <port> "<photo-page-url>" <original-head>
+```
+
+Run **edit**, **approve**, **restore**, then **verify** with the same original head. The first three stages permanently append test data. Review the current history after any interruption before continuing. Only **verify** is read-only. For the existing fixture use **verify** with original head 5. Remove the temporary forward when finished. The runner contains no account credentials. Run `node tests/cutout-browser.mjs` separately for controlled retry coverage.
+
+## Fixed closeout sequence
+
+| Slice | Remaining scope | Required exit evidence |
+| --- | --- | --- |
+| 8 · Guided framing and product protection | Add foreground-aware automatic crop, centering and padding suggestions with manual override. Address distracting backgrounds through reviewed isolation. Add correction safeguards for color, logos, texture, stitching and identifying details. | Synthetic scenes with low contrast, shadows, fine edges, text and watermarks. Ambiguous masks must fall back to manual review. Demonstrate no stretching, silent clipping or watermark removal. |
+| 9 · Output sizes and thumbnails | Add configurable marketplace size and compression presets and private version thumbnails. Current output fits 1,024 px and uses fixed encoding quality. Validate each supported profile before claiming channel compatibility. | Assert dimensions, aspect ratio, byte limits, transparent and white fills, undersized source handling, thumbnail isolation and original integrity. No export or publication. |
+| 10 · Gallery integration | Surface enhanced versions, processing and approval status in scoped Gallery filters and read-only batch review. Keep photo approval separate from publication approval. | Verify mixed drafts across pages, inaccessible versions, new unapproved copies, recovery and unchanged confirmed facts and readiness. |
+| 11 · Exit validation and owner decision | Pin the candidate, run all regression and emulator checks including the new slices and repeat after restart. Record unresolved issues and request explicit owner closeout of private Seller web development. | Close only after passing evidence and owner approval. Fix failures within their owning slice and rerun the affected gates. |
+
+One synthetic product cannot establish product fidelity across a catalog. Current edge segmentation works best with plain backgrounds. Manual adjustments can materially change color, and the private approval checkbox cannot guarantee accuracy. Until the preservation checks pass, review every result against its original.
+
+Physical-device release, external AI provider activation, lifestyle generation, promotional assets and video remain separate. Publication belongs to Phase 4 and export history to Phase 5. No automatic phase transition follows this review.

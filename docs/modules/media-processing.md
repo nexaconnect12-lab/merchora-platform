@@ -1,9 +1,9 @@
 # media-processing
 
-Planned delivery: Phase 3. See the authoritative [roadmap](../DEVELOPMENT_ROADMAP.md).
+Phase 3 is in progress. See the [acceptance ledger and remaining work](../PHASE_3_ACCEPTANCE.md).
 
-[Phase 2 Studio](product-studio.md) stores immutable private originals and separate browser previews. Derived media processing remains planned for Phase 3.
+[Photo Studio](product-studio.md#phase-3--private-photo-versions) derives immutable private versions from originals, saved angles, previews or earlier versions. Local processing includes manual framing, edge segmentation, solid or transparent backgrounds and enhancement. Review, approval and restoration preserve prior versions.
 
-Requirements and next work: Preserve immutable originals. Add segmentation, white background, correction, centering, compression and channel sizes. Validate uploads and private access. Preserve logos/textures/colors and require review; do not remove copyright watermarks.
+Next work covers guided framing, product fidelity, channel sizes, compression, private thumbnails and Gallery integration. Preserve identifying details, logos, textures and colors. Never remove copyright watermarks.
 
 Owner [agreement](../PROJECT_AGREEMENT.md) governs scope. Validate authorization, tenant/store isolation and affected documentation whenever this module changes.
