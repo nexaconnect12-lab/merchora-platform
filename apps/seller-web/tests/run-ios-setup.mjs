@@ -13,7 +13,7 @@ import { createSetupControl, setupPhases } from './ios-setup-control.mjs';
 
 const root = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const mobile = join(root, 'apps/seller-mobile');
-const phaseNames = new Set(['launch', 'provider-login', 'provider-form-scroll', 'provider-fields-ready', 'provider-username-focused', 'provider-username-entered', 'provider-password-focused', 'provider-credentials-entered', 'provider-submitted', 'private-stores', 'private-detail', 'pagination', 'process-restoration', 'provider-logout', 'logout-confirmation', 'logout-submitted', 'local-signout', 'signed-out-relaunch', 'passed', 'setup-assist-ready', 'setup-assist-complete']);
+const phaseNames = new Set(['launch', 'provider-login', 'provider-form-scroll', 'provider-viewport-refresh', 'provider-fields-ready', 'provider-username-focused', 'provider-username-entered', 'provider-password-focused', 'provider-credentials-entered', 'provider-submitted', 'private-stores', 'private-detail', 'pagination', 'process-restoration', 'provider-logout', 'logout-confirmation', 'logout-submitted', 'local-signout', 'signed-out-relaunch', 'passed', 'setup-assist-ready', 'setup-assist-complete']);
 let phase = 'preflight', directory, device, keycloak, fixture, nativeControl;
 let uiPassed = false, apiHost, gatewayHost, postgresStarted = false, pgEnv, pgBin;
 const foreignTenant = randomUUID(), foreignStore = randomUUID();

@@ -1,5 +1,11 @@
 # Implementation status
 
+## Phase 3 · Slice 7 — PR #1 follow-up
+
+The permission migration now refuses downgrade in a staged or quarantined source schema before EF can remove its history row. All seven disposable withdrawal sweep cases passed. The informed consent network test also passed locally and on the parallel push for 599afe1. Its PR attempt failed during private fixture startup without a specific cause.
+
+The iOS fixture reuses only warmed public Keycloak styles and scripts. The simulator test refreshes a stalled browser viewport before entering credentials in the same authorization session. All 101 Seller tests passed locally. Native execution requires the hosted macOS check. No login, permission or withdrawal assertion was removed.
+
 ## Phase 3 · Slice 7 — PR #1 database permission correction
 
 The Studio original, evidence and photo version trigger functions inherited PostgreSQL's default PUBLIC execution grant. This caused the Admin database checks to reject the schema. Apply `20261224100157_RestrictStudioTriggerExecution` after PhotoApprovals. It removes those three grants without replacing triggers or changing saved data. Downgrade intentionally keeps the narrower permissions. No Admin role checks or activation settings changed.

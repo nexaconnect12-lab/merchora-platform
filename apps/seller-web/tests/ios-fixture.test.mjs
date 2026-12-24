@@ -2,7 +2,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { acceptsFixtureToken, fixtureRead, fixtureStores } from './ios-native-contract.mjs';
-import { createIOSFixture } from './ios-native-fixture.mjs';
+import { createIOSFixture, warmAsset } from './ios-native-fixture.mjs';
+
+test('iOS warmup reuses only public Keycloak styles and scripts, byte for byte', () => {
+  const path='/resources/abc/login/theme/main.css';
+  const css={status:200,bytes:Buffer.from('body {}'),headers:{'content-type':'text/css;charset=UTF-8'}};
+  assert.equal(warmAsset(path,css).bytes,css.bytes);
+  for(const bad of ['/realms/demo/login.css','/resources/../login.css',path+'?session=1','/resources/form.html'])
+    assert.equal(warmAsset(bad,css),null);
+  for(const header of [{'set-cookie':['test']},{'cache-control':'private'},{'content-type':'text/html'},{'content-encoding':'gzip'}])
+    assert.equal(warmAsset(path,{...css,headers:{...css.headers,...header}}),null);
+  assert.equal(warmAsset(path,{...css,status:302}),null);
+});
 
 test('planned iOS fixture realms cannot address a real realm or arbitrary path', async () => {
   for (const realmName of ['merchora', 'master', '../merchora', 'merchora-ios-integration-', 'merchora-ios-integration-' + 'z'.repeat(32)]) {

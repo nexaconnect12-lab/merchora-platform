@@ -139,14 +139,28 @@ final class NativeBrowserTests: XCTestCase {
     private func authenticateFixture(_ password: String, timeout: TimeInterval = 240) throws {
         print("IOS_BROWSER_PHASE: provider-login")
         var nudges = 0
+        var refreshedViewport = false
+        let browser = hosts[1]
         var nextNudge = Date().addingTimeInterval(15)
         let ready = wait(timeout) {
-            self.consentIfPresent()
+            // Once Safari owns a web view, avoid taking five extra remote AX snapshots per poll.
+            if !browser.webViews.firstMatch.exists { self.consentIfPresent() }
             let username = self.browserField(secure: false)
             let usernameReady = username != nil
             let passwordReady = self.browserField(secure: true) != nil
             if usernameReady && passwordReady && username!.isHittable { return true }
-            let browser = self.hosts[1]
+            // WebKit can retain a title-only accessibility tree after the system handoff.
+            // Force a layout pass in the same authorization session before entering any text.
+            if !refreshedViewport && nudges >= 2 && Date() >= nextNudge &&
+                !usernameReady && !passwordReady && browser.state == .runningForeground &&
+                browser.webViews.firstMatch.exists {
+                refreshedViewport = true
+                XCUIDevice.shared.orientation = .landscapeLeft
+                XCUIDevice.shared.orientation = .portrait
+                nextNudge = Date().addingTimeInterval(15)
+                print("IOS_BROWSER_PHASE: provider-viewport-refresh")
+                return false
+            }
             if nudges < 3 && Date() >= nextNudge && browser.state == .runningForeground {
                 let web = browser.webViews.firstMatch
                 if web.exists && web.isHittable {
@@ -163,7 +177,6 @@ final class NativeBrowserTests: XCTestCase {
         if !ready { diagnoseBrowser() }
         XCTAssertTrue(ready)
         print("IOS_BROWSER_PHASE: provider-fields-ready")
-        let browser = hosts[1]
         let username = try XCTUnwrap(browserField(secure: false))
         focusTextArea(username, browser: browser)
         print("IOS_BROWSER_PHASE: provider-username-focused")

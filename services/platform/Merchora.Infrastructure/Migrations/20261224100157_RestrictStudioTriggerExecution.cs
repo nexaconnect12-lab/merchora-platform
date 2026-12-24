@@ -22,6 +22,14 @@ namespace Merchora.Infrastructure.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             // Keep the narrower permissions on rollback. The owning migrations drop the functions.
+            // EF can commit each Down independently. Stop before even the history row is removed.
+            migrationBuilder.Sql("""
+                DO $stage$ BEGIN
+                  IF EXISTS (SELECT 1 FROM "SourceManagedScopes") OR
+                     COALESCE(obj_description(current_schema()::regnamespace, 'pg_namespace'), '') LIKE 'merchora-source-quarantine/1/%'
+                  THEN RAISE EXCEPTION 'Staged source downgrade refused' USING ERRCODE='23514'; END IF;
+                END $stage$;
+                """);
         }
     }
 }

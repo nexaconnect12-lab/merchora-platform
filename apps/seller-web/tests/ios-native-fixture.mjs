@@ -16,8 +16,10 @@ export function request(url, { method = 'GET', headers = {}, body, ca, timeout =
         if (size > maxBytes) outgoing.destroy(Error('Fixture response limit'));
         else chunks.push(chunk);
       });
-      response.on('end', () => resolve({ status: response.statusCode, headers: response.headers,
-        text: Buffer.concat(chunks).toString('utf8') }));
+      response.on('end', () => {
+        const bytes = Buffer.concat(chunks);
+        resolve({ status: response.statusCode, headers: response.headers, bytes, text: bytes.toString('utf8') });
+      });
       response.on('error', reject);
     });
     outgoing.on('timeout', () => outgoing.destroy(Object.assign(Error('Fixture request timeout'), { code: 'OWNED_TIMEOUT' })));
@@ -25,6 +27,17 @@ export function request(url, { method = 'GET', headers = {}, body, ca, timeout =
     if (body !== undefined) outgoing.write(body);
     outgoing.end();
   });
+}
+
+// Reuse only the exact public static files fetched from the owned Keycloak during warmup.
+// Never cache a form, credential, cookie, redirect, or endpoint under /realms.
+export function warmAsset(path, resource) {
+  const type = resource.headers['content-type'];
+  if (!/^\/resources\/[a-zA-Z0-9_./-]+\.(css|js)$/.test(path) || path.includes('..') ||
+      resource.status !== 200 || resource.headers['set-cookie'] || resource.headers['content-encoding'] ||
+      /private|no-store/i.test(resource.headers['cache-control'] ?? '') ||
+      !/^(text\/css|text\/javascript|application\/javascript)(;|$)/i.test(type ?? '')) return null;
+  return { type, bytes:resource.bytes };
 }
 
 export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', adminPassword, password, directory, realmName,
@@ -92,6 +105,7 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
     const keys = await request(backend + `/realms/${realm}/protocol/openid-connect/certs`);
     if (keys.status !== 200) throw Error('Fixture signing keys unavailable');
     jwks = JSON.parse(keys.text);
+    const assets = new Map();
     proxy = https.createServer(tls, (incoming, response) => {
       if (!incoming.url?.startsWith('/') || incoming.url.startsWith('//') || incoming.url.length > 8192 || incoming.headers.host !== `localhost:${identityPort}`) {
         response.writeHead(400); response.end(); return;
@@ -99,6 +113,13 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
       const url = new URL(incoming.url, `https://localhost:${identityPort}`);
       if (![ `/realms/${realm}/`, '/resources/', '/js/' ].some(prefix => url.pathname.startsWith(prefix))) {
         response.writeHead(404); response.end(); return;
+      }
+      const asset = incoming.method === 'GET' && assets.get(incoming.url);
+      if (asset) {
+        response.writeHead(200, { 'content-type':asset.type, 'content-length':asset.bytes.length,
+          'x-content-type-options':'nosniff', 'cache-control':'no-store' });
+        response.end(asset.bytes);
+        return;
       }
       const discovery = url.pathname.endsWith('/.well-known/openid-configuration');
       if (discovery) ++stats.discoveryRequests;
@@ -239,6 +260,8 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
           headers: { host: `localhost:${identityPort}`, 'x-forwarded-proto': 'https', 'x-forwarded-host': `localhost:${identityPort}`,
             'x-forwarded-port': String(identityPort), 'accept-encoding': 'identity', connection: 'close' } });
         if (resource.status !== 200) throw Error('Owned login resource warmup failed');
+        const asset = warmAsset(path, resource);
+        if (asset) assets.set(path, asset);
         ++stats.warmupResources;
       }
     }
