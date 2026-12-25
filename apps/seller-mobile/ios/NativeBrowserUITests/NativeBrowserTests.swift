@@ -75,10 +75,10 @@ final class NativeBrowserTests: XCTestCase {
         for host in [hosts[1], app, hosts[3]] where host.state == .runningForeground {
             let query = host.webViews.buttons.matching(NSPredicate(format: "label IN %@", names))
             let button = query.firstMatch
-            guard button.exists, let snapshot = try? button.snapshot(),
-                  snapshot.isEnabled, names.contains(snapshot.label), !snapshot.frame.isEmpty,
-                  button.exists, button.isHittable else { continue }
-            let point = CGPoint(x: snapshot.frame.midX, y: snapshot.frame.midY)
+            guard button.exists, button.isHittable, button.isEnabled else { continue }
+            let frame = button.frame
+            guard !frame.isEmpty else { continue }
+            let point = CGPoint(x: frame.midX, y: frame.midY)
             if app.frame.contains(point) { return point }
         }
         return nil
@@ -312,7 +312,7 @@ final class NativeBrowserTests: XCTestCase {
         XCTAssertTrue(wait(900) {
             if self.setupStatus(realm)?["finished"] as? Bool == true { return true }
             self.callbackPromptIfPresent()
-            if !self.hosts[1].webViews.firstMatch.exists { self.consentIfPresent() }
+            self.consentIfPresent()
             target = self.logoutPoint()
             return target != nil
         })
@@ -382,7 +382,7 @@ final class NativeBrowserTests: XCTestCase {
         app.buttons["Sign out"].tap()
         var target: CGPoint?
         XCTAssertTrue(wait(240) {
-            if !self.hosts[1].webViews.firstMatch.exists { self.consentIfPresent() }
+            self.consentIfPresent()
             target = self.logoutPoint()
             return target != nil
         })

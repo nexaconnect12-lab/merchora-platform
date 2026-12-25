@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 3 · Slice 7 — WebKit polling correction
+
+All 12 PR jobs passed on 2925aa9. The follow-up branch run 51702313243 timed out before logout submission. Restore the successful consent and exact label query, retaining the single button lookup and single frame read per poll. The test still requires actual provider logout and signed-out relaunch. Owner closeout remains pending.
+
 ## Phase 3 · Slice 7 — iOS logout verification
 
 PR run 51697144093 passed native browser and full setup on 2925aa9. The concurrent branch run lost a Safari snapshot during logout. Both checks now capture the enabled logout button's location during polling, require a hittable target inside the app and avoid repeat consent scans once Safari presents the web view. The 11 local fixture tests passed. Owner closeout remains pending.
