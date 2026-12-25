@@ -44,7 +44,8 @@ const origin = required('WEB_TEST_ORIGIN'), issuer = required('WEB_TEST_ISSUER')
 const directory = resolve(required('WEB_TEST_DIRECTORY')); mkdirSync(directory, {recursive:true});
 const nextEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('WEB_TEST_') && !key.startsWith('MERCHORA_LIVE_') && !key.startsWith('SELLER_')));
 Object.assign(nextEnv, { NODE_ENV:'production', NEXT_TELEMETRY_DISABLED:'1', SELLER_WEB_ORIGIN:origin, SELLER_API_ORIGIN:required('WEB_TEST_API'), SELLER_OIDC_ISSUER:issuer, SELLER_OIDC_CLIENT_ID:required('WEB_TEST_CLIENT'), SELLER_OIDC_CLIENT_SECRET:required('WEB_TEST_SECRET'), SELLER_SESSION_KEY:randomBytes(32).toString('hex'), SELLER_SESSION_DATABASE:join(directory,'sessions.sqlite') });
-const child = spawn(process.execPath, ['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',new URL(origin).port], {cwd:process.cwd(),env:nextEnv,stdio:'ignore',windowsHide:true});
+const startNext = () => spawn(process.execPath, ['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',new URL(origin).port], {cwd:process.cwd(),env:nextEnv,stdio:'ignore',windowsHide:true});
+let child = startNext();
 const lines = createInterface({input:process.stdin}); const iterator = lines[Symbol.asyncIterator]();
 async function control(signal) { console.log(signal); const line = await iterator.next(); assert.equal(line.value,'continue'); }
 let browser, page, phase='startup';
@@ -148,18 +149,19 @@ try {
   phase='Studio Gallery combined filters and order';
   const sort = gallery.getByRole('combobox',{name:'Sort by'});
   const confirmation = gallery.getByRole('combobox',{name:'Name confirmation'});
-  const preview = gallery.getByRole('combobox',{name:'Preview',exact:true});
+  const preview = gallery.getByRole('combobox',{name:'Capture preview',exact:true});
   const apply = gallery.getByRole('button',{name:'Search',exact:true});
   phase='saved identification readiness filters';
   const readinessFilter=gallery.getByRole('combobox',{name:'Identification status'});
-  const stageFilters=['Capture','Transfer','Recognition','Seller review'].map(name=>gallery.getByRole('combobox',{name,exact:true}));
-  for(const [i,v] of ['none','none','none','complete'].entries()) await stageFilters[i].selectOption(v);
+  const stageFilters=['Capture','Transfer','Recognition','Seller review','Photo processing','Photo approval']
+    .map(name=>gallery.getByRole('combobox',{name,exact:true}));
+  for(const [i,v] of ['none','none','none','complete','none','none'].entries()) await stageFilters[i].selectOption(v);
   await readinessFilter.selectOption('yes');
   await apply.click();
   await gallery.getByText('Saved drafts (1)').waitFor();
   assert.equal(await gallery.locator('li a').textContent(),'Gallery mug 12');
   await gallery.locator('li .ready').waitFor();
-  await gallery.locator('li dd').getByText('Complete',{exact:true}).waitFor();
+  await gallery.locator('li dd').filter({hasText:/^Complete$/}).waitFor();
   for(const filter of stageFilters) await filter.selectOption('');
   await preview.selectOption('yes');
   await apply.click();
@@ -309,6 +311,16 @@ try {
   await skuPage.getByLabel('Barcode (GTIN)').fill('96385074');
   assert.equal(await duplicateSummary.getByText(/Duplicate in this store/).count(),0);
   await skuPage.close();
+  if(process.env.WEB_TEST_ORIGINALS === '1' && process.env.WEB_TEST_ANDROID_PORT){
+    const {androidPhotos}=await import('./android-photos.mjs');
+    await androidPhotos({origin,issuer,ids,context,mark:value=>{phase=value;},restart:async()=>{
+      const exit=new Promise(resolve=>child.once('exit',resolve));
+      child.kill();
+      await exit;
+      child=startNext();
+    }});
+  }
+
   phase='responsive layout';
   await page.screenshot({path:join(directory,'dashboard-desktop.png'),fullPage:true});
   await page.setViewportSize({width:390,height:844}); await page.screenshot({path:join(directory,'dashboard-mobile.png'),fullPage:true});

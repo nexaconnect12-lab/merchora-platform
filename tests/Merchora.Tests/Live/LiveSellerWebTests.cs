@@ -112,13 +112,16 @@ internal static class LiveSellerWebTests
         using var process = Process.Start(start)!;
         var errors = process.StandardError.ReadToEndAsync();
         var passed = false;
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(80));
+        var android = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEB_TEST_ANDROID_PORT"));
+        var androidPassed = false;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(android ? 240 : 80));
         try
         {
             while (await process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
             {
                 switch (line)
                 {
+                    case "WEB_ANDROID_PHOTOS": androidPassed = true; break;
                     case "WEB_OUTAGE": stack.SetDatabaseAvailable(false); await process.StandardInput.WriteLineAsync("continue"); break;
                     case "WEB_RECOVER": stack.SetDatabaseAvailable(true); await process.StandardInput.WriteLineAsync("continue"); break;
                     case "WEB_GALLERY_CHANGE":
@@ -222,6 +225,7 @@ internal static class LiveSellerWebTests
             // Driver emits only a fixed phase label on failure; never print raw browser/network diagnostics.
             var safeError = (await errors).Split('\n').FirstOrDefault(line => line.StartsWith("Seller web Chromium check failed at:", StringComparison.Ordinal));
             Assert.True(process.ExitCode == 0 && passed, safeError ?? "Seller web Chromium test did not finish successfully.");
+            if (android) Assert.True(androidPassed, "Missing Android Photo Studio acceptance.");
         }
         finally { stack.SetDatabaseAvailable(true); if (!process.HasExited) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(); } }
     }

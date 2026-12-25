@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+2026-12-25. The owner approved closing Phase 3 upon passing pinned checks for private Seller web Photo Studio including Android emulator Chrome. [Slice 11 acceptance](docs/PHASE_3_ACCEPTANCE.md) passed. Physical devices, native release, external AI, export and publication remain separate. Paid AI, managed scopes and publication stay disabled.
+
 Owner progression, 2026-12-22. Phase 2 [private Studio Gallery](docs/modules/product-studio.md) allows paginated draft browsing, search and current-authority thumbnail and preview reads. Keep gallery requests read-only, scoped and independent of original files, paid AI and publication.
 
 Owner progression, 2026-12-21. Phase 2 [private originals](docs/modules/product-studio.md) use explicit attachment, validated image bytes, immutable scoped bindings and private S3-compatible storage. Never expose public media links or replace bound files. Keep paid AI and publication off.
