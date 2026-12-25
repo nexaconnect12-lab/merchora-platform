@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Quick capture · Merchora Seller</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="capture.js"></script>
+</head>
+<body>
+<main>
+<header><a href="/dashboard">merchora · Seller</a><button hidden id="lock" class="quiet">Lock</button></header>
+<h1>Quick capture</h1>
+<p id="store"></p>
+<p id="status" role="status">Preparing offline tools…</p>
+<section id="gate" hidden>
+<h2 id="heading"></h2>
+<p>Bookmark this page. Access lasts 24 hours from online setup for the last store opened. Signing out locks the vault. Reopen from that store online to renew access.</p>
+<p>Use a unique passphrase of at least 12 characters. It cannot be recovered. Clearing browser data or losing this device can destroy these local drafts.</p>
+<fieldset id="credentials">
+<label>Local passphrase<input type="password" id="password" autocomplete="off" maxlength="256"></label>
+<label id="repeat">Repeat passphrase<input type="password" id="again" autocomplete="off" maxlength="256"></label>
+<button id="unlock">Unlock</button>
+</fieldset>
+</section>
+<section id="workspace" hidden>
+<p>Save locally first. Sync sends the name and original photos with metadata to this private store only when requested. Locks after 5 minutes of inactivity.</p>
+<fieldset id="editor">
+<label>Product name<input id="name" maxlength="120" autocomplete="off" placeholder="Optional for quick capture"></label>
+<div class="actions">
+<button id="guide">Guided camera</button>
+<label class="pick">Take photo<input id="camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+<label class="pick">Choose photos<input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+</div>
+<p>Up to 6 angles per product · JPEG, PNG or WebP · 10 MB and 24 MP each locally. Sync accepts up to 16 MP and 8192 pixels per side. Originals include metadata.</p>
+<p>Center one product with space around the edges. Use even light and keep labels sharp. Choose several files together for one product. Quality hints are estimates.</p>
+<dialog id="viewfinder">
+<div class="frame"><video muted autoplay playsinline></video></div>
+<p>Fit the whole product inside the frame.</p>
+<button id="shutter">Capture</button> <button class="quiet" id="closeCamera">Cancel camera</button>
+</dialog>
+<div id="angles"></div>
+<button id="undo" class="quiet" hidden>Undo photo edit</button>
+<div class="actions"><button id="save">Save locally &amp; next</button><button id="cancel" class="quiet">Cancel entry</button></div>
+<h2>Local drafts</h2>
+<p>Import a batch as separate products, one file per new draft. Add names and review before syncing.</p>
+<div class="actions"><label class="pick">Import separate products<input id="batch" type="file" accept="image/jpeg,image/png,image/webp" multiple></label></div>
+<p id="usage"></p>
+<p>Sync requires a name and a current online session. Sync updates the layout. Previous originals remain private. Discard and erase affect only this device.</p>
+<ol id="list"></ol>
+<button id="erase" class="quiet">Erase local vault</button>
+</fieldset>
+</section>
+</main>
+</body></html>

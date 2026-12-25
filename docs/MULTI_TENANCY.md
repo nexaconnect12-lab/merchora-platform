@@ -1,0 +1,15 @@
+# Multi-tenancy
+
+One public realm per environment; never one realm per store. A business tenant can own multiple stores and users can hold multiple memberships. Signing into Seller is not seller onboarding and grants no rights.
+
+The current authorization boundary resolves one bounded issuer+subject pair from validated claims and checks explicit tenant/store membership plus edit/approval permission in the database. UserProfiles are global identity records, with self-only account APIs; they are not tenant memberships and do not grant access. No generic unscoped business-data repository or profile-list/arbitrary-profile lookup endpoint exists. Store authorization lookups are explicitly scoped; future data repositories must enforce scope as well, with tests for cross-tenant reads/writes and background workers.
+
+Tenant and store IDs supplied by clients are resource selectors only. StoreMembers now has a composite tenant/store FK preventing mismatched parents and a profile FK; see ADR 0005. Database constraints complement endpoint checks and never substitute for permission checks. No RLS or implicit global query filter is currently implemented.
+
+Explicit onboarding creates an initial tenant tied to a SellerProfile/UserProfile plus an Owner TenantMember. IDs/roles are server-assigned, and the business remains PendingVerification. Owner reads join both founding ownership and membership: a foreign/corrupt membership alone cannot expose another tenant. Missing/revoked ownership stays denied, including on retries. Signing in, account provisioning and tenant ownership grant no arbitrary store permissions.
+
+Explicit store creation requires this owner boundary and creates a separate profile-linked StoreMember for the new Unpublished store, with Studio edit/approve flags. Store queries join profile identity, tenant founder, current Owner membership and the requested tenant/store; Studio additionally checks its permission. Tenant revocation denies descendant access. Same-input creation retries preserve existing permission flags and never restore missing StoreMembers. Legacy StoreMemberships is retained as inactive review evidence and never authorizes requests. Staff and transfer policies require a later slice.
+
+Configuration is scoped to the same exact tenant/store and current owner/member boundary. Composite parent FK prevents attaching configuration to another tenant's store. Revision checks occur only after authorization; denied/missing resources share 404 and cannot reveal foreign revisions. Concurrent writers must reconcile a 409 against a fresh authorized read. Product flags remain independent of owner configuration rights and are never updated by configuration.
+
+Self store discovery and dashboard aggregates reuse the same owner/member join without trusting a requested tenant/profile. A page cursor only restricts slug order; it cannot select another owner or preserve access after revocation. Dashboard counts include only currently accessible stores. No totals, configuration text or metadata from foreign/revoked stores are exposed.

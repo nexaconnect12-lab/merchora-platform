@@ -1,0 +1,219 @@
+using Merchora.Application;
+using Merchora.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace Merchora.Infrastructure;
+
+public sealed class StoreMembership
+{
+    public Guid Id { get; set; }
+    public string Issuer { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public Guid TenantId { get; set; }
+    public Guid StoreId { get; set; }
+    public bool CanEditProducts { get; set; }
+    public bool CanApproveProducts { get; set; }
+}
+
+public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> options) : DbContext(options)
+{
+    public DbSet<StoreMembership> StoreMemberships => Set<StoreMembership>();
+    public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
+    public DbSet<SellerProfile> SellerProfiles => Set<SellerProfile>();
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<TenantMember> TenantMembers => Set<TenantMember>();
+    public DbSet<Store> Stores => Set<Store>();
+    public DbSet<StoreMember> StoreMembers => Set<StoreMember>();
+    public DbSet<StoreConfiguration> StoreConfigurations => Set<StoreConfiguration>();
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        VerificationPersistenceModel.Configure(model, Database.IsNpgsql());
+        ReviewPersistenceModel.Configure(model, Database.IsNpgsql());
+        ReviewV2PersistenceModel.Configure(model, Database.IsNpgsql());
+        ReviewV2DecisionModel.Configure(model, Database.IsNpgsql());
+        ReviewV2LifecycleModel.Configure(model, Database.IsNpgsql());
+        ReviewV2SecurityWebModel.Configure(model, Database.IsNpgsql());
+        SourcePersistenceModel.Configure(model, Database.IsNpgsql());
+        SourceCutoverModel.Configure(model);
+        var membership = model.Entity<StoreMembership>();
+        membership.HasKey(x => x.Id);
+        membership.Property(x => x.Issuer).HasMaxLength(500);
+        membership.Property(x => x.Subject).HasMaxLength(200);
+        membership.HasIndex(x => new { x.Issuer, x.Subject, x.TenantId, x.StoreId }).IsUnique();
+        var profile = model.Entity<UserProfile>();
+        profile.HasKey(x => x.Id);
+        var issuer = profile.Property(x => x.Issuer).HasMaxLength(UserProfile.MaxIssuerLength);
+        var subject = profile.Property(x => x.Subject).HasMaxLength(UserProfile.MaxSubjectLength);
+        // Identity references are exact and case-sensitive; never normalize or merge them by email.
+        if (Database.IsNpgsql()) { issuer.UseCollation("C"); subject.UseCollation("C"); }
+        profile.HasIndex(x => new { x.Issuer, x.Subject }).IsUnique();
+        var seller = model.Entity<SellerProfile>();
+        seller.HasKey(x => x.Id);
+        seller.Property(x => x.VerificationRevision).IsConcurrencyToken();
+        seller.ToTable(table => table.HasCheckConstraint("CK_SellerProfiles_VerificationRevision", "\"VerificationRevision\" >= 0"));
+        seller.HasIndex(x => x.UserProfileId).IsUnique();
+        seller.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
+        seller.ToTable(table => table.HasCheckConstraint("CK_SellerProfiles_VerificationStatus", "\"VerificationStatus\" IN (0, 1, 2, 3)"));
+        var tenant = model.Entity<Tenant>();
+        tenant.HasKey(x => x.Id);
+        tenant.Property(x => x.BusinessName).HasMaxLength(Tenant.MaxBusinessNameLength);
+        tenant.HasIndex(x => x.SellerProfileId).IsUnique(); // One initial onboarding tenant per seller.
+        tenant.HasOne<SellerProfile>().WithMany().HasForeignKey(x => x.SellerProfileId).OnDelete(DeleteBehavior.Restrict);
+        var member = model.Entity<TenantMember>();
+        member.HasKey(x => new { x.TenantId, x.UserProfileId });
+        member.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        member.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
+        member.HasIndex(x => x.TenantId).IsUnique().HasFilter("\"Role\" = 0").HasDatabaseName("IX_TenantMembers_OneOwner");
+        member.ToTable(table => table.HasCheckConstraint("CK_TenantMembers_Role", "\"Role\" = 0"));
+        var store = model.Entity<Store>();
+        store.HasKey(x => x.Id);
+        store.HasAlternateKey(x => new { x.TenantId, x.Id });
+        store.Property(x => x.Name).HasMaxLength(Tenant.MaxBusinessNameLength);
+        var slug = store.Property(x => x.Slug).HasMaxLength(63);
+        if (Database.IsNpgsql()) slug.UseCollation("C");
+        store.HasIndex(x => x.Slug).IsUnique();
+        store.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        store.ToTable(table => table.HasCheckConstraint("CK_Stores_PublicationStatus", "\"PublicationStatus\" = 0"));
+        store.ToTable(table => table.HasCheckConstraint("CK_Stores_Slug", Database.IsNpgsql()
+            ? "\"Slug\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length(\"Slug\") BETWEEN 3 AND 63"
+            : "\"Slug\" = lower(\"Slug\") AND length(\"Slug\") BETWEEN 3 AND 63"));
+        var storeMember = model.Entity<StoreMember>();
+        storeMember.HasKey(x => new { x.TenantId, x.StoreId, x.UserProfileId });
+        storeMember.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
+        SyncStorage.Configure(model);
+        var draft = model.Entity<StudioDraft>();
+        draft.HasKey(x => new { x.TenantId, x.StoreId, x.Id });
+        draft.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        draft.Property(x => x.Recognition).HasMaxLength(12);
+        draft.Property(x => x.Name).HasMaxLength(120);
+        draft.Property(x => x.Revision).IsConcurrencyToken();
+        draft.ToTable("StudioDrafts", table =>
+        {
+            table.HasCheckConstraint("CK_Studio_Revision", "\"Revision\" > 0");
+            table.HasCheckConstraint("CK_Studio_Capture", "length(\"Capture\") = 196608");
+        });
+
+        var approval=model.Entity<PhotoApproval>();
+        approval.HasKey(a=>new {a.TenantId,a.StoreId,a.DraftId,a.Number});
+        approval.HasIndex(a=>new {a.TenantId,a.StoreId,a.DraftId,a.Operation}).IsUnique();
+        approval.HasOne<PhotoVersion>().WithMany().HasForeignKey(a=>new {a.TenantId,a.StoreId,a.DraftId,a.Number})
+            .OnDelete(DeleteBehavior.Restrict);
+        approval.ToTable("PhotoApprovals",t=>t.HasCheckConstraint("CK_PhotoApproval",
+            """ "Number" BETWEEN 1 AND "Head" AND "Head" <= 50 AND "Revision" > 0 AND length("Digest") = 32 """));
+
+        var version = model.Entity<PhotoVersion>();
+        version.HasKey(x => new { x.TenantId, x.StoreId, x.DraftId, x.Number });
+        version.HasIndex(x => new { x.TenantId, x.StoreId, x.DraftId, x.Operation }).IsUnique();
+        version.HasOne<StudioDraft>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId, x.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        version.Property(x => x.Source).HasMaxLength(16);
+        version.Property(x => x.Method).HasMaxLength(40);
+        version.Property(x => x.Edit).HasMaxLength(256).HasConversion(
+            edit => System.Text.Json.JsonSerializer.Serialize(edit, (System.Text.Json.JsonSerializerOptions?)null),
+            json => System.Text.Json.JsonSerializer.Deserialize<PhotoEdit>(json, (System.Text.Json.JsonSerializerOptions?)null));
+        version.ToTable("PhotoVersions", t => t.HasCheckConstraint("CK_PhotoVersion",
+            """ "Number" BETWEEN 1 AND 50 AND "Revision" > 0 AND "Width" BETWEEN 1 AND 1024 AND "Height" BETWEEN 1 AND 1024 AND length("Bytes") BETWEEN 1 AND 5000000 AND length("SourceDigest") = 32 AND length("Digest") = 32 """));
+
+        var history = model.Entity<StudioEvidence>();
+        history.ToTable("StudioEvidence");
+        history.HasKey(x => new { x.TenantId, x.StoreId, x.DraftId, x.Revision, x.Field });
+        history.HasOne<StudioDraft>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId, x.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        history.Property(x => x.Field).HasMaxLength(32);
+        history.Property(x => x.Origin).HasMaxLength(32);
+        history.Property(x => x.Value).HasMaxLength(2000);
+        history.Property(x => x.Previous).HasMaxLength(2000);
+        history.Property(x => x.Evidence).HasMaxLength(240);
+
+        var fact = model.Entity<StudioFact>();
+        fact.HasKey(x => new { x.TenantId, x.StoreId, x.DraftId, x.Field });
+        fact.HasOne<StudioDraft>().WithMany(x => x.Facts)
+            .HasForeignKey(x => new { x.TenantId, x.StoreId, x.DraftId }).OnDelete(DeleteBehavior.Restrict);
+        fact.Property(x => x.Source).HasConversion<string>().HasMaxLength(32);
+        fact.Property(x => x.Value).HasMaxLength(2000);
+        var skuValue = Database.IsNpgsql() ? "upper(\"Value\" COLLATE \"C\")" : "upper(\"Value\")";
+        fact.Property<string>("SkuKey").HasMaxLength(64)
+            .HasComputedColumnSql($"CASE WHEN \"Field\" IN ('sellerSku','manufacturerSku') THEN {skuValue} END", stored: true);
+        fact.HasIndex("TenantId", "StoreId", "Field", "SkuKey").IsUnique().HasDatabaseName("UX_StudioFacts_StoreSku");
+        var padded = Database.IsNpgsql() ? """lpad("Value", 14, '0')""" : """substr('00000000000000' || "Value", -14)""";
+        fact.Property<string>("GtinKey").HasMaxLength(14)
+            .HasComputedColumnSql($"CASE WHEN \"Field\" = 'gtin' THEN {padded} END", stored: true);
+        fact.HasIndex("TenantId", "StoreId", "GtinKey").IsUnique().HasDatabaseName("UX_StudioFacts_StoreGtin");
+        var digits = Database.IsNpgsql() ? """ "Value" COLLATE "C" ~ '^[0-9]+$' """ : """ "Value" NOT GLOB '*[^0-9]*' """;
+        var weighted = string.Join(" + ", Enumerable.Range(1, 14).Select(position =>
+            $"CAST(substr(\"GtinKey\", {position}, 1) AS integer) * {(position % 2 == 1 ? 3 : 1)}"));
+        fact.ToTable("StudioFacts", table =>
+        {
+            table.HasCheckConstraint("CK_StudioFacts_Field", "\"Field\" IN ('brand','category','model','description','sellerSku','manufacturerSku','gtin','subcategory','unit','tags','color','size','material','condition','length','width','height','weight','capacity','strapDrop','sleeveLength','care','origin','warranty')");
+            table.HasCheckConstraint("CK_StudioFacts_Gtin", $"""
+                CASE WHEN "Field" <> 'gtin' THEN TRUE
+                     WHEN length("Value") IN (8,12,13,14) AND {digits} AND "GtinKey" <> '00000000000000'
+                     THEN ({weighted}) % 10 = 0 ELSE FALSE END
+                """);
+            table.HasCheckConstraint("CK_StudioFacts_Sku", Database.IsNpgsql()
+                ? """ "SkuKey" IS NULL OR "Value" COLLATE "C" ~ '^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$' """
+                : """ "SkuKey" IS NULL OR (length("Value") <= 64 AND "Value" GLOB '[A-Za-z0-9]*' AND "Value" NOT GLOB '*[^A-Za-z0-9._/-]*') """);
+            table.HasCheckConstraint("CK_StudioFacts_Source", "\"Source\" IN ('UserEntered','UserConfirmed')");
+            table.HasCheckConstraint("CK_StudioFacts_Value", "length(trim(\"Value\")) BETWEEN 1 AND 2000 AND (\"Field\" = 'description' OR length(\"Value\") <= 120)");
+        });
+
+        var original = model.Entity<StudioOriginal>();
+        original.HasKey(x => new { x.TenantId, x.StoreId, x.DraftId });
+        original.HasOne<StudioDraft>().WithOne().HasForeignKey<StudioOriginal>(x => new { x.TenantId, x.StoreId, x.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        original.HasIndex(x => x.ObjectId).IsUnique();
+        original.ToTable("StudioOriginals", table =>
+        {
+            table.HasCheckConstraint("CK_Original_Length", "\"Length\" BETWEEN 1 AND 10000000");
+            table.HasCheckConstraint("CK_Original_Digest", "length(\"Digest\") = 32");
+            table.HasCheckConstraint("CK_Original_Type", "\"Type\" IN ('image/jpeg','image/png','image/webp')");
+        });
+
+        var configuration = model.Entity<StoreConfiguration>();
+        configuration.HasKey(x => new { x.TenantId, x.StoreId });
+        configuration.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        configuration.Property(x => x.Description).HasMaxLength(2000);
+        configuration.Property(x => x.BusinessCountry).HasMaxLength(2);
+        configuration.Property(x => x.DefaultCurrency).HasMaxLength(3);
+        configuration.Property(x => x.PreferredLanguage).HasMaxLength(3);
+        configuration.Property(x => x.DeliveryPolicy).HasMaxLength(4000);
+        configuration.Property(x => x.ReturnPolicy).HasMaxLength(4000);
+        configuration.Property(x => x.CancellationPolicy).HasMaxLength(4000);
+        configuration.Property(x => x.Revision).IsConcurrencyToken();
+        configuration.ToTable(table => table.HasCheckConstraint("CK_StoreConfigurations_Revision", "\"Revision\" > 0"));
+        configuration.ToTable(table => table.HasCheckConstraint("CK_StoreConfigurations_Country", "\"BusinessCountry\" IN ('" + StoreConfigurationInput.Countries.Replace(" ", "','") + "')"));
+        configuration.ToTable(table => table.HasCheckConstraint("CK_StoreConfigurations_Currency", "\"DefaultCurrency\" IN ('" + StoreConfigurationInput.Currencies.Replace(" ", "','") + "')"));
+        configuration.ToTable(table => table.HasCheckConstraint("CK_StoreConfigurations_Language", "\"PreferredLanguage\" IN ('" + StoreConfigurationInput.Languages.Replace(" ", "','") + "')"));
+    }
+}
+
+// Every lookup binds both identity and the requested tenant/store. There is no default grant.
+public sealed class StoreAuthorization(PlatformDbContext db) : IStoreAuthorization
+{
+    public Task<bool> AllowsAsync(IdentityKey identity, Guid tenantId, Guid storeId, StorePermission permission, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(identity.Issuer) || string.IsNullOrWhiteSpace(identity.Subject) ||
+            tenantId == Guid.Empty || storeId == Guid.Empty || !Enum.IsDefined(permission)) return Task.FromResult(false);
+        return ScopedMembers(db, identity, tenantId, storeId).AnyAsync(x =>
+            (permission == StorePermission.EditProducts ? x.CanEditProducts : x.CanApproveProducts), ct);
+    }
+
+    // Legacy string-key StoreMemberships are preserved for review but never authorize a request.
+    internal static IQueryable<StoreMember> ScopedMembers(PlatformDbContext db, IdentityKey identity, Guid tenantId, Guid storeId)
+        => OwnedMembers(db, identity).Where(member => member.TenantId == tenantId && member.StoreId == storeId);
+
+    internal static IQueryable<StoreMember> OwnedMembers(PlatformDbContext db, IdentityKey identity)
+        => from member in db.StoreMembers.AsNoTracking()
+           join profile in db.UserProfiles on member.UserProfileId equals profile.Id
+           join store in db.Stores on new { member.TenantId, Id = member.StoreId } equals new { store.TenantId, store.Id }
+           join tenant in db.Tenants on store.TenantId equals tenant.Id
+           join seller in db.SellerProfiles on tenant.SellerProfileId equals seller.Id
+           join owner in db.TenantMembers on new { member.TenantId, member.UserProfileId } equals new { owner.TenantId, owner.UserProfileId }
+           where profile.Issuer == identity.Issuer && profile.Subject == identity.Subject &&
+                 seller.UserProfileId == profile.Id && owner.Role == TenantRole.Owner
+           select member;
+}

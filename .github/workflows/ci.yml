@@ -1,0 +1,467 @@
+name: Foundation CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+jobs:
+  source-provider-network:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/seller-web
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/seller-web
+      - run: dotnet build tests/Merchora.AdminReadGate -c Release -m:1
+      - run: node --test apps/seller-web/tests/source-provider-contract.test.mjs
+      - name: Validate genuine generated Keycloak source service credentials and MFA with scoped TLS
+        run: node apps/seller-web/tests/run-source-provider-network.mjs --cutover
+      - name: Verify informed candidate consent, admission recovery and withdrawal in an owned browser
+        run: node apps/seller-web/tests/run-source-provider-network.mjs --consent
+      - run: node --test apps/seller-web/tests/source-delivery.test.mjs
+      - name: Verify session logout, consumer acknowledgments and recovery fences
+        run: node apps/seller-web/tests/run-source-provider-network.mjs --consumers
+  source-persistence:
+    needs: build-test
+    runs-on: ubuntu-latest
+    # Each suite owns a fresh database. Keep the per-suite deadlines in the driver.
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/seller-web
+      - run: dotnet build tests/Merchora.Tests -c Release -m:1
+      - name: Validate unregistered source persistence in owned PostgreSQL
+        run: node scripts/test-review-persistence.mjs --sources --no-build
+      - name: Validate generated source mTLS acquisition and provenance in owned PostgreSQL
+        run: node scripts/test-review-persistence.mjs --source-acquisition --no-build
+      - name: Validate authenticated scoped source admission and deny-only withdrawal service
+        run: node scripts/test-review-persistence.mjs --source-service --no-build
+      - name: Validate staged all-path source cutover and retained deny fences
+        run: node scripts/test-review-persistence.mjs --source-cutover --no-build
+      - name: Verify S4 generated role inventory and retirement drift
+        run: node scripts/test-review-persistence.mjs --source-inventory --no-build
+      - name: Verify S4 authenticated withdrawals across guarded paths
+        run: node scripts/test-review-persistence.mjs --source-withdrawal-sweep --no-build
+      - name: Validate source-bound completion locks replay and receipts
+        run: node scripts/test-review-persistence.mjs --source-completions --no-build
+      - name: Validate independent source-bound decision locks replay and receipts
+        run: node scripts/test-review-persistence.mjs --source-decisions --no-build
+      - name: Validate issued security sessions across lifecycle projections and withdrawal barriers
+        run: node scripts/test-review-persistence.mjs --source-lifecycle-reads --no-build
+      - name: Validate source-bound security sessions and withdrawal ordering
+        run: node scripts/test-review-persistence.mjs --source-sessions --no-build
+      - name: Validate source-bound security session issuance and withdrawal ordering
+        run: node scripts/test-review-persistence.mjs --source-session-issuance --no-build
+      - name: Validate source-bound candidate sessions and withdrawal ordering
+        run: node scripts/test-review-persistence.mjs --source-candidate-sessions --no-build
+      - name: Validate read-only candidate challenge bindings with issued sessions
+        run: node scripts/test-review-persistence.mjs --source-candidate-challenge --no-build
+      - name: Validate candidate challenge reservation and deny-only cancellation
+        run: node scripts/test-review-persistence.mjs --source-challenge-reservations --no-build
+      - name: Validate candidate operation consent and one-shot challenge claim
+        run: node scripts/test-review-persistence.mjs --source-challenge-consent --no-build
+      - name: Validate claimed challenge callback eligibility
+        run: node scripts/test-review-persistence.mjs --source-claimed-callback --no-build
+      - name: Validate one-shot source-bound MFA root persistence
+        run: node scripts/test-review-persistence.mjs --source-candidate-roots --no-build
+      - name: Validate source-bound MFA proof-step derivation
+        run: node scripts/test-review-persistence.mjs --source-candidate-steps --no-build
+      - name: Validate read-only stored candidate MFA step eligibility
+        run: node scripts/test-review-persistence.mjs --source-step-reads --no-build
+      - name: Validate source-bound proof consumption and lifecycle receipts
+        run: node scripts/test-review-persistence.mjs --source-step-consumption --no-build
+      - name: Validate consolidated source-bound reviewer lifecycle
+        run: node scripts/test-review-persistence.mjs --source-lifecycle-flow --no-build
+  security-lifecycle-bff:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/security-web
+      - run: npm run check && npm test && npm run build
+        working-directory: apps/security-web
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/seller-web
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/seller-web
+      - run: dotnet build tests/Merchora.AdminReadGate -c Release -m:1
+      - name: Validate private security sessions and immutable intents
+        run: node scripts/test-review-persistence.mjs --security-web --no-build
+      - name: Validate genuine generated security lifecycle BFF independently of Seller acceptance
+        run: node apps/seller-web/tests/run-review-v2-security-network.mjs --security-bff
+  candidate-attestation:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/seller-web
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/seller-web
+      - run: dotnet build tests/Merchora.AdminReadGate -c Release -m:1
+      - name: Validate isolated candidate persistence and exact privileges
+        run: node scripts/test-review-persistence.mjs --candidate-broker --no-build
+      - name: Validate genuine candidate MFA broker acquisition independently of Seller acceptance
+        run: node apps/seller-web/tests/run-review-v2-security-network.mjs --candidate-broker
+  seller-mobile-native-ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Flutter and isolated Keycloak
+        shell: bash
+        run: |
+          git clone --depth 1 --branch 3.50.2 https://github.com/flutter/flutter.git .artifacts/toolchains/flutter
+          test "$(git -C .artifacts/toolchains/flutter rev-parse HEAD)" = 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+          curl --fail --silent --show-error --location https://github.com/keycloak/keycloak/releases/download/26.4.7/keycloak-26.4.7.zip -o .artifacts/toolchains/keycloak.zip
+          echo 'dd9834c023460be856f731423d86228c23b5d002194a2064642bec0cc6573eaa  .artifacts/toolchains/keycloak.zip' | shasum -a 256 -c -
+          unzip -q .artifacts/toolchains/keycloak.zip -d .artifacts/toolchains
+      - name: Exercise production iOS browser, HTTPS and process restoration
+        run: node apps/seller-web/tests/run-ios-browser.mjs
+      - name: Remove job-owned browser simulator after interruption
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "$MERCHORA_IOS_BROWSER_DEVICE" ]; then
+            xcrun simctl shutdown "$MERCHORA_IOS_BROWSER_DEVICE" || true
+            xcrun simctl delete "$MERCHORA_IOS_BROWSER_DEVICE" || true
+          fi
+  seller-mobile-native-ios-setup:
+    # Queue one simulator job at a time per run, even if the preceding test failed.
+    needs: seller-mobile-native-ios
+    if: ${{ !cancelled() }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Flutter and isolated Keycloak
+        shell: bash
+        run: |
+          git clone --depth 1 --branch 3.50.2 https://github.com/flutter/flutter.git .artifacts/toolchains/flutter
+          test "$(git -C .artifacts/toolchains/flutter rev-parse HEAD)" = 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+          curl --fail --silent --show-error --location https://github.com/keycloak/keycloak/releases/download/26.4.7/keycloak-26.4.7.zip -o .artifacts/toolchains/keycloak.zip
+          echo 'dd9834c023460be856f731423d86228c23b5d002194a2064642bec0cc6573eaa  .artifacts/toolchains/keycloak.zip' | shasum -a 256 -c -
+          unzip -q .artifacts/toolchains/keycloak.zip -d .artifacts/toolchains
+      - name: Install PostgreSQL 17 without starting a shared service
+        run: brew install postgresql@17
+      - name: Exercise complete native iOS setup against isolated real backend
+        shell: bash
+        run: MERCHORA_PG_BIN="$(brew --prefix postgresql@17)/bin" node apps/seller-web/tests/run-ios-setup.mjs
+      - name: Remove job-owned browser simulator after interruption
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "$MERCHORA_IOS_SETUP_DEVICE" ]; then
+            xcrun simctl shutdown "$MERCHORA_IOS_SETUP_DEVICE" || true
+            xcrun simctl delete "$MERCHORA_IOS_SETUP_DEVICE" || true
+          fi
+  seller-mobile-native-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+      PUB_CACHE: ${{ github.workspace }}/.artifacts/toolchains/pub-cache
+      GRADLE_USER_HOME: ${{ github.workspace }}/.artifacts/toolchains/gradle
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pinned Flutter SDK
+        shell: bash
+        run: |
+          git clone --depth 1 --branch 3.50.2 https://github.com/flutter/flutter.git .artifacts/toolchains/flutter
+          test "$(git -C .artifacts/toolchains/flutter rev-parse HEAD)" = 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+          echo "$GITHUB_WORKSPACE/.artifacts/toolchains/flutter/bin" >> "$GITHUB_PATH"
+      - name: Enable KVM on job-owned runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Create ephemeral local credentials
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('fs'), crypto = require('crypto');
+          const secret = () => crypto.randomBytes(32).toString('hex');
+          fs.writeFileSync('infrastructure/.env',
+            `PLATFORM_DB_PASSWORD=${secret()}\nKEYCLOAK_DB_PASSWORD=${secret()}\nKEYCLOAK_ADMIN=local-admin\nKEYCLOAK_ADMIN_PASSWORD=${secret()}\n`,
+            { flag: 'wx', mode: 0o600 });
+          NODE
+      - name: Exercise native sessions and complete setup in disposable Android
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          avd-name: merchora-seller-native-api35
+          emulator-port: 5580
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 2560 -cores 2
+          disable-animations: true
+          script: |
+            (cd apps/seller-mobile && flutter pub get --enforce-lockfile && pwsh -NoProfile -File ../../scripts/test-android-storage.ps1)
+            pwsh -NoProfile -File ./scripts/test-live.ps1 -NativeMobile -Filter 'FullyQualifiedName~SellerMobileUsesAndroidSystemBrowserAndSecureStorage'
+            pwsh -NoProfile -File ./scripts/test-live.ps1 -NoBuild -NativeMobile -Filter 'FullyQualifiedName~SellerMobileCompletesNativeSetupAndRevisionConflict'
+      - name: Stop job-owned native development stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -f infrastructure/.env ]; then
+            docker compose --env-file infrastructure/.env -f infrastructure/compose.yml down
+          fi
+  seller-mobile-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+      PUB_CACHE: ${{ github.workspace }}/.artifacts/toolchains/pub-cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pinned Flutter SDK
+        shell: bash
+        run: |
+          git clone --depth 1 --branch 3.50.2 https://github.com/flutter/flutter.git .artifacts/toolchains/flutter
+          test "$(git -C .artifacts/toolchains/flutter rev-parse HEAD)" = 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+          echo "$GITHUB_WORKSPACE/.artifacts/toolchains/flutter/bin" >> "$GITHUB_PATH"
+      - name: Analyze, test and build Android
+        working-directory: apps/seller-mobile
+        shell: bash
+        run: |
+          flutter pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed lib test integration_test
+          flutter analyze
+          flutter test
+          flutter build apk --debug
+          flutter build apk --release
+  seller-mobile-ios:
+    needs: seller-mobile-native-ios-setup
+    if: ${{ !cancelled() }}
+    runs-on: macos-latest
+    timeout-minutes: 35
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Flutter SDK
+        shell: bash
+        run: |
+          git clone --depth 1 --branch 3.50.2 https://github.com/flutter/flutter.git .artifacts/toolchains/flutter
+          test "$(git -C .artifacts/toolchains/flutter rev-parse HEAD)" = 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+          echo "$GITHUB_WORKSPACE/.artifacts/toolchains/flutter/bin" >> "$GITHUB_PATH"
+      - name: Build unsigned iOS application
+        working-directory: apps/seller-mobile
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build ios --release --no-codesign
+      - name: Create job-owned iOS simulator
+        shell: bash
+        run: |
+          source_device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print([d["udid"] for runtime,devices in json.load(sys.stdin)["devices"].items() if ".iOS-" in runtime for d in devices if d.get("isAvailable") and d["state"] == "Shutdown" and d["name"].startswith("iPhone")][-1])')
+          device=$(xcrun simctl clone "$source_device" MerchoraStorageGate)
+          echo "MERCHORA_IOS_TEST_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Exercise real iOS secure-storage plugin
+        working-directory: apps/seller-mobile
+        run: flutter test integration_test/platform_storage_test.dart -d "$MERCHORA_IOS_TEST_DEVICE"
+      - name: Remove job-owned iOS simulator
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "$MERCHORA_IOS_TEST_DEVICE" ]; then
+            xcrun simctl shutdown "$MERCHORA_IOS_TEST_DEVICE" || true
+            xcrun simctl delete "$MERCHORA_IOS_TEST_DEVICE"
+          fi
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - run: dotnet restore Merchora.slnx -m:1
+      - run: dotnet build Merchora.slnx --configuration Release --no-restore -m:1
+      - run: dotnet test Merchora.slnx --configuration Release --no-build -m:1 --filter 'Category!=Live' --logger trx
+      - run: dotnet ef migrations has-pending-model-changes --project services/platform/Merchora.Infrastructure --configuration Release --no-build
+      - run: docker compose --env-file infrastructure/.env.example -f infrastructure/compose.yml config --quiet
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+          cache: npm
+          cache-dependency-path: apps/seller-web/package-lock.json
+      - name: Exercise disposable verification persistence and runtime privileges
+        run: node scripts/test-verification-database.mjs --no-build
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/seller-web
+      - run: npm run check && npm test && npm run build && npm audit --omit=dev --audit-level=high
+        working-directory: apps/seller-web
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/admin-web
+      - run: npm run check && npm test && npm run build && npm audit --omit=dev --audit-level=high
+        working-directory: apps/admin-web
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/review-web
+      - run: npm run check && npm test && npm run build && npm audit --omit=dev --audit-level=high
+        working-directory: apps/review-web
+  verification-admin-mfa:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+          cache: npm
+          cache-dependency-path: apps/seller-web/package-lock.json
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/seller-web
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/seller-web
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/admin-web
+      - run: npm run build
+        working-directory: apps/admin-web
+      - run: npm ci --ignore-scripts --no-fund --audit=false
+        working-directory: apps/review-web
+      - run: npm run build
+        working-directory: apps/review-web
+      - run: dotnet build Merchora.slnx -c Release -m:1
+      - name: Exercise isolated command API and three PostgreSQL roles
+        run: node scripts/test-admin-commands.mjs --no-build
+      - name: Exercise disposable review policy completion and lifecycle persistence
+        run: node scripts/test-review-persistence.mjs --no-build
+      - name: Exercise disposable v2 reference receipt and canonical binding persistence
+        run: node scripts/test-review-persistence.mjs --v2 --no-build
+      - name: Exercise isolated v2 business review read API and SELECT-only projections
+        run: node scripts/test-review-v2-reads.mjs --no-build
+      - name: Exercise genuine v2 Keycloak MFA TLS Kestrel YARP and SELECT-only PostgreSQL reads
+        run: node apps/seller-web/tests/run-review-v2-network.mjs
+      - name: Exercise isolated v2 review BFF sessions and read-only UI against the genuine stack
+        run: node apps/seller-web/tests/run-review-v2-network.mjs --bff
+      - name: Exercise isolated v2 completion API and encrypted intent recovery against the genuine stack
+        run: node apps/seller-web/tests/run-review-v2-network.mjs --completions
+      - name: Exercise genuine isolated v2 completion-bound decisions and exact operation replay
+        run: node apps/seller-web/tests/run-review-v2-network.mjs --decisions
+      - name: Exercise isolated v2 decision BFF intents and confirmation recovery against the genuine stack
+        run: node apps/seller-web/tests/run-review-v2-network.mjs --decision-bff
+      - name: Exercise production Admin decision UI with controlled API fixtures
+        run: node apps/seller-web/tests/run-admin-command-bff.mjs
+      - name: Exercise disposable administrator browser MFA and assurance
+        run: node apps/seller-web/tests/run-admin-mfa.mjs --api
+      - name: Exercise isolated Admin BFF through real Kestrel and YARP
+        run: node apps/seller-web/tests/run-admin-mfa.mjs --bff
+      - name: Exercise PostgreSQL Admin full stack and operational failures
+        run: node apps/seller-web/tests/run-admin-mfa.mjs --bff --postgres
+      - name: Exercise real MFA command browser and exact PostgreSQL effects
+        run: node apps/seller-web/tests/run-admin-mfa.mjs --bff --postgres --commands
+      - name: Exercise owned Admin database lifecycle failures and cleanup
+        run: node apps/seller-web/tests/run-admin-fixture-operations.mjs
+  live-security:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+          cache: npm
+          cache-dependency-path: apps/seller-web/package-lock.json
+      - name: Create ephemeral local credentials
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('fs'), crypto = require('crypto');
+          const secret = () => crypto.randomBytes(32).toString('hex');
+          fs.writeFileSync('infrastructure/.env',
+            `PLATFORM_DB_PASSWORD=${secret()}\nKEYCLOAK_DB_PASSWORD=${secret()}\nKEYCLOAK_ADMIN=local-admin\nKEYCLOAK_ADMIN_PASSWORD=${secret()}\n`,
+            { flag: 'wx', mode: 0o600 });
+          NODE
+      - name: Run isolated live security suite
+        shell: pwsh
+        run: ./scripts/test-live.ps1
+      - name: Stop job-owned development stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -f infrastructure/.env ]; then
+            docker compose --env-file infrastructure/.env -f infrastructure/compose.yml down
+          fi

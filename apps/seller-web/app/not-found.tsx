@@ -1,0 +1,1 @@
+export default function NotFound() { return <main><h1>Store unavailable.</h1><p>This store is not available to your account.</p><a className="text-link" href="/dashboard">Back to your stores</a></main>; }
