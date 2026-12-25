@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 4 · Slice 9 — Explicit private product conversion
+
+A Ready draft with an active variant can be converted after review. Each source draft has one private master ID. Confirmed attributes, active variant details and the highest approved photo reference are copied on explicit creation or refresh. The photo may be absent. Costs, seller notes and stock are separate. Six scoped tests, TypeScript and 115 Seller tests passed. Catalog browsing is next. See [module notes](modules/product-catalog.md).
+
 ## Phase 4 · Slice 8 — Store and channel prices
 
 Keep independent private prices for the current store, Shopee, Lazada and TikTok Shop per variant. Enter destination units per source unit (up to eight decimals, exactly one for the same currency). Conversion and converted unit cost round to nearest, ties away from zero. Destination overrides recalculate estimated profit using the base fee rate. Repricing invalidates dependent quotes. No exchange feed, marketplace integration or publication. Five scoped tests, TypeScript and 115 Seller tests passed. Private catalog conversion is next. See [module notes](modules/pricing.md).

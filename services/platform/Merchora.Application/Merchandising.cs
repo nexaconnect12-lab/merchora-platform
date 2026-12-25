@@ -7,7 +7,7 @@ public sealed record InventoryItem(int Revision,int Quantity,long CountedAt,int 
 public sealed record VariantInfo(Guid Id,int Revision,string Size,string Color,string Sku,bool Archived,
     InventoryItem? Stock,int VerifiedQuantity,VariantPrice? Price,bool PriceCurrent,ChannelPrice[] Quotes);
 public sealed record MerchandisingView(string Name,int DraftRevision,VariantInfo[] Variants,
-    StockPin? Verification,long? ExpiresAt,CostPin? Cost);
+    StockPin? Verification,long? ExpiresAt,CostPin? Cost,ConversionView Conversion);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CountStock(Guid Id,int DraftRevision,int VariantRevision,[property: JsonRequired]int ExpectedRevision,
@@ -29,6 +29,7 @@ public sealed record SaveVariant(Guid Id,int DraftRevision,[property: JsonRequir
 public interface IMerchandising
 {
     Task<MerchandisingView?> Workspace(IdentityKey actor,Guid tenant,Guid store,Guid draft,CancellationToken ct);
+    Task<SourceResult> ConvertDraft(IdentityKey actor,Guid tenant,Guid store,Guid draft,ConvertProduct input,CancellationToken ct);
     Task<SourceResult> RecordQuote(IdentityKey actor,Guid tenant,Guid store,Guid draft,SaveQuote input,CancellationToken ct);
     Task<SourceResult> RecordPrice(IdentityKey actor,Guid tenant,Guid store,Guid draft,SavePrice input,CancellationToken ct);
     Task<SourceResult> RecordStock(IdentityKey actor,Guid tenant,Guid store,Guid draft,CountStock input,CancellationToken ct);

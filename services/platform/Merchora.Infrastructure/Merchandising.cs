@@ -58,7 +58,8 @@ public sealed partial class Studio : IMerchandising
             !v.Archived && pin!=null && v.Stock is {} stock && stock.Pin==pin && stock.VariantRevision==v.Revision
                 ? stock.Quantity : 0,v.Price,!v.Archived && v.Price is {} price && price.Pin==cost &&
                 price.VariantRevision==v.Revision && price.DraftRevision==product.Revision,v.Quotes??[])).ToArray();
-        return new(product.Name,product.Revision,variants,pin,source?.Configuration?.ExpiresAt,cost);
+        var conversion=await Conversion(actor,tenant,store,draft,variants,ct);
+        return new(product.Name,product.Revision,variants,pin,source?.Configuration?.ExpiresAt,cost,conversion);
     }
 
     public async Task<SourceResult> RecordStock(IdentityKey actor,Guid tenant,Guid store,Guid draft,CountStock input,CancellationToken ct)

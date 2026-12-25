@@ -83,6 +83,16 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
         SyncStorage.Configure(model);
+        var master=model.Entity<CatalogProduct>();
+        master.HasKey(p=>new {p.TenantId,p.StoreId,p.Id});
+        master.HasIndex(p=>new {p.TenantId,p.StoreId,p.DraftId}).IsUnique();
+        master.HasOne<StudioDraft>().WithMany().HasForeignKey(p=>new {p.TenantId,p.StoreId,p.DraftId}).OnDelete(DeleteBehavior.Restrict);
+        master.Property(p=>p.Revision).IsConcurrencyToken();
+        master.Property(p=>p.Snapshot).HasConversion(
+            v=>System.Text.Json.JsonSerializer.Serialize(v,(System.Text.Json.JsonSerializerOptions?)null),
+            v=>System.Text.Json.JsonSerializer.Deserialize<ProductSnapshot>(v,(System.Text.Json.JsonSerializerOptions?)null)!);
+        master.ToTable("CatalogProducts");
+
         var variant = model.Entity<ProductVariant>();
         variant.HasKey(v => new {v.TenantId,v.StoreId,v.DraftId,v.Id});
         variant.HasOne<StudioDraft>().WithMany().HasForeignKey(v => new {v.TenantId,v.StoreId,v.DraftId}).OnDelete(DeleteBehavior.Restrict);

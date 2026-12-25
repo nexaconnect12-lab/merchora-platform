@@ -8,8 +8,10 @@ export type Variant={id:string;revision:number;size:string;color:string;sku:stri
   stock:{revision:number;quantity:number;countedAt:number}|null;verifiedQuantity:number;
   priceCurrent:boolean;price:{revision:number;inputs:Record<string,string>;result:Record<string,string>}|null};
 export type Workspace={name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;currencies:string[];
+  conversion:{ready:boolean;variantRevision:number;approvedPhoto:number;product:null|{id:string;name:string;revision:number;
+    snapshot:{draftRevision:number;variantRevision:number;approvedPhoto:number;attributes:Record<string,string>;variants:Variant[]}}};
   cost:{currency:string;cost:string;shopId:string;shopRevision:number;linkRevision:number;purchaseRevision:number}|null};
-export type Save=(action:'variant'|'stock'|'price'|'quote',input:object)=>Promise<number>;
+export type Save=(action:'variant'|'stock'|'price'|'quote'|'convert',input:object)=>Promise<number>;
 
 export function Editor({save,action,build,children,label,conflict}:{
   save:Save;action:Parameters<Save>[0];build:(data:FormData)=>object;children:ReactNode;label:string;conflict?:string;
@@ -57,6 +59,7 @@ export default function Products({view,save}:{view:Workspace;save:Save}){
   },[view]);
   const verified=!!view.verification && !expired;
   return <section className="form-panel">
+    <Master view={view} save={save}/>
     <h2>Variants ({view.variants.length})</h2>
     {!view.cost && <p className="help">Link a shop and save a purchase cost to enable pricing.</p>}
     <p>Verified units · {verified?view.variants.reduce((sum,v)=>sum+v.verifiedQuantity,0):0}</p>
@@ -137,4 +140,27 @@ function Quotes({item,currencies,save}:{item:Variant;currencies:string[];save:Sa
       <p className="help">Enter your own rate with up to eight decimal places. Profit uses the base fee percentage. No external integration.</p>
     </Editor>
   </details>;
+}
+
+function Master({view,save}:{view:Workspace;save:Save}){
+  const {product,ready,variantRevision,approvedPhoto}=view.conversion;
+  const saved=product?.snapshot;
+  const current=saved && saved.draftRevision===view.draftRevision && saved.variantRevision===variantRevision &&
+    saved.approvedPhoto===approvedPhoto;
+  return <section>
+    <h2>Private catalog</h2>
+    {product && saved && <details>
+      <summary>{product.name} · Revision {product.revision} · {current?'Current':'Review changes'}</summary>
+      <dl>{Object.entries(saved.attributes).map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+      <p>Saved variants · {saved.variants.map(v=>v.sku).join(', ')}</p>
+      <p>Approved photo · {saved.approvedPhoto||'None'}</p>
+    </details>}
+    {!ready?<p>Confirm all required draft details and add an active variant first.</p>:!current &&
+      <Editor save={save} action="convert" label={product?'Refresh private product':'Create private product'}
+        build={f=>({expectedRevision:product?.revision??0,variantRevision,approvedPhoto,confirmed:f.has('review')})}>
+        <p>Draft revision {view.draftRevision} · {view.variants.filter(v=>!v.archived).length} active variants ·
+          {approvedPhoto?' Approved photo v'+approvedPhoto:' No approved photo'}</p>
+        <label><input type="checkbox" name="review" required/> I reviewed the confirmed facts, variants and photo selection.</label>
+      </Editor>}
+  </section>;
 }
