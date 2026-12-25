@@ -1,5 +1,11 @@
 # Implementation status
 
+## Phase 3 · Slice 10 — Studio Gallery integration
+
+Gallery cards show the latest saved private version, with read-only history and separate capture access. Processing and approval filters apply before pagination. Batch review refreshes both indicators without changing identification readiness. No schema change, paid AI, managed scopes or publication.
+
+Local validation passed with 661 .NET tests (513 skipped), 109 Seller tests, TypeScript and both mobile-width Chromium workflows. Live-stack, emulator and restart validation remain for Slice 11. Phase 3 stays open pending that evidence and explicit owner closeout.
+
 ## Phase 3 · Slice 9 — Output sizes and private thumbnails
 
 Seller web offers five exact listing sizes within the existing 1,024 px limit. JPEG and WebP quality is part of immutable edit history and replay. Version history displays encoded byte counts and lazy, authorized 160 px PNG thumbnails generated from saved versions. No schema change, provider, export, publication or Gallery preview change. Paid AI and managed scopes remain disabled.

@@ -75,6 +75,10 @@ public sealed record DraftSummary
     public required string TransferStatus { get; init; }
     public required string RecognitionStatus { get; init; }
     public required string ReviewStatus { get; init; }
+    public required int PhotoHead { get; init; }
+    public required int ApprovedPhoto { get; init; }
+    public required string ProcessingStatus { get; init; }
+    public required string ApprovalStatus { get; init; }
     public required bool HasPreview { get; init; }
     public required bool Confirmed { get; init; }
     public required bool Ready { get; init; }
@@ -89,7 +93,8 @@ public sealed record DraftSummary
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record GalleryQuery(int Page, string? Search, string Order = "nameAsc",
     bool? Confirmed = null, bool? HasPreview = null, bool? Ready = null,
-    string? MediaStatus = null, string? TransferStatus = null, string? RecognitionStatus = null, string? ReviewStatus = null)
+    string? MediaStatus = null, string? TransferStatus = null, string? RecognitionStatus = null, string? ReviewStatus = null,
+    string? ProcessingStatus = null, string? ApprovalStatus = null)
 {
     public const int PageSize = 12;
     public bool Valid => Page is >= 1 and <= int.MaxValue / PageSize &&
@@ -97,6 +102,8 @@ public sealed record GalleryQuery(int Page, string? Search, string Order = "name
         TransferStatus is null or "none" or "pending" or "partial" or "original" or "stored" &&
         RecognitionStatus is null or "none" or "evidence" or "matched" or "unknown" or "conflict" or "error" &&
         ReviewStatus is null or "missing" or "confirm" or "complete" &&
+        ProcessingStatus is null or "none" or "processed" or "isolated" or "enhanced" or "restored" &&
+        ApprovalStatus is null or "none" or "pending" or "prior" or "approved" &&
         Order is "nameAsc" or "nameDesc" && Search is { Length: <= 120 } && !Search.Any(char.IsControl);
 }
 

@@ -43,6 +43,10 @@ test('Gallery query preserves false, trims names and accepts only supported filt
   const filters = {...defaults,search:'  Cup ',confirmed:false,ready:false,hasPreview:true,order:'nameDesc' as const};
   assert.deepEqual(galleryQuery(2,filters),{...filters,page:2,search:'Cup'});
   assert.deepEqual(galleryQuery(1,defaults),{...defaults,page:1});
+  const photos={...filters,processingStatus:'enhanced',approvalStatus:'prior'};
+  assert.deepEqual(galleryQuery(2,photos),{...photos,page:2,search:'Cup'});
+  for(const invalid of [{processingStatus:'queued'},{approvalStatus:'published'},{processingStatus:'constructor'},{approvalStatus:1}])
+    assert.throws(()=>galleryQuery(1,{...defaults,...invalid} as typeof defaults));
   for (const page of [0, -1, 1.5, Infinity, 2147483647]) assert.throws(()=>galleryQuery(page,defaults));
   for (const invalid of [{mediaStatus:'bad'},{transferStatus:1},{recognitionStatus:'verified'},{reviewStatus:'toString'},{order:'date'}, {confirmed:'false'}, {hasPreview:1}, {ready:'no'}, {ready:0}, {search:'a\nb'}, {search:'x'.repeat(121)}])
     assert.throws(()=>galleryQuery(1,{...defaults,...invalid} as typeof defaults));

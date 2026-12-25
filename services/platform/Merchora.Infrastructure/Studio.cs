@@ -55,6 +55,12 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         return drafts.Select(d => new
         {
             d.Id, d.Name, d.Revision, d.Confirmed, HasPreview = d.Capture != null,
+            PhotoHead = db.Set<PhotoVersion>().Where(v => v.TenantId == d.TenantId && v.StoreId == d.StoreId &&
+                v.DraftId == d.Id).Max(v => (int?)v.Number) ?? 0,
+            Method = db.Set<PhotoVersion>().Where(v => v.TenantId == d.TenantId && v.StoreId == d.StoreId &&
+                v.DraftId == d.Id).OrderByDescending(v => v.Number).Select(v => v.Method).FirstOrDefault(),
+            ApprovedPhoto = db.Set<PhotoApproval>().Where(a => a.TenantId == d.TenantId && a.StoreId == d.StoreId &&
+                a.DraftId == d.Id).Max(a => (int?)a.Number) ?? 0,
             Original = db.Set<StudioOriginal>().Any(o => o.TenantId == d.TenantId && o.StoreId == d.StoreId && o.DraftId == d.Id),
             d.OriginalDelivered,
             Photos = d.PhotoOrder != null ? d.PhotoOrder != "" :
@@ -75,6 +81,11 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         }).Select(d => new DraftSummary
         {
             Id = d.Id, Name = d.Name, Revision = d.Revision, Confirmed = d.Confirmed, HasPreview = d.HasPreview,
+            PhotoHead = d.PhotoHead, ApprovedPhoto = d.ApprovedPhoto,
+            ProcessingStatus = d.Method == null ? "none" : d.Method == Restoration ? "restored" :
+                d.Method.StartsWith("enhance-") ? "enhanced" : d.Method.StartsWith("edge-cutout-") ? "isolated" : "processed",
+            ApprovalStatus = d.PhotoHead == 0 ? "none" : d.ApprovedPhoto == d.PhotoHead ? "approved" :
+                d.ApprovedPhoto > 0 ? "prior" : "pending",
             MediaStatus = d.Photos || d.Original ? "photos" : d.HasPreview ? "preview" : "none",
             TransferStatus = d.Pending ? "pending" : d.Partial ? "partial" : d.Original && !d.OriginalDelivered ?
                 "original" : d.Original || d.Photos ? "stored" : "none",
@@ -115,6 +126,8 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         if (query.TransferStatus != null) summaries = summaries.Where(d => d.TransferStatus == query.TransferStatus);
         if (query.RecognitionStatus != null) summaries = summaries.Where(d => d.RecognitionStatus == query.RecognitionStatus);
         if (query.ReviewStatus != null) summaries = summaries.Where(d => d.ReviewStatus == query.ReviewStatus);
+        if (query.ProcessingStatus != null) summaries = summaries.Where(d => d.ProcessingStatus == query.ProcessingStatus);
+        if (query.ApprovalStatus != null) summaries = summaries.Where(d => d.ApprovalStatus == query.ApprovalStatus);
         var total = await summaries.CountAsync(ct);
         var ordered = query.Order == "nameDesc"
             ? summaries.OrderByDescending(d => d.Name)

@@ -46,6 +46,11 @@
 #gallery .picture{width:100%;height:auto;aspect-ratio:1;display:grid;place-items:center;background:#f0f3ec;color:var(--muted);border:0;padding:0;border-radius:10px;overflow:hidden;font-size:14px}
 #gallery button.picture:hover{outline:2px solid var(--ink)}
 #gallery img{display:block;width:100%;height:auto}
+#gallery .picture img{height:100%;min-height:0;object-fit:contain}
+#gallery .history-link{width:100%;margin-top:6px;font-size:13px;padding:9px}
+#gallery dialog.photo-history{width:min(92%,520px);max-height:90dvh}
+#gallery .photo-history img{height:min(40dvh,360px);object-fit:contain;margin:12px 0;background:var(--paper)}
+#gallery .photo-history a{display:block;margin:16px 0}
 #gallery nav{justify-content:center}
 #gallery button:disabled{opacity:.5;cursor:default}
 #gallery dialog{border:0;border-radius:20px;color:inherit;width:min(92%,320px);padding:24px;overflow-wrap:anywhere}

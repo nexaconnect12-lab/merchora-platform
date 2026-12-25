@@ -8,6 +8,8 @@ import { matchesToken } from '../../../../../lib/setup-validation.ts';
 import { allowedApiRequest } from '../../../../../lib/api-policy.ts';
 import { reviewQuery, type DraftReference, defaults, galleryQuery, type GalleryFilters } from '../../../../../lib/gallery.ts';
 import Gallery, { type GalleryPage, type ReviewResult } from './gallery';
+import type { Version, Review } from './photos/versions';
+import { isId } from '../../../../../lib/setup-validation.ts';
 import Editor, { type Draft, type Save } from './editor';
 
 export const dynamic = 'force-dynamic';
@@ -76,6 +78,25 @@ export default async function Studio({ params, searchParams }: {
     }
   }
 
+  async function photoHistory(draftId:string) {
+    'use server';
+    const request=await headers();
+    const active=await formContext(path);
+    if(!active || !matchesToken(active.csrf,token) || request.get('origin')!==settings().origin ||
+       request.get('sec-fetch-site')==='cross-site' || typeof draftId!=='string' || !isId(draftId)) return null;
+    try {
+      const root=list+'/'+draftId;
+      const versions=await sellerApi<Version[]>(root+'/versions',active.session);
+      const approvals=await sellerApi<Review>(root+'/photo-approvals',active.session);
+      return versions.map(({number,width,height,method,revision,createdAt})=>({
+        number,width,height,method,revision,createdAt,approved:approvals.history.some(a=>a.number===number)
+      }));
+    } catch(error){
+      if(error instanceof ApiFailure && [401,403,404].includes(error.status)) return null;
+      throw new Error('Photo history unavailable.');
+    }
+  }
+
   async function review(items:DraftReference[]):Promise<ReviewResult> {
     'use server';
     const request = await headers();
@@ -129,6 +150,6 @@ export default async function Studio({ params, searchParams }: {
     {current && <p><a className="text-link" href={store+'/studio/photos?draft='+id}>Open Photo Studio</a>
       <span className="help"> · Save any draft edits before opening.</span></p>}
     <Editor key={id} id={id} initial={current} save={save} originalToken={originalAuth.csrf}/>
-    <Gallery retry={retry} first={first} browse={browse} review={review} editing={!!current}/>
+    <Gallery retry={retry} first={first} browse={browse} review={review} photoHistory={photoHistory} editing={!!current}/>
   </main>;
 }

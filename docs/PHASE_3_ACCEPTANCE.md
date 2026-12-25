@@ -41,13 +41,19 @@ Seller tests verify exact aspect ratios, centering within the current frame, und
 
 The presets are generic dimensions. No external channel compatibility or export is claimed. Repeat the workflow on the live stack and emulator at exit.
 
+## Slice 10 evidence
+
+Scoped API tests exercise mixed drafts across pages, combined filtering, an earlier approval followed by isolation and restoration, unchanged confirmed facts and readiness, read-only batch refresh and identical draft IDs across stores. Run `node tests/photo-gallery-browser.mjs` from Seller web for the 390 px synthetic browser check. It covers latest and previous versions, capture access, unavailable photos, retry, combined filtering and refreshed approval status in batch review.
+
+At exit, also verify the Gallery on the live emulator after restart. Check that the restored copy remains unapproved, that its predecessor retains approval and that switching to the stored capture leaves the version list unchanged.
+
 ## Fixed closeout sequence
 
 | Slice | Remaining scope | Required exit evidence |
 | --- | --- | --- |
 | 8 · Guided framing and product protection · complete | Local crop suggestions, manual overrides and review of risky edits. | See Slice 8 evidence above. |
 | 9 · Output sizes and thumbnails · complete | Five size presets, JPEG/WebP quality and private version thumbnails. | See Slice 9 evidence above. |
-| 10 · Gallery integration | Surface enhanced versions, processing and approval status in scoped Gallery filters and read-only batch review. Keep photo approval separate from publication approval. | Verify mixed drafts across pages, inaccessible versions, new unapproved copies, recovery and unchanged confirmed facts and readiness. |
+| 10 · Gallery integration · complete | Private previews, version history, processing and approval filters, refreshed batch review. | See Slice 10 evidence above. |
 | 11 · Exit validation and owner decision | Pin the candidate, run all regression and emulator checks including the new slices and repeat after restart. Record unresolved issues and request explicit owner closeout of private Seller web development. | Close only after passing evidence and owner approval. Fix failures within their owning slice and rerun the affected gates. |
 
 One synthetic product cannot establish product fidelity across a catalog. Current edge segmentation works best with plain backgrounds. Manual adjustments can materially change color, and the private approval checkbox cannot guarantee accuracy. Until the preservation checks pass, review every result against its original.
