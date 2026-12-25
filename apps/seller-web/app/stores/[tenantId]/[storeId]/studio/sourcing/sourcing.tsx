@@ -9,8 +9,8 @@ export type Command=
   | {kind:'shop';data:Omit<Shop,'revision'> & {expectedRevision:number}}
   | {kind:'source';data:Omit<Source,'revision'> & {expectedRevision:number;draftRevision:number;shopRevision:number}};
 
-export default function Sourcing({initial,save,countries,currencies}:{
-  initial:View;save:(command:Command)=>Promise<number>;countries:string[];currencies:string[];
+export default function Sourcing({initial,save,countries,currencies,purchasePath}:{
+  initial:View;save:(command:Command)=>Promise<number>;countries:string[];currencies:string[];purchasePath:string;
 }){
   const [shops,setShops]=useState(initial.shops);
   const [source,setSource]=useState(initial.source);
@@ -63,6 +63,10 @@ export default function Sourcing({initial,save,countries,currencies}:{
   return <section className="form-panel" style={{overflowWrap:'anywhere'}}>
     <h2>Source shop</h2>
     <p>{assigned?'Saved source · '+label(assigned):'No shop linked to this draft.'}</p>
+    {assigned && !editing && !busy && choice===assigned.id && <p>
+      <a className="text-link" href={purchasePath}>Manage purchase costs</a>
+      <span className="help"> · Save sourcing changes before opening.</span>
+    </p>}
     {editing ? <form key={editing.id} onSubmit={event=>{
       event.preventDefault();
       const form=new FormData(event.currentTarget);

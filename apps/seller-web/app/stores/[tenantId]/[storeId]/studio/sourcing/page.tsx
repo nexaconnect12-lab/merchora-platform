@@ -50,6 +50,7 @@ export default async function SourcePage({params,searchParams}:{
       <h1 style={{overflowWrap:'anywhere'}}>{view.name}</h1>
       <p>Only store editors can see sourcing details. Saving here never confirms stock or publishes a product.</p>
     </div>
-    <Sourcing key={draft} initial={view} save={save} countries={countries} currencies={currencies}/>
+    <Sourcing key={draft} initial={view} save={save} countries={countries} currencies={currencies}
+      purchasePath={back.replace('/studio?', '/studio/sourcing/purchase?')}/>
   </main>;
 }

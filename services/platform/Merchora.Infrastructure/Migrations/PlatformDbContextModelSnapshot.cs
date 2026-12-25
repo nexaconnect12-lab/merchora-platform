@@ -374,6 +374,53 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.PurchaseCost", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<decimal>("Discounted")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<decimal>("Retail")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId", "ShopId");
+
+                    b.HasIndex("TenantId", "StoreId", "ShopId");
+
+                    b.ToTable("PurchaseCosts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PurchaseCosts_Amounts", "\"Revision\" > 0 AND \"Retail\" > 0 AND \"Discounted\" BETWEEN 0 AND \"Retail\" AND \"Cost\" >= 0");
+
+                            t.HasCheckConstraint("CK_PurchaseCosts_Currency", "\"Currency\" IN ('SGD','MYR','THB','IDR','PHP','VND','AUD','GBP','JPY','USD','EUR','CNY','HKD')");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.ReviewAuditRow", b =>
                 {
                     b.Property<Guid>("EventId")
@@ -3000,6 +3047,21 @@ namespace Merchora.Infrastructure.Migrations
                     b.HasOne("Merchora.Infrastructure.StudioDraft", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.PurchaseCost", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceLink", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SourceShop", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "ShopId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

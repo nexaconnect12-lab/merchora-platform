@@ -14,6 +14,21 @@ internal static class StudioEndpoints
             context.HttpContext.Response.Headers.CacheControl = "no-store";
             return await next(context);
         });
+        group.MapGet("/{id:guid}/sourcing/purchase", async (Guid tenantId, Guid storeId, Guid id,
+            HttpContext context, IPurchaseCosts costs, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();
+            var view = await costs.ReadPurchase(actor,tenantId,storeId,id,ct);
+            return view == null ? Results.NotFound() : Results.Ok(view);
+        });
+        group.MapPost("/{id:guid}/sourcing/purchase", async (Guid tenantId, Guid storeId, Guid id, SavePurchase input,
+            HttpContext context, IPurchaseCosts costs, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();
+            if (input.Parse() == null) return Results.BadRequest();
+            var result = await costs.SavePurchase(actor,tenantId,storeId,id,input,ct);
+            return result.Status == SourceResult.Saved ? Results.Ok(result.Purchase) : SourceResponse(result.Status);
+        }).WithMetadata(new RequestSizeLimitAttribute(2048));
         static IResult SourceResponse(SourceResult result) => result switch
         {
             SourceResult.Saved => Results.Ok(new { saved = true }),

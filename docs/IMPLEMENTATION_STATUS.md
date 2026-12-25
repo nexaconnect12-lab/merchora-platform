@@ -1,5 +1,11 @@
 # Implementation status
 
+## Phase 4 · Slice 2 — Private purchase costs and discounts
+
+Store editors can [record unit prices and purchase costs](modules/product-sourcing.md) for each linked source shop. The selected currency is saved independently of the shop default. Phase 4 remains open. Receipt attachments and authenticity evidence are next. Paid AI, publication and managed scopes remain disabled.
+
+Release builds, migration alignment, TypeScript, 670 .NET tests (513 opt-in skips), 113 Seller tests and both mobile-width photo checks passed. The live 390 px browser workflow against generated Keycloak identities and isolated PostgreSQL verified THB discount preview, independent purchase cost, save and reload, JPY input reset and cancellation. The additive migration on the persistent development fixture preserved all seven fingerprint groups for 17 drafts. No emulator acceptance was performed for this slice.
+
 ## Phase 4 · Slice 1 — Private product sourcing
 
 Store editors can [create and reuse source shops](modules/product-sourcing.md), edit shared shop details and save a private supplier reference and notes against a saved draft. Shop creation and draft assignment are separate actions. No inventory, cost, AI or publication operations are enabled. Phase 4 remains open. Purchase costs, discounts and currency handling are next.

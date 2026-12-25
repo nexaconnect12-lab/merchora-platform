@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Phase 4 · Slice 1 implemented.** [Private sourcing](modules/product-sourcing.md) connects store shops to saved drafts. Phase 3 [private Seller web acceptance](PHASE_3_ACCEPTANCE.md) remains closed. Paid AI, publication and managed scopes remain disabled.
+**Phase 4 · Slice 2 implemented.** [Private sourcing](modules/product-sourcing.md) now includes retail prices, discounts and purchase costs in the selected currency. Phase 3 [private Seller web acceptance](PHASE_3_ACCEPTANCE.md) remains closed. Paid AI, publication and managed scopes remain disabled.
 
 **Phase 2 delivery summary.** [Private Seller draft capture](modules/product-studio.md) is delivered. [Private original storage and retrieval](modules/product-studio.md#phase-2--private-originals) are delivered. The [private Studio Gallery](modules/product-studio.md#phase-2--private-studio-gallery) supports paging, combined name search and filters, name ordering and authorized previews. [Multi-selection and read-only batch review](modules/product-studio.md#phase-2--read-only-batch-review) are delivered. [Structured draft facts](modules/product-studio.md#phase-2--structured-draft-facts) include brand, category, model, description and individual seller confirmation. [Seller and manufacturer SKU management](modules/product-studio.md#phase-2--product-identification) supports separate confirmation and store-scoped duplicate detection. [Manual barcode entry](modules/product-studio.md#phase-2--manual-barcode-entry) validates GTINs and detects equivalent codes within a store. [Local barcode scanning](modules/product-studio.md#phase-2---local-barcode-scanning) adds camera and photo review. [Phone acceptance](modules/product-studio.md#phone-acceptance) has Android emulator evidence. Both physical browsers remain pending. [Local English label OCR](modules/product-studio.md#local-label-ocr) supports individual approval of product name, brand, model and SKU suggestions. [Unified identification review](modules/product-studio.md#unified-identification-review) combines local readings with draft edits and explicit conflict choices. [Identification readiness](modules/product-studio.md#identification-readiness) provides advisory checks in the private editor. [Gallery readiness](modules/product-studio.md#gallery-readiness) includes saved status filters, missing facts and read-only batch summaries. [Phase 1](PHASE_1_ACCEPTANCE.md) remains complete. [Admin approvals](deployment/admin-s6-operations.md) remain open and managed scopes stay disabled.
 
@@ -208,7 +208,7 @@ Slices 1–6 deliver private source selection, crop presets, resize, rotation, P
 ### Phase 4 — Product sourcing, pricing and catalog
 
 - Source shop information (Slice 1 implemented for private Seller web).
-- Purchase costs.
+- Purchase costs (Slice 2 implemented for private Seller web).
 - Ready-stock and pre-order configuration.
 - Pricing engine.
 - Product variants.

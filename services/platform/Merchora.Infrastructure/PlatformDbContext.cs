@@ -83,6 +83,32 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
         SyncStorage.Configure(model);
+        var purchase = model.Entity<PurchaseCost>();
+        purchase.HasKey(p => new { p.TenantId,p.StoreId,p.DraftId,p.ShopId });
+        purchase.HasOne<SourceLink>().WithMany().HasForeignKey(p => new { p.TenantId,p.StoreId,p.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        purchase.HasOne<SourceShop>().WithMany().HasForeignKey(p => new { p.TenantId,p.StoreId,p.ShopId })
+            .OnDelete(DeleteBehavior.Restrict);
+        purchase.Property(p => p.Revision).IsConcurrencyToken();
+        purchase.Property(p => p.Currency).HasMaxLength(3);
+        purchase.Property(p => p.Retail).HasPrecision(14,2);
+        purchase.Property(p => p.Discounted).HasPrecision(14,2);
+        purchase.Property(p => p.Cost).HasPrecision(14,2);
+        // SQLite maps decimal to text, which makes range checks lexicographic.
+        if (Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+        {
+            purchase.Property(p => p.Retail).HasConversion(v => (long)(v * 100m),v => v / 100m);
+            purchase.Property(p => p.Discounted).HasConversion(v => (long)(v * 100m),v => v / 100m);
+            purchase.Property(p => p.Cost).HasConversion(v => (long)(v * 100m),v => v / 100m);
+        }
+        purchase.ToTable("PurchaseCosts", t =>
+        {
+            t.HasCheckConstraint("CK_PurchaseCosts_Amounts",
+                "\"Revision\" > 0 AND \"Retail\" > 0 AND \"Discounted\" BETWEEN 0 AND \"Retail\" AND \"Cost\" >= 0");
+            t.HasCheckConstraint("CK_PurchaseCosts_Currency",
+                "\"Currency\" IN ('" + StoreConfigurationInput.Currencies.Replace(" ", "','") + "')");
+        });
+
         var shop = model.Entity<SourceShop>();
         shop.ToTable("SourceShops");
         shop.HasKey(s => new { s.TenantId, s.StoreId, s.Id });
