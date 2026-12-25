@@ -17,6 +17,7 @@ internal sealed class ProductVariant
     public string ColorKey { get; set; } = "";
     public string SkuKey { get; set; } = "";
     public bool Archived { get; set; }
+    public VariantPrice? Price { get; set; }
     public InventoryItem? Stock { get; set; }
 }
 
@@ -51,10 +52,12 @@ public sealed partial class Studio : IMerchandising
         var rows=await Options(tenant,store,draft).AsNoTracking().OrderBy(v=>v.Archived).ThenBy(v=>v.SkuKey).ToArrayAsync(ct);
         var source=await ReadAvailability(actor,tenant,store,draft,ct);
         var pin=Verification(source);
+        var cost=await CostBasis(actor,tenant,store,draft,ct);
         var variants=rows.Select(v=>new VariantInfo(v.Id,v.Revision,v.Size,v.Color,v.Sku,v.Archived,v.Stock,
             !v.Archived && pin!=null && v.Stock is {} stock && stock.Pin==pin && stock.VariantRevision==v.Revision
-                ? stock.Quantity : 0)).ToArray();
-        return new(product.Name,product.Revision,variants,pin,source?.Configuration?.ExpiresAt);
+                ? stock.Quantity : 0,v.Price,!v.Archived && v.Price is {} price && price.Pin==cost &&
+                price.VariantRevision==v.Revision && price.DraftRevision==product.Revision)).ToArray();
+        return new(product.Name,product.Revision,variants,pin,source?.Configuration?.ExpiresAt,cost);
     }
 
     public async Task<SourceResult> RecordStock(IdentityKey actor,Guid tenant,Guid store,Guid draft,CountStock input,CancellationToken ct)

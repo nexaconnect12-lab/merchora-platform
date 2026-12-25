@@ -5,9 +5,9 @@ namespace Merchora.Application;
 public sealed record StockPin(Guid ShopId,int LinkRevision,int AvailabilityRevision);
 public sealed record InventoryItem(int Revision,int Quantity,long CountedAt,int VariantRevision,StockPin? Pin);
 public sealed record VariantInfo(Guid Id,int Revision,string Size,string Color,string Sku,bool Archived,
-    InventoryItem? Stock,int VerifiedQuantity);
+    InventoryItem? Stock,int VerifiedQuantity,VariantPrice? Price,bool PriceCurrent);
 public sealed record MerchandisingView(string Name,int DraftRevision,VariantInfo[] Variants,
-    StockPin? Verification,long? ExpiresAt);
+    StockPin? Verification,long? ExpiresAt,CostPin? Cost);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CountStock(Guid Id,int DraftRevision,int VariantRevision,[property: JsonRequired]int ExpectedRevision,
@@ -29,6 +29,7 @@ public sealed record SaveVariant(Guid Id,int DraftRevision,[property: JsonRequir
 public interface IMerchandising
 {
     Task<MerchandisingView?> Workspace(IdentityKey actor,Guid tenant,Guid store,Guid draft,CancellationToken ct);
+    Task<SourceResult> RecordPrice(IdentityKey actor,Guid tenant,Guid store,Guid draft,SavePrice input,CancellationToken ct);
     Task<SourceResult> RecordStock(IdentityKey actor,Guid tenant,Guid store,Guid draft,CountStock input,CancellationToken ct);
     Task<SourceResult> ChangeVariant(IdentityKey actor,Guid tenant,Guid store,Guid draft,SaveVariant input,CancellationToken ct);
 }

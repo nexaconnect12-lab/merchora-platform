@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 4 · Slice 7 — Unit pricing and profit
+
+Set per-unit shipping, handling, packaging, tax and promotional costs in the purchase currency. Fees are a seller-entered percentage of selling price. Margin divides total cost by one minus fee and target fractions. Markup multiplies cost by one plus markup before dividing by one minus fee. Round suggested prices up to the minor unit, fees and displayed percentages to nearest with ties away from zero. Overrides recalculate profit and can show a loss. Changed cost, source, draft or variant requires repricing. Four API and calculation tests, type checks and 115 Seller tests passed. Currency conversion is next. See [module notes](modules/pricing.md).
+
 ## Phase 4 · Slice 6 — Physical counts by variant
 
 Save an absolute count only after inspecting that variant. Positive counts require current ready-stock verification. Rechecking availability, changing the variant, expiry, or a changed source removes the effective balance until recount. Previous counts stay visible. Reservations and order acceptance remain separate. Scoped API, TypeScript and 115 Seller tests passed. Pricing is next. See [module notes](modules/inventory.md).

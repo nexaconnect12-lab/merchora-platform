@@ -92,6 +92,9 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         variant.Property(v=>v.Stock).HasConversion(
             v=>System.Text.Json.JsonSerializer.Serialize(v,(System.Text.Json.JsonSerializerOptions?)null),
             v=>System.Text.Json.JsonSerializer.Deserialize<InventoryItem>(v,(System.Text.Json.JsonSerializerOptions?)null));
+        variant.Property(v=>v.Price).HasConversion(
+            v=>System.Text.Json.JsonSerializer.Serialize(v,(System.Text.Json.JsonSerializerOptions?)null),
+            v=>System.Text.Json.JsonSerializer.Deserialize<VariantPrice>(v,(System.Text.Json.JsonSerializerOptions?)null));
         variant.ToTable("ProductVariants");
 
         var availability = model.Entity<SourcingAvailability>();

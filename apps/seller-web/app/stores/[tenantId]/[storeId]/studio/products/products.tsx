@@ -4,9 +4,11 @@ import {useEffect,useState,type ReactNode} from 'react';
 
 type StockPin={shopId:string;linkRevision:number;availabilityRevision:number};
 export type Variant={id:string;revision:number;size:string;color:string;sku:string;archived:boolean;
-  stock:{revision:number;quantity:number;countedAt:number}|null;verifiedQuantity:number};
-export type Workspace={name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null};
-export type Save=(action:'variant'|'stock',input:object)=>Promise<number>;
+  stock:{revision:number;quantity:number;countedAt:number}|null;verifiedQuantity:number;
+  priceCurrent:boolean;price:{revision:number;inputs:Record<string,string>;result:Record<string,string>}|null};
+export type Workspace={name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;
+  cost:{currency:string;cost:string;shopId:string;shopRevision:number;linkRevision:number;purchaseRevision:number}|null};
+export type Save=(action:'variant'|'stock'|'price',input:object)=>Promise<number>;
 
 export function Editor({save,action,build,children,label,conflict}:{
   save:Save;action:Parameters<Save>[0];build:(data:FormData)=>object;children:ReactNode;label:string;conflict?:string;
@@ -55,6 +57,7 @@ export default function Products({view,save}:{view:Workspace;save:Save}){
   const verified=!!view.verification && !expired;
   return <section className="form-panel">
     <h2>Variants ({view.variants.length})</h2>
+    {!view.cost && <p className="help">Link a shop and save a purchase cost to enable pricing.</p>}
     <p>Verified units · {verified?view.variants.reduce((sum,v)=>sum+v.verifiedQuantity,0):0}</p>
     {!verified && <p className="help">Confirm purchase and ready stock under Manage sourcing → Configure availability before recording positive counts.</p>}
     <p>Use a unique seller SKU for each size and color combination. Leave both blank for a standard item. Archived variants reserve their SKUs.</p>
@@ -73,6 +76,36 @@ export default function Products({view,save}:{view:Workspace;save:Save}){
           <label><input type="checkbox" required name="counted"/> I counted this exact variant. Replace its previous count.</label>
         </Editor>
       </details>}
+      {!v.archived && <Price variant={v} view={view} save={save}/>}
     </article>)}
   </section>;
+}
+
+function Price({variant:v,view,save}:{variant:Variant;view:Workspace;save:Save}){
+  const cost=view.cost;
+  const fields={shipping:'Shipping',handling:'Handling',packaging:'Packaging',tax:'Tax per unit',promotion:'Promotional cost',
+    feePercent:'Selling fee (%)',targetPercent:'Target (%)',override:'Manual selling price (optional)'};
+  const price=v.price;
+  const result=price?.result;
+  const values=v.priceCurrent?price?.inputs:undefined;
+  return <>
+    {result && <section aria-label="Pricing result">
+      <h4>{v.priceCurrent?'Private price':'Stale price · recalculate'} · {result.currency} {result.selling}</h4>
+      <p>Unit cost {result.unitCost} · Suggested {result.suggested} · Fee {result.fee}</p>
+      <p>Profit {result.profit} · Margin {result.marginPercent}% · Markup {result.markupPercent===null?'—':result.markupPercent+'%'}</p>
+    </section>}
+    {cost && <details><summary>Calculate selling price</summary>
+      <p>Purchase cost · {cost.currency} {cost.cost}. Enter all expenses per unit in {cost.currency}.</p>
+      <Editor action="price" label="Calculate and save price" save={save}
+        build={data=>({id:v.id,variantRevision:v.revision,expectedRevision:price?.revision??0,pin:cost,inputs:Object.fromEntries(data)})}>
+        <label className="field">Target basis<select name="basis" defaultValue={values?.basis??'margin'}>
+          <option value="margin">Profit margin</option><option value="markup">Markup on cost</option>
+        </select></label>
+        {Object.entries(fields).map(([key,title])=><label className="field" key={key}>{title}
+          <input name={key} inputMode="decimal" maxLength={15} required={key!=='override'}
+            defaultValue={values?.[key]??(key==='override'?'':'0')}/></label>)}
+        <p className="help">Enter fixed tax amounts and your actual fee rate. Margin plus fees must be below 100%. An override may result in a loss.</p>
+      </Editor>
+    </details>}
+  </>;
 }
