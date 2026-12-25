@@ -31,6 +31,19 @@ test('native control requires every ordered phase and exactly one successful fra
   });
 });
 
+test('XCTest can distinguish bootstrap, Flutter start and the browser handoff', async () => {
+  await fixture(async ({ send, status }) => {
+    assert.equal((await status()).phase, 'none');
+    for (const phase of ['start', 'sign-in']) {
+      assert.equal((await send({ kind: 'phase', phase })).status, 204);
+      const progress = await status();
+      assert.equal(progress.phase, phase);
+      assert.equal(progress.finished, false);
+      assert.equal(progress.passed, false);
+    }
+  });
+});
+
 test('native control never accepts missing/skipped tests, premature success or out-of-order phases', async () => {
   await fixture(async ({ send, status, state }) => {
     for (const event of [{ kind: 'phase', phase: 'sign-in' }, { kind: 'result', passed: true, count: 1 },

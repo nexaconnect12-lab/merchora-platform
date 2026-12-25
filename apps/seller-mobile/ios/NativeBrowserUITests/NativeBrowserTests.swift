@@ -306,7 +306,28 @@ final class NativeBrowserTests: XCTestCase {
         app.launch()
         // Trigger native accessibility while Flutter's setup fixture is still
         // establishing its baseline, before the shared widget test begins.
-        _ = app.descendants(matching: .any).count
+        // Flutter can mount the bootstrap widget after the first AX request.
+        // Keep requesting semantics until the widget test starts, then leave its
+        // UI alone until it explicitly hands sign-in over to the browser driver.
+        var signInRequested = false
+        let observed = wait(180) {
+            guard let status = self.setupStatus(realm) else { return false }
+            if status["finished"] as? Bool == true { return true }
+            switch status["phase"] as? String {
+            case "none":
+                _ = self.app.descendants(matching: .any).count
+            case "sign-in":
+                signInRequested = true
+                return true
+            default:
+                break
+            }
+            Thread.sleep(forTimeInterval: 0.75)
+            return false
+        }
+        guard observed && signInRequested else {
+            return XCTFail("Flutter setup stopped before the sign-in handoff")
+        }
         try authenticateFixture(password)
         var target: CGPoint?
         XCTAssertTrue(wait(900) {

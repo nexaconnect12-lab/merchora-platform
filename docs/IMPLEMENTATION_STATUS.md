@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 3 · Slice 7 — Native setup startup
+
+PR run 51704965136 passed browser logout but both setup runs stopped before the first Flutter phase. The XCTest assistant now requests accessibility during bootstrap and waits for the scoped sign-in phase before searching Safari. Early termination fails the handoff. The PR Android driver also stopped after connecting while the parallel branch job passed. Hosted checks and owner closeout remain pending.
+
 ## Phase 3 · Slice 7 — WebKit polling correction
 
 All 12 PR jobs passed on 2925aa9. The follow-up branch run 51702313243 timed out before logout submission. Restore the successful consent and exact label query, retaining the single button lookup and single frame read per poll. The test still requires actual provider logout and signed-out relaunch. Owner closeout remains pending.
