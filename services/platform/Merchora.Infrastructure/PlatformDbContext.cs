@@ -83,6 +83,14 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
         SyncStorage.Configure(model);
+        var variant = model.Entity<ProductVariant>();
+        variant.HasKey(v => new {v.TenantId,v.StoreId,v.DraftId,v.Id});
+        variant.HasOne<StudioDraft>().WithMany().HasForeignKey(v => new {v.TenantId,v.StoreId,v.DraftId}).OnDelete(DeleteBehavior.Restrict);
+        variant.HasIndex(v => new {v.TenantId,v.StoreId,v.SkuKey}).IsUnique();
+        variant.HasIndex(v => new {v.TenantId,v.StoreId,v.DraftId,v.SizeKey,v.ColorKey}).IsUnique();
+        variant.Property(v => v.Revision).IsConcurrencyToken();
+        variant.ToTable("ProductVariants");
+
         var availability = model.Entity<SourcingAvailability>();
         availability.HasKey(a => new { a.TenantId,a.StoreId,a.DraftId,a.ShopId });
         availability.HasOne<SourceLink>().WithMany().HasForeignKey(a => new { a.TenantId,a.StoreId,a.DraftId })

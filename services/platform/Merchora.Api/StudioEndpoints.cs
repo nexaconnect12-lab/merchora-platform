@@ -15,6 +15,7 @@ internal static class StudioEndpoints
             return await next(context);
         });
         group.MapDocuments();
+        group.MapMerchandising();
         group.MapGet("/{id:guid}/sourcing/availability", async (Guid tenantId, Guid storeId, Guid id,
             HttpContext context, ISourcingAvailability availability, CancellationToken ct) =>
         {

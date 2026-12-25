@@ -17,7 +17,7 @@ public sealed record FactEdit(string Field, string Value, bool Confirm = false, 
 
     public bool IsSku() => Field is "sellerSku" or "manufacturerSku";
 
-    private static bool ValidSku(string value) => value.Length == 0 ||
+    internal static bool ValidSku(string value) => value.Length == 0 ||
         (value.Length <= 64 && char.IsAsciiLetterOrDigit(value[0]) &&
          value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' or '/'));
 

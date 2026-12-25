@@ -194,6 +194,7 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         if (!input.Valid || id == Guid.Empty) return new(false, null);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (!await LockEditor(actor, tenant, store, ct)) return new(false, null);
+        if (input.Changes?.Any(c => c.Field == "sellerSku") == true) await LockSkuDirectory(tenant,store,ct);
         var row = await Scoped(actor, tenant, store).Include(d => d.Facts).AsTracking().SingleOrDefaultAsync(d => d.Id == id, ct);
         if ((row?.Revision ?? 0) != input.ExpectedRevision) return new(true, null);
         if (row?.Capture != null && input.Capture != null) return new(true, null);
@@ -218,6 +219,8 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
             }
             if (!edit.IsSku()) continue;
             var key = identifier.Value.ToUpperInvariant();
+            if (edit.Field == "sellerSku" && await db.Set<ProductVariant>().AnyAsync(v =>
+                v.TenantId == tenant && v.StoreId == store && v.SkuKey == key,ct)) return new(true,null,edit.Field);
             if (await db.Set<StudioFact>().AnyAsync(f => f.TenantId == tenant && f.StoreId == store &&
                 f.Field == edit.Field && f.DraftId != id && EF.Property<string>(f, "SkuKey") == key, ct))
                 return new(true, null, edit.Field);

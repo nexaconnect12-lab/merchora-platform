@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 4 · Slice 5 — Product variants and seller SKUs
+
+Each draft supports up to 100 size and color combinations including one standard option with both fields blank. Archived options reserve the combination and SKU. Store-wide seller SKU checks include draft and variant writes under a shared store lock. Manufacturer SKUs remain separate. API, TypeScript and 115 Seller tests passed. Inventory is next. See [module notes](modules/product-catalog.md).
+
 ## Phase 4 · Slice 4 — Fulfilment and availability
 
 Store editors can [configure ready stock, pre-order or personal shopper sourcing](modules/inventory.md) and record purchase status. A seller check is current for up to 24 hours. Purchased, physically verified ready stock qualifies for review only. No stock counts, reservations, order acceptance, paid AI, publication or managed activation. Phase 4 remains open. Product variants and variant SKUs are next.

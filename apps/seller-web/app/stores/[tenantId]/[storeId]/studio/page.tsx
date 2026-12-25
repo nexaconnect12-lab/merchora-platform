@@ -149,6 +149,7 @@ export default async function Studio({ params, searchParams }: {
     </form>
     {current && <p><a className="text-link" href={store+'/studio/photos?draft='+id}>Open Photo Studio</a>
       {' · '}<a className="text-link" href={store+'/studio/sourcing?draft='+id}>Manage sourcing</a>
+      {' · '}<a className="text-link" href={store+'/studio/products?draft='+id}>Variants and catalog</a>
       <span className="help"> · Save any draft edits before opening.</span></p>}
     <Editor key={id} id={id} initial={current} save={save} originalToken={originalAuth.csrf}/>
     <Gallery retry={retry} first={first} browse={browse} review={review} photoHistory={photoHistory} editing={!!current}/>
