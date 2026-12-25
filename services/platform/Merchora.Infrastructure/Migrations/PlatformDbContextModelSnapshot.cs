@@ -275,8 +275,14 @@ namespace Merchora.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("Archived")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("DraftId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("HasPhoto")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -285,6 +291,10 @@ namespace Merchora.Infrastructure.Migrations
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("integer");
+
+                    b.Property<string>("SearchKey")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("Snapshot")
                         .IsRequired()

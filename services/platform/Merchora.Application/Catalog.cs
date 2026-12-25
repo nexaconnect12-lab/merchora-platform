@@ -5,7 +5,7 @@ namespace Merchora.Application;
 public sealed record CatalogVariant(Guid Id,int Revision,string Sku,string Size,string Color);
 public sealed record ProductSnapshot(int DraftRevision,long VariantRevision,int ApprovedPhoto,
     Dictionary<string,string> Attributes,CatalogVariant[] Variants);
-public sealed record ProductInfo(Guid Id,string Name,int Revision,ProductSnapshot Snapshot);
+public sealed record ProductInfo(Guid Id,string Name,int Revision,ProductSnapshot Snapshot,bool Archived);
 public sealed record ConversionView(bool Ready,long VariantRevision,int ApprovedPhoto,ProductInfo? Product)
 {
     public bool Matches(int revision) => Product is {} p && p.Snapshot.DraftRevision==revision &&

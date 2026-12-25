@@ -143,6 +143,7 @@ export default async function Studio({ params, searchParams }: {
     <div className="form-heading"><p className="eyebrow">PRIVATE · PRODUCT STUDIO</p>
       <h1>{current ? 'Edit draft' : 'New product draft'}</h1>
       <p>Only store editors can access these drafts. Saving never publishes a product.</p><a className="text-link" href="#gallery">Browse Studio Gallery ↓</a></div>
+    <p><a className="text-link" href={store+'/studio/catalog'}>Browse private catalog</a></p>
     <form id="quick-capture" action={openQuickCapture}>
       <button className="secondary">Open offline quick capture</button>
       <p className="help">Store workspace · {quickScope(settings().issuer,auth.session.subject,tenantId,storeId).slice(0,8)}. Private device only. Prepare online for this store, then capture locally for 24 hours. Sync only when you choose.</p>

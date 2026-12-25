@@ -8,7 +8,7 @@ export type Variant={id:string;revision:number;size:string;color:string;sku:stri
   stock:{revision:number;quantity:number;countedAt:number}|null;verifiedQuantity:number;
   priceCurrent:boolean;price:{revision:number;inputs:Record<string,string>;result:Record<string,string>}|null};
 export type Workspace={name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;currencies:string[];
-  conversion:{ready:boolean;variantRevision:number;approvedPhoto:number;product:null|{id:string;name:string;revision:number;
+  conversion:{ready:boolean;variantRevision:number;approvedPhoto:number;product:null|{id:string;name:string;revision:number;archived:boolean;
     snapshot:{draftRevision:number;variantRevision:number;approvedPhoto:number;attributes:Record<string,string>;variants:Variant[]}}};
   cost:{currency:string;cost:string;shopId:string;shopRevision:number;linkRevision:number;purchaseRevision:number}|null};
 export type Save=(action:'variant'|'stock'|'price'|'quote'|'convert',input:object)=>Promise<number>;
@@ -155,7 +155,7 @@ function Master({view,save}:{view:Workspace;save:Save}){
       <p>Saved variants · {saved.variants.map(v=>v.sku).join(', ')}</p>
       <p>Approved photo · {saved.approvedPhoto||'None'}</p>
     </details>}
-    {!ready?<p>Confirm all required draft details and add an active variant first.</p>:!current &&
+    {product?.archived?<p>Archived · Restore this product in the private catalog to edit it.</p>:!ready?<p>Confirm all required draft details and add an active variant first.</p>:!current &&
       <Editor save={save} action="convert" label={product?'Refresh private product':'Create private product'}
         build={f=>({expectedRevision:product?.revision??0,variantRevision,approvedPhoto,confirmed:f.has('review')})}>
         <p>Draft revision {view.draftRevision} · {view.variants.filter(v=>!v.archived).length} active variants ·

@@ -42,6 +42,7 @@ builder.Services.AddScoped<IStoreConfigurations, StoreConfigurations>();
 builder.Services.AddScoped<IStudio, Studio>();
 builder.Services.AddScoped<ISourcing, Studio>();
 builder.Services.AddScoped<IMerchandising, Studio>();
+builder.Services.AddScoped<IPrivateCatalog, Studio>();
 builder.Services.AddScoped<ISourcingAvailability, Studio>();
 builder.Services.AddScoped<IPurchaseCosts, Studio>();
 builder.Services.AddScoped<IPhotoVersions, Studio>();

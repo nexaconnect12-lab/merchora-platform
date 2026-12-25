@@ -45,6 +45,7 @@ export default async function ProductPage({params,searchParams}:{
   };
   return <main style={{overflowWrap:'anywhere'}}>
     <a className="text-link" href={back}>← Return to draft</a>
+    {' · '}<a className="text-link" href={store+'/studio/catalog'}>Browse private catalog</a>
     <div className="form-heading">
       <p className="eyebrow">PRIVATE · PRODUCT WORKSPACE</p>
       <h1>{view.name}</h1>

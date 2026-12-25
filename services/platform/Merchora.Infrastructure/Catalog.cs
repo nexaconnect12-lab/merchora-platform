@@ -13,6 +13,9 @@ internal sealed class CatalogProduct
     public int Revision { get; set; }
     public string Name { get; set; }="";
     public required ProductSnapshot Snapshot { get; set; }
+    public string SearchKey { get; set; }="";
+    public bool HasPhoto { get; set; }
+    public bool Archived { get; set; }
 }
 
 public sealed partial class Studio
@@ -27,7 +30,7 @@ public sealed partial class Studio
             .Select(d=>new {d.Ready,d.ApprovedPhoto}).SingleAsync(ct);
         var product=await Masters(tenant,store).AsNoTracking().SingleOrDefaultAsync(p=>p.DraftId==draft,ct);
         return new(summary.Ready && variants.Any(v=>!v.Archived),variants.Sum(v=>(long)v.Revision),
-            summary.ApprovedPhoto,product==null?null:new(product.Id,product.Name,product.Revision,product.Snapshot));
+            summary.ApprovedPhoto,product==null?null:new(product.Id,product.Name,product.Revision,product.Snapshot,product.Archived));
     }
 
     public async Task<SourceResult> ConvertDraft(IdentityKey actor,Guid tenant,Guid store,Guid draft,ConvertProduct input,CancellationToken ct)
@@ -49,6 +52,9 @@ public sealed partial class Studio
             row=new CatalogProduct {TenantId=tenant,StoreId=store,DraftId=draft,Snapshot=snapshot};
             db.Add(row);
         }
+        if(row.Archived) return SourceResult.Conflict;
+        row.SearchKey=string.Join("\n",new[]{view.Name}.Concat(snapshot.Variants.Select(v=>v.Sku))).ToUpperInvariant();
+        row.HasPhoto=snapshot.ApprovedPhoto>0;
         row.Name=view.Name;
         row.Snapshot=snapshot;
         row.Revision++;
