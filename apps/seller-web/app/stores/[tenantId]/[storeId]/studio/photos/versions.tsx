@@ -99,7 +99,7 @@ export default function Versions({id,sources,primary,initial,create,review,appro
     }
   }
   const [busy,setBusy]=useState(false);
-  const [empty,setEmpty]=useState(false);
+  const [readyEdit,setReadyEdit]=useState<Edit>();
   const [retry,setRetry]=useState('');
   const [message,setMessage]=useState('');
   const [blocked,setBlocked]=useState(false);
@@ -111,7 +111,7 @@ export default function Versions({id,sources,primary,initial,create,review,appro
   const format=selected?.edit?.format ?? 'png';
 
   async function save() {
-    if (!edit || empty || busy || blocked || pending || restoring) return;
+    if (!edit || readyEdit!==edit || busy || blocked || pending || restoring) return;
     const operation=retry || crypto.randomUUID();
     setBusy(true);
     setMessage('Creating a private version…');
@@ -147,9 +147,9 @@ export default function Versions({id,sources,primary,initial,create,review,appro
             {choices.map(s=><option key={s} value={s}>{label(s)}{s==='angle-'+primary?' · Primary':''}</option>)}
           </select>
         </label>
-        {source && <PhotoEditor key={source} src={src} edit={edit} change={setEdit} onEmpty={setEmpty} locked={busy || !!retry || blocked}/>}
+        {source && <PhotoEditor key={source} src={src} edit={edit} change={setEdit} onReady={setReadyEdit} locked={busy || !!retry || blocked}/>}
         {history.length>=50 ? <p>All 50 version slots are used.</p> :
-          <button disabled={!edit || empty || busy || blocked || !!pending || restoring} onClick={save}>{retry?'Retry save':'Create private version'}</button>}
+          <button disabled={!edit || readyEdit!==edit || busy || blocked || !!pending || restoring} onClick={save}>{retry?'Retry save':'Create private version'}</button>}
         <p role="status">{message}</p>
         {(blocked || retry) && <button className="secondary" onClick={()=>location.reload()}>Reload history</button>}
       </>}

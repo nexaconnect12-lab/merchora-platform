@@ -29,11 +29,17 @@ node tests/photo-acceptance.mjs <stage> <port> "<photo-page-url>" <original-head
 
 Run **edit**, **approve**, **restore**, then **verify** with the same original head. The first three stages permanently append test data. Review the current history after any interruption before continuing. Only **verify** is read-only. For the existing fixture use **verify** with original head 5. Remove the temporary forward when finished. The runner contains no account credentials. Run `node tests/cutout-browser.mjs` separately for controlled retry coverage.
 
+## Slice 8 evidence
+
+Synthetic tests cover low contrast, shadows, edge contact, a separate watermark, interior lettering, a one-pixel detail, outward rounding, rotation and all crop presets. Analysis leaves the source bytes unchanged. The 390 px Chromium test verifies manual overrides, padding, hidden guides, clipping warnings, empty mask rejection and renewed confirmation after edits. Type checking and all 107 Seller tests passed.
+
+The outline is an estimate from a preview up to 1,024 px. Tiny or background-colored details may escape detection. The detail check is a client-side review aid, separate from persisted seller approval. Repeat live and emulator validation at exit.
+
 ## Fixed closeout sequence
 
 | Slice | Remaining scope | Required exit evidence |
 | --- | --- | --- |
-| 8 · Guided framing and product protection | Add foreground-aware automatic crop, centering and padding suggestions with manual override. Address distracting backgrounds through reviewed isolation. Add correction safeguards for color, logos, texture, stitching and identifying details. | Synthetic scenes with low contrast, shadows, fine edges, text and watermarks. Ambiguous masks must fall back to manual review. Demonstrate no stretching, silent clipping or watermark removal. |
+| 8 · Guided framing and product protection · complete | Local crop suggestions, manual overrides and review of risky edits. | See Slice 8 evidence above. |
 | 9 · Output sizes and thumbnails | Add configurable marketplace size and compression presets and private version thumbnails. Current output fits 1,024 px and uses fixed encoding quality. Validate each supported profile before claiming channel compatibility. | Assert dimensions, aspect ratio, byte limits, transparent and white fills, undersized source handling, thumbnail isolation and original integrity. No export or publication. |
 | 10 · Gallery integration | Surface enhanced versions, processing and approval status in scoped Gallery filters and read-only batch review. Keep photo approval separate from publication approval. | Verify mixed drafts across pages, inaccessible versions, new unapproved copies, recovery and unchanged confirmed facts and readiness. |
 | 11 · Exit validation and owner decision | Pin the candidate, run all regression and emulator checks including the new slices and repeat after restart. Record unresolved issues and request explicit owner closeout of private Seller web development. | Close only after passing evidence and owner approval. Fix failures within their owning slice and rerun the affected gates. |

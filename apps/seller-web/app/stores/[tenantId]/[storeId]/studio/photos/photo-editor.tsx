@@ -2,6 +2,7 @@
 
 import { useEffect,useRef,useState } from 'react';
 import { isolate } from '../../../../../../lib/cutout.ts';
+import { foreground,risks,suggest,type Box } from '../../../../../../lib/framing.ts';
 import { enhance,neutral } from '../../../../../../lib/enhance.ts';
 import { bounds,clamp,crop,initial,limit,output,position,preset,turn,type Edit } from '../../../../../../lib/photo-edit.ts';
 
@@ -15,8 +16,8 @@ function Pixels({title,value,max,update,min=1}:{title:string;value:number;max:nu
   </label>;
 }
 
-export default function PhotoEditor({src,edit,change,locked,onEmpty}:{
-  onEmpty:(empty:boolean)=>void;
+export default function PhotoEditor({src,edit,change,locked,onReady}:{
+  onReady:(ready:Edit|undefined)=>void;
   src:string;edit?:Edit;change:(next:Edit)=>void;locked:boolean;
 }) {
   const [photo,setPhoto]=useState<HTMLImageElement>();
@@ -24,6 +25,11 @@ export default function PhotoEditor({src,edit,change,locked,onEmpty}:{
   const [ratio,setRatio]=useState('original');
   const [percent,setPercent]=useState(100);
   const [empty,setEmpty]=useState(false);
+  const [padding,setPadding]=useState(10);
+  const [showSource,setShowSource]=useState(false);
+  const [reviewed,setReviewed]=useState<Edit>();
+  const [rendered,setRendered]=useState<Edit>();
+  const [box,setBox]=useState<Box|null>(null);
   const source=useRef<HTMLCanvasElement>(null),result=useRef<HTMLCanvasElement>(null);
   const before=useRef<HTMLCanvasElement>(null);
   const drag=useRef<{x:number;y:number;left:number;top:number;id:number}|null>(null);
@@ -81,13 +87,26 @@ export default function PhotoEditor({src,edit,change,locked,onEmpty}:{
       display(ctx);
     }
     setEmpty(blank);
-    onEmpty(blank);
-  },[photo,edit,onEmpty]);
+    setRendered(edit);
+  },[photo,edit]);
+
+  useEffect(()=>{
+    const canvas=source.current;
+    if(!photo || !canvas || edit?.rotation===undefined) return;
+    const {width,height}=canvas;
+    const pixels=canvas.getContext('2d')!.getImageData(0,0,width,height);
+    setBox(foreground(pixels.data,width,height,bounds({width:photo.naturalWidth,height:photo.naturalHeight},edit.rotation)));
+  },[photo,edit?.rotation]);
+
+  const warnings=photo && edit?risks(edit,bounds({width:photo.naturalWidth,height:photo.naturalHeight},edit.rotation),box):[];
+  const ready=!empty && rendered===edit && (!warnings.length || reviewed===edit);
+  useEffect(()=>onReady(ready?edit:undefined),[ready,edit,onReady]);
 
   if (failed) return <p role="alert">Photo unavailable. Check access and storage, then reload.</p>;
   if (!photo || !edit) return <p role="status">Loading photo…</p>;
   const size={width:photo.naturalWidth,height:photo.naturalHeight},b=bounds(size,edit.rotation);
   const out=output(edit);
+  const proposal=box && suggest(edit,b,box,padding,ratio);
   const mask=edit.cutout;
   const tones=edit.enhance??neutral;
   const scale=Math.min(1,1024/Math.max(b.width,b.height));
@@ -98,7 +117,7 @@ export default function PhotoEditor({src,edit,change,locked,onEmpty}:{
     <legend>Crop and rotate</legend>
     <div className="photo-stage" style={{maxWidth:Math.min(560,420*b.width/b.height)+'px'}}
       onPointerDown={event=>{
-        if(locked || !event.isPrimary) return;
+        if(locked || showSource || !event.isPrimary) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         drag.current={id:event.pointerId,x:event.clientX,y:event.clientY,left:edit.x,top:edit.y};
       }}
@@ -110,13 +129,17 @@ export default function PhotoEditor({src,edit,change,locked,onEmpty}:{
         change(position(edit,b,d.left+(event.clientX-d.x)*b.width/rect.width,d.top+(event.clientY-d.y)*b.height/rect.height));
       }}>
       <canvas ref={source} aria-label="Crop area" width={Math.max(1,Math.round(b.width*scale))} height={Math.max(1,Math.round(b.height*scale))}/>
-      <div className="photo-frame" style={frame}/>
+      {!showSource && <div className="photo-frame" style={frame}/>}
+      {!showSource && box && <div aria-hidden="true" style={{position:'absolute',pointerEvents:'none',outline:'2px dashed #00dac0',
+        left:100*box.x/b.width+'%',top:100*box.y/b.height+'%',width:100*box.width/b.width+'%',height:100*box.height/b.height+'%'}}/>}
     </div>
     <p className="help">Drag to move the frame or enter pixel coordinates. The full photo is {b.width} × {b.height} px.</p>
     <div className="photo-actions">
+      <button type="button" className="secondary" aria-pressed={showSource}
+        onClick={()=>setShowSource(!showSource)}>{showSource?'Show guides':'Hide guides'}</button>
       <button type="button" className="secondary" onClick={()=>custom(turn(edit,size,false))}>↶ Left</button>
       <button type="button" className="secondary" onClick={()=>custom(turn(edit,size,true))}>↷ Right</button>
-      <button type="button" className="secondary" onClick={()=>{change(initial(size));setRatio('original');setPercent(100);}}>Reset</button>
+      <button type="button" className="secondary" onClick={()=>{change(initial(size));setRatio('original');setPercent(100);setPadding(10);setShowSource(false);}}>Reset</button>
     </div>
     <label>Aspect ratio
       <select value={ratio} onChange={e=>{
@@ -128,6 +151,22 @@ export default function PhotoEditor({src,edit,change,locked,onEmpty}:{
         <option value="custom">Custom</option>
       </select>
     </label>
+    <h3>Guided framing</h3>
+    <p className="help" aria-live="polite">{!box?'No reliable outline. Frame manually and check all edges.':
+      !proposal?'Padding or proportions do not fit. Reduce padding, choose Custom or adjust manually.':
+      'Dashed outline shows the estimated product. Suggested crop '+proposal.width+' × '+proposal.height+' px. Centering is limited by photo edges.'}</p>
+    <label>Padding per side · {padding}% of product length
+      <input type="range" min="0" max="50" value={padding} onChange={e=>setPadding(+e.target.value)}/>
+    </label>
+    <button type="button" className="secondary" disabled={!proposal} onClick={()=>{
+      if(proposal){
+        setShowSource(false);
+        change(proposal);
+        const max=ratio==='custom'?b:preset(edit,b,ratio);
+        setPercent(Math.round(100*proposal.width/max.width));
+      }
+    }}>Apply suggested crop</button>
+    <p className="help">Apply again after changing padding. Drag or edit coordinates to override. Reset restores the source.</p>
     {ratio!=='custom' && <label>Crop size · {percent}%
       <input type="range" min="5" max="100" value={percent} onChange={e=>{
         const p=+e.target.value;setPercent(p);change(preset(edit,b,ratio,p));
@@ -192,5 +231,12 @@ export default function PhotoEditor({src,edit,change,locked,onEmpty}:{
       </div>
     </div>
     <p aria-live="polite">{out.width} × {out.height} px · {edit.rotation}° · {edit.format.toUpperCase()}</p>
+    {!!warnings.length && <section>
+      <h3>Protect product details</h3>
+      <ul aria-live="polite">{warnings.map(message=><li key={message}>{message}</li>)}</ul>
+      <p>Compare the preview with the full photo above. Check colors, logos, texture, stitching, labels and watermarks. Reset if anything is missing or misleading.</p>
+      <button type="button" className="secondary" disabled={empty || rendered!==edit || reviewed===edit}
+        onClick={()=>setReviewed(edit)}>{reviewed===edit?'Details checked':'I checked product details'}</button>
+    </section>}
   </fieldset>;
 }

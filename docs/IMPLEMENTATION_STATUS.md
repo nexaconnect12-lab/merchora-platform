@@ -1,5 +1,11 @@
 # Implementation status
 
+## Phase 3 · Slice 8 — Guided automatic framing and product protection
+
+Private Seller web now estimates a product outline locally, suggests centered crops with adjustable padding and keeps manual control. The editor requires a fresh detail check for each risky edit before saving a private version. No change to storage, permissions, approval, draft facts or readiness. Paid AI, publication and managed scopes remain off.
+
+Seller type checking, 107 tests and the mobile-width Chromium editor workflow passed. Live backend and emulator acceptance were not repeated for this slice. Slice 9 covers output sizes and private thumbnails. Phase 3 remains open through Slice 11 and owner closeout.
+
 ## Phase 3 · Slice 7 — Native setup startup
 
 PR run 51704965136 passed browser logout but both setup runs stopped before the first Flutter phase. The XCTest assistant now requests accessibility during bootstrap and waits for the scoped sign-in phase before searching Safari. Early termination fails the handoff. The PR Android driver also stopped after connecting while the parallel branch job passed. Hosted checks and owner closeout remain pending.

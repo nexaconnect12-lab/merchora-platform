@@ -60,6 +60,7 @@ try {
     for(const [name,value] of [['Brightness','12'],['Contrast','10'],['Saturation','8'],['Sharpening','25']])
       await label(new RegExp(name)).fill(value);
     await expect.poll(()=>page.locator('.photo-result').evaluateAll(cs=>cs.length===2 && cs[0].toDataURL()!==cs[1].toDataURL())).toBe(true);
+    await button('I checked product details').click();
     await button('Create private version').click();
     await count(edited);
     await page.reload();
