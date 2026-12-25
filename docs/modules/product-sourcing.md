@@ -38,6 +38,10 @@ Apply `20261225145922_PrivateSourceDocuments` after the purchase migration. Keep
 
 Under a scoped Studio draft, `GET /sourcing/documents` lists metadata, `PUT /sourcing/documents/{id}` reserves a binding and uploads raw bytes, `GET /sourcing/documents/{id}` retrieves the verified attachment and `POST /sourcing/documents/archive` changes archive state. Each requires current product editing rights. Writes check draft, shop and source revisions under the sourcing locks. Archive operations also pin the document revision. Uploads commit the pending binding before object I/O and recheck the link and permissions before marking delivery. Reads verify size and SHA-256, then check current access and archive status again. No object keys, signed URLs or file bytes enter the Gallery or public listings.
 
+## Phase 4 · Slice 4 — Availability
+
+Choose **Configure availability** for the saved source. [Fulfilment settings and verification](inventory.md) track purchase status and time-limited seller checks separately from purchase costs and evidence. A source shop check never confirms physical stock.
+
 ## Remaining scope
 
 Exchange rates, independent verification, variants, inventory and publication are separate [roadmap](../DEVELOPMENT_ROADMAP.md) work. Paid AI and publication remain disabled. See the [project agreement](../PROJECT_AGREEMENT.md).

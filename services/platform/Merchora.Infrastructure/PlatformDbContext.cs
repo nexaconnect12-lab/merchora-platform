@@ -83,6 +83,21 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
         SyncStorage.Configure(model);
+        var availability = model.Entity<SourcingAvailability>();
+        availability.HasKey(a => new { a.TenantId,a.StoreId,a.DraftId,a.ShopId });
+        availability.HasOne<SourceLink>().WithMany().HasForeignKey(a => new { a.TenantId,a.StoreId,a.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        availability.HasOne<SourceShop>().WithMany().HasForeignKey(a => new { a.TenantId,a.StoreId,a.ShopId })
+            .OnDelete(DeleteBehavior.Restrict);
+        availability.Property(a => a.Revision).IsConcurrencyToken();
+        availability.ToTable("SourcingAvailability", t => t.HasCheckConstraint("CK_SourcingAvailability",
+            "\"Mode\" IN ('ready-stock','pre-order','personal-shopper') AND " +
+            "\"PurchaseStatus\" IN ('not-purchased','ordered','purchased','returned') AND " +
+            "\"Availability\" IN ('unknown','available','unavailable') AND " +
+            "(\"Availability\" = 'unknown' OR \"LastCheckedAt\" IS NOT NULL) AND " +
+            "(\"Mode\" <> 'ready-stock' OR \"Availability\" <> 'available' OR \"PurchaseStatus\" = 'purchased') AND " +
+            "\"Revision\" > 0 AND \"DraftRevision\" > 0 AND \"ShopRevision\" > 0 AND \"SourceRevision\" > 0"));
+
         var file = model.Entity<SourceDocument>();
         file.HasKey(f => new { f.TenantId,f.StoreId,f.DraftId,f.ShopId,f.Id });
         file.HasOne<SourceLink>().WithMany().HasForeignKey(f => new { f.TenantId,f.StoreId,f.DraftId })

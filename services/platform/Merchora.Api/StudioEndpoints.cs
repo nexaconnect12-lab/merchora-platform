@@ -15,6 +15,21 @@ internal static class StudioEndpoints
             return await next(context);
         });
         group.MapDocuments();
+        group.MapGet("/{id:guid}/sourcing/availability", async (Guid tenantId, Guid storeId, Guid id,
+            HttpContext context, ISourcingAvailability availability, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();
+            var view = await availability.ReadAvailability(actor,tenantId,storeId,id,ct);
+            return view == null ? Results.NotFound() : Results.Ok(view);
+        });
+        group.MapPost("/{id:guid}/sourcing/availability", async (Guid tenantId, Guid storeId, Guid id,
+            SaveAvailability input, HttpContext context, ISourcingAvailability availability, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();
+            if (!input.Valid()) return Results.BadRequest();
+            var result = await availability.SaveAvailability(actor,tenantId,storeId,id,input,ct);
+            return result.Status == SourceResult.Saved ? Results.Ok(result.Configuration) : SourceResponse(result.Status);
+        }).WithMetadata(new RequestSizeLimitAttribute(2048));
         group.MapGet("/{id:guid}/sourcing/purchase", async (Guid tenantId, Guid storeId, Guid id,
             HttpContext context, IPurchaseCosts costs, CancellationToken ct) =>
         {

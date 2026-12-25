@@ -1,5 +1,11 @@
 # Implementation status
 
+## Phase 4 · Slice 4 — Fulfilment and availability
+
+Store editors can [configure ready stock, pre-order or personal shopper sourcing](modules/inventory.md) and record purchase status. A seller check is current for up to 24 hours. Purchased, physically verified ready stock qualifies for review only. No stock counts, reservations, order acceptance, paid AI, publication or managed activation. Phase 4 remains open. Product variants and variant SKUs are next.
+
+Release builds, migration alignment, TypeScript, 673 .NET tests (513 opt-in skips), 115 Seller tests and both mobile-width photo checks passed. A controlled browser test covered expiry and stale saves. The live 390 px Keycloak and PostgreSQL browser test verified all three modes, explicit confirmation, persistence and invalidation after changing to returned. The development migration and restart preserved all seven fingerprint groups for 17 drafts. No new emulator or physical-device acceptance is claimed.
+
 ## Phase 4 · Slice 3 — Private receipts and supporting documents
 
 [Source shop evidence](modules/product-sourcing.md) supports explicit private uploads, pending upload recovery, authorized downloads, archiving and restoration. Authenticity evidence remains unverified. Phase 4 stays open with ready-stock, pre-order and personal shopper configuration next. Paid AI, publication and managed scopes remain disabled.

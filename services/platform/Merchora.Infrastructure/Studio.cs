@@ -36,7 +36,8 @@ public sealed class StudioDraft
     public List<StudioFact> Facts { get; } = [];
 }
 
-public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles, ICaptureSuggestions mock, IPrivateObjects objects) : IStudio, IOriginals
+public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles, ICaptureSuggestions mock, IPrivateObjects objects,
+    TimeProvider? clock = null) : IStudio, IOriginals
 {
     private IQueryable<StoreMember> Editors(IdentityKey actor, Guid tenant, Guid store)
         => StoreAuthorization.ScopedMembers(db, actor, tenant, store).Where(m => m.CanEditProducts);

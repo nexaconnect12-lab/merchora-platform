@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+Owner progression, 2026-12-25. Phase 4 · Slice 4 adds [private fulfilment settings](docs/modules/inventory.md). Separate shop availability from physical ready stock. Require current seller checks and explicit purchase confirmation for ready-stock review. No inventory writes, reservations, order acceptance, paid AI, publication or managed activation.
+
 Owner progression, 2026-12-25. Phase 4 · Slice 3 covers [private sourcing documents](docs/modules/product-sourcing.md). Require current store editor authorization, immutable file bindings, scoped downloads and explicit archive or restore. Never infer authenticity, inventory or availability from an attachment. Keep paid AI, publication and managed scopes disabled.
 
 Owner progression, 2026-12-25. Phase 4 · Slice 2 adds [private purchase costs](docs/modules/product-sourcing.md) per draft and linked shop. Keep exact amounts and explicit currencies private to current store editors. Never reinterpret saved prices when a shop changes currency. Keep paid AI, publication and managed scopes disabled.
