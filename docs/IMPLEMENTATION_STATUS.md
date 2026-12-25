@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 3 · Slice 7 — iOS logout verification
+
+PR run 51697144093 passed native browser and full setup on 2925aa9. The concurrent branch run lost a Safari snapshot during logout. Both checks now capture the enabled logout button's location during polling, require a hittable target inside the app and avoid repeat consent scans once Safari presents the web view. The 11 local fixture tests passed. Owner closeout remains pending.
+
 ## Phase 3 · Slice 7 — PR #1 iOS retry
 
 Run 51622747481 attempt 2 passed native browser restoration. Setup stopped at the username assertion before password entry. Both tests now type into the WebKit username field directly, check a fresh field query and allow one bounded correction of incomplete fixture input before password entry. Both exact username checks remain mandatory. Hosted verification and owner closeout remain pending.

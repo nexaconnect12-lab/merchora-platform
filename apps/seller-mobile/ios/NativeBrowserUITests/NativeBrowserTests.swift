@@ -70,11 +70,16 @@ final class NativeBrowserTests: XCTestCase {
         return nil
     }
 
-    private func browserButton(_ names: [String]) -> XCUIElement? {
+    private func logoutPoint() -> CGPoint? {
+        let names = ["Logout", "Log out", "Log Out"]
         for host in [hosts[1], app, hosts[3]] where host.state == .runningForeground {
             let query = host.webViews.buttons.matching(NSPredicate(format: "label IN %@", names))
             let button = query.firstMatch
-            if button.exists && button.isHittable { return button }
+            guard button.exists, let snapshot = try? button.snapshot(),
+                  snapshot.isEnabled, names.contains(snapshot.label), !snapshot.frame.isEmpty,
+                  button.exists, button.isHittable else { continue }
+            let point = CGPoint(x: snapshot.frame.midX, y: snapshot.frame.midY)
+            if app.frame.contains(point) { return point }
         }
         return nil
     }
@@ -303,16 +308,16 @@ final class NativeBrowserTests: XCTestCase {
         // establishing its baseline, before the shared widget test begins.
         _ = app.descendants(matching: .any).count
         try authenticateFixture(password)
+        var target: CGPoint?
         XCTAssertTrue(wait(900) {
             if self.setupStatus(realm)?["finished"] as? Bool == true { return true }
             self.callbackPromptIfPresent()
-            self.consentIfPresent()
-            return self.browserButton(["Logout", "Log out", "Log Out"]) != nil
+            if !self.hosts[1].webViews.firstMatch.exists { self.consentIfPresent() }
+            target = self.logoutPoint()
+            return target != nil
         })
         XCTAssertFalse(setupStatus(realm)?["finished"] as? Bool == true, "Native setup failed before provider logout")
-        let logout = try XCTUnwrap(browserButton(["Logout", "Log out", "Log Out"]))
-        XCTAssertTrue(logout.isEnabled && logout.isHittable)
-        let point = CGPoint(x: logout.frame.midX, y: logout.frame.midY)
+        let point = try XCTUnwrap(target)
         let frame = app.frame
         XCTAssertTrue(frame.contains(point))
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x - frame.minX, dy: point.y - frame.minY)).tap()
@@ -375,10 +380,13 @@ final class NativeBrowserTests: XCTestCase {
         XCTAssertFalse(signIn.exists)
         print("IOS_BROWSER_PHASE: provider-logout")
         app.buttons["Sign out"].tap()
-        XCTAssertTrue(wait(240) { self.consentIfPresent(); return self.browserButton(["Logout", "Log out", "Log Out"]) != nil })
-        let logout = try XCTUnwrap(browserButton(["Logout", "Log out", "Log Out"]))
-        XCTAssertTrue(logout.isEnabled && logout.isHittable)
-        let point = CGPoint(x: logout.frame.midX, y: logout.frame.midY)
+        var target: CGPoint?
+        XCTAssertTrue(wait(240) {
+            if !self.hosts[1].webViews.firstMatch.exists { self.consentIfPresent() }
+            target = self.logoutPoint()
+            return target != nil
+        })
+        let point = try XCTUnwrap(target)
         let appFrame = app.frame
         XCTAssertTrue(appFrame.contains(point))
         print("IOS_BROWSER_PHASE: logout-confirmation")
