@@ -1,5 +1,11 @@
 # Implementation status
 
+## Phase 4 · Slice 3 — Private receipts and supporting documents
+
+[Source shop evidence](modules/product-sourcing.md) supports explicit private uploads, pending upload recovery, authorized downloads, archiving and restoration. Authenticity evidence remains unverified. Phase 4 stays open with ready-stock, pre-order and personal shopper configuration next. Paid AI, publication and managed scopes remain disabled.
+
+Release builds, migration alignment, TypeScript, 671 .NET tests (513 opt-in skips), 114 Seller tests and both mobile-width photo checks passed. A live 390 px browser with generated Keycloak identity, PostgreSQL and MinIO verified receipt and simple PDF byte equality, anonymous denial, missing CSRF denial, archive, blocked retrieval and restore. Temporary storage was removed. After the isolated development migration and service restart, seven fingerprint groups matched across 17 drafts. No new emulator or physical-device acceptance is claimed. PDF format checks do not provide malware scanning.
+
 ## Phase 4 · Slice 2 — Private purchase costs and discounts
 
 Store editors can [record unit prices and purchase costs](modules/product-sourcing.md) for each linked source shop. The selected currency is saved independently of the shop default. Phase 4 remains open. Receipt attachments and authenticity evidence are next. Paid AI, publication and managed scopes remain disabled.

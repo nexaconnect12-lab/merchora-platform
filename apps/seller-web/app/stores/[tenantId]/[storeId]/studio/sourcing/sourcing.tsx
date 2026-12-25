@@ -65,6 +65,7 @@ export default function Sourcing({initial,save,countries,currencies,purchasePath
     <p>{assigned?'Saved source · '+label(assigned):'No shop linked to this draft.'}</p>
     {assigned && !editing && !busy && choice===assigned.id && <p>
       <a className="text-link" href={purchasePath}>Manage purchase costs</a>
+      {' · '}<a className="text-link" href={purchasePath.replace('/purchase?', '/documents?')}>Receipts and evidence</a>
       <span className="help"> · Save sourcing changes before opening.</span>
     </p>}
     {editing ? <form key={editing.id} onSubmit={event=>{

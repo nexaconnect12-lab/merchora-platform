@@ -14,6 +14,7 @@ internal static class StudioEndpoints
             context.HttpContext.Response.Headers.CacheControl = "no-store";
             return await next(context);
         });
+        group.MapDocuments();
         group.MapGet("/{id:guid}/sourcing/purchase", async (Guid tenantId, Guid storeId, Guid id,
             HttpContext context, IPurchaseCosts costs, CancellationToken ct) =>
         {

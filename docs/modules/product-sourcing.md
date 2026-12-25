@@ -24,6 +24,20 @@ Currency defaults to the linked shop for new entries. JPY and VND accept whole a
 
 Apply migration `20261225142810_PrivatePurchaseCosts` after private sourcing. The private Studio draft endpoint `GET /sourcing/purchase` returns the currently linked shop and its saved amounts. `POST /sourcing/purchase` checks current editor rights, draft, source link, shop and cost revisions in the sourcing transaction. A conflict requires a reload. A shop currency edit cannot relabel saved costs. Switching source shops selects a separate record, and linking the old shop again retrieves its earlier values. Costs stay out of source summaries, Studio facts, Gallery and customer listings.
 
+## Phase 4 · Slice 3 — Receipts and evidence
+
+Open **Manage sourcing** on a saved draft, save its source shop and choose **Receipts and evidence**. Pick receipt, supporting document or authenticity evidence, select a file and choose **Upload private file**. These are seller-provided categories. Neither a receipt nor a certificate changes purchase, authenticity, inventory, readiness or publication status.
+
+Use a JPEG, PNG, WebP or simple PDF up to 10,000,000 bytes. Images use the private original decoder limits. PDF support is limited to a conservative subset of PDF 1.x with a classic cross-reference table. Format checks look for page, catalog and trailer markers, check the table offset and reject several active content and encryption markers. They cannot guarantee validity or safety. Files are preserved as supplied, including embedded metadata. Remove unnecessary personal details before uploading. There is no malware scanner. Downloads are attachments with generated names and no inline preview. Open only trusted files.
+
+Each draft and shop pair holds up to 100 records including pending and archived files. Identical bytes cannot be added twice for that pair. The app does not retain the original filename. A pending row means storage delivery is unconfirmed. Reload after an uncertain response and use **Resume upload** with the exact original file. A confirmed archive blocks downloads and retains the private object. Restore to allow retrieval or retry. Switching shops hides the previous shop's records until that shop is linked again.
+
+### Storage and access
+
+Apply `20261225145922_PrivateSourceDocuments` after the purchase migration. Keep the existing private Studio bucket protected from anonymous access. The API needs conditional create and read access under `studio/evidence/`. Use the existing API-only Studio storage configuration. Preserve the table and objects together on rollback. Archiving is reversible and does not erase stored data.
+
+Under a scoped Studio draft, `GET /sourcing/documents` lists metadata, `PUT /sourcing/documents/{id}` reserves a binding and uploads raw bytes, `GET /sourcing/documents/{id}` retrieves the verified attachment and `POST /sourcing/documents/archive` changes archive state. Each requires current product editing rights. Writes check draft, shop and source revisions under the sourcing locks. Archive operations also pin the document revision. Uploads commit the pending binding before object I/O and recheck the link and permissions before marking delivery. Reads verify size and SHA-256, then check current access and archive status again. No object keys, signed URLs or file bytes enter the Gallery or public listings.
+
 ## Remaining scope
 
-Exchange rates, receipt and authenticity evidence, verification, variants, inventory and publication are separate [roadmap](../DEVELOPMENT_ROADMAP.md) work. Recording costs never asserts availability or authenticity. Paid AI and publication remain disabled. See the [project agreement](../PROJECT_AGREEMENT.md).
+Exchange rates, independent verification, variants, inventory and publication are separate [roadmap](../DEVELOPMENT_ROADMAP.md) work. Paid AI and publication remain disabled. See the [project agreement](../PROJECT_AGREEMENT.md).

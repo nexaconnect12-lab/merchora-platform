@@ -83,6 +83,22 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
         SyncStorage.Configure(model);
+        var file = model.Entity<SourceDocument>();
+        file.HasKey(f => new { f.TenantId,f.StoreId,f.DraftId,f.ShopId,f.Id });
+        file.HasOne<SourceLink>().WithMany().HasForeignKey(f => new { f.TenantId,f.StoreId,f.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        file.HasOne<SourceShop>().WithMany().HasForeignKey(f => new { f.TenantId,f.StoreId,f.ShopId })
+            .OnDelete(DeleteBehavior.Restrict);
+        file.HasIndex(f => f.ObjectId).IsUnique();
+        file.HasIndex(f => new { f.TenantId,f.StoreId,f.DraftId,f.ShopId,f.Digest }).IsUnique();
+        file.Property(f => f.Revision).IsConcurrencyToken();
+        file.Property(f => f.Type).HasMaxLength(32);
+        file.Property(f => f.Kind).HasMaxLength(16);
+        file.ToTable("SourceDocuments", t => t.HasCheckConstraint("CK_SourceDocuments",
+            "\"Length\" BETWEEN 12 AND 10000000 AND length(\"Digest\") = 32 AND \"Revision\" > 0 " +
+            "AND \"Kind\" IN ('receipt','supporting','authenticity') " +
+            "AND \"Type\" IN ('image/png','image/jpeg','image/webp','application/pdf')"));
+
         var purchase = model.Entity<PurchaseCost>();
         purchase.HasKey(p => new { p.TenantId,p.StoreId,p.DraftId,p.ShopId });
         purchase.HasOne<SourceLink>().WithMany().HasForeignKey(p => new { p.TenantId,p.StoreId,p.DraftId })

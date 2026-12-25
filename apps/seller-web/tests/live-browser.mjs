@@ -839,6 +839,58 @@ try {
   assert.equal(await cost.inputValue(),'89.95');
   assert.equal(await currency.inputValue(),'THB');
   assert.ok(await sourcing.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  if(process.env.WEB_TEST_ORIGINALS==='1'){
+    phase='private receipt attachment';
+    await sourcing.getByRole('link',{name:'Return to sourcing'}).click();
+    await sourcing.getByRole('link',{name:'Receipts and evidence'}).click();
+    const bytes=Buffer.from(sample,'base64');
+    await sourcing.getByLabel('Evidence file').setInputFiles({name:'private-test.png',mimeType:'image/png',buffer:bytes});
+    const upload=sourcing.waitForResponse(r=>r.url().includes('/documents/file?')&&r.request().method()==='PUT');
+    await sourceButton('Upload private file').click();
+    assert.equal((await upload).status(),204);
+    phase='private evidence retrieval';
+    const download=sourcing.getByRole('link',{name:'Download receipt'});
+    const url=new URL(await download.getAttribute('href'),origin).href;
+    const response=await context.request.get(url);
+    assert.equal(response.status(),200);
+    assert.deepEqual(await response.body(),bytes);
+    assert.match(response.headers()['content-disposition'],/^attachment;/);
+    assert.match(response.headers()['cache-control'],/no-store/);
+    assert.equal(await sourcing.evaluate(async path=>(await fetch(path,{credentials:'omit'})).status,url),401);
+    assert.equal((await context.request.put(url,{headers:{origin,'Content-Type':'image/png'},data:bytes})).status(),403);
+    phase='private receipt archive';
+    await sourceButton('Archive').click();
+    await sourceButton('Cancel').click();
+    await sourceButton('Archive').click();
+    await sourceButton('Confirm archive').click();
+    await sourcing.getByText('Archived (1)',{exact:true}).waitFor();
+    assert.equal((await context.request.get(url)).status(),404);
+    await sourceButton('Restore').click();
+    await sourceButton('Confirm restore').click();
+    await download.waitFor();
+    assert.deepEqual(await (await context.request.get(url)).body(),bytes);
+    phase='private supporting PDF';
+    let pdf='%PDF-1.4\n';
+    const offsets=[];
+    for(const entry of ['/Type /Catalog /Pages 2 0 R','/Type /Pages /Kids [3 0 R] /Count 1',
+      '/Type /Page /Parent 2 0 R /MediaBox [0 0 100 100]']){
+      offsets.push(pdf.length);
+      pdf+=offsets.length+' 0 obj\n<< '+entry+' >>\nendobj\n';
+    }
+    const xref=pdf.length;
+    pdf+='xref\n0 4\n0000000000 65535 f \n';
+    for(const offset of offsets) pdf+=String(offset).padStart(10,'0')+' 00000 n \n';
+    pdf+='trailer\n<< /Root 1 0 R /Size 4 >>\nstartxref\n'+xref+'\n%%EOF\n';
+    await sourcing.getByLabel('Document type').selectOption('supporting');
+    await sourcing.getByLabel('Evidence file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from(pdf)});
+    await sourceButton('Upload private file').click();
+    const support=sourcing.getByRole('link',{name:'Download supporting document'});
+    const pdfRead=await context.request.get(new URL(await support.getAttribute('href'),origin).href);
+    assert.equal(pdfRead.headers()['content-type'],'application/pdf');
+    assert.match(pdfRead.headers()['content-disposition'],/^attachment;/);
+    assert.deepEqual(await pdfRead.body(),Buffer.from(pdf));
+    assert.ok(await sourcing.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
   await sourcing.close();
   await studio.close();
   phase='settings validation and stale revision';

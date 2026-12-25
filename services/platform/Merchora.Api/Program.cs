@@ -46,6 +46,10 @@ builder.Services.AddScoped<IPhotoVersions, Studio>();
 builder.Services.AddScoped<IOriginals, Studio>();
 builder.Services.AddScoped<IQuickSync, Studio>();
 var media = builder.Configuration.GetSection("StudioStorage");
+builder.Services.AddKeyedSingleton<IPrivateObjects>("evidence",(_,_) => new PrivateObjects(media["Endpoint"],
+    media["Bucket"],media["AccessKey"],media["SecretKey"],builder.Environment.IsDevelopment(),documents:true));
+builder.Services.AddScoped<ISourceDocuments>(sp => ActivatorUtilities.CreateInstance<Studio>(sp,
+    sp.GetRequiredKeyedService<IPrivateObjects>("evidence")));
 builder.Services.AddSingleton<IPrivateObjects>(_ => new PrivateObjects(media["Endpoint"], media["Bucket"],
     media["AccessKey"], media["SecretKey"], builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton<ICaptureSuggestions, MockCaptureSuggestions>();
