@@ -35,12 +35,18 @@ Synthetic tests cover low contrast, shadows, edge contact, a separate watermark,
 
 The outline is an estimate from a preview up to 1,024 px. Tiny or background-colored details may escape detection. The detail check is a client-side review aid, separate from persisted seller approval. Repeat live and emulator validation at exit.
 
+## Slice 9 evidence
+
+Seller tests verify exact aspect ratios, centering within the current frame, undersized input rejection and quality bounds. The mobile-width Chromium fixture verifies portrait selection, compression review, save metadata and private thumbnail URLs. API tests render all five sizes from a synthetic private original, verify the 5 MB ceiling, unchanged source bytes, quality-dependent encoding and replay conflicts. Thumbnail tests cover proportional scaling, small sources, transparency, white fill, no original reads, no-store responses, tenant/store isolation and permission loss.
+
+The presets are generic dimensions. No external channel compatibility or export is claimed. Repeat the workflow on the live stack and emulator at exit.
+
 ## Fixed closeout sequence
 
 | Slice | Remaining scope | Required exit evidence |
 | --- | --- | --- |
 | 8 · Guided framing and product protection · complete | Local crop suggestions, manual overrides and review of risky edits. | See Slice 8 evidence above. |
-| 9 · Output sizes and thumbnails | Add configurable marketplace size and compression presets and private version thumbnails. Current output fits 1,024 px and uses fixed encoding quality. Validate each supported profile before claiming channel compatibility. | Assert dimensions, aspect ratio, byte limits, transparent and white fills, undersized source handling, thumbnail isolation and original integrity. No export or publication. |
+| 9 · Output sizes and thumbnails · complete | Five size presets, JPEG/WebP quality and private version thumbnails. | See Slice 9 evidence above. |
 | 10 · Gallery integration | Surface enhanced versions, processing and approval status in scoped Gallery filters and read-only batch review. Keep photo approval separate from publication approval. | Verify mixed drafts across pages, inaccessible versions, new unapproved copies, recovery and unchanged confirmed facts and readiness. |
 | 11 · Exit validation and owner decision | Pin the candidate, run all regression and emulator checks including the new slices and repeat after restart. Record unresolved issues and request explicit owner closeout of private Seller web development. | Close only after passing evidence and owner approval. Fix failures within their owning slice and rerun the affected gates. |
 

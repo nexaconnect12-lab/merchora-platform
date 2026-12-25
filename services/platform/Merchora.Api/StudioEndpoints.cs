@@ -43,6 +43,14 @@ internal static class StudioEndpoints
             var history = await versions.ListVersions(actor, tenantId, storeId, id, ct);
             return history == null ? Results.NotFound() : Results.Ok(history);
         });
+        group.MapGet("/{id:guid}/versions/{number:int:min(1):max(50)}/thumbnail", async (Guid tenantId, Guid storeId, Guid id,
+            int number, HttpContext context, IPhotoVersions versions, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            var file = await versions.VersionThumbnail(actor,tenantId,storeId,id,number,ct);
+            return file == null ? Results.NotFound() : Results.File(file.Bytes, file.Type);
+        }).RequireRateLimiting("studio-images");
         group.MapGet("/{id:guid}/versions/{number:int:min(1):max(50)}", async (Guid tenantId, Guid storeId, Guid id,
             int number, HttpContext context, IPhotoVersions versions, CancellationToken ct) =>
         {

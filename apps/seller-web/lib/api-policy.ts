@@ -4,7 +4,7 @@ export function allowedApiRequest(method: string, path: string) {
   if ((method === 'GET' || method === 'POST') && new RegExp(`^${drafts}/${id}/photo-approvals$`).test(path)) return true;
   if (method==='POST' && new RegExp(`^${drafts}/${id}/versions/restore$`).test(path)) return true;
   if ((method === 'GET' || method === 'POST') && new RegExp(`^${drafts}/${id}/versions$`).test(path)) return true;
-  if (method === 'GET' && new RegExp(`^${drafts}/${id}/versions/([1-9]|[1-4][0-9]|50)$`).test(path)) return true;
+  if (method === 'GET' && new RegExp(`^${drafts}/${id}/versions/([1-9]|[1-4][0-9]|50)(/thumbnail)?$`).test(path)) return true;
   if (method === 'POST' && new RegExp(`^${drafts}/retry-transfer$`).test(path)) return true;
   if (method === 'POST' && new RegExp(`^${drafts}/gallery(/review)?$`).test(path)) return true;
   if ((method === 'GET' || method === 'PUT') && new RegExp(`^${drafts}/${id}$`).test(path)) return true;

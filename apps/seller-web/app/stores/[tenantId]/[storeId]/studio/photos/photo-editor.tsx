@@ -3,6 +3,7 @@
 import { useEffect,useRef,useState } from 'react';
 import { isolate } from '../../../../../../lib/cutout.ts';
 import { foreground,risks,suggest,type Box } from '../../../../../../lib/framing.ts';
+import { fitProfile,profiles } from '../../../../../../lib/photo-edit.ts';
 import { enhance,neutral } from '../../../../../../lib/enhance.ts';
 import { bounds,clamp,crop,initial,limit,output,position,preset,turn,type Edit } from '../../../../../../lib/photo-edit.ts';
 
@@ -178,16 +179,46 @@ export default function PhotoEditor({src,edit,change,locked,onReady}:{
       <Pixels title="Left offset" min={0} value={edit.x} max={b.width-edit.width} update={v=>change(position(edit,b,v,edit.y))}/>
       <Pixels title="Top offset" min={0} value={edit.y} max={b.height-edit.height} update={v=>change(position(edit,b,edit.x,v))}/>
       <Pixels title="Longest edge" value={edit.longEdge} max={limit(edit)} update={v=>change({...edit,longEdge:v})}/>
-      <label>Format<select value={edit.format} onChange={e=>change({...edit,format:e.target.value as Edit['format']})}>
+      <label>Format<select value={edit.format} onChange={e=>{
+        const format=e.target.value as Edit['format'];
+        change({...edit,format,quality:format==='png'?null:edit.quality??90});
+      }}>
         <option value="png">PNG</option><option value="jpeg" disabled={mask?.background==='transparent'}>JPEG</option><option value="webp">WebP</option>
       </select></label>
     </div>
-    <p className="help">Longest edge up to {limit(edit)} px. Compression is applied on save.</p>
+    <h3>Marketplace output</h3>
+    <label>Size preset
+      <select value={profiles.find(p=>p.width===out.width && p.height===out.height)?.name??''}
+        onChange={e=>{
+          const profile=profiles.find(p=>p.name===e.target.value);
+          if(!profile) return;
+          const next=fitProfile(edit,profile);
+          if(next){
+            setRatio(profile.ratio);
+            setPercent(Math.round(100*next.width/preset(edit,b,profile.ratio).width));
+            setShowSource(false);
+            change(next);
+          }
+        }}>
+        <option value="" disabled>Custom dimensions</option>
+        {profiles.map(p=><option key={p.name} value={p.name} disabled={!fitProfile(edit,p)}>
+          {p.name} · {p.width} × {p.height}{!fitProfile(edit,p)?' · crop too small':''}
+        </option>)}
+      </select>
+    </label>
+    <p className="help">Presets center a crop inside your frame. Reset or enlarge it for larger sizes. No upscaling. Check the destination’s requirements separately.</p>
+    {edit.format==='png'?<p>PNG · lossless compression</p>:
+      <label>Compression quality · {edit.quality??90}
+        <input type="range" min="40" max="95" value={edit.quality??90}
+          onChange={e=>change({...edit,quality:+e.target.value})}/>
+      </label>}
+    <p className="help">Longest edge up to {limit(edit)} px. Lower quality trades detail for a smaller file. The preview is uncompressed. Check the saved version for final quality and file size (5 MB maximum).</p>
     <h3>Isolate product</h3>
     <label>Background
       <select value={!mask?'keep':mask.background==='transparent'?'transparent':'solid'} onChange={event=>{
         const mode=event.target.value;
-        change({...edit,format:mode==='transparent' && edit.format==='jpeg'?'png':edit.format,
+        const format=mode==='transparent' && edit.format==='jpeg'?'png':edit.format;
+        change({...edit,format,quality:format==='png'?null:edit.quality,
           cutout:mode==='keep'?null:{corner:mask?.corner??0,tolerance:mask?.tolerance??32,
             background:mode==='transparent'?'transparent':'#ffffff'}});
       }}>

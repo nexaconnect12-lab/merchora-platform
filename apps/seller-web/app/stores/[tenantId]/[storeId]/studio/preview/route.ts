@@ -17,8 +17,9 @@ export async function GET(request:Request, context:{params:Promise<{tenantId:str
   if (![tenantId,storeId,id].every(isId)) return empty(404);
   const root = `/api/tenants/${tenantId}/stores/${storeId}/studio/drafts/${id}`;
   const number = query.get('version');
-  const path = number === null ? root+'/'+size : root+'/versions/'+number;
-  if (query.size !== 2 || (number === null ? size !== 'thumbnail' && size !== 'preview'
+  const thumb=number!==null && size==='thumbnail';
+  const path = number === null ? root+'/'+size : root+'/versions/'+number+(thumb?'/thumbnail':'');
+  if (query.size !== (thumb?3:2) || (number === null ? size !== 'thumbnail' && size !== 'preview'
     : !/^(?:[1-9]|[1-4][0-9]|50)$/.test(number) || !allowedApiRequest('GET',path))) return empty(404);
   const session = await currentSession();
   if (!session) return empty(401);
@@ -27,7 +28,7 @@ export async function GET(request:Request, context:{params:Promise<{tenantId:str
       headers:{Authorization:'Bearer '+session.accessToken}, cache:'no-store', redirect:'error', signal:AbortSignal.timeout(5000)
     });
     const type=response.headers.get('content-type') ?? '';
-    const permitted=type==='image/png' || (number!==null && ['image/jpeg','image/webp'].includes(type));
+    const permitted=type==='image/png' || (!thumb && number!==null && ['image/jpeg','image/webp'].includes(type));
     if (response.status !== 200 || !permitted) {
       await response.body?.cancel();
       return empty([401,403,404,429].includes(response.status) ? response.status : 503);

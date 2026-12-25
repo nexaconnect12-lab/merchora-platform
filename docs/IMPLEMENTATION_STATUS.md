@@ -1,5 +1,11 @@
 # Implementation status
 
+## Phase 3 · Slice 9 — Output sizes and private thumbnails
+
+Seller web offers five exact listing sizes within the existing 1,024 px limit. JPEG and WebP quality is part of immutable edit history and replay. Version history displays encoded byte counts and lazy, authorized 160 px PNG thumbnails generated from saved versions. No schema change, provider, export, publication or Gallery preview change. Paid AI and managed scopes remain disabled.
+
+Type checking, 109 Seller tests, mobile-width Chromium and 660 .NET tests passed. 513 .NET tests were skipped. Live deployment and emulator acceptance remain for exit. Next is Slice 10 for Gallery integration. Phase 3 remains open through Slice 11 and explicit owner closeout.
+
 ## Phase 3 · Slice 8 — Guided automatic framing and product protection
 
 Private Seller web now estimates a product outline locally, suggests centered crops with adjustable padding and keeps manual control. The editor requires a fresh detail check for each risky edit before saving a private version. No change to storage, permissions, approval, draft facts or readiness. Paid AI, publication and managed scopes remain off.

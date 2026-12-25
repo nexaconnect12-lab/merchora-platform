@@ -40,7 +40,32 @@ test('cutouts preserve enclosed details, respect sample corner and detect empty 
   for(const bad of [{corner:-1},{tolerance:161},{tolerance:1.2},{background:'red'},{extra:1}])
     assert.equal(validEdit({...e,cutout:{...mask,...bad}}),false);
 });
-import {initial,bounds,position,preset,turn,crop,output,validEdit} from '../lib/photo-edit.ts';
+import {initial,bounds,position,preset,turn,crop,output,validEdit,profiles,fitProfile} from '../lib/photo-edit.ts';
+
+test('listing sizes center within the current frame, retain the recipe and never stretch or upscale',()=>{
+  const base={...initial({width:1499,height:1297}),x:27,y:15,rotation:90,format:'webp' as const,quality:71};
+  for(const profile of profiles){
+    const next=fitProfile(base,profile)!;
+    assert.ok(validEdit(next));
+    assert.equal(next.quality,71);
+    assert.equal(next.rotation,90);
+    assert.equal(next.width*profile.height,next.height*profile.width);
+    assert.deepEqual(output(next),{width:profile.width,height:profile.height});
+    assert.ok(Math.abs(2*(next.x-base.x)+next.width-base.width)<=1);
+    assert.ok(Math.abs(2*(next.y-base.y)+next.height-base.height)<=1);
+    assert.equal(fitProfile({...base,width:profile.width-1},profile),null);
+    assert.equal(fitProfile({...base,height:profile.height-1},profile),null);
+  }
+});
+
+test('compression quality is optional for legacy versions and limited to lossy formats',()=>{
+  const e=initial({width:300,height:300});
+  assert.ok(!validEdit({...e,quality:90}));
+  for(const format of ['jpeg','webp'] as const){
+    for(const quality of [null,40,95]) assert.ok(validEdit({...e,format,quality}));
+    for(const quality of [39,95.1,96,50.5,NaN]) assert.ok(!validEdit({...e,format,quality}));
+  }
+});
 
 test('rotating a noncentral crop preserves the same region and returns exactly after four turns',()=>{
   const size={width:1200,height:800};

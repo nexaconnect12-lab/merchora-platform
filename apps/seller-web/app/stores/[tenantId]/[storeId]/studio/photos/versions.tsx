@@ -8,7 +8,7 @@ export type Approval={number:number;revision:number;approvedAt:string;byYou:bool
 export type Review={canApprove:boolean;history:Approval[]};
 
 export type Version = {number:number; revision:number; source:string; method:string;
-  width:number; height:number; createdAt:string; edit:Edit|null};
+  width:number; height:number; byteCount:number; createdAt:string; edit:Edit|null};
 
 function label(source:string) {
   if (source.startsWith('version-')) return 'Saved version '+source.slice(8);
@@ -200,9 +200,13 @@ export default function Versions({id,sources,primary,initial,create,review,appro
       </>}
       <ol>{history.map(v=><li key={v.number}>
         <button className="secondary" disabled={busy || !!pending || !!restoreRetry || blocked} aria-pressed={selected?.number===v.number} onClick={()=>selectVersion(v)}>
+          <img className="version-thumb" loading="lazy" decoding="async" alt="" src={image(v.number)+'&size=thumbnail'}
+            onError={e=>{e.currentTarget.style.display='none';}}/>
           Version {v.number} · {v.method==='restore-v1'?'Restored from version '+v.source.slice(8):label(v.source)}{approved(v.number)?' · Approved':''}
         </button>
         <small>Draft v{v.revision} · {v.width} × {v.height} · {v.method}</small>
+        <small>{v.byteCount} bytes · {!v.edit || v.edit.format==='png'?'Lossless PNG':
+          v.edit.format.toUpperCase()+' quality '+(v.edit.quality??90)}</small>
         {v.edit?.cutout && <small>Background {v.edit.cutout.background} · Tolerance {v.edit.cutout.tolerance}</small>}
         {v.edit?.enhance && <small>Brightness {v.edit.enhance.brightness} · Contrast {v.edit.enhance.contrast} · Saturation {v.edit.enhance.saturation} · Sharpening {v.edit.enhance.sharpen}</small>}
         {v.edit && <small>{v.edit.rotation}° · Crop {v.edit.width} × {v.edit.height} at ({v.edit.x}, {v.edit.y})</small>}

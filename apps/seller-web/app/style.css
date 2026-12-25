@@ -92,6 +92,8 @@
 .photo-workspace li{display:grid;justify-items:start;gap:5px;border-top:1px solid var(--line);margin-top:18px;padding-top:18px}
 .photo-workspace time{font-size:13px;color:var(--muted)}
 .photo-workspace button[aria-pressed=true]{background:var(--accent)}
+.photo-workspace button:has(.version-thumb){display:flex;align-items:center;text-align:left;gap:10px}
+.photo-workspace img.version-thumb{width:64px;height:64px;flex:none;border-radius:6px;background:repeating-conic-gradient(#e1e6ec 0 25%,white 0 50%) 0 0/12px 12px}
 .photo-workspace button:disabled{opacity:.55;cursor:default}
 .photo-tools{padding:0;margin:0;min-width:0;border:0}
 .photo-tools legend{font-weight:600;margin-bottom:10px}

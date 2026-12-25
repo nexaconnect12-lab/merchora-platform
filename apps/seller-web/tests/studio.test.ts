@@ -15,6 +15,10 @@ test('Studio permits only scoped summary and individual draft reads and explicit
   assert.ok(!allowedApiRequest('POST',item+'/versions/restore/1'));
   for (const method of ['GET','POST']) assert.ok(allowedApiRequest(method,item+'/versions'));
   assert.ok(allowedApiRequest('GET',item+'/versions/50'));
+  assert.ok(allowedApiRequest('GET',item+'/versions/50/thumbnail'));
+  assert.ok(!allowedApiRequest('POST',item+'/versions/1/thumbnail'));
+  for(const suffix of ['0/thumbnail','51/thumbnail','1/thumbnail/','1/thumbnail?size=500','1/original'])
+    assert.ok(!allowedApiRequest('GET',item+'/versions/'+suffix));
   assert.ok(!allowedApiRequest('POST',item+'/versions/1'));
   assert.ok(!allowedApiRequest('PUT',item+'/versions'));
   for (const suffix of ['/0','/01','/51','?all=true','/1/approve','/../','/1.png'])
