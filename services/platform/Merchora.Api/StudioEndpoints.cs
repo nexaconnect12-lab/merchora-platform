@@ -14,6 +14,33 @@ internal static class StudioEndpoints
             context.HttpContext.Response.Headers.CacheControl = "no-store";
             return await next(context);
         });
+        static IResult SourceResponse(SourceResult result) => result switch
+        {
+            SourceResult.Saved => Results.Ok(new { saved = true }),
+            SourceResult.Conflict => Results.Conflict(),
+            _ => Results.NotFound()
+        };
+        group.MapGet("/{id:guid}/sourcing", async (Guid tenantId, Guid storeId, Guid id, HttpContext context,
+            ISourcing sourcing, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            var view = await sourcing.Sourcing(actor,tenantId,storeId,id,ct);
+            return view == null ? Results.NotFound() : Results.Ok(view);
+        });
+        group.MapPost("/{id:guid}/sourcing/shops", async (Guid tenantId, Guid storeId, Guid id, SaveShop input,
+            HttpContext context, ISourcing sourcing, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            if (!input.Valid()) return Results.BadRequest();
+            return SourceResponse(await sourcing.SaveShop(actor,tenantId,storeId,id,input,ct));
+        }).WithMetadata(new RequestSizeLimitAttribute(4096));
+        group.MapPost("/{id:guid}/sourcing", async (Guid tenantId, Guid storeId, Guid id, SaveSource input,
+            HttpContext context, ISourcing sourcing, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            if (!input.Valid()) return Results.BadRequest();
+            return SourceResponse(await sourcing.SaveSource(actor,tenantId,storeId,id,input,ct));
+        }).WithMetadata(new RequestSizeLimitAttribute(8192));
         group.MapGet("/{id:guid}/photo-approvals", async (Guid tenantId, Guid storeId, Guid id, HttpContext context,
             IPhotoVersions versions, CancellationToken ct) =>
         {

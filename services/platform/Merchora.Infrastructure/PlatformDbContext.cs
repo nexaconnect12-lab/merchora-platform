@@ -83,6 +83,29 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
         SyncStorage.Configure(model);
+        var shop = model.Entity<SourceShop>();
+        shop.ToTable("SourceShops");
+        shop.HasKey(s => new { s.TenantId, s.StoreId, s.Id });
+        shop.HasOne<Store>().WithMany().HasForeignKey(s => new { s.TenantId, s.StoreId })
+            .HasPrincipalKey(s => new { s.TenantId, s.Id }).OnDelete(DeleteBehavior.Restrict);
+        shop.HasIndex(s => new { s.TenantId, s.StoreId, s.Country, s.Name, s.Branch }).IsUnique();
+        shop.Property(s => s.Name).HasMaxLength(120);
+        shop.Property(s => s.Branch).HasMaxLength(120);
+        shop.Property(s => s.Country).HasMaxLength(2);
+        shop.Property(s => s.Currency).HasMaxLength(3);
+        shop.Property(s => s.Revision).IsConcurrencyToken();
+
+        var source = model.Entity<SourceLink>();
+        source.ToTable("DraftSources");
+        source.HasKey(l => new { l.TenantId, l.StoreId, l.DraftId });
+        source.HasOne<StudioDraft>().WithMany().HasForeignKey(l => new { l.TenantId, l.StoreId, l.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        source.HasOne<SourceShop>().WithMany().HasForeignKey(l => new { l.TenantId, l.StoreId, l.ShopId })
+            .OnDelete(DeleteBehavior.Restrict);
+        source.Property(l => l.SupplierReference).HasMaxLength(120);
+        source.Property(l => l.Notes).HasMaxLength(1000);
+        source.Property(l => l.Revision).IsConcurrencyToken();
+
         var draft = model.Entity<StudioDraft>();
         draft.HasKey(x => new { x.TenantId, x.StoreId, x.Id });
         draft.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })

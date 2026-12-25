@@ -148,6 +148,7 @@ export default async function Studio({ params, searchParams }: {
       <p className="help">Store workspace · {quickScope(settings().issuer,auth.session.subject,tenantId,storeId).slice(0,8)}. Private device only. Prepare online for this store, then capture locally for 24 hours. Sync only when you choose.</p>
     </form>
     {current && <p><a className="text-link" href={store+'/studio/photos?draft='+id}>Open Photo Studio</a>
+      {' · '}<a className="text-link" href={store+'/studio/sourcing?draft='+id}>Manage sourcing</a>
       <span className="help"> · Save any draft edits before opening.</span></p>}
     <Editor key={id} id={id} initial={current} save={save} originalToken={originalAuth.csrf}/>
     <Gallery retry={retry} first={first} browse={browse} review={review} photoHistory={photoHistory} editing={!!current}/>

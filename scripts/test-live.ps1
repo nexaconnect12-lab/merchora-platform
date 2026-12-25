@@ -79,7 +79,7 @@ try {
         $previousEnvironment[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
         [Environment]::SetEnvironmentVariable($key, $testEnvironment[$key], 'Process')
     }
-    $hangTimeout = if ($NativeMobile) { '25m' } elseif ($env:WEB_TEST_ANDROID_PORT) { '5m' } else { '90s' }
+    $hangTimeout = if ($NativeMobile) { '25m' } elseif ($env:WEB_TEST_ANDROID_PORT) { '6m' } elseif ($Filter -match 'SellerWebUsesRealBrowser|Category=Live') { '3m' } else { '90s' }
     dotnet test tests/Merchora.Tests/Merchora.Tests.csproj --artifacts-path $artifactsPath -c Release --no-build --filter $Filter --logger trx --blame-hang-timeout $hangTimeout
     if ($LASTEXITCODE -ne 0) { throw 'Live security tests failed; review test results and any reported cleanup failure.' }
 }

@@ -10,6 +10,11 @@ using Xunit;
 
 namespace Merchora.Tests;
 
+// The process-wide decoder limit can reject a request before it reaches the storage fault.
+[CollectionDefinition("Private originals", DisableParallelization = true)]
+public sealed class OriginalCollection { }
+
+[Collection("Private originals")]
 public sealed class OriginalTests
 {
     private sealed class Objects : IPrivateObjects
@@ -241,6 +246,7 @@ public sealed class OriginalTests
 
         storage.LoseReply = true;
         Assert.Equal(HttpStatusCode.ServiceUnavailable, await Put(path,photo));
+        Assert.Single(storage.Data);
         storage.LoseReply = false;
         Assert.Equal(HttpStatusCode.Conflict, await Put(path, Image(format,5)));
         Assert.Equal(HttpStatusCode.NoContent, await Put(path,photo));

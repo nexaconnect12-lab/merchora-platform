@@ -3,6 +3,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allowedApiRequest } from '../lib/api-policy.ts';
 
+test('Sourcing permits only scoped reads, assignment and explicit shop saves',()=>{
+  const id='aa000000-0000-0000-0000-000000000001';
+  const path=`/api/tenants/${id}/stores/${id}/studio/drafts/${id}/sourcing`;
+  for(const method of ['GET','POST','PUT','PATCH','DELETE']){
+    assert.equal(allowedApiRequest(method,path),method==='GET'||method==='POST');
+    assert.equal(allowedApiRequest(method,path+'/shops'),method==='POST');
+    for(const extra of ['/','/shops/1','?store=other','/publish','/../sourcing'])
+      assert.ok(!allowedApiRequest(method,path+extra));
+  }
+});
+
 test('Studio permits only scoped summary and individual draft reads and explicit single saves', () => {
   const id = 'aa000000-0000-0000-0000-000000000001';
   const list = `/api/tenants/${id}/stores/${id}/studio/drafts`;

@@ -1,5 +1,11 @@
 # Implementation status
 
+## Phase 4 · Slice 1 — Private product sourcing
+
+Store editors can [create and reuse source shops](modules/product-sourcing.md), edit shared shop details and save a private supplier reference and notes against a saved draft. Shop creation and draft assignment are separate actions. No inventory, cost, AI or publication operations are enabled. Phase 4 remains open. Purchase costs, discounts and currency handling are next.
+
+Release build and migration alignment passed. 663 .NET tests passed with 513 opt-in skips, alongside 110 Seller tests, TypeScript and both mobile-width photo checks. The private-original fault test runs separately to avoid competing for decoder slots. The generated Keycloak, PostgreSQL and private storage browser run passed with sourcing at 390 CSS pixels, including independent creation, explicit assignment, shared branch edits and reload. The isolated development migration retained all seven Phase 3 fingerprint groups across 17 drafts. This slice has no new device acceptance claim.
+
 ## Phase 3 · Slice 11 — Private Photo Studio closed
 
 2026-12-25. The owner approved closing Phase 3 upon passing pinned checks for private Seller web Photo Studio including Android emulator Chrome. [Slice 11 acceptance](PHASE_3_ACCEPTANCE.md) passed. Physical devices, native release, external AI, export and publication remain separate. Paid AI, managed scopes and publication stay disabled.

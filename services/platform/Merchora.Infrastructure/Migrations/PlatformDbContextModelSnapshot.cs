@@ -2137,6 +2137,41 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.SourceLink", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SupplierReference")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId");
+
+                    b.HasIndex("TenantId", "StoreId", "ShopId");
+
+                    b.ToTable("DraftSources", (string)null);
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.SourceManagedScopeRow", b =>
                 {
                     b.Property<Guid>("ScopeId")
@@ -2384,6 +2419,49 @@ namespace Merchora.Infrastructure.Migrations
 
                             t.HasCheckConstraint("CK_SourceServiceSessionRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
                         });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceShop", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Branch")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "StoreId", "Id");
+
+                    b.HasIndex("TenantId", "StoreId", "Country", "Name", "Branch")
+                        .IsUnique();
+
+                    b.ToTable("SourceShops", (string)null);
                 });
 
             modelBuilder.Entity("Merchora.Infrastructure.SourceTrustRow", b =>
@@ -3450,6 +3528,21 @@ namespace Merchora.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.SourceLink", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.StudioDraft", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SourceShop", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "ShopId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.SourceManifestMemberRow", b =>
                 {
                     b.HasOne("Merchora.Infrastructure.SourceAdmissionRow", null)
@@ -3505,6 +3598,16 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("OperationId", "EventId")
                         .HasPrincipalKey("Id", "EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceShop", b =>
+                {
+                    b.HasOne("Merchora.Domain.Store", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

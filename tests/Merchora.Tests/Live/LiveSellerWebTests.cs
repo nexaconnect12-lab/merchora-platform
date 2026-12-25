@@ -114,7 +114,7 @@ internal static class LiveSellerWebTests
         var passed = false;
         var android = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEB_TEST_ANDROID_PORT"));
         var androidPassed = false;
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(android ? 240 : 80));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(android ? 330 : 165));
         try
         {
             while (await process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)

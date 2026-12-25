@@ -1,5 +1,9 @@
 # Smart Product Studio
 
+## Phase 4 · Private sourcing
+
+Open **Manage sourcing** beside Photo Studio on a saved draft. [Source shops and draft notes](product-sourcing.md) have independent saves and revisions. Sourcing does not change readiness, evidence, photos or approval status.
+
 ## Phase 3 · Private photo versions
 
 ### Restore an earlier photo

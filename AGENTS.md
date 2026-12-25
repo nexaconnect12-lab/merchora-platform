@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+Owner progression, 2026-12-25. Phase 4 starts with [private source shops and Studio draft links](docs/modules/product-sourcing.md). Require explicit saves and current store product editing rights. Preserve confirmed facts, photos and readiness. Never infer stock or authenticity from sourcing. Keep publication, paid AI and managed scopes disabled.
+
 2026-12-25. The owner approved closing Phase 3 upon passing pinned checks for private Seller web Photo Studio including Android emulator Chrome. [Slice 11 acceptance](docs/PHASE_3_ACCEPTANCE.md) passed. Physical devices, native release, external AI, export and publication remain separate. Paid AI, managed scopes and publication stay disabled.
 
 Owner progression, 2026-12-22. Phase 2 [private Studio Gallery](docs/modules/product-studio.md) allows paginated draft browsing, search and current-authority thumbnail and preview reads. Keep gallery requests read-only, scoped and independent of original files, paid AI and publication.
