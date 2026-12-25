@@ -1,12 +1,12 @@
 import {headers} from 'next/headers';
 import {notFound,redirect} from 'next/navigation';
 import {formContext} from '../../../../../../lib/setup-server.ts';
-import {isId,matchesToken} from '../../../../../../lib/setup-validation.ts';
+import {isId,matchesToken,currencies} from '../../../../../../lib/setup-validation.ts';
 import {ApiFailure,sellerApi,sellerCommand,settings} from '../../../../../../lib/server.ts';
 import Products,{type Workspace,type Save} from './products';
 
 export const dynamic='force-dynamic';
-const actions=['variant','stock','price'] as const;
+const actions=['variant','stock','price','quote'] as const;
 
 export default async function ProductPage({params,searchParams}:{
   params:Promise<{tenantId:string;storeId:string}>;searchParams:Promise<{draft?:string}>;
@@ -51,6 +51,6 @@ export default async function ProductPage({params,searchParams}:{
       <p>Changes here never publish products or change confirmed draft facts.</p>
       <a className="text-link" href={store+'/studio/sourcing?draft='+draft}>Manage sourcing</a>
     </div>
-    <Products view={view} save={save}/>
+    <Products view={{...view,currencies}} save={save}/>
   </main>;
 }

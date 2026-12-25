@@ -402,6 +402,9 @@ namespace Merchora.Infrastructure.Migrations
                     b.Property<string>("Price")
                         .HasColumnType("text");
 
+                    b.Property<string>("Quotes")
+                        .HasColumnType("text");
+
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("integer");

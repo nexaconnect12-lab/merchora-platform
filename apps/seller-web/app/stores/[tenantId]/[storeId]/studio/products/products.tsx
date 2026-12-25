@@ -3,12 +3,13 @@
 import {useEffect,useState,type ReactNode} from 'react';
 
 type StockPin={shopId:string;linkRevision:number;availabilityRevision:number};
-export type Variant={id:string;revision:number;size:string;color:string;sku:string;archived:boolean;
+type Quote={channel:string;currency:string;priceRevision:number;revision:number;rate:string;override:string;converted:string;selling:string;profit:string};
+export type Variant={id:string;revision:number;size:string;color:string;sku:string;archived:boolean;quotes:Quote[];
   stock:{revision:number;quantity:number;countedAt:number}|null;verifiedQuantity:number;
   priceCurrent:boolean;price:{revision:number;inputs:Record<string,string>;result:Record<string,string>}|null};
-export type Workspace={name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;
+export type Workspace={name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;currencies:string[];
   cost:{currency:string;cost:string;shopId:string;shopRevision:number;linkRevision:number;purchaseRevision:number}|null};
-export type Save=(action:'variant'|'stock'|'price',input:object)=>Promise<number>;
+export type Save=(action:'variant'|'stock'|'price'|'quote',input:object)=>Promise<number>;
 
 export function Editor({save,action,build,children,label,conflict}:{
   save:Save;action:Parameters<Save>[0];build:(data:FormData)=>object;children:ReactNode;label:string;conflict?:string;
@@ -77,6 +78,7 @@ export default function Products({view,save}:{view:Workspace;save:Save}){
         </Editor>
       </details>}
       {!v.archived && <Price variant={v} view={view} save={save}/>}
+      {v.priceCurrent && <Quotes item={v} currencies={view.currencies} save={save}/>}
     </article>)}
   </section>;
 }
@@ -108,4 +110,31 @@ function Price({variant:v,view,save}:{variant:Variant;view:Workspace;save:Save})
       </Editor>
     </details>}
   </>;
+}
+
+function Quotes({item,currencies,save}:{item:Variant;currencies:string[];save:Save}){
+  const [channel,setChannel]=useState('store');
+  const price=item.price!;
+  const previous=item.quotes.find(q=>q.channel===channel);
+  const current=previous?.priceRevision===price.revision?previous:undefined;
+  const source=price.result.currency;
+  return <details><summary>Store and channel prices</summary>
+    {item.quotes.map(q=><p key={q.channel}>{q.channel} · {q.currency} {q.selling}
+      {q.priceRevision===price.revision?' · Converted '+q.converted+' · Profit '+q.profit:' · Recalculate'}</p>)}
+    <label className="field">Destination<select value={channel} onChange={e=>setChannel(e.target.value)}>
+      <option value="store">This store</option><option value="shopee">Shopee</option>
+      <option value="lazada">Lazada</option><option value="tiktok">TikTok Shop</option>
+    </select></label>
+    <Editor key={channel} action="quote" label="Save private channel price" save={save}
+      conflict="Check the rate and saved price. Use 1 for the same currency. Reload if the base price changed."
+      build={data=>({id:item.id,priceRevision:price.revision,expectedRevision:previous?.revision??0,channel,...Object.fromEntries(data)})}>
+      <label className="field">Destination currency<select name="currency" defaultValue={current?.currency??source}
+        onChange={e=>{const form=e.target.form!; (form.elements.namedItem('rate') as HTMLInputElement).value=e.target.value===source?'1':'';
+          (form.elements.namedItem('override') as HTMLInputElement).value='';}}>
+        {currencies.map(c=><option key={c}>{c}</option>)}</select></label>
+      <label className="field">Destination units per 1 {source}<input required inputMode="decimal" name="rate" defaultValue={current?.rate??'1'}/></label>
+      <label className="field">Destination price override<input inputMode="decimal" name="override" defaultValue={current?.override??''}/></label>
+      <p className="help">Enter your own rate with up to eight decimal places. Profit uses the base fee percentage. No external integration.</p>
+    </Editor>
+  </details>;
 }

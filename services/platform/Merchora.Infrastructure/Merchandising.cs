@@ -17,6 +17,7 @@ internal sealed class ProductVariant
     public string ColorKey { get; set; } = "";
     public string SkuKey { get; set; } = "";
     public bool Archived { get; set; }
+    public ChannelPrice[]? Quotes { get; set; }
     public VariantPrice? Price { get; set; }
     public InventoryItem? Stock { get; set; }
 }
@@ -56,7 +57,7 @@ public sealed partial class Studio : IMerchandising
         var variants=rows.Select(v=>new VariantInfo(v.Id,v.Revision,v.Size,v.Color,v.Sku,v.Archived,v.Stock,
             !v.Archived && pin!=null && v.Stock is {} stock && stock.Pin==pin && stock.VariantRevision==v.Revision
                 ? stock.Quantity : 0,v.Price,!v.Archived && v.Price is {} price && price.Pin==cost &&
-                price.VariantRevision==v.Revision && price.DraftRevision==product.Revision)).ToArray();
+                price.VariantRevision==v.Revision && price.DraftRevision==product.Revision,v.Quotes??[])).ToArray();
         return new(product.Name,product.Revision,variants,pin,source?.Configuration?.ExpiresAt,cost);
     }
 
