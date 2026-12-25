@@ -13,3 +13,7 @@ A Ready draft with an active variant can be converted after review. Each source 
 ## Phase 4 · Slice 10 — Catalog browsing and batch management
 
 Browse 12 products per page. Search by product name or variant SKU, sort by name and filter archived status or approved photos. Select up to 50 of one status across pages. Review then confirm an atomic archive or restore. The server rejects unauthorized, stale, duplicate and mixed-status operations. Seven scoped tests, TypeScript and 115 Seller tests passed. Private listing controls are next.
+
+## Phase 4 · Slice 11 — Private listing previews and approval
+
+Each store product keeps separate store, Shopee, Lazada and TikTok Shop listing drafts. Edit title and description, review the selected approved photo reference, active variants and destination prices, then explicitly submit. Approval and rejection require product approval rights in addition to editing rights. Stale inputs require a fresh draft. Archive remains private. No published transition, public endpoint, external call or paid AI. Eight scoped tests, TypeScript and 115 Seller tests passed. Consolidated acceptance remains.

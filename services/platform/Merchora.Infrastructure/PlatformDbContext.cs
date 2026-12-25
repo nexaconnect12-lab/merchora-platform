@@ -91,6 +91,9 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         master.Property(p=>p.Snapshot).HasConversion(
             v=>System.Text.Json.JsonSerializer.Serialize(v,(System.Text.Json.JsonSerializerOptions?)null),
             v=>System.Text.Json.JsonSerializer.Deserialize<ProductSnapshot>(v,(System.Text.Json.JsonSerializerOptions?)null)!);
+        master.Property(p=>p.Listings).HasConversion(
+            v=>System.Text.Json.JsonSerializer.Serialize(v,(System.Text.Json.JsonSerializerOptions?)null),
+            v=>System.Text.Json.JsonSerializer.Deserialize<StoreListing[]>(v,(System.Text.Json.JsonSerializerOptions?)null));
         master.ToTable("CatalogProducts");
 
         var variant = model.Entity<ProductVariant>();

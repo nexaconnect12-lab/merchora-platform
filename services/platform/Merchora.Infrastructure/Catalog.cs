@@ -15,6 +15,7 @@ internal sealed class CatalogProduct
     public required ProductSnapshot Snapshot { get; set; }
     public string SearchKey { get; set; }="";
     public bool HasPhoto { get; set; }
+    public StoreListing[]? Listings { get; set; }
     public bool Archived { get; set; }
 }
 

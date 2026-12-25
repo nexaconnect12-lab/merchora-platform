@@ -3,7 +3,7 @@ export function allowedApiRequest(method: string, path: string) {
   const drafts = `/api/tenants/${id}/stores/${id}/studio/drafts`;
   if (method==='POST' && new RegExp(`^${drafts}/catalog/(search|batch)$`).test(path)) return true;
   if (method==='GET' && new RegExp(`^${drafts}/${id}/merchandising$`).test(path)) return true;
-  if (method==='POST' && new RegExp(`^${drafts}/${id}/merchandising/(variant|stock|price|quote|convert)$`).test(path)) return true;
+  if (method==='POST' && new RegExp(`^${drafts}/${id}/merchandising/(variant|stock|price|quote|convert|listing)$`).test(path)) return true;
   if (method==='GET' && new RegExp(`^${drafts}/${id}/sourcing/documents$`).test(path)) return true;
   if (method==='POST' && new RegExp(`^${drafts}/${id}/sourcing/documents/archive$`).test(path)) return true;
   if ((method === 'GET' || method === 'POST') && new RegExp(`^${drafts}/${id}/sourcing(/purchase|/availability)?$`).test(path)) return true;

@@ -2,16 +2,19 @@
 
 import {useEffect,useState,type ReactNode} from 'react';
 
+type Listing={channel:string;revision:number;status:string;binding:string;blocker:string|null;stale:boolean;
+  preview:{title:string;description:string;photo:number;mode:string;options:{size:string;color:string;currency:string;price:string}[]}};
 type StockPin={shopId:string;linkRevision:number;availabilityRevision:number};
 type Quote={channel:string;currency:string;priceRevision:number;revision:number;rate:string;override:string;converted:string;selling:string;profit:string};
 export type Variant={id:string;revision:number;size:string;color:string;sku:string;archived:boolean;quotes:Quote[];
   stock:{revision:number;quantity:number;countedAt:number}|null;verifiedQuantity:number;
   priceCurrent:boolean;price:{revision:number;inputs:Record<string,string>;result:Record<string,string>}|null};
 export type Workspace={name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;currencies:string[];
+  listings:{canApprove:boolean;channels:Listing[]}|null;
   conversion:{ready:boolean;variantRevision:number;approvedPhoto:number;product:null|{id:string;name:string;revision:number;archived:boolean;
     snapshot:{draftRevision:number;variantRevision:number;approvedPhoto:number;attributes:Record<string,string>;variants:Variant[]}}};
   cost:{currency:string;cost:string;shopId:string;shopRevision:number;linkRevision:number;purchaseRevision:number}|null};
-export type Save=(action:'variant'|'stock'|'price'|'quote'|'convert',input:object)=>Promise<number>;
+export type Save=(action:'variant'|'stock'|'price'|'quote'|'convert'|'listing',input:object)=>Promise<number>;
 
 export function Editor({save,action,build,children,label,conflict}:{
   save:Save;action:Parameters<Save>[0];build:(data:FormData)=>object;children:ReactNode;label:string;conflict?:string;
@@ -60,6 +63,7 @@ export default function Products({view,save}:{view:Workspace;save:Save}){
   const verified=!!view.verification && !expired;
   return <section className="form-panel">
     <Master view={view} save={save}/>
+    {view.listings && !view.conversion.product?.archived && <Listings view={view} save={save}/>}
     <h2>Variants ({view.variants.length})</h2>
     {!view.cost && <p className="help">Link a shop and save a purchase cost to enable pricing.</p>}
     <p>Verified units · {verified?view.variants.reduce((sum,v)=>sum+v.verifiedQuantity,0):0}</p>
@@ -162,5 +166,56 @@ function Master({view,save}:{view:Workspace;save:Save}){
           {approvedPhoto?' Approved photo v'+approvedPhoto:' No approved photo'}</p>
         <label><input type="checkbox" name="review" required/> I reviewed the confirmed facts, variants and photo selection.</label>
       </Editor>}
+  </section>;
+}
+
+function Listings({view,save}:{view:Workspace;save:Save}){
+  const panel=view.listings!;
+  const [channel,setChannel]=useState('store');
+  const item=panel.channels.find(c=>c.channel===channel)!;
+  const preview=item.preview;
+  const names:Record<string,string>={store:'This store',shopee:'Shopee',lazada:'Lazada',tiktok:'TikTok Shop'};
+  const actions:Record<string,string>={submit:'Submit for private review',approve:'Approve privately',reject:'Reject listing',archive:'Archive listing'};
+  const allowed:string[]=[];
+  if(item.status==='Draft'&&!item.blocker) allowed.push('submit');
+  if(item.status==='Pending review'&&panel.canApprove){
+    if(!item.blocker) allowed.push('approve');
+    allowed.push('reject');
+  }
+  if(item.revision && item.status!=='Archived') allowed.push('archive');
+  const binding={productRevision:view.conversion.product!.revision,channel,expectedRevision:item.revision,binding:item.binding};
+  return <section>
+    <h2>Private listings</h2>
+    <p>Publication is disabled. Approval stays private.</p>
+    <label className="field">Listing destination<select value={channel} onChange={e=>setChannel(e.target.value)}>
+      {panel.channels.map(c=><option key={c.channel} value={c.channel}>{names[c.channel]}</option>)}
+    </select></label>
+    <div key={channel}>
+      <h3>{item.status} · Revision {item.revision}</h3>
+      {item.blocker && <p>{item.blocker}</p>}
+      {item.stale && <p>Review the latest details and save a fresh draft before submitting.</p>}
+      <article aria-label="Listing preview">
+        <strong>{preview.title}</strong>
+        <p>{preview.description}</p>
+        <p>{preview.mode} · {preview.photo?'Approved photo v'+preview.photo:'No approved photo'}</p>
+        {preview.options.map((o,index)=><p key={index}>{[o.size,o.color].filter(Boolean).join(' / ')||'Standard'} ·
+          {o.price?' '+o.currency+' '+o.price:' Price required'}</p>)}
+      </article>
+      <details><summary>Edit listing draft</summary>
+        <Editor action="listing" label="Save listing draft" save={save}
+          build={data=>({...binding,action:'save',title:String(data.get('title')).trim(),
+            description:String(data.get('description')).trim(),confirmed:data.has('review')})}>
+          <label className="field">Listing title<input required name="title" maxLength={120} defaultValue={preview.title}/></label>
+          <label className="field">Listing description<textarea required name="description" maxLength={2000} defaultValue={preview.description}/></label>
+          <label><input required name="review" type="checkbox"/> Save as a private draft and reset any approval.</label>
+        </Editor>
+      </details>
+      {allowed.map(action=><details key={action}><summary>{actions[action]}</summary>
+        <Editor action="listing" label={'Confirm · '+actions[action]} save={save}
+          build={data=>({...binding,action,title:preview.title,description:preview.description,confirmed:data.has('review')})}>
+          <label><input required name="review" type="checkbox"/> I reviewed this revision for {names[channel]}.</label>
+        </Editor>
+      </details>)}
+    </div>
   </section>;
 }

@@ -21,6 +21,12 @@ internal static class MerchandisingEndpoints
             return Result(await service.BatchCatalog(actor,tenantId,storeId,input,ct));
         }).WithMetadata(new RequestSizeLimitAttribute(8192));
         var group=drafts.MapGroup("/{id:guid}/merchandising");
+        group.MapPost("/listing",async (Guid tenantId,Guid storeId,Guid id,ListingCommand input,HttpContext context,IMerchandising service,CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();
+            if (!input.Valid()) return Results.BadRequest();
+            return Result(await service.ReviewListing(actor,tenantId,storeId,id,input,ct));
+        }).WithMetadata(new RequestSizeLimitAttribute(4096));
         group.MapPost("/convert",async (Guid tenantId,Guid storeId,Guid id,ConvertProduct input,HttpContext context,IMerchandising service,CancellationToken ct) =>
         {
             if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();

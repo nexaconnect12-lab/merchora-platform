@@ -284,6 +284,9 @@ namespace Merchora.Infrastructure.Migrations
                     b.Property<bool>("HasPhoto")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Listings")
+                        .HasColumnType("text");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
