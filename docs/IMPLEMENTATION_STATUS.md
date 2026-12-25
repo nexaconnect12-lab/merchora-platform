@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 3 · Slice 7 — PR #1 iOS retry
+
+Run 51622747481 attempt 2 passed native browser restoration. Setup stopped at the username assertion before password entry. Both tests now type into the WebKit username field directly, check a fresh field query and allow one bounded correction of incomplete fixture input before password entry. Both exact username checks remain mandatory. Hosted verification and owner closeout remain pending.
+
 ## Phase 3 · Slice 7 — PR fixture follow-up
 
 The iOS browser and process restoration check passed on PR run 51618300125. Android storage passed with DDS restored. The discovery scenario now retries only an initial AppAuth discovery failure once. Both ADB reverse mappings must succeed. A parallel consent run also exposed a null response socket during pipelined traffic. Owned proxies take the local port from the incoming request socket while retaining exact host checks. The real disposable consent workflow, 102 Seller tests, syntax checks and Dart analysis passed locally.

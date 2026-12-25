@@ -196,11 +196,25 @@ final class NativeBrowserTests: XCTestCase {
         focusTextArea(username, browser: browser)
         print("IOS_BROWSER_PHASE: provider-username-focused")
         XCTAssertTrue(browser.keyboards.firstMatch.waitForExistence(timeout: 15))
-        browser.typeText("mobile-owner")
+        // A visible keyboard can still belong to Safari during the WebKit handoff.
+        // Target the actual field and re-query it after keyboard-driven layout changes.
+        let owner = "mobile-owner"
+        username.typeText(owner)
         print("IOS_BROWSER_PHASE: provider-username-entered")
-        let usernameEntered = wait(15) { (username.value as? String) == "mobile-owner" }
+        let matchesOwner = { (self.browserField(secure: false)?.value as? String) == owner }
+        var usernameEntered = wait(15) { matchesOwner() }
+        if !usernameEntered, let input = browserField(secure: false), input.isHittable,
+           let partial = input.value as? String, partial.count < owner.count,
+           partial.allSatisfy({ owner.contains($0) }) {
+            // Repair one dropped keystroke sequence before touching the password.
+            // Place the caret at the end and clear only bounded fixture input.
+            print("IOS_BROWSER_PHASE: provider-username-refocus")
+            input.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
+            input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: partial.count) + owner)
+            usernameEntered = wait(15) { matchesOwner() }
+        }
         print("IOS_INPUT_DIAGNOSTIC: username=\(usernameEntered ? 1 : 0) secureField=2")
-        XCTAssertTrue(usernameEntered, "Fixture username was not entered")
+        guard usernameEntered else { return XCTFail("Fixture username was not entered") }
         let secure = try XCTUnwrap(browserField(secure: true))
         let next = browser.toolbars.buttons.matching(NSPredicate(format: "label IN %@", ["Next", "Next field"])).firstMatch
         if next.exists && next.isEnabled && next.isHittable { next.tap() }
@@ -211,11 +225,11 @@ final class NativeBrowserTests: XCTestCase {
         // Field-scoped typing requires focus on this secure input, rather than another browser descendant.
         secure.typeText(password)
         print("IOS_BROWSER_PHASE: provider-credentials-entered")
-        let usernameMatches = (username.value as? String) == "mobile-owner"
+        let usernameMatches = matchesOwner()
         let secretValue = secure.exists ? (secure.value as? String) : nil
         let secretState = secretValue.map { $0.isEmpty || $0 == "Password" ? 0 : 1 } ?? 2
         print("IOS_INPUT_DIAGNOSTIC: username=\(usernameMatches ? 1 : 0) secureField=\(secretState)")
-        XCTAssertTrue(usernameMatches, "Fixture username changed before submission")
+        guard usernameMatches else { return XCTFail("Fixture username changed before submission") }
         // Submit through the focused form field; a web button may sit behind the keyboard.
         let go = browser.keyboards.buttons["Go"]
         if go.exists && go.isHittable { go.tap() } else { secure.typeText("\n") }
