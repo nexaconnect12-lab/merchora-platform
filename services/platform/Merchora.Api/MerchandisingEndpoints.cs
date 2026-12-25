@@ -8,6 +8,12 @@ internal static class MerchandisingEndpoints
     public static void MapMerchandising(this RouteGroupBuilder drafts)
     {
         var group=drafts.MapGroup("/{id:guid}/merchandising");
+        group.MapPost("/stock",async (Guid tenantId,Guid storeId,Guid id,CountStock input,HttpContext context,IMerchandising service,CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();
+            if (!input.Valid()) return Results.BadRequest();
+            return Result(await service.RecordStock(actor,tenantId,storeId,id,input,ct));
+        }).WithMetadata(new RequestSizeLimitAttribute(4096));
         group.MapGet("",async (Guid tenantId,Guid storeId,Guid id,HttpContext context,IMerchandising service,CancellationToken ct) =>
         {
             if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();

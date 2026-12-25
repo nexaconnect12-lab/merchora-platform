@@ -6,7 +6,7 @@ import {ApiFailure,sellerApi,sellerCommand,settings} from '../../../../../../lib
 import Products,{type Workspace,type Save} from './products';
 
 export const dynamic='force-dynamic';
-const actions=['variant'] as const;
+const actions=['variant','stock'] as const;
 
 export default async function ProductPage({params,searchParams}:{
   params:Promise<{tenantId:string;storeId:string}>;searchParams:Promise<{draft?:string}>;

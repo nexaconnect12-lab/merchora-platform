@@ -23,3 +23,7 @@ The initial freshness window is 24 hours from server time, exclusive of the expi
 Inventory quantities, variant balances, reservations, release on cancellation, overselling prevention and Phase 6 order acceptance remain separate [roadmap](../DEVELOPMENT_ROADMAP.md) work. No configuration creates sellable inventory or publishes a listing.
 
 Owner [agreement](../PROJECT_AGREEMENT.md) governs scope. Validate authorization, tenant/store isolation and affected documentation whenever this module changes.
+
+## Phase 4 · Slice 6 — Physical counts by variant
+
+Save an absolute count only after inspecting that variant. Positive counts require current ready-stock verification. Rechecking availability, changing the variant, expiry, or a changed source removes the effective balance until recount. Previous counts stay visible. Reservations and order acceptance remain separate. Scoped API, TypeScript and 115 Seller tests passed. Pricing is next.

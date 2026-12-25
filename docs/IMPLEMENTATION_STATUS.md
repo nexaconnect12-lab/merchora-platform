@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 4 · Slice 6 — Physical counts by variant
+
+Save an absolute count only after inspecting that variant. Positive counts require current ready-stock verification. Rechecking availability, changing the variant, expiry, or a changed source removes the effective balance until recount. Previous counts stay visible. Reservations and order acceptance remain separate. Scoped API, TypeScript and 115 Seller tests passed. Pricing is next. See [module notes](modules/inventory.md).
+
 ## Phase 4 · Slice 5 — Product variants and seller SKUs
 
 Each draft supports up to 100 size and color combinations including one standard option with both fields blank. Archived options reserve the combination and SKU. Store-wide seller SKU checks include draft and variant writes under a shared store lock. Manufacturer SKUs remain separate. API, TypeScript and 115 Seller tests passed. Inventory is next. See [module notes](modules/product-catalog.md).

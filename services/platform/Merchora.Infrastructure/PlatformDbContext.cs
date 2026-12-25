@@ -89,6 +89,9 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         variant.HasIndex(v => new {v.TenantId,v.StoreId,v.SkuKey}).IsUnique();
         variant.HasIndex(v => new {v.TenantId,v.StoreId,v.DraftId,v.SizeKey,v.ColorKey}).IsUnique();
         variant.Property(v => v.Revision).IsConcurrencyToken();
+        variant.Property(v=>v.Stock).HasConversion(
+            v=>System.Text.Json.JsonSerializer.Serialize(v,(System.Text.Json.JsonSerializerOptions?)null),
+            v=>System.Text.Json.JsonSerializer.Deserialize<InventoryItem>(v,(System.Text.Json.JsonSerializerOptions?)null));
         variant.ToTable("ProductVariants");
 
         var availability = model.Entity<SourcingAvailability>();

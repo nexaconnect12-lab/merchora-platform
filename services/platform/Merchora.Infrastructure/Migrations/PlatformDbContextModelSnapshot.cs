@@ -419,6 +419,9 @@ namespace Merchora.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Stock")
+                        .HasColumnType("text");
+
                     b.HasKey("TenantId", "StoreId", "DraftId", "Id");
 
                     b.HasIndex("TenantId", "StoreId", "SkuKey")

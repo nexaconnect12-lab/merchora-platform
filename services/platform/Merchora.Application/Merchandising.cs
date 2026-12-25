@@ -2,8 +2,20 @@ using System.Text.Json.Serialization;
 
 namespace Merchora.Application;
 
-public sealed record VariantInfo(Guid Id,int Revision,string Size,string Color,string Sku,bool Archived);
-public sealed record MerchandisingView(string Name,int DraftRevision,VariantInfo[] Variants);
+public sealed record StockPin(Guid ShopId,int LinkRevision,int AvailabilityRevision);
+public sealed record InventoryItem(int Revision,int Quantity,long CountedAt,int VariantRevision,StockPin? Pin);
+public sealed record VariantInfo(Guid Id,int Revision,string Size,string Color,string Sku,bool Archived,
+    InventoryItem? Stock,int VerifiedQuantity);
+public sealed record MerchandisingView(string Name,int DraftRevision,VariantInfo[] Variants,
+    StockPin? Verification,long? ExpiresAt);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CountStock(Guid Id,int DraftRevision,int VariantRevision,[property: JsonRequired]int ExpectedRevision,
+    [property: JsonRequired]int Quantity,bool Counted,StockPin? Pin)
+{
+    public bool Valid() => Id!=Guid.Empty && DraftRevision>0 && VariantRevision>0 && Counted &&
+        ExpectedRevision is >=0 and <int.MaxValue && Quantity is >=0 and <=1000000 && (Quantity==0 || Pin!=null);
+}
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SaveVariant(Guid Id,int DraftRevision,[property: JsonRequired]int ExpectedRevision,
@@ -17,5 +29,6 @@ public sealed record SaveVariant(Guid Id,int DraftRevision,[property: JsonRequir
 public interface IMerchandising
 {
     Task<MerchandisingView?> Workspace(IdentityKey actor,Guid tenant,Guid store,Guid draft,CancellationToken ct);
+    Task<SourceResult> RecordStock(IdentityKey actor,Guid tenant,Guid store,Guid draft,CountStock input,CancellationToken ct);
     Task<SourceResult> ChangeVariant(IdentityKey actor,Guid tenant,Guid store,Guid draft,SaveVariant input,CancellationToken ct);
 }

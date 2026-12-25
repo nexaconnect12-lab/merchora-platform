@@ -17,6 +17,7 @@ internal sealed class ProductVariant
     public string ColorKey { get; set; } = "";
     public string SkuKey { get; set; } = "";
     public bool Archived { get; set; }
+    public InventoryItem? Stock { get; set; }
 }
 
 public sealed partial class Studio : IMerchandising
@@ -30,13 +31,48 @@ public sealed partial class Studio : IMerchandising
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Stores\" WHERE \"TenantId\"={tenant} AND \"Id\"={store} FOR NO KEY UPDATE",ct);
     }
 
-    public Task<MerchandisingView?> Workspace(IdentityKey actor,Guid tenant,Guid store,Guid draft,CancellationToken ct) =>
-        Scoped(actor,tenant,store).AsNoTracking().Where(d => d.Id == draft)
-            .Select(d => new MerchandisingView(d.Name,d.Revision,db.Set<ProductVariant>()
-                .Where(v => v.TenantId == d.TenantId && v.StoreId == d.StoreId && v.DraftId == d.Id)
-                .OrderBy(v => v.Archived).ThenBy(v => v.SkuKey)
-                .Select(v => new VariantInfo(v.Id,v.Revision,v.Size,v.Color,v.Sku,v.Archived)).ToArray()))
-            .SingleOrDefaultAsync(ct);
+    private static StockPin? Verification(AvailabilityView? source) =>
+        source?.Configuration is { EligibleForInventoryReview:true } check
+            ? new(source.Shop.Id,source.SourceRevision,check.Revision) : null;
+
+    public async Task<MerchandisingView?> Workspace(IdentityKey actor,Guid tenant,Guid store,Guid draft,CancellationToken ct)
+    {
+        await using var snapshot=db.Database.IsNpgsql()
+            ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead,ct)
+            : await db.Database.BeginTransactionAsync(ct);
+        return await LoadWorkspace(actor,tenant,store,draft,ct);
+    }
+
+    private async Task<MerchandisingView?> LoadWorkspace(IdentityKey actor,Guid tenant,Guid store,Guid draft,CancellationToken ct)
+    {
+        var product=await Scoped(actor,tenant,store).Where(d=>d.Id==draft)
+            .Select(d=>new {d.Name,d.Revision}).SingleOrDefaultAsync(ct);
+        if(product==null) return null;
+        var rows=await Options(tenant,store,draft).AsNoTracking().OrderBy(v=>v.Archived).ThenBy(v=>v.SkuKey).ToArrayAsync(ct);
+        var source=await ReadAvailability(actor,tenant,store,draft,ct);
+        var pin=Verification(source);
+        var variants=rows.Select(v=>new VariantInfo(v.Id,v.Revision,v.Size,v.Color,v.Sku,v.Archived,v.Stock,
+            !v.Archived && pin!=null && v.Stock is {} stock && stock.Pin==pin && stock.VariantRevision==v.Revision
+                ? stock.Quantity : 0)).ToArray();
+        return new(product.Name,product.Revision,variants,pin,source?.Configuration?.ExpiresAt);
+    }
+
+    public async Task<SourceResult> RecordStock(IdentityKey actor,Guid tenant,Guid store,Guid draft,CountStock input,CancellationToken ct)
+    {
+        await using var tx=await db.Database.BeginTransactionAsync(ct);
+        var revision=await LockSourcing(actor,tenant,store,draft,ct);
+        if(revision==null) return SourceResult.Missing;
+        var row=await Options(tenant,store,draft).AsTracking().SingleOrDefaultAsync(v=>v.Id==input.Id,ct);
+        if(row==null) return SourceResult.Missing;
+        if(!input.Valid() || revision!=input.DraftRevision || row.Archived || row.Revision!=input.VariantRevision ||
+            (row.Stock?.Revision??0)!=input.ExpectedRevision) return SourceResult.Conflict;
+        var pin=Verification(await ReadAvailability(actor,tenant,store,draft,ct));
+        if(input.Quantity>0 && (pin==null || input.Pin!=pin)) return SourceResult.Conflict;
+        row.Stock=new(input.ExpectedRevision+1,input.Quantity,AvailabilityTime(),row.Revision,pin);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return SourceResult.Saved;
+    }
 
     public async Task<SourceResult> ChangeVariant(IdentityKey actor,Guid tenant,Guid store,Guid draft,SaveVariant input,CancellationToken ct)
     {
