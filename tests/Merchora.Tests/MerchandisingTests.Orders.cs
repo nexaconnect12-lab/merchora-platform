@@ -90,4 +90,35 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.OK,await f.Post(path,new OrderDecision(a.Id,2,"accept",true)));
         Assert.Equal(120.50m,Assert.Single((await f.Client.GetFromJsonAsync<OrderDesk>(route))!.Orders).Quote);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SimulatedFulfilmentIsOrderedAndRefundReleasesOnlyBeforeShipment(bool refund)
+    {
+        await using var f=new Fixture();
+        var route=f.Root+"/catalog/rehearsals";
+        var request=await PrepareRequest(f);
+        Assert.Equal(HttpStatusCode.OK,await f.Post(route,request));
+        Task<HttpStatusCode> Step(int rev,string action,string tracking="")=>
+            f.Post(route+"/decision",new OrderDecision(request.Id,rev,action,true,Tracking:tracking));
+        Assert.Equal(HttpStatusCode.Conflict,await Step(1,"pay"));
+        Assert.Equal(HttpStatusCode.OK,await Step(1,"reserve"));
+        Assert.Equal(HttpStatusCode.OK,await Step(2,"pay"));
+        Assert.Equal(HttpStatusCode.Conflict,await Step(3,"cancel"));
+        Assert.Equal(HttpStatusCode.OK,await Step(3,"pack"));
+        Assert.Equal(HttpStatusCode.BadRequest,await Step(4,"ship","actual"));
+        if(refund) Assert.Equal(HttpStatusCode.OK,await Step(4,"refund"));
+        else
+        {
+            Assert.Equal(HttpStatusCode.OK,await Step(4,"ship","TEST-123"));
+            Assert.Equal(HttpStatusCode.Conflict,await Step(5,"refund"));
+            Assert.Equal(HttpStatusCode.OK,await Step(5,"deliver"));
+        }
+        var receipt=Assert.Single((await f.Client.GetFromJsonAsync<OrderDesk>(route))!.Orders);
+        Assert.Equal(refund?"Refunded (mock)":"Delivered",receipt.Status);
+        Assert.Equal(refund?5:6,receipt.History.Length);
+        Assert.Equal(refund?"":"TEST-123",receipt.Tracking);
+        Assert.Equal(refund?HttpStatusCode.OK:HttpStatusCode.Conflict,await f.Post(route,request with {Id=Guid.NewGuid()}));
+    }
 }

@@ -15,3 +15,7 @@ Confirm a single-store cart with a demo address. The server reloads scoped offer
 ## Phase 6 · Slice 6 — Seller confirmation and test reservations
 
 Only current product approvers with editing rights may reserve, decline or quote. Store and draft locks serialize ready-stock acceptance. Active reservations reduce remaining preview quantities without changing physical counts. Requesters can cancel before packing. Pre-orders and personal shopping require explicit sourcing verification, a positive final quote and requester acceptance. Every acceptance checks current offers. Thirteen API and 124 Seller tests plus TypeScript passed.
+
+## Phase 6 · Slice 7 — Fulfilment and private activity inbox
+
+The store rehearsal inbox shows status changes on refresh, with an ordered activity history and simulated payment, packing, tracking and delivery. Only fixed TEST- tracking references are accepted. A simulated refund before shipment releases the hold. Shipped and delivered quantities remain consumed in this rehearsal store. No provider traffic, notifications outside the app, live payments or shipments. Fifteen scoped API tests, TypeScript, 124 Seller tests and browser checks passed.

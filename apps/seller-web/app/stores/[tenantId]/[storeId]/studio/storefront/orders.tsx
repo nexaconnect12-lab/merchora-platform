@@ -47,6 +47,8 @@ export function Checkout({lines,send,storage,clear}:{lines:Line[];send:Send;stor
 export function Orders({desk,send}:{desk:Desk;send:Send}){
   return <section className="form-panel" style={{overflowWrap:'anywhere'}}>
     <h2>Test order history</h2>
+    <p>{desk.canConfirm?'Seller and requester':'Requester'} inbox · refresh for updates. Only simulated payments and shipments.</p>
+    <button className="secondary" onClick={()=>location.reload()}>Refresh updates</button>
     {!desk.orders.length && <p>No test requests yet.</p>}
     {desk.orders.map(r=><article key={r.id}>
       <h3>{r.status} · {r.id.slice(0,8)}</h3>
@@ -54,6 +56,11 @@ export function Orders({desk,send}:{desk:Desk;send:Send}){
       {r.lines.map((l,i)=><p key={i}>{l.title} {l.size} {l.color} · {l.input.quantity} × {l.input.price}</p>)}
       <p>Subtotal · {r.currency} {r.total}</p>
       {r.quote!==null && <p>Final quote · {r.currency} {r.quote}</p>}
+      <p>Payment · {r.status==='Refunded (mock)'?'Refunded (mock)':r.history.some(h=>h.status==='Paid (mock)')?'Paid (mock)':'Unpaid'}</p>
+      {r.tracking && <p>Test tracking · {r.tracking}</p>}
+      <details><summary>Activity ({r.history.length})</summary>
+        <ol>{r.history.map((h,i)=><li key={i}>{h.status} · <time dateTime={h.at}>{h.at}</time></li>)}</ol>
+      </details>
       <Actions r={r} seller={desk.canConfirm} send={send}/>
     </article>)}
   </section>;
@@ -68,6 +75,11 @@ function Actions({r,seller,send}:{r:Receipt;seller:boolean;send:Send}){
     else actions.quote='Confirm sourcing and quote final price';
   }
   if(seller && ['Requested','Quoted'].includes(r.status)) actions.decline='Decline request';
+  if(seller && r.status==='Accepted') actions.pay='Record mock payment';
+  if(seller && r.status==='Paid (mock)') actions.pack='Start packing';
+  if(seller && ['Paid (mock)','Packing'].includes(r.status)) actions.refund='Simulate refund and release';
+  if(seller && r.status==='Packing') actions.ship='Simulate shipment';
+  if(seller && r.status==='Shipped') actions.deliver='Mark delivered';
   if(r.mine && r.status==='Quoted') actions.accept='Accept final quote';
   if(r.mine && ['Requested','Quoted','Accepted'].includes(r.status)) actions.cancel='Cancel request';
   return <>
@@ -78,12 +90,13 @@ function Actions({r,seller,send}:{r:Receipt;seller:boolean;send:Send}){
         const data=new FormData(e.currentTarget);
         lock(true);
         try{
-          const status=await send({id:r.id,revision:r.revision,action,confirmed:data.has('confirm'),amount:data.get('amount')??''},true);
+          const status=await send({id:r.id,revision:r.revision,action,confirmed:data.has('confirm'),amount:data.get('amount')??'',tracking:data.get('tracking')??''},true);
           if(status===200) location.reload();
           else say('Check current permissions, stock and order history. Reload before retrying.');
         }catch{say('Outcome unknown. Reload to check order history.');}
         finally{lock(false);}
       }}>
+        {action==='ship' && <label className="field">Test tracking reference<input name="tracking" required maxLength={32} pattern="TEST-[A-Za-z0-9\\-]+" placeholder="TEST-100"/></label>}
         {action==='quote' && <label className="field">Final total ({r.currency})<input required name="amount" inputMode="decimal" maxLength={18}/></label>}
         <label><input name="confirm" type="checkbox" required/> {action==='quote'?'I verified sourcing availability and this price.':'I confirm this test action.'}</label>
         <button disabled={busy}>Confirm · {label}</button>

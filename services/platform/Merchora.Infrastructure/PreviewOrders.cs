@@ -83,7 +83,7 @@ public sealed partial class Studio : IPreviewOrders
     {
         var all=await Orders(tenant,store).AsNoTracking().ToArrayAsync(ct);
         return all.Select(o=>o.Read()).Where(r=>r.Mode=="ready-stock" &&
-            r.Status is "Accepted" or "Packing" or "Shipped" or "Delivered")
+            r.Status is "Paid (mock)" or "Accepted" or "Packing" or "Shipped" or "Delivered")
             .SelectMany(r=>r.Lines).GroupBy(l=>l.Input.Variant).ToDictionary(g=>g.Key,g=>g.Sum(l=>l.Input.Quantity));
     }
 
@@ -107,6 +107,11 @@ public sealed partial class Studio : IPreviewOrders
             "accept" when receipt.Status=="Quoted"=>"Accepted",
             "cancel" when receipt.Status is "Requested" or "Quoted" or "Accepted"=>"Cancelled",
             "decline" when receipt.Status is "Requested" or "Quoted"=>"Declined",
+            "pay" when receipt.Status=="Accepted"=>"Paid (mock)",
+            "refund" when receipt.Status is "Paid (mock)" or "Packing"=>"Refunded (mock)",
+            "pack" when receipt.Status=="Paid (mock)"=>"Packing",
+            "ship" when receipt.Status=="Packing"=>"Shipped",
+            "deliver" when receipt.Status=="Shipped"=>"Delivered",
             _=>null
         };
         if(status==null) return SourceResult.Conflict;
@@ -122,6 +127,7 @@ public sealed partial class Studio : IPreviewOrders
         }
         row.Revision++;
         row.ReceiptJson=JsonSerializer.Serialize(receipt with {Revision=row.Revision,Status=status,Quote=quote,
+            Tracking=decision.Action=="ship"?decision.Tracking:receipt.Tracking,
             History=[..receipt.History,new(status,(clock??TimeProvider.System).GetUtcNow())]});
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

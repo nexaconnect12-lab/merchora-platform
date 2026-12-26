@@ -31,6 +31,8 @@ public interface IPreviewOrders
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record OrderDecision(Guid Id,int Revision,string Action,bool Confirmed,string Amount="",string Tracking="")
 {
-    public bool Valid()=>Id!=Guid.Empty && Revision>0 && Confirmed && Tracking=="" &&
-        (Action=="quote" ? Amount is {Length:>0 and <=18} : Amount=="" && Action is "reserve" or "accept" or "cancel" or "decline");
+    public bool Valid()=>Id!=Guid.Empty && Revision>0 && Confirmed &&
+        (Action=="ship"?Tracking is {Length:>=6 and <=32} && Tracking.StartsWith("TEST-",StringComparison.Ordinal) &&
+            Tracking.All(c=>char.IsAsciiLetterOrDigit(c)||c=='-'):Tracking=="") &&
+        (Action=="quote" ? Amount is {Length:>0 and <=18} : Amount=="" && Action is "reserve" or "accept" or "cancel" or "decline" or "pay" or "refund" or "pack" or "ship" or "deliver");
 }
