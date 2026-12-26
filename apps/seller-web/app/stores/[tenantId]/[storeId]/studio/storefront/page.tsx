@@ -1,8 +1,10 @@
+import {headers} from 'next/headers';
+import {Orders,type Desk} from './orders';
 import {createHash} from 'node:crypto';
 import {notFound,redirect} from 'next/navigation';
 import {formContext} from '../../../../../../lib/setup-server.ts';
-import {isId} from '../../../../../../lib/setup-validation.ts';
-import {ApiFailure,sellerCommand} from '../../../../../../lib/server.ts';
+import {isId,matchesToken} from '../../../../../../lib/setup-validation.ts';
+import {ApiFailure,sellerCommand,sellerApi,settings} from '../../../../../../lib/server.ts';
 import Window,{type Shop} from './window';
 
 export const dynamic='force-dynamic';
@@ -20,8 +22,22 @@ export default async function Preview({params,searchParams}:{
   const root=`/api/tenants/${tenantId}/stores/${storeId}/studio/drafts/catalog/`;
   const auth=await formContext(root+'preview');
   if(!auth) redirect('/');
+  const route=root+'rehearsals';
+  const token=(await formContext(route))?.csrf;
+  async function send(input:object){
+    'use server';
+    const active=await formContext(route);
+    const h=await headers();
+    if(!active || !token || h.get('origin')!==settings().origin || h.get('sec-fetch-site')==='cross-site' ||
+      !matchesToken(active.csrf,token)) return 403;
+    try{await sellerCommand(route,active.session,'POST',input);return 200;}
+    catch(e){return e instanceof ApiFailure?e.status:503;}
+  }
+  let desk:Desk;
   let shop:Shop;
-  try{shop=await sellerCommand<Shop>(root+'preview',auth.session,'POST',{page,search:q.trim(),category:category.trim(),mode,sort,product});}
+  try{
+    desk=await sellerApi<Desk>(route,auth.session);
+    shop=await sellerCommand<Shop>(root+'preview',auth.session,'POST',{page,search:q.trim(),category:category.trim(),mode,sort,product});}
   catch(e){
     if(e instanceof ApiFailure && e.status===401) redirect('/');
     if(e instanceof ApiFailure && [403,404].includes(e.status)) notFound();
@@ -30,5 +46,5 @@ export default async function Preview({params,searchParams}:{
   const studio=`/stores/${tenantId}/${storeId}/studio`;
   return <main><a className="text-link" href={studio+'/catalog'}>← Private catalog</a>
     <p>Private storefront preview · visible to authorized store editors only</p>
-    <Window scope={createHash('sha256').update('shop/'+auth.csrf).digest('hex')} filters={{q,category,mode,sort,product}} shop={shop} studio={studio} page={page}/></main>;
+    <Window send={send} scope={createHash('sha256').update('shop/'+auth.csrf).digest('hex')} filters={{q,category,mode,sort,product}} shop={shop} studio={studio} page={page}/><Orders desk={desk}/></main>;
 }

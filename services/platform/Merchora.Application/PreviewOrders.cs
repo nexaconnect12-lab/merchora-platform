@@ -1,0 +1,28 @@
+using System.Text.Json.Serialization;
+
+namespace Merchora.Application;
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RequestedLine(Guid Product,Guid Draft,Guid Variant,int Revision,int Listing,int Quantity,string Price,string Currency)
+{
+    public bool Valid()=>Product!=Guid.Empty && Draft!=Guid.Empty && Variant!=Guid.Empty && Revision>0 && Listing>0 &&
+        Quantity is >=1 and <=99 && Price is {Length:>0 and <=24} && Currency is {Length:3};
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record PreviewRequest(Guid Id,string Address,RequestedLine[] Lines,bool Confirmed)
+{
+    public bool Valid()=>Id!=Guid.Empty && Confirmed && Address is "Demo home" or "Demo office" &&
+        Lines is {Length:>=1 and <=10} && Lines.All(l=>l!=null && l.Valid()) &&
+        Lines.Select(l=>l.Variant).Distinct().Count()==Lines.Length && Lines.Select(l=>l.Currency).Distinct().Count()==1;
+}
+public sealed record PreviewLine(RequestedLine Input,string Title,string Size,string Color);
+public sealed record OrderEvent(string Status,DateTimeOffset At);
+public sealed record PreviewReceipt(Guid Id,int Revision,string Address,string Mode,string Status,PreviewLine[] Lines,
+    decimal Total,string Currency,OrderEvent[] History,string Tracking="",decimal? Quote=null,bool Mine=false);
+public sealed record OrderDesk(bool CanConfirm,PreviewReceipt[] Orders);
+public interface IPreviewOrders
+{
+    Task<OrderDesk?> Desk(IdentityKey actor,Guid tenant,Guid store,CancellationToken ct);
+    Task<SourceResult> Request(IdentityKey actor,Guid tenant,Guid store,PreviewRequest request,CancellationToken ct);
+}

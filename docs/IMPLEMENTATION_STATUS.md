@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 6 · Slice 5 — Persistent private order requests
+
+Confirm a single-store cart with a demo address. The server reloads scoped offers under locks, checks exact revision, currency and price, and stores a private receipt with a creator-bound replay key. Retry an unchanged uncertain request in the same tab. The development fixture caps history at 100 orders per store. Editors see their own orders and product approvers with editing access see the store queue. Ten scoped API tests, 124 Seller tests, Chromium and TypeScript passed. See [module notes](modules/order-management.md).
+
 ## Phase 6 · Slice 4 — Single-store preview cart
 
 Add up to ten variants of one mode and currency. The tab keeps cart snapshots for browsing between pages. Edit quantities, remove lines or clear the cart. Totals use integer minor units. No reservations occur in the cart. TypeScript, 123 tests and Chromium reload and isolation checks passed. See [module notes](modules/customer-shopping.md).

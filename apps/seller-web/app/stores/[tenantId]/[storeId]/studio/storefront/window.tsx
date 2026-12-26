@@ -1,11 +1,12 @@
 'use client';
+import {Checkout,type Send} from './orders';
 import {add,total,type Line} from '../../../../../../lib/cart.ts';
 import {useEffect,useState} from 'react';
 export type Option={id:string;size:string;color:string;currency:string;price:string;available:number|null};
 export type Item={id:string;draftId:string;revision:number;listingRevision:number;title:string;description:string;
   category:string;brand:string;model:string;mode:string;photo:number;options:Option[]};
 export type Shop={name:string;slug:string;items:Item[];more:boolean};
-export default function Window({shop,studio,page,filters,scope}:{scope:string;filters:{q:string;category:string;mode:string;sort:string;product?:string};shop:Shop;studio:string;page:number}){
+export default function Window({shop,studio,page,filters,scope,send}:{send:Send;scope:string;filters:{q:string;category:string;mode:string;sort:string;product?:string};shop:Shop;studio:string;page:number}){
   const cartKey='preview-cart.'+scope;
   const [cart,replace]=useState<Line[]>([]);
   const [notice,say]=useState('');
@@ -82,7 +83,8 @@ export default function Window({shop,studio,page,filters,scope}:{scope:string;fi
         <button className="secondary" onClick={()=>change(cart.filter(v=>v!==l))}>Remove</button></div>)}
       {!!cart.length && <><h3>Estimated subtotal · {total(cart)}</h3>
         <p>Prices and quantities will be checked again. No stock is reserved.</p>
-        <button onClick={()=>change([])}>Clear cart</button></>}
+        <button onClick={()=>change([])}>Clear cart</button>
+        <Checkout storage={cartKey} lines={cart} send={send} clear={()=>change([])}/></>}
     </aside>
     <nav>{page>1 && <a href={browse(page-1)}>Previous</a>} Page {page} {shop.more && <a href={browse(page+1)}>Next</a>}</nav>
   </section>;

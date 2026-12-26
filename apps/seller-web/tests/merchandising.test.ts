@@ -17,3 +17,11 @@ test('The private catalog has no route for publishing, dispatching or ordering',
     }
   }
 });
+test('test order routes have no guest, payment, or publication counterpart',()=>{
+  const id='00000000-0000-4000-8000-000000000001';
+  const route='/api/tenants/'+id+'/stores/'+id+'/studio/drafts/catalog/rehearsals';
+  for(const method of ['GET','POST','PUT','DELETE']){
+    assert.equal(allowedApiRequest(method,route),method==='GET'||method==='POST');
+    for(const suffix of ['/pay','/publish','/guest','/../orders']) assert.equal(allowedApiRequest(method,route+suffix),false);
+  }
+});

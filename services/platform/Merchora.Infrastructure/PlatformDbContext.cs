@@ -83,6 +83,12 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
         SyncStorage.Configure(model);
+        var rehearsal=model.Entity<PreviewOrder>();
+        rehearsal.ToTable("PreviewOrders");
+        rehearsal.HasKey(o=>new {o.TenantId,o.StoreId,o.Id});
+        rehearsal.Property(o=>o.Revision).IsConcurrencyToken();
+        rehearsal.HasOne<Store>().WithMany().HasForeignKey(o=>new {o.TenantId,o.StoreId})
+            .HasPrincipalKey(s=>new {s.TenantId,s.Id}).OnDelete(DeleteBehavior.Restrict);
         var master=model.Entity<CatalogProduct>();
         master.HasKey(p=>new {p.TenantId,p.StoreId,p.Id});
         master.HasIndex(p=>new {p.TenantId,p.StoreId,p.DraftId}).IsUnique();
