@@ -17,7 +17,7 @@ export function mapped(p:Product,m:Mapping){
 }
 
 export type Entry=Product & {mapping:ReturnType<typeof mapped>;image:string};
-export const names:Record<Channel,string>={store:'Store',shopee:'Shopee',tiktok:'TikTok Shop'};
+export const names:Record<Channel,string>={store:'Store',lazada:'Lazada',shopee:'Shopee',tiktok:'TikTok Shop'};
 
 // These are manual transfer worksheets. Keep identifiers and decimal amounts as text.
 export function worksheet(channel:Channel,products:Entry[]){
@@ -29,6 +29,10 @@ export function worksheet(channel:Channel,products:Entry[]){
     const variants=p.variants.map(v=>({sellerSku:v.sku,options:[{name:'Size',value:v.size},{name:'Color',value:v.color}]
       .filter(o=>o.value),sellingPrice:{currency:v.currency,amount:v.price},availableStock:v.stock}));
     switch(channel){
+      case 'lazada':return {primaryCategory:m.category,attributes:{name:title,brand:m.brand,description,
+        specifications:m.properties},images:[p.image],fulfilment:p.mode,
+        offers:p.variants.map(v=>({sellerSku:v.sku,colorFamily:v.color,size:v.size,quantity:v.stock,
+          price:v.price,currency:v.currency,packageWeightKg:m.shipping.grams/1000,delivery:m.shipping.service}))};
       case 'shopee':{
         const tiers=(['size','color'] as const).map(key=>({key,options:[...new Set(p.variants.map(v=>v[key]))]}))
           .filter(t=>t.options.some(Boolean));

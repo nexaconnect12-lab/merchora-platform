@@ -23,3 +23,7 @@ Choose TikTok Shop after approving the corresponding listing. The additional JSO
 ## Phase 5 · Slice 4 — Shopee manual worksheet
 
 Shopee models reference consistent size and color option indexes. A partially filled tier blocks export. Shipping weight is converted from grams to kilograms. TypeScript and 120 Seller tests passed.
+
+## Phase 5 · Slice 5 — Lazada manual worksheet
+
+Lazada groups delivery details, package weight, color, size, selling price and quantity under each seller SKU. Pre-orders carry a null quantity. TypeScript and 121 Seller tests passed.

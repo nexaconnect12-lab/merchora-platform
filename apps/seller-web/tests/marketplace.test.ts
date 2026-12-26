@@ -33,3 +33,11 @@ test('Shopee builds consistent variation indexes and kilogram weights',()=>{
   assert.equal(row.weightKg,0.2);
   assert.throws(()=>worksheet('shopee',[{...entry,variants:[...entry.variants,{...second,size:''}]}]));
 });
+test('Lazada keeps fulfilment and delivery on unstocked offers without inventing quantity',()=>{
+  const row=worksheet('lazada',[{...entry,mode:'pre-order',variants:[{...entry.variants[0],stock:null}]}])!.rows[0];
+  assert.ok(row.offers);
+  assert.equal(row.offers[0].quantity,null);
+  assert.equal(row.offers[0].delivery,'Parcel');
+  assert.equal(row.offers[0].sellerSku,'P1');
+  assert.equal(row.attributes.name,entry.title);
+});
