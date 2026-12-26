@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 7 · Slice 1 — Flutter foundation
+
+Separate Android and iOS targets with Discover, Cart, Orders, Inbox and Account navigation. Flutter analysis and the signed-out navigation test passed. See [module notes](modules/customer-mobile.md).
+
 ## Phase 6 · Slice 8 — Private rehearsal closeout
 
 2026-12-26. The owner approved closing Phase 6 for private Seller web rehearsals if regression, browser and live PostgreSQL checks passed. [Slice 8 acceptance](PHASE_6_ACCEPTANCE.md) passed. Public storefronts, guest access, real customers, live orders, payments, delivery and external notifications remain separate. Paid AI, publication and managed scopes remain disabled.
