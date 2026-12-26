@@ -1,3 +1,4 @@
+import 'orders.dart';
 import 'cart.dart';
 import 'discover.dart';
 
@@ -89,7 +90,9 @@ class _Home extends State<CustomerHome> {
           if (tab == 0)
             const SizedBox.shrink()
           else if (tab == 1)
-            const CartView()
+            CartView(user)
+          else if (tab == 2 && user?.signedIn == true)
+            Orders(user!)
           else if (tab == 4 && user != null) ...[
             Text(user.signedIn ? 'Signed in' : 'Signed out'),
             FilledButton(

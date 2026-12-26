@@ -43,7 +43,9 @@ void main() {
         Browser(),
         vault,
         transport: (token, path, body) async {
-          expect(path, '/account');
+          if (path == '/orders') {
+            return {'orders': []};
+          }
           if (denied) throw Unauthorized();
           return {'realm': realm, 'subject': 'fixture'};
         },

@@ -1,3 +1,7 @@
+import 'dart:math';
+
+import 'customer.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
@@ -5,6 +9,29 @@ import 'catalog.dart';
 typedef Line = ({Product product, Variant variant, int quantity});
 
 class Cart extends ChangeNotifier {
+  String? pending;
+  String address = 'Demo home';
+  Data request() {
+    final random = Random.secure();
+    String hex(int length) => List.generate(
+      length,
+      (_) => random.nextInt(16).toRadixString(16),
+    ).join();
+    pending ??= '${hex(8)}-${hex(4)}-4${hex(3)}-8${hex(3)}-${hex(12)}';
+    return {
+      'id': pending,
+      'address': address,
+      'lines': [
+        for (final l in lines)
+          {
+            'id': l.variant.id,
+            'quantity': l.quantity,
+            'cents': l.variant.cents,
+          },
+      ],
+    };
+  }
+
   final _lines = <String, Line>{};
   Iterable<Line> get lines => _lines.values;
   int get total =>
@@ -26,6 +53,7 @@ class Cart extends ChangeNotifier {
       return 'Quantity limit reached.';
     }
     _lines[v.id] = (product: product, variant: v, quantity: count);
+    pending = null;
     notifyListeners();
     return null;
   }
@@ -40,11 +68,13 @@ class Cart extends ChangeNotifier {
         quantity: l.quantity - 1,
       );
     }
+    pending = null;
     notifyListeners();
   }
 
   void clear() {
     _lines.clear();
+    pending = null;
     notifyListeners();
   }
 }
@@ -57,7 +87,8 @@ class Basket extends InheritedNotifier<Cart> {
 }
 
 class CartView extends StatelessWidget {
-  const CartView({super.key});
+  final Customer? user;
+  const CartView(this.user, {super.key});
   @override
   Widget build(BuildContext context) {
     final cart = Basket.of(context);
@@ -107,8 +138,78 @@ class CartView extends StatelessWidget {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         TextButton(onPressed: cart.clear, child: const Text('Clear cart')),
-        const Text(
-          'No stock reserved. Sign in under Account to request a test order.',
+        if (user?.signedIn != true)
+          const Text(
+            'No stock reserved. Sign in under Account to request a test order.',
+          )
+        else
+          Checkout(user!, cart),
+      ],
+    );
+  }
+}
+
+class Checkout extends StatefulWidget {
+  final Customer user;
+  final Cart cart;
+  const Checkout(this.user, this.cart, {super.key});
+  @override
+  State<Checkout> createState() => _Checkout();
+}
+
+class _Checkout extends State<Checkout> {
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.cart, user = widget.user;
+    return Column(
+      children: [
+        DropdownButton<String>(
+          value: c.address,
+          items: [
+            for (final a in ['Demo home', 'Demo office'])
+              DropdownMenuItem(value: a, child: Text(a)),
+          ],
+          onChanged: user.busy
+              ? null
+              : (a) => setState(() {
+                  c.address = a!;
+                  c.pending = null;
+                }),
+        ),
+        FilledButton(
+          onPressed: user.busy
+              ? null
+              : () async {
+                  final approved = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Confirm test order'),
+                      content: Text(
+                        '${usd(c.total)} · ${c.address}\nNo payment or delivery. Pre-orders need a final quote.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('Go back'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text('Submit request'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (approved == true && mounted && user.signedIn) {
+                    final body = c.request();
+                    await user.sync(
+                      order: body,
+                      done: () {
+                        if (c.pending == body['id']) c.clear();
+                      },
+                    );
+                  }
+                },
+          child: const Text('Review test order'),
         ),
       ],
     );

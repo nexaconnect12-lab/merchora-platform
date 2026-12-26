@@ -9,6 +9,8 @@ import 'session.dart';
 
 typedef Data = Map<String, dynamic>;
 
+class Conflict implements Exception {}
+
 class Unauthorized implements Exception {}
 
 typedef Transport = Future<Data> Function(
@@ -24,6 +26,32 @@ class Customer extends ChangeNotifier {
   final Transport? transport;
   Customer(this.config, this.provider, this.vault, {this.transport});
   Data? account;
+  List<Data> orders = [];
+  Future<Data> authorized(String path, Data? body) async {
+    final session = _session;
+    if (session == null || !signedIn) {
+      throw Unauthorized();
+    }
+    final result = await _request(session.accessToken, path, body);
+    if (session != _session || !signedIn) {
+      throw Unauthorized();
+    }
+    return result;
+  }
+
+  Future<void> sync({Data? order, Data? change, VoidCallback? done}) =>
+      _run(() async {
+        final result = await authorized(
+          change == null ? '/orders' : '/transition',
+          change ?? order,
+        );
+        orders = (result['orders'] as List).cast<Data>();
+        if (order != null && !orders.any((o) => o['id'] == order['id'])) {
+          throw const FormatException();
+        }
+        done?.call();
+        message = order == null ? '' : 'Test request saved. See Orders.';
+      });
   Session? _session;
   Timer? _expiry;
   bool busy = false;
@@ -50,6 +78,9 @@ class Customer extends ChangeNotifier {
       if (response.statusCode == 401 || response.statusCode == 403) {
         throw Unauthorized();
       }
+      if (response.statusCode == 409) {
+        throw Conflict();
+      }
       if (response.statusCode != 200) throw const FormatException();
       final bytes = <int>[];
       await for (final block in response.timeout(const Duration(seconds: 6))) {
@@ -65,6 +96,7 @@ class Customer extends ChangeNotifier {
   void _forget() {
     _expiry?.cancel();
     account = null;
+    orders = [];
     _session = null;
   }
 
@@ -75,6 +107,8 @@ class Customer extends ChangeNotifier {
     notifyListeners();
     try {
       await task();
+    } on Conflict {
+      message = 'Check stock or refresh Orders before retrying.';
     } on Unauthorized {
       _forget();
       message = 'Session ended. Sign in again.';
@@ -110,11 +144,14 @@ class Customer extends ChangeNotifier {
     if (data['subject'] is! String || data['realm'] != config.realm) {
       throw Unauthorized();
     }
+    final history = await _request(session.accessToken, '/orders', null);
+    final initial = (history['orders'] as List).cast<Data>();
     await vault.write(encodeSession(session, config));
     final left = session.expires.difference(DateTime.now().toUtc());
     if (left <= Duration.zero) throw Unauthorized();
     _session = session;
     account = data;
+    orders = initial;
     _expiry = Timer(left, () {
       _forget();
       message = 'Session expired.';

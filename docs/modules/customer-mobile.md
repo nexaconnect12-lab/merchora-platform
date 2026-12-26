@@ -21,3 +21,7 @@ Shop all products or browse one store. Filter by category and favorites, sort by
 ## Phase 7 · Slice 5 — Single-store cart
 
 Combine variants and edit quantities within one sample store and mode. Ready stock uses fixture limits and pre-orders allow up to ten units per variant. Totals use integer cents. Flutter analysis and seven tests passed.
+
+## Phase 7 · Slice 6 — Private checkout and order tracking
+
+Signed-in customers can review a test order with a synthetic address. A loopback-only in-memory fixture validates catalog prices, mode, stock and owner on every operation. Unchanged cart retries retain the same request ID. Explicit demo actions simulate a seller quote at the estimated price, shipment and delivery. No Seller data or payment provider is connected. Seven Flutter tests, analysis and dotnet fixture checks passed.

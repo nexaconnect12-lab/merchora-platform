@@ -16,9 +16,12 @@ void main() {
       expect(c.add(p[2], p[2].options.first), isNotNull);
       c.less(c.lines.first);
       expect(c.total, 1650);
+      final first = c.request();
+      expect(c.request()['id'], first['id']);
       c.clear();
       expect(c.total, 0);
       expect(c.add(p[1], p[1].options.first), isNull);
+      expect(c.request()['id'], isNot(first['id']));
     },
   );
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
 // Synthetic customer service. No connection to Seller, production storage or dispatch.
+if(args is ["--check"]){await FixtureChecks.Run();return;}
 var realm=Environment.GetEnvironmentVariable("CUSTOMER_TEST_REALM")??"";
 if(!Regex.IsMatch(realm,@"\Amerchora-customer-test-[a-f0-9]{16}\z")) throw new InvalidOperationException("Generated realm required.");
 var issuer="http://localhost:18880/realms/"+realm;
@@ -35,4 +36,8 @@ app.UseAuthorization();
 app.MapGet("/health",()=>new {realm});
 var customer=app.MapGroup("").RequireAuthorization();
 customer.MapGet("/account",(HttpContext c)=>new {realm,subject=c.User.FindFirst("sub")!.Value});
+var book=new Book(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"catalog.json")));
+customer.MapGet("/orders",(HttpContext c)=>book.List(c.User.FindFirst("sub")!.Value));
+customer.MapPost("/orders",(HttpContext c,Request input)=>book.Place(c.User.FindFirst("sub")!.Value,input));
+customer.MapPost("/transition",(HttpContext c,Change input)=>book.Move(c.User.FindFirst("sub")!.Value,input));
 app.Run();
