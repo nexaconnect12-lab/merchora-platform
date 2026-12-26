@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+The owner approved [Phase 8 isolated development closeout](PHASE_8_ACCEPTANCE.md) conditional on passing all six areas with deterministic providers, synthetic prices, simulated settlements and no external effects. Paid AI, publication and live commercial activation remain disabled.
+
 2026-12-26. The owner approved Phase 7 private Flutter development closeout upon successful regression, isolated API and Android emulator acceptance. [Slice 9 acceptance](PHASE_7_ACCEPTANCE.md) passed with synthetic stores and temporary test orders. Shared identity activation, actual Seller integration, iOS validation, external push, payments and release remain separate. Keep paid AI, publication and managed scopes disabled.
 
 2026-12-26. The owner approved closing Phase 6 for private Seller web rehearsals if regression, browser and live PostgreSQL checks passed. [Slice 8 acceptance](PHASE_6_ACCEPTANCE.md) passed. Public storefronts, guest access, real customers, live orders, payments, delivery and external notifications remain separate. Paid AI, publication and managed scopes remain disabled.

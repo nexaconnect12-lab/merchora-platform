@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 8 · Slice 7 — Integrated commercial acceptance
+
+The owner-approved isolated Phase 8 boundary passed all six areas in a joint Seller rehearsal. [Acceptance record](../PHASE_8_ACCEPTANCE.md) covers nine focused tests, 698 passing .NET tests with 513 skipped, no migration drift, web type checks and 124 passing web tests. Phase 9 has not started. Next is release-readiness review. Live commercial activation, paid AI and publication remain disabled. See [module notes](modules/commercial-rehearsal.md).
+
 ## Phase 8 · Slice 6 — Mock AI credit ledger
 
 Tenant invoice allowances support atomic holds, one completion per request, release on mock failure and term-bound usage history. Only deterministic zero-cost mock usage is accepted. The entitlement adapter is isolated from runtime registration. Next is integrated acceptance. See [module notes](modules/commercial-rehearsal.md).
