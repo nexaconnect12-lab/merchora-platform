@@ -17,6 +17,7 @@ public sealed class StoreMembership
 
 public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> options) : DbContext(options)
 {
+    public Task CheckCommercialSchema(CancellationToken ct)=>Set<CommercialEvent>().AsNoTracking().Take(0).ToListAsync(ct);
     public DbSet<StoreMembership> StoreMemberships => Set<StoreMembership>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     public DbSet<SellerProfile> SellerProfiles => Set<SellerProfile>();

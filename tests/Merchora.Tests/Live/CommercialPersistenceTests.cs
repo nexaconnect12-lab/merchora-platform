@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql;
 using System.Net;
 using System.Net.Http.Json;
 using Merchora.Application;
@@ -58,6 +61,18 @@ public sealed class CommercialPersistenceTests(LiveStack stack):IClassFixture<Li
             Assert.Single(view.Invoices);
             using var store=await Send(host,"/stores/"+grant.StoreId+"/history",owner);
             Assert.Equal(HttpStatusCode.OK,store.StatusCode);
+            // This schema belongs exclusively to the test. A downgrade must leave the populated journal intact.
+            await using(var isolated=stack.NewDb())
+            {
+                var migrations=isolated.Database.GetMigrations().ToArray();
+                var index=Array.FindIndex(migrations,m=>m.EndsWith("_CommercialEvents",StringComparison.Ordinal));
+                Assert.True(index>0);
+                var error=await Assert.ThrowsAsync<PostgresException>(()=>
+                    isolated.GetService<IMigrator>().MigrateAsync(migrations[index-1]));
+                Assert.Equal("P0001",error.SqlState);
+            }
+            using var preserved=await Send(host,"/trial",owner,trial);
+            Assert.Equal(original,await preserved.Content.ReadAsStringAsync());
             setup.Remove(await setup.TenantMembers.SingleAsync(m=>m.TenantId==grant.TenantId));
             await setup.SaveChangesAsync();
             using var revoked=await Send(host,"/trial",owner,trial);

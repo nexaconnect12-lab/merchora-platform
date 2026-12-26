@@ -1,6 +1,6 @@
 # Phase 9 release assessment
 
-Decision **HOLD**. The Customer client accepts generated debug realms only. Seller mobile covers private setup. The Seller web catalog is private. Commercial records are in memory and there is no production payment or settlement approval. No signed release candidate is identified.
+Decision **HOLD**. The Customer client now supports an opt-in HTTPS account profile alongside the generated debug realm. A real deployment and physical browser callback remain unverified. Seller mobile covers private setup. The Seller web catalog is private. Private commercial simulations now support [durable storage](modules/production-services.md). Live payment and settlement approval remains outstanding. No signed release candidate is identified.
 
 Run `node scripts/release/assessment.mjs --report` to identify the checkout and print all eleven unresolved release requirements. Without --report the command exits 2. This is a hard stop under the current publication restriction. It never reads credentials or changes a deployment.
 
@@ -34,4 +34,4 @@ See [devices](testing/release-devices.md), [distribution packets](deployment/sto
 
 Phase 9 remains open. No physical iPhone or Android acceptance, TestFlight distribution, store submission, live deployment, independent security assessment, production load certification, real beta, feedback or commercial launch occurred. The local tests provide no approval to send data or enroll people.
 
-Next prepare a supported release identity and durable service design. For each eventual candidate bind the evidence to commit and signed artifact digest. Record operators, review decisions, test dates, open incidents, monitoring thresholds and a rehearsed rollback owner. Stop for any missing evidence, unresolved critical finding or revoked consent. Require an explicit change to the publication restriction and independent launch signoff before any rollout.
+Next validate the new account profile against an authorized staging identity provider, rehearse the journal migration and restore on a staging clone and review operational controls. For each eventual candidate bind the evidence to commit and signed artifact digest. Record operators, review decisions, test dates, open incidents, monitoring thresholds and a rehearsed rollback owner. Stop for any missing evidence, unresolved critical finding or revoked consent. Require an explicit change to the publication restriction and independent launch signoff before any rollout.

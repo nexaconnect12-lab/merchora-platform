@@ -9,6 +9,19 @@ namespace Merchora.Tests;
 public sealed partial class CommercialTests
 {
     [Fact]
+    public async Task CommercialSchemaDriftRemovesReadiness()
+    {
+        await using var factory=new ApiFactory();
+        using var client=factory.CreateClient();
+        using var scope=factory.Services.CreateScope();
+        var db=scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(System.Net.HttpStatusCode.OK,(await client.GetAsync("/health/ready")).StatusCode);
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE \"CommercialEvents\" RENAME COLUMN \"Payload\" TO \"Unavailable\"");
+        Assert.Equal(System.Net.HttpStatusCode.ServiceUnavailable,(await client.GetAsync("/health/ready")).StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.OK,(await client.GetAsync("/health/live")).StatusCode);
+    }
+
+    [Fact]
     public async Task JournalReopensWithOriginalReceiptsAndChecksCurrentOwner()
     {
         await using var f=new ApiFactory{SeedStore=true};

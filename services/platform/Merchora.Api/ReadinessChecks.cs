@@ -18,6 +18,7 @@ public sealed class DatabaseReadinessCheck(PlatformDbContext db) : IHealthCheck
             var applied = (await db.Database.GetAppliedMigrationsAsync(cancellationToken)).Order().ToArray();
             if (expected.Length == 0 || !expected.SequenceEqual(applied)) return Unavailable();
             // Validate all mapped columns without reading or returning business rows.
+            await db.CheckCommercialSchema(cancellationToken);
             await db.StoreMemberships.AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.UserProfiles.AsNoTracking().Take(0).ToListAsync(cancellationToken);
             await db.SellerProfiles.AsNoTracking().Take(0).ToListAsync(cancellationToken);
