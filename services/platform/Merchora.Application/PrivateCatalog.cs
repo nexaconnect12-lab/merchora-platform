@@ -21,6 +21,17 @@ public sealed record CatalogBatch(CatalogRef[] Items,[property:JsonRequired]bool
 }
 public interface IPrivateCatalog
 {
+    Task<ShopWindow?> PreviewShop(IdentityKey actor,Guid tenant,Guid store,ShopQuery query,CancellationToken ct);
     Task<CatalogPage?> SearchCatalog(IdentityKey actor,Guid tenant,Guid store,CatalogQuery input,CancellationToken ct);
     Task<SourceResult> BatchCatalog(IdentityKey actor,Guid tenant,Guid store,CatalogBatch input,CancellationToken ct);
 }
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ShopQuery(int Page)
+{
+    public bool Valid()=>Page is >=1 and <=1000000;
+}
+public sealed record ShopOption(Guid Id,string Size,string Color,string Price,string Currency,int? Available);
+public sealed record ShopItem(Guid Id,Guid DraftId,int Revision,int ListingRevision,string Title,string Description,
+    string Brand,string Category,string Model,string Mode,int Photo,ShopOption[] Options);
+public sealed record ShopWindow(string Name,string Slug,ShopItem[] Items,bool More);

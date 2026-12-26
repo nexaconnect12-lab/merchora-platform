@@ -65,5 +65,5 @@ export default async function CatalogPage({params}:{params:Promise<{tenantId:str
   }
   const scope=createHash('sha256').update('private-downloads/'+exportToken).digest('hex');
   return <main><a className="text-link" href={studio}>← Product Studio</a>
-    <h1>Private catalog</h1><Catalog scope={scope} inspect={inspect} initial={initial} defaults={query} run={run} studio={studio}/></main>;
+    <h1>Private catalog</h1><a className="text-link" href={studio+'/storefront'}>Preview storefront</a><Catalog scope={scope} inspect={inspect} initial={initial} defaults={query} run={run} studio={studio}/></main>;
 }

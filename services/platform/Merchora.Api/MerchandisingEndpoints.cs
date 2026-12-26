@@ -7,6 +7,13 @@ internal static class MerchandisingEndpoints
 {
     public static void MapMerchandising(this RouteGroupBuilder drafts)
     {
+        drafts.MapPost("/catalog/preview",async (Guid tenantId,Guid storeId,ShopQuery input,HttpContext context,IPrivateCatalog service,CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();
+            if (!input.Valid()) return Results.BadRequest();
+            var result=await service.PreviewShop(actor,tenantId,storeId,input,ct);
+            return result==null?Results.NotFound():Results.Ok(result);
+        }).WithMetadata(new RequestSizeLimitAttribute(2048));
         drafts.MapPost("/catalog/search",async (Guid tenantId,Guid storeId,CatalogQuery input,HttpContext context,IPrivateCatalog service,CancellationToken ct) =>
         {
             if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();

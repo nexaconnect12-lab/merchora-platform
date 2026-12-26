@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 6 · Slice 1 — Private storefront preview
+
+From the private catalog, open Preview storefront for grid and list views. A scoped read checks current editor access, active product, approval, photo, availability and prices. Only customer-facing fields and internal preview references cross this boundary. Unavailable entries are omitted from each twelve-candidate page. Nine API tests, TypeScript and 122 Seller tests passed. See [module notes](modules/customer-shopping.md).
+
 ## Phase 5 · Slice 8 — Private manual export closeout
 
 2026-12-26. The owner approved closing Phase 5 for private Seller web manual export if regression, browser ZIP and live Android emulator checks passed. [Slice 8 acceptance](PHASE_5_ACCEPTANCE.md) passed. Official templates, direct integrations, physical devices and release remain separate. Paid AI, publication and managed scopes remain disabled. No further owner closeout is pending for this scope. Phase 6 has not started.

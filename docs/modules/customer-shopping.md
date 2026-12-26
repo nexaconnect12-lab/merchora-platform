@@ -2,8 +2,12 @@
 
 Planned delivery: Phase 6 web; Phase 7 mobile. See the authoritative [roadmap](../DEVELOPMENT_ROADMAP.md).
 
-Current state: Not implemented.
+Phase 6 uses authenticated private previews only. Public discovery and guest access remain disabled.
 
 Requirements and next work: Provide guest store/product discovery and shareable URLs, search, variants, favorites and store following. Protected cart/orders/profile operations need authentication. Initially single-store checkout.
 
 Owner [agreement](../PROJECT_AGREEMENT.md) governs scope. Validate authorization, tenant/store isolation and affected documentation whenever this module changes.
+
+## Phase 6 · Slice 1 — Private storefront preview
+
+From the private catalog, open Preview storefront for grid and list views. A scoped read checks current editor access, active product, approval, photo, availability and prices. Only customer-facing fields and internal preview references cross this boundary. Unavailable entries are omitted from each twelve-candidate page. Nine API tests, TypeScript and 122 Seller tests passed.

@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Merchora.Application;
 using Merchora.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +16,9 @@ public sealed partial class MerchandisingTests
     {
         await using var f=new Fixture();
         await f.Start();
+        async Task<ShopWindow> Preview()=>(await (await f.Client.PostAsJsonAsync(f.Root+"/catalog/preview",new ShopQuery(1)))
+            .Content.ReadFromJsonAsync<ShopWindow>())!;
+        Assert.Empty((await Preview()).Items);
         var price=await PriceDraft(f);
         Assert.Equal(HttpStatusCode.OK,await f.Post(f.Draft+"/versions",new CreatePhotoVersion(Guid.NewGuid(),1,0,"preview",
             new PhotoEdit(0,0,256,256,0,256,"png"))));
@@ -51,8 +55,12 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.OK,await f.Post(url,approval));
         Assert.Equal(HttpStatusCode.Conflict,await f.Post(url,approval));
         Assert.Equal("Approved privately",(await Listing()).Status);
+        var offer=Assert.Single((await Preview()).Items);
+        Assert.Equal(3,Assert.Single(offer.Options).Available);
+        Assert.DoesNotContain("Cost",JsonSerializer.Serialize(offer));
         Assert.DoesNotContain("Profit",JsonSerializer.Serialize((await Listing()).Preview));
         Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/stock",count with {ExpectedRevision=1,Quantity=0}));
+        Assert.Empty((await Preview()).Items);
         var stale=await Listing();
         Assert.Equal("Needs review",stale.Status);
         Assert.Contains("Out of stock",stale.Blocker!);
