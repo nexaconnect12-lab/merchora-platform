@@ -19,3 +19,7 @@ Search approved titles, brand, category or model across catalog pages. Filter by
 ## Phase 6 · Slice 3 — Product details and preferences
 
 Switch variants to see their current price and verified quantity or an estimate requiring confirmation. Follow the preview store or mark favorites. Only identifiers persist within this tab and session. TypeScript, 122 Seller tests and mobile-width Chromium preference isolation passed.
+
+## Phase 6 · Slice 4 — Single-store preview cart
+
+Add up to ten variants of one mode and currency. The tab keeps cart snapshots for browsing between pages. Edit quantities, remove lines or clear the cart. Totals use integer minor units. No reservations occur in the cart. TypeScript, 123 tests and Chromium reload and isolation checks passed.

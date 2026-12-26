@@ -1,10 +1,31 @@
 'use client';
+import {add,total,type Line} from '../../../../../../lib/cart.ts';
 import {useEffect,useState} from 'react';
 export type Option={id:string;size:string;color:string;currency:string;price:string;available:number|null};
 export type Item={id:string;draftId:string;revision:number;listingRevision:number;title:string;description:string;
   category:string;brand:string;model:string;mode:string;photo:number;options:Option[]};
 export type Shop={name:string;slug:string;items:Item[];more:boolean};
 export default function Window({shop,studio,page,filters,scope}:{scope:string;filters:{q:string;category:string;mode:string;sort:string;product?:string};shop:Shop;studio:string;page:number}){
+  const cartKey='preview-cart.'+scope;
+  const [cart,replace]=useState<Line[]>([]);
+  const [notice,say]=useState('');
+  useEffect(()=>{
+    try{
+      const lines=JSON.parse(sessionStorage.getItem(cartKey)??'[]');
+      if(Array.isArray(lines) && lines.length<=10 && lines.every(l=>typeof l.title==='string' && typeof l.label==='string' &&
+        typeof l.variant==='string' && typeof l.price==='string' && typeof l.currency==='string')){
+        total(lines);replace(lines);
+      }
+    }catch{say('Saved cart unavailable.');}
+  },[cartKey]);
+  function change(lines:Line[]){
+    replace(lines);say('');
+    try{sessionStorage.setItem(cartKey,JSON.stringify(lines));}catch{say('Cart available on this page only.');}
+  }
+  function put(item:Item,option:Option){
+    try{change(add(cart,item,option));say('Added to preview cart.');}
+    catch(e){say((e as Error).message);}
+  }
   const [saved,setSaved]=useState<string[]>([]);
   const [favorites,filter]=useState(false);
   const key='shop.'+scope;
@@ -49,14 +70,25 @@ export default function Window({shop,studio,page,filters,scope}:{scope:string;fi
           src={studio+'/preview?id='+p.draftId+'&version='+p.photo}/>
         <h2><a href={'?product='+p.id}>{p.title}</a></h2><p>{p.brand} · {p.category}</p><p>{p.mode}</p>
         <button className="secondary" aria-pressed={saved.includes(p.id)} onClick={()=>toggle(p.id)}>{saved.includes(p.id)?'Remove favorite':'Add favorite'}</button>
-        <Details item={p}/>
+        <Details item={p} put={put}/>
       </article>)}
     </div>
+    <aside aria-label="Preview cart">
+      <h2>Preview cart ({cart.length})</h2>
+      <p role="status">{notice}</p>
+      {cart.map(l=><div key={l.variant}><p>{l.title} · {l.label} · {l.currency} {l.price}</p>
+        <label className="field">Quantity<select value={l.quantity} onChange={e=>change(cart.map(v=>v===l?{...v,quantity:Number(e.target.value)}:v))}>
+          {Array.from({length:Math.min(l.limit,99)},(_,i)=><option key={i}>{i+1}</option>)}</select></label>
+        <button className="secondary" onClick={()=>change(cart.filter(v=>v!==l))}>Remove</button></div>)}
+      {!!cart.length && <><h3>Estimated subtotal · {total(cart)}</h3>
+        <p>Prices and quantities will be checked again. No stock is reserved.</p>
+        <button onClick={()=>change([])}>Clear cart</button></>}
+    </aside>
     <nav>{page>1 && <a href={browse(page-1)}>Previous</a>} Page {page} {shop.more && <a href={browse(page+1)}>Next</a>}</nav>
   </section>;
 }
 
-function Details({item}:{item:Item}){
+function Details({item,put}:{item:Item;put:(p:Item,v:Option)=>void}){
   const [choice,select]=useState(item.options[0].id);
   const variant=item.options.find(o=>o.id===choice)??item.options[0];
   return <>
@@ -65,6 +97,7 @@ function Details({item}:{item:Item}){
     <label className="field">Choose variant<select value={variant.id} onChange={e=>select(e.target.value)}>
       {item.options.map(v=><option key={v.id} value={v.id}>{[v.size,v.color].filter(Boolean).join(' / ')||'Standard'}</option>)}
     </select></label>
+    <button disabled={variant.available===0} onClick={()=>put(item,variant)}>Add to cart</button>
     <strong>{variant.currency} {variant.price}</strong>
     <p>{variant.available===null?'Estimate · seller confirmation required':variant.available+' verified units'}</p>
   </>;

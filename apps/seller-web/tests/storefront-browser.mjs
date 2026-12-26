@@ -15,7 +15,8 @@ const bundle=await build({bundle:true,write:false,jsx:'automatic',stdin:{
 const browser=await chromium.launch();
 try{
   const page=await browser.newPage({viewport:{width:360,height:800}});
-  await page.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<main></main>'}));
+  page.setDefaultTimeout(4000);
+  await page.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><main></main>'}));
   async function open(hash=''){
     await page.goto('https://fixture.test/'+hash);
     await page.reload();
@@ -25,12 +26,16 @@ try{
   await open();
   await page.getByRole('combobox',{name:'Choose variant'}).selectOption('m');
   await expect(page.locator('strong')).toHaveText('USD 4.50');
+  await button('Add to cart').click();
+  await expect(page.getByText('Estimated subtotal · USD 4.50')).toBeVisible();
   await button('Follow store').click();
   await button('Add favorite').click();
   await open();
   await expect(button('Remove favorite')).toBeVisible();
+  await expect(button('Clear cart')).toBeVisible();
   await expect(button('Unfollow store')).toBeVisible();
   await open('#other');
+  await expect(button('Clear cart')).toHaveCount(0);
   await expect(button('Add favorite')).toBeVisible();
   await expect(button('Follow store')).toBeVisible();
   console.log('Private storefront browser checks passed');
