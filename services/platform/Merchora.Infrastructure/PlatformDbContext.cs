@@ -27,6 +27,14 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
     public DbSet<StoreConfiguration> StoreConfigurations => Set<StoreConfiguration>();
     protected override void OnModelCreating(ModelBuilder model)
     {
+        var events=model.Entity<CommercialEvent>();
+        events.ToTable("CommercialEvents");
+        events.HasKey(e=>new {e.Tenant,e.Sequence});
+        events.HasIndex(e=>new {e.Tenant,e.Operation}).IsUnique();
+        events.HasOne<Tenant>().WithMany().HasForeignKey(e=>e.Tenant).OnDelete(DeleteBehavior.Restrict);
+        events.HasOne<UserProfile>().WithMany().HasForeignKey(e=>e.Actor).OnDelete(DeleteBehavior.Restrict);
+        events.Property(e=>e.Kind).HasMaxLength(40);
+        events.Property(e=>e.Payload).HasMaxLength(65536);
         VerificationPersistenceModel.Configure(model, Database.IsNpgsql());
         ReviewPersistenceModel.Configure(model, Database.IsNpgsql());
         ReviewV2PersistenceModel.Configure(model, Database.IsNpgsql());

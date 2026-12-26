@@ -311,6 +311,46 @@ namespace Merchora.Infrastructure.Migrations
                     b.ToTable("CatalogProducts", (string)null);
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.CommercialEvent", b =>
+                {
+                    b.Property<Guid>("Tenant")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("Actor")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("Operation")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasMaxLength(65536)
+                        .HasColumnType("character varying(65536)");
+
+                    b.Property<Guid?>("Store")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Tenant", "Sequence");
+
+                    b.HasIndex("Actor");
+
+                    b.HasIndex("Tenant", "Operation")
+                        .IsUnique();
+
+                    b.ToTable("CommercialEvents", (string)null);
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.PhotoApproval", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -3299,6 +3339,21 @@ namespace Merchora.Infrastructure.Migrations
                     b.HasOne("Merchora.Infrastructure.StudioDraft", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.CommercialEvent", b =>
+                {
+                    b.HasOne("Merchora.Domain.UserProfile", null)
+                        .WithMany()
+                        .HasForeignKey("Actor")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Domain.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("Tenant")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
