@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Services slice 1 — Dedicated Customer bearer authentication
+
+Set CustomerIdentity__Issuer to a separate canonical HTTPS realm to enable GET /api/customer/account. It returns issuer and subject only. Requires RS256, an exclusive merchora-customer-api audience, merchora-customer-mobile authorized party and Bearer type. No shared identity settings changed. Next is Flutter sign-in. See [module notes](modules/production-services.md).
+
 ## Phase 9 · Slice 7 — Consolidated readiness and launch hold
 
 Local regression passed with 700 platform, 124 Seller web, 59 Flutter and six release-tool tests. 513 platform tests and one Flutter test skipped. Both Android vault checks passed separately. Phase 9 remains open for physical devices, production services, independent validation, distribution, trials and owner launch approval. No paid AI or publication. See [module notes](modules/release-readiness.md).
