@@ -4,6 +4,28 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('Seller price and pinned option survive checkout', () {
+    final p = Product({
+      'store': 'preview',
+      'title': 'Bag',
+      'category': 'Bag',
+      'description': 'Cotton',
+      'currency': 'THB',
+      'image': 'AA==',
+      'options': [
+        {'id': 'pin', 'label': 'M', 'stock': 1, 'cents': 10000},
+      ],
+    });
+    final c = Cart();
+    expect(c.add(p, p.options.single), isNull);
+    expect(money(c.total, p.currency), 'THB 100.00');
+    expect(c.request()['lines'].single, {
+      'id': 'pin',
+      'quantity': 1,
+      'cents': 10000,
+    });
+    expect(c.add(p, p.options.single), isNotNull);
+  });
   test(
     'quantities, fulfilment and store boundaries use integer cents',
     () async {

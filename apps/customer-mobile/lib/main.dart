@@ -115,7 +115,9 @@ class _Home extends State<CustomerHome> {
           Visibility(
             visible: tab == 0,
             maintainState: true,
-            child: Discovery(key: ValueKey(generation)),
+            child: Customer.linked
+                ? LinkedShop(user, key: ValueKey(generation))
+                : Discovery(key: ValueKey(generation)),
           ),
           if (tab == 0)
             const SizedBox.shrink()

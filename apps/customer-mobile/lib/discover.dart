@@ -1,3 +1,4 @@
+import 'customer.dart';
 import 'products.dart';
 
 import 'package:flutter/foundation.dart';
@@ -162,6 +163,53 @@ class _Discovery extends State<Discovery> {
               ),
             ),
           ),
+      ],
+    );
+  }
+}
+
+class LinkedShop extends StatefulWidget {
+  final Customer? user;
+  const LinkedShop(this.user, {super.key});
+  @override
+  State<LinkedShop> createState() => _LinkedShop();
+}
+
+class _LinkedShop extends State<LinkedShop> {
+  final favorites = <String>{};
+  @override
+  Widget build(BuildContext context) {
+    final user = widget.user;
+    if (!kDebugMode || user == null || !user.signedIn) {
+      return const Text(
+        'Sign in from Account to view the private Seller catalog.',
+      );
+    }
+    final shop = user.shop;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton(
+          onPressed: user.busy ? null : user.refreshCatalog,
+          child: const Text('Refresh Seller catalog'),
+        ),
+        if (shop != null) ...[
+          Text(shop['name'], style: Theme.of(context).textTheme.headlineSmall),
+          Text(
+            shop['more'] == true
+                ? 'First page · THB listings'
+                : 'Private THB listings',
+          ),
+          if (user.products.isEmpty)
+            const Text('No approved products available.')
+          else
+            Products(
+              null,
+              favorites,
+              key: ObjectKey(user.products),
+              items: user.products,
+            ),
+        ],
       ],
     );
   }

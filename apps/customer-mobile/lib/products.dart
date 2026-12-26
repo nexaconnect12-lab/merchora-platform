@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
@@ -6,13 +8,16 @@ import 'cart.dart';
 class Products extends StatefulWidget {
   final String? store;
   final Set<String> favorites;
-  const Products(this.store, this.favorites, {super.key});
+  final List<Product>? items;
+  const Products(this.store, this.favorites, {this.items, super.key});
   @override
   State<Products> createState() => _Products();
 }
 
 class _Products extends State<Products> {
-  final load = catalog();
+  late final Future<List<Product>> load = widget.items == null
+      ? catalog()
+      : Future.value(widget.items!);
   String query = '', category = 'All';
   bool only = false;
   bool ascending = true;
@@ -34,7 +39,7 @@ class _Products extends State<Products> {
               .where(
                 (p) =>
                     (category == 'All' || p.category == category) &&
-                    (!only || widget.favorites.contains(p.image)) &&
+                    (!only || widget.favorites.contains(p.options.first.id)) &&
                     '${p.title} ${p.description} ${p.category}'
                         .toLowerCase()
                         .contains(query.trim().toLowerCase()),
@@ -77,11 +82,11 @@ class _Products extends State<Products> {
           for (final p in list)
             ProductCard(
               p,
-              key: ValueKey(p.image),
-              favorite: widget.favorites.contains(p.image),
+              key: ValueKey(p.options.first.id),
+              favorite: widget.favorites.contains(p.options.first.id),
               toggle: () => setState(() {
-                if (!widget.favorites.add(p.image)) {
-                  widget.favorites.remove(p.image);
+                if (!widget.favorites.add(p.options.first.id)) {
+                  widget.favorites.remove(p.options.first.id);
                 }
               }),
             ),
@@ -115,13 +120,21 @@ class _ProductCard extends State<ProductCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Image.asset(
-            'assets/${p.image}.png',
-            semanticLabel: p.title,
-            height: 190,
-            fit: BoxFit.contain,
-            cacheWidth: 560,
-          ),
+          if (p.thumbnail)
+            Image.memory(
+              base64Decode(p.image),
+              semanticLabel: p.title,
+              height: 190,
+              fit: BoxFit.contain,
+            )
+          else
+            Image.asset(
+              'assets/${p.image}.png',
+              semanticLabel: p.title,
+              height: 190,
+              fit: BoxFit.contain,
+              cacheWidth: 560,
+            ),
           Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -160,7 +173,7 @@ class _ProductCard extends State<ProductCard> {
                   ],
                 ),
                 Text(
-                  usd(v.cents),
+                  money(v.cents, p.currency),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 FilledButton.icon(

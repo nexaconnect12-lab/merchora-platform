@@ -41,6 +41,9 @@ class Cart extends ChangeNotifier {
       return 'Invalid variant.';
     }
     if (lines.isNotEmpty) {
+      if (lines.first.product.currency != product.currency) {
+        return "Order one currency at a time.";
+      }
       if (lines.first.product.store != product.store) {
         return 'Clear your cart before switching stores.';
       }
@@ -123,7 +126,10 @@ class CartView extends StatelessWidget {
                       ),
                       Expanded(
                         child: Text(
-                          usd(line.variant.cents * line.quantity),
+                          money(
+                            line.variant.cents * line.quantity,
+                            line.product.currency,
+                          ),
                           textAlign: TextAlign.end,
                         ),
                       ),
@@ -134,7 +140,7 @@ class CartView extends StatelessWidget {
             ),
           ),
         Text(
-          'Estimated total · ${usd(cart.total)}',
+          'Estimated total · ${money(cart.total, cart.lines.first.product.currency)}',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         TextButton(onPressed: cart.clear, child: const Text('Clear cart')),
@@ -185,7 +191,7 @@ class _Checkout extends State<Checkout> {
                     builder: (ctx) => AlertDialog(
                       title: const Text('Confirm test order'),
                       content: Text(
-                        '${usd(c.total)} · ${c.address}\nNo payment or delivery. Pre-orders need a final quote.',
+                        '${money(c.total, c.lines.first.product.currency)} · ${c.address}\nNo payment or delivery. Pre-orders need a final quote.',
                       ),
                       actions: [
                         TextButton(

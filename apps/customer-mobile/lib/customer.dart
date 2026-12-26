@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'config.dart';
+import 'catalog.dart';
 import 'session.dart';
 
 typedef Data = Map<String, dynamic>;
@@ -25,6 +26,20 @@ class Customer extends ChangeNotifier {
   final SessionVault vault;
   final Transport? transport;
   Customer(this.config, this.provider, this.vault, {this.transport});
+  static const linked = bool.fromEnvironment('CUSTOMER_SELLER_LINK');
+  Data? shop;
+  List<Product> products = [];
+  Future<void> refreshCatalog() => _run(() async {
+    shop = null;
+    products = [];
+    final data = await authorized('/catalog', null);
+    final items = [for (final p in data['products']) Product(p)];
+    if (items.any((p) => p.currency != 'THB' || p.options.isEmpty)) {
+      throw const FormatException();
+    }
+    products = items;
+    shop = data;
+  });
   Data? account;
   int generation = 0;
   Data? get profile => account?['profile'] as Data?;
@@ -119,6 +134,8 @@ class Customer extends ChangeNotifier {
     generation++;
     account = null;
     orders = [];
+    shop = null;
+    products = [];
     notices = [];
     _session = null;
   }

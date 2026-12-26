@@ -2,8 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-String usd(int cents) =>
-    'USD ${cents ~/ 100}.${(cents % 100).toString().padLeft(2, '0')}';
+String usd(int cents) => money(cents, "USD");
+String money(int cents, String currency) =>
+    '$currency ${cents ~/ 100}.${(cents % 100).toString().padLeft(2, '0')}';
 
 class Variant {
   final String id, label;
@@ -17,10 +18,13 @@ class Variant {
 }
 
 class Product {
-  final String title, category, image, store, description;
+  final bool thumbnail;
+  final String currency, title, category, image, store, description;
   final List<Variant> options;
   Product(Map p)
-    : title = p['title'],
+    : thumbnail = p['currency'] != null,
+      currency = p['currency'] ?? 'USD',
+      title = p['title'],
       category = p['category'],
       image = p['image'],
       store = p['store'],

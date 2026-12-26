@@ -20,11 +20,14 @@ class Orders extends StatelessWidget {
   );
   Widget entry(BuildContext context, Data r) {
     final actions = <String, String>{
-      if (r['status'] == 'Requested') 'simulate-quote': 'Simulate seller quote',
+      if (!Customer.linked && r['status'] == 'Requested')
+        'simulate-quote': 'Simulate seller quote',
       if (r['status'] == 'Quoted') 'accept': 'Accept final price',
-      if (r['status'] == 'Reserved') 'simulate-ship': 'Simulate shipment',
-      if (r['status'] == 'Shipped') 'simulate-delivery': 'Simulate delivery',
-      if (['Requested', 'Reserved', 'Quoted'].contains(r['status']))
+      if (!Customer.linked && r['status'] == 'Reserved')
+        'simulate-ship': 'Simulate shipment',
+      if (!Customer.linked && r['status'] == 'Shipped')
+        'simulate-delivery': 'Simulate delivery',
+      if (['Requested', 'Reserved', 'Accepted', 'Quoted'].contains(r['status']))
         'cancel': 'Cancel order',
     };
     return Card(
@@ -40,7 +43,9 @@ class Orders extends StatelessWidget {
             Text('${r['store']} · ${r['address']}'),
             for (final item in r['items'])
               Text("${item['title']} · ${item['label']} × ${item['quantity']}"),
-            Text(usd(r['total'])),
+            Text(money(r['total'], r['currency'] ?? 'USD')),
+            if ((r['tracking'] ?? '') != '')
+              Text("Tracking · ${r['tracking']}"),
             Text(r['updated']),
             for (final action in actions.entries)
               TextButton(
@@ -51,7 +56,9 @@ class Orders extends StatelessWidget {
                           context: context,
                           builder: (ctx) => AlertDialog(
                             title: Text(action.value),
-                            content: Text("Test order · ${usd(r['total'])}"),
+                            content: Text(
+                              "Test order · ${money(r['total'], r['currency'] ?? 'USD')}",
+                            ),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(ctx, false),
