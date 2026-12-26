@@ -18,3 +18,7 @@ The journal reconstructs channel drafts, net inventory, mock payment state and s
 ## Phase 9 · Services slice 5 — Authenticated private commerce API
 
 Commerce__Mode=PrivateSimulation enables the scoped Seller API. Explicit confirmed operations use server-owned synthetic terms. All billing and store projections require current access. No live payments, publishing or AI dispatch. PostgreSQL acceptance follows.
+
+## Phase 9 · Services slice 6 — PostgreSQL restart and concurrency acceptance
+
+The opt-in CommercialPersistenceTests fixture migrated an owned schema, used generated Keycloak Seller tokens, rejected a stranger and verified ten of twelve concurrent credit holds. After API restart it read one invoice and ten holds, returned the exact original receipt and denied revoked replay. No production credentials or shared migrations. Final hardening and regression follow.
