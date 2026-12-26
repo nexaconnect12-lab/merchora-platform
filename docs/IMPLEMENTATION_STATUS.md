@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 7 · Integration slice 1 — Scoped Customer order ownership
+
+The isolated fixture can bind a requester to an existing Seller rehearsal. Seller access is rechecked and the requester can only read their orders, accept a quote or cancel. The existing public Seller contracts remain unchanged. Joint acceptance follows before Phase 8. See [module notes](modules/customer-seller-integration.md).
+
 ## Phase 7 · Slice 9 — Private Flutter acceptance
 
 2026-12-26. The owner approved Phase 7 private Flutter development closeout upon successful regression, isolated API and Android emulator acceptance. [Slice 9 acceptance](PHASE_7_ACCEPTANCE.md) passed with synthetic stores and temporary test orders. Shared identity activation, actual Seller integration, iOS validation, external push, payments and release remain separate. Keep paid AI, publication and managed scopes disabled.

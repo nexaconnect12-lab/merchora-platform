@@ -1,3 +1,5 @@
+using Merchora.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using Merchora.Application;
 using System.Net;
 using System.Net.Http.Json;
@@ -28,6 +30,38 @@ public sealed partial class MerchandisingTests
         var offer=Assert.Single((await response.Content.ReadFromJsonAsync<ShopWindow>())!.Items);
         var v=Assert.Single(offer.Options);
         return new(Guid.NewGuid(),"Demo home",[new(offer.Id,offer.DraftId,v.Id,1,3,2,v.Price,v.Currency)],true);
+    }
+
+    [Fact]
+    public async Task LinkedCustomersCannotActForSellerOrOtherCustomers()
+    {
+        await using var f=new Fixture();
+        var request=await PrepareRequest(f);
+        using var scope=f.Factory.Services.CreateScope();
+        var studio=Assert.IsType<Studio>(scope.ServiceProvider.GetRequiredService<IPreviewOrders>());
+        IdentityKey actor=new("test-issuer","member");
+        var tenant=ApiFactory.Tenant;
+        var store=ApiFactory.Store;
+        var alice=Guid.NewGuid();
+        var bob=Guid.NewGuid();
+        Task<SourceResult> Buy(Guid id)=>studio.RequestCore(actor,tenant,store,request,id,default);
+        Task<SourceResult> Move(Guid? id,string action,int revision)=>
+            studio.DecideCore(actor,tenant,store,new(request.Id,revision,action,true),id,default);
+        Assert.Equal(SourceResult.Saved,await Buy(alice));
+        Assert.Equal(SourceResult.Saved,await Buy(alice));
+        Assert.Equal(SourceResult.Conflict,await Buy(bob));
+        Assert.Empty((await studio.DeskCore(actor,tenant,store,bob,default))!.Orders);
+        Assert.Equal(SourceResult.Missing,await Move(bob,"cancel",1));
+        Assert.Equal(SourceResult.Missing,await Move(alice,"reserve",1));
+        Assert.Equal(SourceResult.Saved,await Move(null,"reserve",1));
+        var desk=await studio.DeskCore(actor,tenant,store,alice,default);
+        Assert.False(desk!.CanConfirm);
+        Assert.Equal("Accepted",Assert.Single(desk.Orders).Status);
+        Assert.Equal(SourceResult.Conflict,await Move(alice,"cancel",1));
+        Assert.Equal(SourceResult.Saved,await Move(alice,"cancel",2));
+        await f.Revoke();
+        Assert.Null(await studio.DeskCore(actor,tenant,store,alice,default));
+        Assert.Equal(SourceResult.Missing,await Buy(alice));
     }
 
     [Fact]

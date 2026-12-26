@@ -3,6 +3,8 @@ using System.Text.Json;
 using Merchora.Application;
 using Microsoft.EntityFrameworkCore;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Merchora.Tests")]
+
 namespace Merchora.Infrastructure;
 
 internal sealed class PreviewOrder
@@ -22,13 +24,18 @@ public sealed partial class Studio : IPreviewOrders
     private IQueryable<PreviewOrder> Orders(Guid tenant,Guid store)=>
         db.Set<PreviewOrder>().Where(o=>o.TenantId==tenant && o.StoreId==store);
 
-    public async Task<OrderDesk?> Desk(IdentityKey actor,Guid tenant,Guid store,CancellationToken ct)
+    public Task<OrderDesk?> Desk(IdentityKey actor,Guid tenant,Guid store,CancellationToken ct) =>
+        DeskCore(actor,tenant,store,null,ct);
+
+    internal async Task<OrderDesk?> DeskCore(IdentityKey actor,Guid tenant,Guid store,Guid? requester,CancellationToken ct)
     {
         var member=await Editors(actor,tenant,store).SingleOrDefaultAsync(ct);
         if(member==null) return null;
+        var canConfirm=requester==null && member.CanApproveProducts;
+        var owner=requester??member.UserProfileId;
         var rows=await Orders(tenant,store).AsNoTracking()
-            .Where(o=>member.CanApproveProducts || o.Creator==member.UserProfileId).ToArrayAsync(ct);
-        return new(member.CanApproveProducts,rows.Select(o=>o.Read() with {Mine=o.Creator==member.UserProfileId})
+            .Where(o=>canConfirm || o.Creator==owner).ToArrayAsync(ct);
+        return new(canConfirm,rows.Select(o=>o.Read() with {Mine=o.Creator==owner})
             .OrderByDescending(r=>r.History.Last().At).ToArray());
     }
 
@@ -59,7 +66,10 @@ public sealed partial class Studio : IPreviewOrders
             request.Lines[0].Currency,[new("Requested",(clock??TimeProvider.System).GetUtcNow())]);
     }
 
-    public async Task<SourceResult> Request(IdentityKey actor,Guid tenant,Guid store,PreviewRequest request,CancellationToken ct)
+    public Task<SourceResult> Request(IdentityKey actor,Guid tenant,Guid store,PreviewRequest request,CancellationToken ct) =>
+        RequestCore(actor,tenant,store,request,null,ct);
+
+    internal async Task<SourceResult> RequestCore(IdentityKey actor,Guid tenant,Guid store,PreviewRequest request,Guid? requester,CancellationToken ct)
     {
         await using var tx=await db.Database.BeginTransactionAsync(ct);
         if(!request.Valid() || !await LockEditor(actor,tenant,store,ct)) return SourceResult.Missing;
@@ -68,11 +78,11 @@ public sealed partial class Studio : IPreviewOrders
         var orders=Orders(tenant,store);
         var json=JsonSerializer.Serialize(request);
         var previous=await orders.SingleOrDefaultAsync(o=>o.Id==request.Id,ct);
-        if(previous!=null) return previous.Creator==editor.UserProfileId && previous.RequestJson==json
+        if(previous!=null) return previous.Creator==(requester??editor.UserProfileId) && previous.RequestJson==json
             ? SourceResult.Saved : SourceResult.Conflict;
         if(await orders.CountAsync(ct)>=100 || await CheckRequest(actor,tenant,store,request,ct) is not {} receipt)
             return SourceResult.Conflict;
-        db.Add(new PreviewOrder{TenantId=tenant,StoreId=store,Creator=editor.UserProfileId,Id=request.Id,
+        db.Add(new PreviewOrder{TenantId=tenant,StoreId=store,Creator=(requester??editor.UserProfileId),Id=request.Id,
             Revision=1,RequestJson=json,ReceiptJson=JsonSerializer.Serialize(receipt)});
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -87,14 +97,17 @@ public sealed partial class Studio : IPreviewOrders
             .SelectMany(r=>r.Lines).GroupBy(l=>l.Input.Variant).ToDictionary(g=>g.Key,g=>g.Sum(l=>l.Input.Quantity));
     }
 
-    public async Task<SourceResult> Decide(IdentityKey actor,Guid tenant,Guid store,OrderDecision decision,CancellationToken ct)
+    public Task<SourceResult> Decide(IdentityKey actor,Guid tenant,Guid store,OrderDecision decision,CancellationToken ct) =>
+        DecideCore(actor,tenant,store,decision,null,ct);
+
+    internal async Task<SourceResult> DecideCore(IdentityKey actor,Guid tenant,Guid store,OrderDecision decision,Guid? requester,CancellationToken ct)
     {
         await using var tx=await db.Database.BeginTransactionAsync(ct);
         if(!decision.Valid() || !await LockEditor(actor,tenant,store,ct)) return SourceResult.Missing;
         await LockSkuDirectory(tenant,store,ct);
         var member=await Editors(actor,tenant,store).SingleAsync(ct);
         var row=await Orders(tenant,store).AsTracking().SingleOrDefaultAsync(o=>o.Id==decision.Id,ct);
-        if(row==null || (decision.Action is "accept" or "cancel" ? row.Creator!=member.UserProfileId : !member.CanApproveProducts))
+        if(row==null || (decision.Action is "accept" or "cancel" ? row.Creator!=(requester??member.UserProfileId) : requester!=null || !member.CanApproveProducts))
             return SourceResult.Missing;
         if(row.Revision!=decision.Revision) return SourceResult.Conflict;
         var receipt=row.Read();
