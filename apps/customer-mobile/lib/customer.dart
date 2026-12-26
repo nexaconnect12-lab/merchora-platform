@@ -96,6 +96,12 @@ class Customer extends ChangeNotifier {
       account != null && _session?.validAt(DateTime.now().toUtc()) == true;
   Future<Data> _request(String token, String path, Data? body) async {
     if (!RegExp(r'^/[a-z-]+$').hasMatch(path)) throw ArgumentError();
+    if (!config.localHttp) {
+      if (path != '/account' || body != null) {
+        throw StateError('Account only');
+      }
+      path = '/api/customer/account';
+    }
     if (transport != null) return transport!(token, path, body);
     final client = HttpClient()..findProxy = (_) => 'DIRECT';
     try {
@@ -182,10 +188,16 @@ class Customer extends ChangeNotifier {
     }
     if (session == null) return;
     final data = await _request(session.accessToken, '/account', null);
-    if (data['subject'] is! String || data['realm'] != config.realm) {
+    if (data['subject'] is! String ||
+        (data['subject'] as String).trim().isEmpty ||
+        (config.localHttp
+            ? data['realm'] != config.realm
+            : data['issuer'] != config.issuer.toString())) {
       throw Unauthorized();
     }
-    final history = await _request(session.accessToken, '/orders', null);
+    final history = config.localHttp
+        ? await _request(session.accessToken, '/orders', null)
+        : <String, dynamic>{'orders': <Data>[]};
     final initial = (history['orders'] as List).cast<Data>();
     await vault.write(encodeSession(session, config));
     final left = session.expires.difference(DateTime.now().toUtc());

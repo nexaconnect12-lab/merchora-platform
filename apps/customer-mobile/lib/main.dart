@@ -34,7 +34,9 @@ class CustomerApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff006858)),
       scaffoldBackgroundColor: const Color(0xfff7f8f5),
     ),
-    home: CustomerHome(customer: customer),
+    home: customer != null && !customer!.config.localHttp
+        ? AccountOnly(customer!)
+        : CustomerHome(customer: customer),
   );
 }
 
@@ -166,6 +168,41 @@ class _Home extends State<CustomerHome> {
             label: labels[i],
           ),
       ],
+    ),
+  );
+}
+
+class AccountOnly extends StatelessWidget {
+  const AccountOnly(this.user, {super.key});
+  final Customer user;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: user,
+    builder: (context, _) => Scaffold(
+      appBar: AppBar(title: const Text('Merchora Customer')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Text(
+              user.signedIn ? 'Signed in' : 'Your account',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 12),
+            const Text('Shopping is currently unavailable.'),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: user.busy
+                  ? null
+                  : () => user.signedIn ? user.logout() : user.login(),
+              child: Text(user.signedIn ? 'Sign out' : 'Sign in with Merchora'),
+            ),
+            if (user.busy) const LinearProgressIndicator(),
+            if (user.message.isNotEmpty) Text(user.message),
+          ],
+        ),
+      ),
     ),
   );
 }
