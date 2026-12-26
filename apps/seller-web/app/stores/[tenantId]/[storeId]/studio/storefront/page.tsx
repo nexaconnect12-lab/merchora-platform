@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {notFound,redirect} from 'next/navigation';
 import {formContext} from '../../../../../../lib/setup-server.ts';
 import {isId} from '../../../../../../lib/setup-validation.ts';
@@ -29,5 +30,5 @@ export default async function Preview({params,searchParams}:{
   const studio=`/stores/${tenantId}/${storeId}/studio`;
   return <main><a className="text-link" href={studio+'/catalog'}>← Private catalog</a>
     <p>Private storefront preview · visible to authorized store editors only</p>
-    <Window filters={{q,category,mode,sort,product}} shop={shop} studio={studio} page={page}/></main>;
+    <Window scope={createHash('sha256').update('shop/'+auth.csrf).digest('hex')} filters={{q,category,mode,sort,product}} shop={shop} studio={studio} page={page}/></main>;
 }

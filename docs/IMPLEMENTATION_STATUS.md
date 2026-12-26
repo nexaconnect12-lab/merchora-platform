@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 6 · Slice 3 — Product details and preferences
+
+Switch variants to see their current price and verified quantity or an estimate requiring confirmation. Follow the preview store or mark favorites. Only identifiers persist within this tab and session. TypeScript, 122 Seller tests and mobile-width Chromium preference isolation passed. See [module notes](modules/customer-shopping.md).
+
 ## Phase 6 · Slice 2 — Private discovery and product links
 
 Search approved titles, brand, category or model across catalog pages. Filter by exact category and mode and sort by catalog name. Product URLs recheck the same store authorization and current listing. Nine scoped tests, TypeScript and 122 Seller tests passed. See [module notes](modules/customer-shopping.md).
