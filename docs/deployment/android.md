@@ -1,3 +1,3 @@
-# android development and deployment
+# Android development and release validation
 
-No Flutter application is scaffolded in Phase 0. Later configure Android SDK/Flutter and emulator plus physical devices. Use system-browser PKCE and Keystore-backed secure storage; test camera permissions, offline drafts, uploads, logout and lifecycle recovery. No emulator or physical test has been performed.
+Both Seller and Customer are Flutter applications. Use a dedicated, empty test device with no prior app data. Seller's storage test clears its own vault. Never target a personal installation. Run the [device checklist](../testing/release-devices.md) for each app. Release signing and production activation remain separate.

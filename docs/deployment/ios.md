@@ -7,3 +7,5 @@ macOS CI keeps three gates separate: unsigned application compilation plus real 
 Use only job-owned simulators and simulator-scoped CA trust. Do not install host-wide trust or use shared business data for fixture tests. No physical iPhone test has been performed. Owned-device testing, claimed links, signing, TestFlight/App Store and production TLS/release remain separately reviewed work; verification approval and publication are not enabled.
 
 Complete native setup against the real isolated backend passed on `081005e` on 2026-12-14, including actual Flutter framework completion, protocol counts, independent SQL ownership/effect checks and cleanup. See implementation status for the job link, separate read-only evidence and failed attempts. Phase 1 remains open for separately authorized work.
+
+Phase 9 also covers Customer in `apps/customer-mobile`. Use the [device checklist](../testing/release-devices.md) for both apps. The Customer identity profile only supports generated debug fixtures. The storage test needs no network account. Simulator CI cannot satisfy the iPhone gate.
