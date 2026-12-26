@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 5 · Slice 6 — Channel image formatting
+
+The approved image is re-encoded locally. Store packages use native dimensions in PNG. TikTok Shop, Shopee and Lazada use 1200, 1000 and 1600 pixel square JPEG working presets respectively. Full-frame fit uses white padding. Metadata records source and output sizes and enlargement. Corrupt or oversized images stop the package. TypeScript, 121 tests and Chromium pixel checks passed. See [module notes](modules/marketplace-publishing.md).
+
 ## Phase 5 · Slice 5 — Lazada manual worksheet
 
 Lazada groups delivery details, package weight, color, size, selling price and quantity under each seller SKU. Pre-orders carry a null quantity. TypeScript and 121 Seller tests passed. See [module notes](modules/marketplace-publishing.md).

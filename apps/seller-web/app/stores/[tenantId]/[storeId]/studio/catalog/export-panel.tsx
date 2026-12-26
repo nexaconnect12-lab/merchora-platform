@@ -1,5 +1,6 @@
 'use client';
 import {defaults,labels,mapped,names,worksheet,type Mapping} from '../../../../../../lib/marketplace.ts';
+import {edges,formatPhoto} from '../../../../../../lib/export-image.ts';
 import {useState} from 'react';
 import {strToU8,zipSync} from 'fflate';
 import {channels,type Channel,type Review,type Picked} from '../../../../../../lib/export.ts';
@@ -25,20 +26,16 @@ export default function ExportPanel({items,studio,inspect}:{items:Picked[];studi
       if(!review || result.pin!==review.pin) throw Error();
       const mappings=result.products.map((p,i)=>mapped(p,maps[i]));
       const files:Record<string,Uint8Array>={};
+      const pictures:{image:string;dimensions:Omit<Awaited<ReturnType<typeof formatPhoto>>,'bytes'|'extension'>}[]=[];
       for(const [i,p] of result.products.entries()){
         const response=await fetch(studio+'/preview?id='+picks[i].draftId+'&version='+p.photo,{cache:'no-store',redirect:'error'});
         if(!response.ok) throw Error();
-        const bitmap=await createImageBitmap(await response.blob());
-        try{
-          const canvas=document.createElement('canvas');
-          canvas.width=bitmap.width;canvas.height=bitmap.height;
-          canvas.getContext('2d')!.drawImage(bitmap,0,0);
-          const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/webp',0.95));
-          if(!blob || blob.type!=='image/webp'||blob.size>12000000) throw Error();
-          files['photo-'+(i+1)+'.webp']=new Uint8Array(await blob.arrayBuffer());
-        }finally{bitmap.close();}
+        const {bytes,extension,...dimensions}=await formatPhoto(channel,await response.blob());
+        const image='photo-'+(i+1)+'.'+extension;
+        files[image]=bytes;
+        pictures.push({image,dimensions});
       }
-      const manifest={format:1,channel,validation:'Private checks passed',products:result.products.map((p,i)=>({...p,mapping:mappings[i],image:'photo-'+(i+1)+'.webp'}))};
+      const manifest={format:1,channel,validation:'Private checks passed',products:result.products.map((p,i)=>({...p,mapping:mappings[i],...pictures[i]}))};
       const sheet=worksheet(channel,manifest.products);
       if(sheet) files[channel+'-worksheet.json']=strToU8(JSON.stringify(sheet,null,2));
       files['products.json']=strToU8(JSON.stringify(manifest,null,2));
@@ -57,6 +54,7 @@ export default function ExportPanel({items,studio,inspect}:{items:Picked[];studi
     <p>Choose up to five products. Only current, privately approved listings qualify. Downloading creates a local copy outside Merchora.</p>
     <label className="field">Destination<select value={channel} onChange={e=>{choose(e.target.value as Channel);set(undefined);say('');}}>
       {channels.map(c=><option key={c} value={c}>{names[c]}</option>)}</select></label>
+    <p>{edges[channel]?edges[channel]+' px square JPEG · white margins, full photo, smaller images enlarged.':'Original dimensions · PNG'}</p>
     {channel!=='store' && <p>{names[channel]} manual worksheet · verify current regional requirements in Seller Center. No upload or publication.</p>}
     <button type="button" disabled={items.length>5} onClick={()=>run()}>Check export readiness</button>
     {review?.errors.map(e=><p key={e}>{e}</p>)}
