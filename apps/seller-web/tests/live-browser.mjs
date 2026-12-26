@@ -93,6 +93,12 @@ try {
   await page.getByRole('link',{name:'More stores'}).click(); assert.equal(await page.locator('.store-card').count(),1);
   await page.getByRole('link',{name:'Back to first page'}).click(); assert.equal(await page.locator('.store-card').count(),20);
   const ids = JSON.parse(required('WEB_TEST_STORE'));
+  if(process.env.WEB_TEST_PHASE6==='1'){
+    const {storefront}=await import('./storefront-live.mjs');
+    await storefront(context,origin,ids,value=>{phase=value;});
+    // Keep the existing dashboard regression in a separate API rate window.
+    await new Promise(resolve=>setTimeout(resolve,61000));
+  }
   await page.goto(origin+`/stores/${ids.tenantId}/${ids.storeId}`); await page.getByRole('heading',{name:'Fixture store',exact:true}).waitFor();
   await page.goto(origin+`/stores/${ids.foreignTenantId}/${ids.foreignStoreId}`); await page.getByRole('heading',{name:'Store unavailable.'}).waitFor();
   await page.goto(origin+'/dashboard?afterSlug=UPPER'); await page.waitForURL(origin+'/dashboard');

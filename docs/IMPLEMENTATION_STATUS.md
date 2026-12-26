@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 6 · Slice 8 — Private rehearsal closeout
+
+2026-12-26. The owner approved closing Phase 6 for private Seller web rehearsals if regression, browser and live PostgreSQL checks passed. [Slice 8 acceptance](PHASE_6_ACCEPTANCE.md) passed. Public storefronts, guest access, real customers, live orders, payments, delivery and external notifications remain separate. Paid AI, publication and managed scopes remain disabled.
+
 ## Phase 6 · Slice 7 — Fulfilment and private activity inbox
 
 The store rehearsal inbox shows status changes on refresh, with an ordered activity history and simulated payment, packing, tracking and delivery. Only fixed TEST- tracking references are accepted. A simulated refund before shipment releases the hold. Shipped and delivered quantities remain consumed in this rehearsal store. No provider traffic, notifications outside the app, live payments or shipments. Fifteen scoped API tests, TypeScript, 124 Seller tests and browser checks passed. See [module notes](modules/order-management.md).

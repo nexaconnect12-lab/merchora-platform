@@ -31,6 +31,7 @@ internal static class LiveSellerWebTests
         template["clientAuthenticatorType"] = "client-secret";
         template["redirectUris"] = new JsonArray(origin + "/auth/callback");
         template["attributes"]!["post.logout.redirect.uris"] = origin + "/?signedout=1";
+        var storefront = Environment.GetEnvironmentVariable("WEB_TEST_PHASE6") == "1";
         var catalog = Environment.GetEnvironmentVariable("WEB_TEST_PHASE4") == "1";
         // Only the generated loopback client spans both mobile flows and desktop recovery.
         if (catalog) template["attributes"]!["access.token.lifespan"] = "900";
@@ -102,6 +103,7 @@ internal static class LiveSellerWebTests
         await db.SaveChangesAsync();
         Assert.True(StoreConfigurationInput.TryCreate("private-description-web-marker", "SG", "SGD", "en", "private-policy-web-marker", null, null, out var input));
         Assert.Null((await new StoreConfigurations(db, new UserProfiles(db, TimeProvider.System), TimeProvider.System).ReplaceAsync(identity, first.TenantId, first.StoreId, 0, input, default)).Error);
+        if (storefront) await PreviewAcceptance.Prepare(stack, grants[2], token, otherToken);
         var directory = Path.Combine(root, ".artifacts", "seller-web-live", Guid.NewGuid().ToString("N"));
         var start = new ProcessStartInfo("node") { WorkingDirectory = web, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true };
         start.ArgumentList.Add("tests/live-browser.mjs");
@@ -111,20 +113,22 @@ internal static class LiveSellerWebTests
         foreach (var pair in new Dictionary<string,string> {
             ["WEB_TEST_ORIGIN"] = origin, ["WEB_TEST_API"] = stack.Bases[1], ["WEB_TEST_ISSUER"] = stack.Issuer,
             ["WEB_TEST_CLIENT"] = "seller-web-integration", ["WEB_TEST_SECRET"] = secret, ["WEB_TEST_PASSWORD"] = stack.FixturePassword,
-            ["WEB_TEST_DIRECTORY"] = directory, ["WEB_TEST_STORE"] = JsonSerializer.Serialize(new { tenantId = first.TenantId, storeId = first.StoreId, skuStoreId = raceStore.StoreId, foreignTenantId = foreign.TenantId, foreignStoreId = foreign.StoreId, foreignSlug }) }) start.Environment[pair.Key] = pair.Value;
+            ["WEB_TEST_DIRECTORY"] = directory, ["WEB_TEST_STORE"] = JsonSerializer.Serialize(new { tenantId = first.TenantId, storeId = first.StoreId, skuStoreId = raceStore.StoreId, previewTenant = grants[2].TenantId, previewStore = grants[2].StoreId, foreignTenantId = foreign.TenantId, foreignStoreId = foreign.StoreId, foreignSlug }) }) start.Environment[pair.Key] = pair.Value;
         using var process = Process.Start(start)!;
         var errors = process.StandardError.ReadToEndAsync();
+        var previewPassed = false;
         var passed = false;
         var android = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEB_TEST_ANDROID_PORT"));
         var androidPassed = false;
         var catalogPassed = false;
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(catalog ? 720 : android ? 330 : 165));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(catalog ? 720 : android || storefront ? 330 : 165));
         try
         {
             while (await process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
             {
                 switch (line)
                 {
+                    case "WEB_STOREFRONT": previewPassed = true; break;
                     case "WEB_ANDROID_PHOTOS": androidPassed = true; break;
                     case "WEB_ANDROID_CATALOG": catalogPassed = true; break;
                     case "WEB_OUTAGE": stack.SetDatabaseAvailable(false); await process.StandardInput.WriteLineAsync("continue"); break;
@@ -230,6 +234,7 @@ internal static class LiveSellerWebTests
             // Driver emits only a fixed phase label on failure; never print raw browser/network diagnostics.
             var safeError = (await errors).Split('\n').FirstOrDefault(line => line.StartsWith("Seller web Chromium check failed at:", StringComparison.Ordinal));
             Assert.True(process.ExitCode == 0 && passed, safeError ?? "Seller web Chromium test did not finish successfully.");
+            if (storefront) Assert.True(previewPassed, "Missing storefront acceptance.");
             if (android) Assert.True(androidPassed, "Missing Android Photo Studio acceptance.");
             if (catalog) Assert.True(catalogPassed, "Missing Android private catalog acceptance.");
         }
