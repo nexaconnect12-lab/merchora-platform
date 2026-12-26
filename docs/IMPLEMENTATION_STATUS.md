@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Slice 7 — Consolidated readiness and launch hold
+
+Local regression passed with 700 platform, 124 Seller web, 59 Flutter and six release-tool tests. 513 platform tests and one Flutter test skipped. Both Android vault checks passed separately. Phase 9 remains open for physical devices, production services, independent validation, distribution, trials and owner launch approval. No paid AI or publication. See [module notes](modules/release-readiness.md).
+
 ## Phase 9 · Slice 6 — Seller beta and Customer feedback rehearsal
 
 Synthetic journeys check explicit consent, ordered tasks, finite issue categories, blocker escalation and withdrawal. No real participant contact or collection. Launch review follows. See [module notes](modules/release-readiness.md).
@@ -22,7 +26,7 @@ Seller and Customer native storage tests passed on emulator-5554. Both temporary
 
 ## Phase 9 · Slice 1 — Release assessment and gap review
 
-The [release assessment](../PHASE_9_ACCEPTANCE.md) lists all eleven release gates. A revision-bound report records HOLD even for a clean branch. Device testing follows. See [module notes](modules/release-readiness.md).
+The [release assessment](PHASE_9_ACCEPTANCE.md) lists all eleven release gates. A revision-bound report records HOLD even for a clean branch. Device testing follows. See [module notes](modules/release-readiness.md).
 
 ## Phase 8 · Slice 7 — Integrated commercial acceptance
 

@@ -15,3 +15,23 @@ Run `node scripts/release/assessment.mjs --report` to identify the checkout and 
 | 7 | Launch | Independent evidence review and explicit owner decision |
 
 Never treat a local rehearsal as physical, store, production or customer evidence. Keep external distribution, paid AI, managed scopes and publication off.
+
+## Local evidence and launch review
+
+Run `pwsh -File scripts/test-release-readiness.ps1` from the repository root with restored Flutter, Node and .NET dependencies. The runner verifies that the release decision still exits with HOLD. It does not install apps, sign builds, contact beta participants or deploy. Native checks are separate.
+
+| Check | Result |
+| --- | --- |
+| Mobile | Both analyzers clean. Seller 49 passed, one opt-in development TLS check skipped. Customer 10 passed. |
+| Android emulator | Both native vault tests passed. Temporary packages and debug forwards removed. Physical devices deferred by owner. |
+| Platform | 700 passed, 513 skipped. No pending model changes. |
+| Seller web | Type checking and 124 tests passed. |
+| Release tools | Six checks passed. Development identities and metadata matched. |
+| Local catalog | 20 successful measured reads, median 4.47 ms, p95 5.89 ms. A 40-read attempt failed during repeated requests. The shorter probe fits the shared fixture budget. No rate limit was changed. |
+| Recovery | SQLite snapshot restored readiness and preserved store identifiers. |
+
+See [devices](testing/release-devices.md), [distribution packets](deployment/store-preparation.md), [recovery](deployment/recovery-drill.md), [probe](testing/release-probe.md) and [beta](testing/private-beta.md).
+
+Phase 9 remains open. No physical iPhone or Android acceptance, TestFlight distribution, store submission, live deployment, independent security assessment, production load certification, real beta, feedback or commercial launch occurred. The local tests provide no approval to send data or enroll people.
+
+Next prepare a supported release identity and durable service design. For each eventual candidate bind the evidence to commit and signed artifact digest. Record operators, review decisions, test dates, open incidents, monitoring thresholds and a rehearsed rollback owner. Stop for any missing evidence, unresolved critical finding or revoked consent. Require an explicit change to the publication restriction and independent launch signoff before any rollout.
