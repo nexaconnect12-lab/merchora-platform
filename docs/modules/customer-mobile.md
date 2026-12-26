@@ -13,3 +13,7 @@ Customer uses its own AppAuth system-browser PKCE client, callbacks and secure v
 ## Phase 7 · Slice 3 — Private store discovery
 
 Debug builds support guest discovery of two synthetic stores by city, name or description with a following filter. Release builds have no public directory. Flutter analysis and five tests passed.
+
+## Phase 7 · Slice 4 — Product search and variant details
+
+Shop all products or browse one store. Filter by category and favorites, sort by title, and select variants. The catalog uses four existing synthetic Phase 2 images and integer USD cents. Flutter analysis and six tests passed.

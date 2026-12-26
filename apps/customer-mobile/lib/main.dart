@@ -73,8 +73,13 @@ class _Home extends State<CustomerHome> {
         children: [
           Text(labels[tab], style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 16),
+          Visibility(
+            visible: tab == 0,
+            maintainState: true,
+            child: const Discovery(),
+          ),
           if (tab == 0)
-            const Discovery()
+            const SizedBox.shrink()
           else if (tab == 4 && user != null) ...[
             Text(user.signedIn ? 'Signed in' : 'Signed out'),
             FilledButton(

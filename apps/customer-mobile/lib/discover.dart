@@ -1,3 +1,5 @@
+import 'products.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,6 +44,8 @@ class Discovery extends StatefulWidget {
 }
 
 class _Discovery extends State<Discovery> {
+  final favorites = <String>{};
+  bool browse = false;
   String query = '';
   bool only = false;
   final followed = <String>{};
@@ -50,6 +54,17 @@ class _Discovery extends State<Discovery> {
   Widget build(BuildContext context) {
     if (!kDebugMode) return const Text('No published stores.');
     final store = selected;
+    if (browse) {
+      return Column(
+        children: [
+          TextButton(
+            onPressed: () => setState(() => browse = false),
+            child: const Text('Back to stores'),
+          ),
+          Products(null, favorites),
+        ],
+      );
+    }
     if (store != null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,6 +79,7 @@ class _Discovery extends State<Discovery> {
           ),
           Text(store.name, style: Theme.of(context).textTheme.headlineSmall),
           Text('${store.location} · ${store.summary}'),
+          Products(store.id, favorites),
         ],
       );
     }
@@ -71,6 +87,10 @@ class _Discovery extends State<Discovery> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        FilledButton(
+          onPressed: () => setState(() => browse = true),
+          child: const Text('Shop all products'),
+        ),
         const Text('Sample stores · private shopping rehearsal'),
         const SizedBox(height: 14),
         TextField(
