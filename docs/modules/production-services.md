@@ -22,3 +22,7 @@ Commerce__Mode=PrivateSimulation enables the scoped Seller API. Explicit confirm
 ## Phase 9 · Services slice 6 — PostgreSQL restart and concurrency acceptance
 
 The opt-in CommercialPersistenceTests fixture migrated an owned schema, used generated Keycloak Seller tokens, rejected a stranger and verified ten of twelve concurrent credit holds. After API restart it read one invoice and ten holds, returned the exact original receipt and denied revoked replay. No production credentials or shared migrations. Final hardening and regression follow.
+
+## Phase 9 · Services slice 7 — Customer identity discovery and readiness
+
+Customer token validation and health checks share bounded HTTPS discovery with redirects disabled. The issuer and Keycloak certificate endpoint must match the configured realm. A wrong signing-key address makes readiness fail without contacting that address. Final regression follows.

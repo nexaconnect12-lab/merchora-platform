@@ -1,3 +1,5 @@
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
@@ -17,10 +19,15 @@ internal static class CustomerAuthentication
             !System.Text.RegularExpressions.Regex.IsMatch(uri.AbsolutePath,@"\A/realms/[A-Za-z0-9_-]+\z") ||
             issuer==configuration["Identity:Authority"]?.TrimEnd('/'))
             throw new InvalidOperationException("A dedicated canonical HTTPS Customer realm is required.");
+        services.AddHttpClient("customer-metadata",client=>{
+            client.Timeout=TimeSpan.FromSeconds(3);
+            client.MaxResponseContentBufferSize=65536;
+        }).ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler{AllowAutoRedirect=false});
+        services.AddSingleton(sp=>new CustomerMetadata(issuer,sp.GetRequiredService<IHttpClientFactory>()));
+        services.AddHealthChecks().AddCheck<CustomerMetadata>("customer-identity",tags:["ready"],timeout:TimeSpan.FromSeconds(5));
         services.AddAuthentication().AddJwtBearer(Scheme,o=>{
             o.Authority=issuer;
             o.RequireHttpsMetadata=true;
-            o.BackchannelHttpHandler=new HttpClientHandler {AllowAutoRedirect=false};
             o.MapInboundClaims=false;
             o.IncludeErrorDetails=false;
             o.SaveToken=false;
@@ -39,6 +46,9 @@ internal static class CustomerAuthentication
                 return Task.CompletedTask;
             };
         });
+        services.AddOptions<JwtBearerOptions>(Scheme).Configure<CustomerMetadata>((options,metadata)=>
+            options.ConfigurationManager=new ConfigurationManager<OpenIdConnectConfiguration>(
+                issuer+"/.well-known/openid-configuration",new OpenIdConnectConfigurationRetriever(),metadata));
         services.AddAuthorization(o=>o.AddPolicy(Scheme,p=>p.AddAuthenticationSchemes(Scheme).RequireAuthenticatedUser()));
         return true;
     }
