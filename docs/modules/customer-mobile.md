@@ -17,3 +17,7 @@ Debug builds support guest discovery of two synthetic stores by city, name or de
 ## Phase 7 · Slice 4 — Product search and variant details
 
 Shop all products or browse one store. Filter by category and favorites, sort by title, and select variants. The catalog uses four existing synthetic Phase 2 images and integer USD cents. Flutter analysis and six tests passed.
+
+## Phase 7 · Slice 5 — Single-store cart
+
+Combine variants and edit quantities within one sample store and mode. Ready stock uses fixture limits and pre-orders allow up to ten units per variant. Totals use integer cents. Flutter analysis and seven tests passed.

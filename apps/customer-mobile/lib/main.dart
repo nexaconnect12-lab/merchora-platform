@@ -1,3 +1,4 @@
+import 'cart.dart';
 import 'discover.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -43,6 +44,13 @@ class CustomerHome extends StatefulWidget {
 }
 
 class _Home extends State<CustomerHome> {
+  final cart = Cart();
+  @override
+  void dispose() {
+    cart.dispose();
+    super.dispose();
+  }
+
   int tab = 0;
   static const labels = ['Discover', 'Cart', 'Orders', 'Inbox', 'Account'];
   static const icons = [
@@ -55,7 +63,7 @@ class _Home extends State<CustomerHome> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([widget.customer]),
-    builder: (_, _) => shell(widget.customer),
+    builder: (_, _) => Basket(cart: cart, child: shell(widget.customer)),
   );
   Widget shell(Customer? user) => Scaffold(
     appBar: AppBar(
@@ -80,6 +88,8 @@ class _Home extends State<CustomerHome> {
           ),
           if (tab == 0)
             const SizedBox.shrink()
+          else if (tab == 1)
+            const CartView()
           else if (tab == 4 && user != null) ...[
             Text(user.signedIn ? 'Signed in' : 'Signed out'),
             FilledButton(

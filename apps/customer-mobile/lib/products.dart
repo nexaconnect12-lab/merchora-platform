@@ -1,40 +1,7 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-String usd(int cents) =>
-    'USD ${cents ~/ 100}.${(cents % 100).toString().padLeft(2, '0')}';
-
-class Variant {
-  final String id, label;
-  final int cents;
-  final int? stock;
-  Variant(Map v)
-    : id = v['id'],
-      label = v['label'],
-      cents = v['cents'],
-      stock = v['stock'];
-}
-
-class Product {
-  final String title, category, image, store, description;
-  final List<Variant> options;
-  Product(Map p)
-    : title = p['title'],
-      category = p['category'],
-      image = p['image'],
-      store = p['store'],
-      description = p['description'],
-      options = [for (final v in p['options']) Variant(v)];
-}
-
-Future<List<Product>> catalog() async => [
-  for (final p in jsonDecode(
-    await rootBundle.loadString('assets/catalog.json'),
-  ))
-    Product(p),
-];
+import 'catalog.dart';
+import 'cart.dart';
 
 class Products extends StatefulWidget {
   final String? store;
@@ -195,6 +162,18 @@ class _ProductCard extends State<ProductCard> {
                 Text(
                   usd(v.cents),
                   style: Theme.of(context).textTheme.titleMedium,
+                ),
+                FilledButton.icon(
+                  onPressed: () {
+                    final note = Basket.of(context).add(p, v);
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(content: Text(note ?? 'Added to cart')),
+                      );
+                  },
+                  icon: const Icon(Icons.add_shopping_cart),
+                  label: const Text('Add to cart'),
                 ),
                 Text(
                   v.stock == null

@@ -1,4 +1,4 @@
-import 'package:customer/products.dart';
+import 'package:customer/catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 
