@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {defaults,mapped} from '../lib/marketplace.ts';
+import {defaults,mapped,worksheet} from '../lib/marketplace.ts';
 import type {Product} from '../lib/export.ts';
 const product:Product={revision:1,listingRevision:3,title:'Canvas bag',description:'Canvas',photo:2,mode:'ready-stock',
   attributes:{category:'Bags',brand:'Sky',model:'M1'},variants:[{sku:'P1',size:'M',color:'Blue',price:'10.00',currency:'USD',stock:4}]};
@@ -14,4 +14,14 @@ test('destination mappings leave confirmed values intact and reject missing ship
   assert.equal(product.attributes.brand,'Sky');
   for(const weight of ['-1','0','1e3','1.2']) assert.throws(()=>mapped(product,{...fields,weight}));
   assert.throws(()=>mapped(product,{...fields,category:'  '}));
+});
+const entry={...product,image:'photo-1.webp',mapping:mapped(product,{...defaults(product),shipping:'Parcel',weight:'200'})};
+test('TikTok Shop groups options, prices and stock under the approved product',()=>{
+  assert.equal(worksheet('store',[entry]),null);
+  const row=worksheet('tiktok',[entry])!.rows[0];
+  assert.ok('skus' in row);
+  assert.equal(row.mainImages[0],entry.image);
+  assert.deepEqual(row.skus[0].sellingPrice,{currency:'USD',amount:'10.00'});
+  assert.equal(row.skus[0].availableStock,4);
+  assert.equal(row.skus[0].options[1].value,'Blue');
 });

@@ -1,5 +1,5 @@
 'use client';
-import {defaults,labels,mapped,type Mapping} from '../../../../../../lib/marketplace.ts';
+import {defaults,labels,mapped,names,worksheet,type Mapping} from '../../../../../../lib/marketplace.ts';
 import {useState} from 'react';
 import {strToU8,zipSync} from 'fflate';
 import {channels,type Channel,type Review,type Picked} from '../../../../../../lib/export.ts';
@@ -39,6 +39,8 @@ export default function ExportPanel({items,studio,inspect}:{items:Picked[];studi
         }finally{bitmap.close();}
       }
       const manifest={format:1,channel,validation:'Private checks passed',products:result.products.map((p,i)=>({...p,mapping:mappings[i],image:'photo-'+(i+1)+'.webp'}))};
+      const sheet=worksheet(channel,manifest.products);
+      if(sheet) files[channel+'-worksheet.json']=strToU8(JSON.stringify(sheet,null,2));
       files['products.json']=strToU8(JSON.stringify(manifest,null,2));
       const current=await inspect(picks,channel);
       if(current.errors.length || current.pin!==review.pin) throw Error();
@@ -54,7 +56,8 @@ export default function ExportPanel({items,studio,inspect}:{items:Picked[];studi
     <legend>Private manual export</legend>
     <p>Choose up to five products. Only current, privately approved listings qualify. Downloading creates a local copy outside Merchora.</p>
     <label className="field">Destination<select value={channel} onChange={e=>{choose(e.target.value as Channel);set(undefined);say('');}}>
-      {channels.map(c=><option key={c}>{c}</option>)}</select></label>
+      {channels.map(c=><option key={c} value={c}>{names[c]}</option>)}</select></label>
+    {channel!=='store' && <p>{names[channel]} manual worksheet · verify current regional requirements in Seller Center. No upload or publication.</p>}
     <button type="button" disabled={items.length>5} onClick={()=>run()}>Check export readiness</button>
     {review?.errors.map(e=><p key={e}>{e}</p>)}
     {review && !review.errors.length && <>

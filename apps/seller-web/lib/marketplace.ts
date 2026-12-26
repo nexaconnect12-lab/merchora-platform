@@ -1,4 +1,4 @@
-import type {Product} from './export.ts';
+import type {Product,Channel} from './export.ts';
 
 export const labels={category:'Destination category or code',brand:'Destination brand or code',attribute:'Model attribute name',
   shipping:'Shipping service or instructions',weight:'Packed weight (grams)'};
@@ -14,4 +14,25 @@ export function mapped(p:Product,m:Mapping){
   if(!p.attributes.model?.trim()) throw Error('Confirm the product model.');
   return {category:m.category.trim(),brand:m.brand.trim(),properties:[{name:m.attribute.trim(),value:p.attributes.model}],
     shipping:{service:m.shipping.trim(),grams:Number(m.weight)}};
+}
+
+export type Entry=Product & {mapping:ReturnType<typeof mapped>;image:string};
+export const names:Record<Channel,string>={store:'Store',tiktok:'TikTok Shop'};
+
+// These are manual transfer worksheets. Keep identifiers and decimal amounts as text.
+export function worksheet(channel:Channel,products:Entry[]){
+  if(channel==='store') return null;
+  const rows=products.map(p=>{
+    const m=p.mapping;
+    const title=p.title.trim().replace(/\s+/g,' ');
+    const description=p.description.replace(/\r\n?/g,'\n').trim();
+    const variants=p.variants.map(v=>({sellerSku:v.sku,options:[{name:'Size',value:v.size},{name:'Color',value:v.color}]
+      .filter(o=>o.value),sellingPrice:{currency:v.currency,amount:v.price},availableStock:v.stock}));
+    switch(channel){
+      case 'tiktok':return {productName:title,description,categoryId:m.category,brandId:m.brand,
+        productAttributes:m.properties,mainImages:[p.image],packageWeightGrams:m.shipping.grams,
+        shippingService:m.shipping.service,fulfilment:p.mode,skus:variants};
+    }
+  });
+  return {destination:names[channel],purpose:'Manual transfer only',rows};
 }

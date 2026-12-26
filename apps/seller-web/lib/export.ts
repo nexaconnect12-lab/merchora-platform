@@ -2,7 +2,7 @@ import type {Workspace} from '../app/stores/[tenantId]/[storeId]/studio/products
 import {isId} from './setup-validation.ts';
 
 export type Picked={id:string;draftId:string;revision:number};
-export const channels=['store'] as const;
+export const channels=['store','tiktok'] as const;
 export type Channel=typeof channels[number];
 
 export function selection(items:Picked[],channel:Channel){

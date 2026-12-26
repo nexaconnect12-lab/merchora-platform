@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 5 · Slice 3 — TikTok Shop manual worksheet
+
+Choose TikTok Shop after approving the corresponding listing. The additional JSON worksheet groups seller SKUs, options, prices and verified quantities under each product. Check regional codes in Seller Center. Worksheets are Merchora transfer aids with no direct import compatibility guarantee. TypeScript and 119 Seller tests passed. See [module notes](modules/marketplace-publishing.md).
+
 ## Phase 5 · Slice 2 — Destination mappings
 
 Review category and brand codes, the destination model attribute, shipping service and packed weight for each download. These package-only inputs never modify confirmed facts. Ready stock uses the verified count and other modes carry no stock commitment. TypeScript and 118 tests passed. See [module notes](modules/marketplace-publishing.md).
