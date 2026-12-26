@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 8 · Slice 3 — Seller settlement simulation
+
+Only delivered orders with a matching captured amount can enter a statement once. The sandbox rounds configurable basis-point fees per order, separates currencies and rejects stale refunds after reconciliation. Statements are read-only projections. No payouts or bank integration. Next is inventory synchronization. See [module notes](modules/commercial-rehearsal.md).
+
 ## Phase 8 · Slice 2 — Mock payment provider
 
 The in-process provider checks the accepted order, final quote, currency precision and payment revision. Declines, retries, authorizations, voids, captures and full refunds have scoped operation receipts. No card data, provider credentials or money movement. Next is settlement reconciliation. See [module notes](modules/commercial-rehearsal.md).

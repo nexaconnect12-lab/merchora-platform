@@ -22,7 +22,7 @@ public sealed partial class CommercialSandbox
         return Apply(current,operation,"payment."+action,order.Id,
             new {order.Revision,order.Status,expectedRevision,amount,currency},()=>{
             var prior=payments.GetValueOrDefault(order.Id);
-            if(expectedRevision!=(prior?.Revision??0) || prior!=null &&
+            if(settlements.ContainsKey(order.Id) || expectedRevision!=(prior?.Revision??0) || prior!=null &&
                 (prior.Currency!=currency || prior.Amount!=amount || prior.OrderRevision>order.Revision))return false;
             var status=(action,prior?.Status,order.Status) switch
             {
