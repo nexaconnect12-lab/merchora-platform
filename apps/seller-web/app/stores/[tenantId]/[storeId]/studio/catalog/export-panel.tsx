@@ -1,4 +1,5 @@
 'use client';
+import {defaults,labels,mapped,type Mapping} from '../../../../../../lib/marketplace.ts';
 import {useState} from 'react';
 import {strToU8,zipSync} from 'fflate';
 import {channels,type Channel,type Review,type Picked} from '../../../../../../lib/export.ts';
@@ -7,16 +8,22 @@ export type Inspect=(items:Picked[],channel:Channel)=>Promise<Review>;
 export default function ExportPanel({items,studio,inspect}:{items:Picked[];studio:string;inspect:Inspect}){
   const [channel,choose]=useState<Channel>('store');
   const [review,set]=useState<Review>();
+  const [maps,update]=useState<Mapping[]>([]);
   const [busy,lock]=useState(false);
   const [message,say]=useState('');
   async function run(download=false){
+    if(download){
+      try{review?.products.forEach((p,i)=>mapped(p,maps[i]));}
+      catch(e){say((e as Error).message);return;}
+    }
     lock(true);say('');
     try{
       const picks=items.map(({id,draftId,revision})=>({id,draftId,revision}));
       const result=await inspect(picks,channel);
       set(result);
-      if(!download || result.errors.length) return;
+      if(!download || result.errors.length){update(result.products.map(defaults));return;}
       if(!review || result.pin!==review.pin) throw Error();
+      const mappings=result.products.map((p,i)=>mapped(p,maps[i]));
       const files:Record<string,Uint8Array>={};
       for(const [i,p] of result.products.entries()){
         const response=await fetch(studio+'/preview?id='+picks[i].draftId+'&version='+p.photo,{cache:'no-store',redirect:'error'});
@@ -31,7 +38,7 @@ export default function ExportPanel({items,studio,inspect}:{items:Picked[];studi
           files['photo-'+(i+1)+'.webp']=new Uint8Array(await blob.arrayBuffer());
         }finally{bitmap.close();}
       }
-      const manifest={format:1,channel,validation:'Private checks passed',products:result.products.map((p,i)=>({...p,image:'photo-'+(i+1)+'.webp'}))};
+      const manifest={format:1,channel,validation:'Private checks passed',products:result.products.map((p,i)=>({...p,mapping:mappings[i],image:'photo-'+(i+1)+'.webp'}))};
       files['products.json']=strToU8(JSON.stringify(manifest,null,2));
       const current=await inspect(picks,channel);
       if(current.errors.length || current.pin!==review.pin) throw Error();
@@ -51,9 +58,13 @@ export default function ExportPanel({items,studio,inspect}:{items:Picked[];studi
     <button type="button" disabled={items.length>5} onClick={()=>run()}>Check export readiness</button>
     {review?.errors.map(e=><p key={e}>{e}</p>)}
     {review && !review.errors.length && <>
+      <p>Map each item for this download only. Verify codes and packed weight against your destination requirements.</p>
       {review.products.map((p,i)=><article key={i}><h3>{p.title}</h3><p>{p.description}</p>
         <p>Approved photo v{p.photo} · {p.mode}</p>
-        {p.variants.map(v=><p key={v.sku}>{v.sku} · {v.currency} {v.price}</p>)}</article>)}
+        {maps[i] && (Object.keys(labels) as (keyof Mapping)[]).map(k=><label className="field" key={k}>{labels[k]}
+          <input maxLength={120} value={maps[i][k]} onChange={e=>{update(maps.map((m,j)=>j===i?{...m,[k]:e.target.value}:m));say('');}}/>
+        </label>)}
+        {p.variants.map(v=><p key={v.sku}>{v.sku} · {v.currency} {v.price} · {v.stock??'No stock commitment'}</p>)}</article>)}
       <button type="button" onClick={()=>run(true)}>Download private ZIP</button>
     </>}
     <p role="status">{busy?'Checking private listings…':message}</p>

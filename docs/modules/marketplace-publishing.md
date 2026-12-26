@@ -11,3 +11,7 @@ Owner [agreement](../PROJECT_AGREEMENT.md) governs scope. Validate authorization
 ## Phase 5 · Slice 1 — Private manual packages
 
 Select one to five products in the private catalog, check readiness and explicitly download a ZIP. The current editor session must still have access to every selected product and immutable approved photo. Only current approved listings qualify. Each package contains JSON and re-encoded images. Review the contents before sharing outside Merchora. Seller TypeScript and 117 tests passed.
+
+## Phase 5 · Slice 2 — Destination mappings
+
+Review category and brand codes, the destination model attribute, shipping service and packed weight for each download. These package-only inputs never modify confirmed facts. Ready stock uses the verified count and other modes carry no stock commitment. TypeScript and 118 tests passed.
