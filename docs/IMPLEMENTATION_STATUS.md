@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Slice 5 — Private catalog security and latency probe
+
+The local probe measures repeated private Seller catalog reads and rechecks guest, subject, tenant and revoked access. Its provisional stall threshold does not establish production capacity. Independent security and load reviews remain open. Beta rehearsal follows. See [module notes](modules/release-readiness.md).
+
 ## Phase 9 · Slice 4 — Deployment recovery rehearsal
 
 The in-memory recovery drill verifies readiness loss, continued liveness and restoration of store identifiers. Production deployment, PostgreSQL and media restore evidence remain open. Security and performance follow. See [module notes](modules/release-readiness.md).
