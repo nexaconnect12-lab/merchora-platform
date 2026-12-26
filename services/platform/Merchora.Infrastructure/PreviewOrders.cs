@@ -78,4 +78,53 @@ public sealed partial class Studio : IPreviewOrders
         await tx.CommitAsync(ct);
         return SourceResult.Saved;
     }
+
+    private async Task<Dictionary<Guid,int>> Allocated(Guid tenant,Guid store,CancellationToken ct)
+    {
+        var all=await Orders(tenant,store).AsNoTracking().ToArrayAsync(ct);
+        return all.Select(o=>o.Read()).Where(r=>r.Mode=="ready-stock" &&
+            r.Status is "Accepted" or "Packing" or "Shipped" or "Delivered")
+            .SelectMany(r=>r.Lines).GroupBy(l=>l.Input.Variant).ToDictionary(g=>g.Key,g=>g.Sum(l=>l.Input.Quantity));
+    }
+
+    public async Task<SourceResult> Decide(IdentityKey actor,Guid tenant,Guid store,OrderDecision decision,CancellationToken ct)
+    {
+        await using var tx=await db.Database.BeginTransactionAsync(ct);
+        if(!decision.Valid() || !await LockEditor(actor,tenant,store,ct)) return SourceResult.Missing;
+        await LockSkuDirectory(tenant,store,ct);
+        var member=await Editors(actor,tenant,store).SingleAsync(ct);
+        var row=await Orders(tenant,store).AsTracking().SingleOrDefaultAsync(o=>o.Id==decision.Id,ct);
+        if(row==null || (decision.Action is "accept" or "cancel" ? row.Creator!=member.UserProfileId : !member.CanApproveProducts))
+            return SourceResult.Missing;
+        if(row.Revision!=decision.Revision) return SourceResult.Conflict;
+        var receipt=row.Read();
+        var ready=receipt.Mode=="ready-stock";
+        var quote=receipt.Quote;
+        string? status=decision.Action switch
+        {
+            "reserve" when ready && receipt.Status=="Requested"=>"Accepted",
+            "quote" when !ready && receipt.Status=="Requested"=>"Quoted",
+            "accept" when receipt.Status=="Quoted"=>"Accepted",
+            "cancel" when receipt.Status is "Requested" or "Quoted" or "Accepted"=>"Cancelled",
+            "decline" when receipt.Status is "Requested" or "Quoted"=>"Declined",
+            _=>null
+        };
+        if(status==null) return SourceResult.Conflict;
+        if(decision.Action=="quote")
+        {
+            quote=Pricing.Parse(decision.Amount,Pricing.Digits(receipt.Currency));
+            if(quote is not >0) return SourceResult.Conflict;
+        }
+        if(status is "Accepted" or "Quoted")
+        {
+            var request=JsonSerializer.Deserialize<PreviewRequest>(row.RequestJson)!;
+            if(await CheckRequest(actor,tenant,store,request,ct)==null) return SourceResult.Conflict;
+        }
+        row.Revision++;
+        row.ReceiptJson=JsonSerializer.Serialize(receipt with {Revision=row.Revision,Status=status,Quote=quote,
+            History=[..receipt.History,new(status,(clock??TimeProvider.System).GetUtcNow())]});
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return SourceResult.Saved;
+    }
 }

@@ -5,7 +5,7 @@ export type Receipt={id:string;status:string;revision:number;address:string;mode
   quote:number|null;tracking:string;history:{status:string;at:string}[];
   lines:{title:string;size:string;color:string;input:{quantity:number;price:string}}[]};
 export type Desk={orders:Receipt[];canConfirm:boolean};
-export type Send=(input:object)=>Promise<number>;
+export type Send=(input:object,decision?:boolean)=>Promise<number>;
 
 export function Checkout({lines,send,storage,clear}:{lines:Line[];send:Send;storage:string;clear:()=>void}){
   const [busy,lock]=useState(false);
@@ -44,7 +44,7 @@ export function Checkout({lines,send,storage,clear}:{lines:Line[];send:Send;stor
   </form>;
 }
 
-export function Orders({desk}:{desk:Desk}){
+export function Orders({desk,send}:{desk:Desk;send:Send}){
   return <section className="form-panel" style={{overflowWrap:'anywhere'}}>
     <h2>Test order history</h2>
     {!desk.orders.length && <p>No test requests yet.</p>}
@@ -53,6 +53,42 @@ export function Orders({desk}:{desk:Desk}){
       <p>{r.mode} · {r.address}</p>
       {r.lines.map((l,i)=><p key={i}>{l.title} {l.size} {l.color} · {l.input.quantity} × {l.input.price}</p>)}
       <p>Subtotal · {r.currency} {r.total}</p>
+      {r.quote!==null && <p>Final quote · {r.currency} {r.quote}</p>}
+      <Actions r={r} seller={desk.canConfirm} send={send}/>
     </article>)}
   </section>;
+}
+
+function Actions({r,seller,send}:{r:Receipt;seller:boolean;send:Send}){
+  const [busy,lock]=useState(false);
+  const [message,say]=useState('');
+  const actions:Record<string,string>={};
+  if(seller && r.status==='Requested'){
+    if(r.mode==='ready-stock') actions.reserve='Confirm and reserve test stock';
+    else actions.quote='Confirm sourcing and quote final price';
+  }
+  if(seller && ['Requested','Quoted'].includes(r.status)) actions.decline='Decline request';
+  if(r.mine && r.status==='Quoted') actions.accept='Accept final quote';
+  if(r.mine && ['Requested','Quoted','Accepted'].includes(r.status)) actions.cancel='Cancel request';
+  return <>
+    {Object.entries(actions).map(([action,label])=><details key={action}>
+      <summary>{label}</summary>
+      <form onSubmit={async e=>{
+        e.preventDefault();
+        const data=new FormData(e.currentTarget);
+        lock(true);
+        try{
+          const status=await send({id:r.id,revision:r.revision,action,confirmed:data.has('confirm'),amount:data.get('amount')??''},true);
+          if(status===200) location.reload();
+          else say('Check current permissions, stock and order history. Reload before retrying.');
+        }catch{say('Outcome unknown. Reload to check order history.');}
+        finally{lock(false);}
+      }}>
+        {action==='quote' && <label className="field">Final total ({r.currency})<input required name="amount" inputMode="decimal" maxLength={18}/></label>}
+        <label><input name="confirm" type="checkbox" required/> {action==='quote'?'I verified sourcing availability and this price.':'I confirm this test action.'}</label>
+        <button disabled={busy}>Confirm · {label}</button>
+      </form>
+    </details>)}
+    <p role="status">{message}</p>
+  </>;
 }

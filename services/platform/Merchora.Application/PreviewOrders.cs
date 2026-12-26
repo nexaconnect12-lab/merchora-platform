@@ -23,6 +23,14 @@ public sealed record PreviewReceipt(Guid Id,int Revision,string Address,string M
 public sealed record OrderDesk(bool CanConfirm,PreviewReceipt[] Orders);
 public interface IPreviewOrders
 {
+    Task<SourceResult> Decide(IdentityKey actor,Guid tenant,Guid store,OrderDecision decision,CancellationToken ct);
     Task<OrderDesk?> Desk(IdentityKey actor,Guid tenant,Guid store,CancellationToken ct);
     Task<SourceResult> Request(IdentityKey actor,Guid tenant,Guid store,PreviewRequest request,CancellationToken ct);
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record OrderDecision(Guid Id,int Revision,string Action,bool Confirmed,string Amount="",string Tracking="")
+{
+    public bool Valid()=>Id!=Guid.Empty && Revision>0 && Confirmed && Tracking=="" &&
+        (Action=="quote" ? Amount is {Length:>0 and <=18} : Amount=="" && Action is "reserve" or "accept" or "cancel" or "decline");
 }

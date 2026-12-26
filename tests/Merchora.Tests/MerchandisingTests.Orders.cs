@@ -7,7 +7,7 @@ namespace Merchora.Tests;
 
 public sealed partial class MerchandisingTests
 {
-    private static async Task<PreviewRequest> PrepareRequest(Fixture f)
+    private static async Task<PreviewRequest> PrepareRequest(Fixture f,string mode="ready-stock")
     {
         await f.Start();
         var price=await PriceDraft(f);
@@ -17,6 +17,8 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/convert",Convert(await f.View())));
         Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/quote",new SaveQuote(price.Id,1,1,0,"store","THB","1","")));
         Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/stock",new CountStock(price.Id,1,1,0,3,true,(await f.View()).Verification)));
+        if(mode!="ready-stock") Assert.Equal(HttpStatusCode.OK,await f.Post(f.Draft+"/sourcing/availability",
+            new SaveAvailability(price.Pin.ShopId,1,1,1,1,mode,"not-purchased","available",false,true)));
         foreach(var action in new[]{"save","submit","approve"})
         {
             var c=(await f.View()).Listings!.Channels.Single(l=>l.Channel=="store");
@@ -50,5 +52,42 @@ public sealed partial class MerchandisingTests
         await f.Revoke();
         Assert.Equal(HttpStatusCode.NotFound,await f.Post(route,request));
         Assert.Equal(HttpStatusCode.NotFound,(await f.Client.GetAsync(route)).StatusCode);
+    }
+
+    [Fact]
+    public async Task AcceptanceReservesOnceAndCancellationReleases()
+    {
+        await using var f=new Fixture();
+        var route=f.Root+"/catalog/rehearsals";
+        var a=await PrepareRequest(f);
+        var b=a with {Id=Guid.NewGuid()};
+        Assert.Equal(HttpStatusCode.OK,await f.Post(route,a));
+        Assert.Equal(HttpStatusCode.OK,await f.Post(route,b));
+        var path=route+"/decision";
+        var accept=new OrderDecision(a.Id,1,"reserve",true);
+        Assert.Equal(HttpStatusCode.OK,await f.Post(path,accept));
+        Assert.Equal(HttpStatusCode.Conflict,await f.Post(path,accept));
+        Assert.Equal(HttpStatusCode.Conflict,await f.Post(path,accept with {Id=b.Id}));
+        Assert.Equal(HttpStatusCode.OK,await f.Post(path,new OrderDecision(a.Id,2,"cancel",true)));
+        Assert.Equal(HttpStatusCode.OK,await f.Post(path,accept with {Id=b.Id}));
+        Assert.Equal(3,(await f.View()).Variants.Single().VerifiedQuantity);
+    }
+
+    [Theory]
+    [InlineData("pre-order")]
+    [InlineData("personal-shopper")]
+    public async Task SourcedOrdersRequireFinalQuoteAndExplicitAcceptance(string mode)
+    {
+        await using var f=new Fixture();
+        var route=f.Root+"/catalog/rehearsals";
+        var a=await PrepareRequest(f,mode);
+        Assert.Equal(HttpStatusCode.OK,await f.Post(route,a));
+        var path=route+"/decision";
+        Assert.Equal(HttpStatusCode.Conflict,await f.Post(path,new OrderDecision(a.Id,1,"reserve",true)));
+        Assert.Equal(HttpStatusCode.Conflict,await f.Post(path,new OrderDecision(a.Id,1,"accept",true)));
+        Assert.Equal(HttpStatusCode.Conflict,await f.Post(path,new OrderDecision(a.Id,1,"quote",true,"0")));
+        Assert.Equal(HttpStatusCode.OK,await f.Post(path,new OrderDecision(a.Id,1,"quote",true,"120.50")));
+        Assert.Equal(HttpStatusCode.OK,await f.Post(path,new OrderDecision(a.Id,2,"accept",true)));
+        Assert.Equal(120.50m,Assert.Single((await f.Client.GetFromJsonAsync<OrderDesk>(route))!.Orders).Quote);
     }
 }

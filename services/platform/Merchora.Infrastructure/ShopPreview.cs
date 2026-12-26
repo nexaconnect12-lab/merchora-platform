@@ -14,8 +14,9 @@ public sealed partial class Studio
         var preview=listing.Preview;
         var variants=view.Variants.Where(v=>!v.Archived).ToArray();
         if(preview.Photo<=0 || variants.Length==0 || variants.Length!=preview.Options.Length) return null;
+        var held=preview.Mode=="ready-stock"?await Allocated(tenant,store,ct):new Dictionary<Guid,int>();
         var options=variants.Select((v,index)=>new ShopOption(v.Id,v.Size,v.Color,preview.Options[index].Price,
-            preview.Options[index].Currency,preview.Mode=="ready-stock"?v.VerifiedQuantity:null)).ToArray();
+            preview.Options[index].Currency,preview.Mode=="ready-stock"?Math.Max(0,v.VerifiedQuantity-held.GetValueOrDefault(v.Id)):null)).ToArray();
         string Fact(string key)=>p.Snapshot.Attributes.GetValueOrDefault(key,"");
         return new(p.Id,draft,p.Revision,listing.Revision,preview.Title,preview.Description,
             Fact("brand"),Fact("category"),Fact("model"),preview.Mode,preview.Photo,options);

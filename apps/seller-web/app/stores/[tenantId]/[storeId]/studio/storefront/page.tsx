@@ -23,14 +23,16 @@ export default async function Preview({params,searchParams}:{
   const auth=await formContext(root+'preview');
   if(!auth) redirect('/');
   const route=root+'rehearsals';
-  const token=(await formContext(route))?.csrf;
-  async function send(input:object){
+  const tokens=await Promise.all([route,route+'/decision'].map(async p=>(await formContext(p))?.csrf));
+  async function send(input:object,decision=false){
     'use server';
-    const active=await formContext(route);
+    const path=decision?route+'/decision':route;
+    const token=tokens[decision?1:0];
+    const active=await formContext(path);
     const h=await headers();
     if(!active || !token || h.get('origin')!==settings().origin || h.get('sec-fetch-site')==='cross-site' ||
       !matchesToken(active.csrf,token)) return 403;
-    try{await sellerCommand(route,active.session,'POST',input);return 200;}
+    try{await sellerCommand(path,active.session,'POST',input);return 200;}
     catch(e){return e instanceof ApiFailure?e.status:503;}
   }
   let desk:Desk;
@@ -46,5 +48,5 @@ export default async function Preview({params,searchParams}:{
   const studio=`/stores/${tenantId}/${storeId}/studio`;
   return <main><a className="text-link" href={studio+'/catalog'}>← Private catalog</a>
     <p>Private storefront preview · visible to authorized store editors only</p>
-    <Window send={send} scope={createHash('sha256').update('shop/'+auth.csrf).digest('hex')} filters={{q,category,mode,sort,product}} shop={shop} studio={studio} page={page}/><Orders desk={desk}/></main>;
+    <Window send={send} scope={createHash('sha256').update('shop/'+auth.csrf).digest('hex')} filters={{q,category,mode,sort,product}} shop={shop} studio={studio} page={page}/><Orders send={send} desk={desk}/></main>;
 }
