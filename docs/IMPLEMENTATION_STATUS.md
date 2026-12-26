@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 8 · Slice 1 — Private marketplace staging
+
+Use a separate in-memory commercial sandbox per authorized store. Shopee, Lazada and TikTok staging accepts current approved listing snapshots, validates bindings and prices and records exact operation receipts. No external client, public route or publication. Next is mock payment processing. See [module notes](modules/commercial-rehearsal.md).
+
 ## Phase 7 · Integration slice 4 — Joint Android and Seller browser acceptance
 
 The isolated run passed in 4m19s. Flutter signed in, restored its session, loaded the approved bag and submitted one request. Seller Chromium reserved stock, recorded mock payment, packed, shipped and delivered. Flutter verified the same order, tracking, six updates, two remaining units and logout. Phase 8 has not started. Paid AI and publication stay disabled. See [module notes](modules/customer-seller-integration.md).
