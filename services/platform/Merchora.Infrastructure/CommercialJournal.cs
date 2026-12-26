@@ -12,7 +12,7 @@ public sealed record CreditCompletion(Guid Request,AiUsage Usage);
 public sealed record CommercialReceipt(Guid Operation,int Sequence,string Kind,DateTimeOffset At);
 public sealed record BillingView(int Revision,bool Cancelled,TestPlan? Plan,int Available,TestInvoice[] Invoices,CreditEntry[] Usage);
 
-public sealed partial class CommercialJournal(PlatformDbContext db,TimeProvider clock)
+public sealed partial class CommercialJournal(PlatformDbContext db,TimeProvider clock,Studio? studio=null)
 {
     private sealed class ReplayClock:TimeProvider
     {
@@ -94,7 +94,7 @@ public sealed partial class CommercialJournal(PlatformDbContext db,TimeProvider 
         Append(actor,tenant,null,op,"usage.v1",input,null,ct);
 
     private async Task<CommercialReceipt?> Append(IdentityKey actor,Guid tenant,Guid? store,Guid op,string kind,object input,
-        Func<CommercialEvent,BillingSandbox,Task<bool>>? validate,CancellationToken ct)
+        Func<CommercialEvent,BillingSandbox,Task<string?>>? prepare,CancellationToken ct)
     {
         if(op==Guid.Empty || input==null)return null;
         var payload=JsonSerializer.Serialize(input);
@@ -103,13 +103,22 @@ public sealed partial class CommercialJournal(PlatformDbContext db,TimeProvider 
         if(await Authorize(actor,tenant,store,ct) is not {} owner)return null;
         var rows=Rows(tenant);
         var prior=await rows.SingleOrDefaultAsync(e=>e.Operation==op,ct);
-        if(prior!=null)return prior.Actor==owner && prior.Store==store && prior.Kind==kind && prior.Payload==payload?Receipt(prior):null;
+        if(prior!=null)return prior.Actor==owner && prior.Store==store && prior.Kind==kind && Original(prior)==payload?Receipt(prior):null;
         var next=(await rows.MaxAsync(e=>(int?)e.Sequence,ct)??0)+1;
         var at=clock.GetUtcNow();
         var row=new CommercialEvent{Tenant=tenant,Store=store,Actor=owner,Operation=op,Sequence=next,
             At=at.AddTicks(-(at.Ticks%10)),Kind=kind,Payload=payload};
         var book=await Load(tenant,row.At,ct);
-        if(!(validate==null?Apply(book,row):await validate(row,book)))return null;
+        if(prepare==null)
+        {
+            if(!Apply(book,row))return null;
+        }
+        else
+        {
+            var snapshot=await prepare(row,book);
+            if(snapshot==null || snapshot.Length>65536)return null;
+            row.Payload=snapshot;
+        }
         db.Add(row);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

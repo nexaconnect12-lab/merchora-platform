@@ -10,3 +10,7 @@ Set Flutter CUSTOMER_ISSUER and CUSTOMER_API_ORIGIN together for the account-onl
 ## Phase 9 · Services slice 3 — Durable subscription and credit history
 
 CommercialEvents persists tenant-scoped typed events with actor, operation and sequence constraints. Ownership is rechecked before replay. Billing and zero-cost credit decisions rebuild at their original UTC times. Populated downgrade is refused. No live collections. Next is store commerce.
+
+## Phase 9 · Services slice 4 — Persistent store commerce
+
+The journal reconstructs channel drafts, net inventory, mock payment state and settlement reports. Commands load private Seller data inside the transaction. Store access requires current edit and approval rights. Replay checks the original actor and exact operation. No payment provider or publishing adapter. Private service endpoints follow.

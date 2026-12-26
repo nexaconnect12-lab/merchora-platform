@@ -9,5 +9,5 @@ internal sealed class CommercialEvent
     public Guid? Store {get;init;}
     public DateTimeOffset At {get;init;}
     public required string Kind {get;init;}
-    public required string Payload {get;init;}
+    public required string Payload {get;set;}
 }
