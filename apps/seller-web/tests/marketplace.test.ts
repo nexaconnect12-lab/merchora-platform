@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {defaults,mapped,worksheet} from '../lib/marketplace.ts';
+import {defaults,mapped,worksheet,issues} from '../lib/marketplace.ts';
 import type {Product} from '../lib/export.ts';
 const product:Product={revision:1,listingRevision:3,title:'Canvas bag',description:'Canvas',photo:2,mode:'ready-stock',
   attributes:{category:'Bags',brand:'Sky',model:'M1'},variants:[{sku:'P1',size:'M',color:'Blue',price:'10.00',currency:'USD',stock:4}]};
@@ -40,4 +40,12 @@ test('Lazada keeps fulfilment and delivery on unstocked offers without inventing
   assert.equal(row.offers[0].delivery,'Parcel');
   assert.equal(row.offers[0].sellerSku,'P1');
   assert.equal(row.attributes.name,entry.title);
+});
+test('per-channel reports reject duplicate normalized SKUs, incomplete tiers and invalid prices or stock',()=>{
+  assert.deepEqual(issues('store',[product]),[]);
+  const variant=product.variants[0];
+  const other={...product,variants:[{...variant,sku:'ｐ1',stock:0,price:'0'}]};
+  assert.equal(issues('tiktok',[product,other]).length,3);
+  assert.match(issues('shopee',[{...product,variants:[variant,{...variant,sku:'P3',color:''}]}])[0],/tiers/);
+  assert.match(issues('lazada',[{...product,mode:'pre-order'}])[0],/stock/);
 });

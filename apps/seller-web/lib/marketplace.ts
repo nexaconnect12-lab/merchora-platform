@@ -49,3 +49,26 @@ export function worksheet(channel:Channel,products:Entry[]){
   });
   return {destination:names[channel],purpose:'Manual transfer only',rows};
 }
+
+export function issues(channel:Channel,products:Product[]){
+  const errors:string[]=[];
+  const used=new Set<string>();
+  products.forEach((p,i)=>{
+    const fail=(message:string)=>errors.push(names[channel]+' · Product '+(i+1)+' · '+message);
+    if(!p.title.trim() || !p.description.trim() || !p.attributes.model?.trim()) fail('Check title, description and model.');
+    if(!['ready-stock','pre-order','personal-shopper'].includes(p.mode)) fail('Check fulfilment mode.');
+    if(!p.variants.length) fail('Add a variant.');
+    for(const [j,v] of p.variants.entries()){
+      const sku=v.sku.trim().normalize('NFKC').toUpperCase();
+      if(!sku || used.has(sku)) fail('Missing or duplicate SKU on variant '+(j+1)+'.');
+      used.add(sku);
+      if(!/^[A-Z]{3}$/.test(v.currency) || v.currency!==p.variants[0].currency ||
+        !/^\d+(\.\d{1,2})?$/.test(v.price) || Number(v.price)<=0) fail('Check selling price and currency on variant '+(j+1)+'.');
+      if(p.mode==='ready-stock'?(!Number.isSafeInteger(v.stock) || !v.stock || v.stock<1):v.stock!==null)
+        fail('Recheck stock for variant '+(j+1)+'.');
+    }
+    if(channel==='shopee' && (['size','color'] as const).some(k=>p.variants.some(v=>v[k]) && p.variants.some(v=>!v[k])))
+      fail('Complete all variation tiers.');
+  });
+  return errors;
+}

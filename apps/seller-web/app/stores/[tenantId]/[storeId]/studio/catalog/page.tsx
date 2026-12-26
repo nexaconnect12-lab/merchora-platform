@@ -1,3 +1,4 @@
+import {issues} from '../../../../../../lib/marketplace.ts';
 import {createHash} from 'node:crypto';
 import {project,selection,type Channel,type Picked,type Review} from '../../../../../../lib/export.ts';
 import type {Workspace} from '../products/products';
@@ -58,9 +59,11 @@ export default async function CatalogPage({params}:{params:Promise<{tenantId:str
         bindings.push(view.listings?.channels.find(c=>c.channel===channel)?.binding);
       }catch(error){errors.push('Product '+(i+1)+' · '+(error as Error).message);}
     }
+    if(!errors.length) errors.push(...issues(channel,products));
     const pin=createHash('sha256').update(JSON.stringify([items,channel,bindings,products])).digest('hex');
     return {errors,products:errors.length?[]:products,pin};
   }
+  const scope=createHash('sha256').update('private-downloads/'+exportToken).digest('hex');
   return <main><a className="text-link" href={studio}>← Product Studio</a>
-    <h1>Private catalog</h1><Catalog inspect={inspect} initial={initial} defaults={query} run={run} studio={studio}/></main>;
+    <h1>Private catalog</h1><Catalog scope={scope} inspect={inspect} initial={initial} defaults={query} run={run} studio={studio}/></main>;
 }
