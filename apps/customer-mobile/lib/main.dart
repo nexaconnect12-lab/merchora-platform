@@ -1,3 +1,5 @@
+import 'discover.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
@@ -71,7 +73,9 @@ class _Home extends State<CustomerHome> {
         children: [
           Text(labels[tab], style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 16),
-          if (tab == 4 && user != null) ...[
+          if (tab == 0)
+            const Discovery()
+          else if (tab == 4 && user != null) ...[
             Text(user.signedIn ? 'Signed in' : 'Signed out'),
             FilledButton(
               onPressed: user.busy

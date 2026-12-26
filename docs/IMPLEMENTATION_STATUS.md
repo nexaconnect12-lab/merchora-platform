@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 7 · Slice 3 — Private store discovery
+
+Debug builds support guest discovery of two synthetic stores by city, name or description with a following filter. Release builds have no public directory. Flutter analysis and five tests passed. See [module notes](modules/customer-mobile.md).
+
 ## Phase 7 · Slice 2 — Shared identity protocol and private session
 
 Customer uses its own AppAuth system-browser PKCE client, callbacks and secure vault. Only debug builds can target generated customer realms. The local test API checks issuer, audience, client, subject and expiry. Restore revalidates before exposing account state. The shared mobile client remains disabled. Three tests, Flutter analysis and the .NET fixture build passed. See [module notes](modules/customer-mobile.md).
