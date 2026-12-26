@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 5 · Slice 4 — Shopee manual worksheet
+
+Shopee models reference consistent size and color option indexes. A partially filled tier blocks export. Shipping weight is converted from grams to kilograms. TypeScript and 120 Seller tests passed. See [module notes](modules/marketplace-publishing.md).
+
 ## Phase 5 · Slice 3 — TikTok Shop manual worksheet
 
 Choose TikTok Shop after approving the corresponding listing. The additional JSON worksheet groups seller SKUs, options, prices and verified quantities under each product. Check regional codes in Seller Center. Worksheets are Merchora transfer aids with no direct import compatibility guarantee. TypeScript and 119 Seller tests passed. See [module notes](modules/marketplace-publishing.md).

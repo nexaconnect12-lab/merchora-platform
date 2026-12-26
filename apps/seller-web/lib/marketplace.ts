@@ -17,7 +17,7 @@ export function mapped(p:Product,m:Mapping){
 }
 
 export type Entry=Product & {mapping:ReturnType<typeof mapped>;image:string};
-export const names:Record<Channel,string>={store:'Store',tiktok:'TikTok Shop'};
+export const names:Record<Channel,string>={store:'Store',shopee:'Shopee',tiktok:'TikTok Shop'};
 
 // These are manual transfer worksheets. Keep identifiers and decimal amounts as text.
 export function worksheet(channel:Channel,products:Entry[]){
@@ -29,6 +29,15 @@ export function worksheet(channel:Channel,products:Entry[]){
     const variants=p.variants.map(v=>({sellerSku:v.sku,options:[{name:'Size',value:v.size},{name:'Color',value:v.color}]
       .filter(o=>o.value),sellingPrice:{currency:v.currency,amount:v.price},availableStock:v.stock}));
     switch(channel){
+      case 'shopee':{
+        const tiers=(['size','color'] as const).map(key=>({key,options:[...new Set(p.variants.map(v=>v[key]))]}))
+          .filter(t=>t.options.some(Boolean));
+        if(tiers.some(t=>t.options.includes(''))) throw Error('Complete every Shopee variation tier.');
+        return {itemName:title,description,category:m.category,brand:m.brand,attributes:m.properties,image:p.image,
+          weightKg:m.shipping.grams/1000,logistics:m.shipping.service,fulfilment:p.mode,tiers,
+          models:p.variants.map(v=>({modelSku:v.sku,tierIndex:tiers.map(t=>t.options.indexOf(v[t.key])),
+            price:v.price,currency:v.currency,stock:v.stock}))};
+      }
       case 'tiktok':return {productName:title,description,categoryId:m.category,brandId:m.brand,
         productAttributes:m.properties,mainImages:[p.image],packageWeightGrams:m.shipping.grams,
         shippingService:m.shipping.service,fulfilment:p.mode,skus:variants};

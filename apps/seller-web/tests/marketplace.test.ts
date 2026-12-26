@@ -19,9 +19,17 @@ const entry={...product,image:'photo-1.webp',mapping:mapped(product,{...defaults
 test('TikTok Shop groups options, prices and stock under the approved product',()=>{
   assert.equal(worksheet('store',[entry]),null);
   const row=worksheet('tiktok',[entry])!.rows[0];
-  assert.ok('skus' in row);
+  assert.ok(row.skus);
   assert.equal(row.mainImages[0],entry.image);
   assert.deepEqual(row.skus[0].sellingPrice,{currency:'USD',amount:'10.00'});
   assert.equal(row.skus[0].availableStock,4);
   assert.equal(row.skus[0].options[1].value,'Blue');
+});
+test('Shopee builds consistent variation indexes and kilogram weights',()=>{
+  const second={...entry.variants[0],sku:'P2',size:'L'};
+  const row=worksheet('shopee',[{...entry,variants:[...entry.variants,second]}])!.rows[0];
+  assert.ok(row.models);
+  assert.deepEqual(row.models[1].tierIndex,[1,0]);
+  assert.equal(row.weightKg,0.2);
+  assert.throws(()=>worksheet('shopee',[{...entry,variants:[...entry.variants,{...second,size:''}]}]));
 });
