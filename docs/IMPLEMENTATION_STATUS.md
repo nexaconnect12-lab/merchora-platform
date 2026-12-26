@@ -1,5 +1,201 @@
 # Implementation status
 
+## Phase 7 · Integration slice 4 — Joint Android and Seller browser acceptance
+
+The isolated run passed in 4m19s. Flutter signed in, restored its session, loaded the approved bag and submitted one request. Seller Chromium reserved stock, recorded mock payment, packed, shipped and delivered. Flutter verified the same order, tracking, six updates, two remaining units and logout. Phase 8 has not started. Paid AI and publication stay disabled. See [module notes](modules/customer-seller-integration.md).
+
+## Phase 7 · Integration slice 3 — Flutter Seller preview mode
+
+CUSTOMER_SELLER_LINK enables signed-in catalog refresh, thumbnail display, currency-aware checkout, Seller tracking and status history in debug rehearsals. The linked UI omits simulated Seller actions. Analyzer and ten Flutter tests passed. See [module notes](modules/customer-seller-integration.md).
+
+## Phase 7 · Integration slice 2 — Generated private catalog and checkout bridge
+
+WEB_TEST_LINK=1 with the storefront fixture starts a loopback-only Customer API with its own generated issuer. The first page of THB listings uses approved image thumbnails and server-held offer pins. Checkout revalidates through Seller, with subject-specific history, tracking and unread state. No standalone simulated transitions are registered. See [module notes](modules/customer-seller-integration.md).
+
+## Phase 7 · Integration slice 1 — Scoped Customer order ownership
+
+The isolated fixture can bind a requester to an existing Seller rehearsal. Seller access is rechecked and the requester can only read their orders, accept a quote or cancel. The existing public Seller contracts remain unchanged. Joint acceptance follows before Phase 8. See [module notes](modules/customer-seller-integration.md).
+
+## Phase 7 · Slice 9 — Private Flutter acceptance
+
+2026-12-26. The owner approved Phase 7 private Flutter development closeout upon successful regression, isolated API and Android emulator acceptance. [Slice 9 acceptance](PHASE_7_ACCEPTANCE.md) passed with synthetic stores and temporary test orders. Shared identity activation, actual Seller integration, iOS validation, external push, payments and release remain separate. Keep paid AI, publication and managed scopes disabled.
+
+## Phase 7 · Slice 8 — Private account preferences
+
+Save a sample display alias and default demo address with revision checks and account isolation. Signing out or losing a session clears order data, preferences, cart and local favorites. The configured login uses the shared identity protocol. No actual customer address is collected. Nine Flutter tests and server checks passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 7 — Customer notifications
+
+Every order change adds an in-app event. Refresh the inbox and acknowledge updates for the current order revision. Read status is subject-bound in the temporary API. No external push service. Eight Flutter tests and fixture checks passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 6 — Private checkout and order tracking
+
+Signed-in customers can review a test order with a synthetic address. A loopback-only in-memory fixture validates catalog prices, mode, stock and owner on every operation. Unchanged cart retries retain the same request ID. Explicit demo actions simulate a seller quote at the estimated price, shipment and delivery. No Seller data or payment provider is connected. Seven Flutter tests, analysis and dotnet fixture checks passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 5 — Single-store cart
+
+Combine variants and edit quantities within one sample store and mode. Ready stock uses fixture limits and pre-orders allow up to ten units per variant. Totals use integer cents. Flutter analysis and seven tests passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 4 — Product search and variant details
+
+Shop all products or browse one store. Filter by category and favorites, sort by title, and select variants. The catalog uses four existing synthetic Phase 2 images and integer USD cents. Flutter analysis and six tests passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 3 — Private store discovery
+
+Debug builds support guest discovery of two synthetic stores by city, name or description with a following filter. Release builds have no public directory. Flutter analysis and five tests passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 2 — Shared identity protocol and private session
+
+Customer uses its own AppAuth system-browser PKCE client, callbacks and secure vault. Only debug builds can target generated customer realms. The local test API checks issuer, audience, client, subject and expiry. Restore revalidates before exposing account state. The shared mobile client remains disabled. Three tests, Flutter analysis and the .NET fixture build passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 1 — Flutter foundation
+
+Separate Android and iOS targets with Discover, Cart, Orders, Inbox and Account navigation. Flutter analysis and the signed-out navigation test passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 6 · Slice 8 — Private rehearsal closeout
+
+2026-12-26. The owner approved closing Phase 6 for private Seller web rehearsals if regression, browser and live PostgreSQL checks passed. [Slice 8 acceptance](PHASE_6_ACCEPTANCE.md) passed. Public storefronts, guest access, real customers, live orders, payments, delivery and external notifications remain separate. Paid AI, publication and managed scopes remain disabled.
+
+## Phase 6 · Slice 7 — Fulfilment and private activity inbox
+
+The store rehearsal inbox shows status changes on refresh, with an ordered activity history and simulated payment, packing, tracking and delivery. Only fixed TEST- tracking references are accepted. A simulated refund before shipment releases the hold. Shipped and delivered quantities remain consumed in this rehearsal store. No provider traffic, notifications outside the app, live payments or shipments. Fifteen scoped API tests, TypeScript, 124 Seller tests and browser checks passed. See [module notes](modules/order-management.md).
+
+## Phase 6 · Slice 6 — Seller confirmation and test reservations
+
+Only current product approvers with editing rights may reserve, decline or quote. Store and draft locks serialize ready-stock acceptance. Active reservations reduce remaining preview quantities without changing physical counts. Requesters can cancel before packing. Pre-orders and personal shopping require explicit sourcing verification, a positive final quote and requester acceptance. Every acceptance checks current offers. Thirteen API and 124 Seller tests plus TypeScript passed. See [module notes](modules/order-management.md).
+
+## Phase 6 · Slice 5 — Persistent private order requests
+
+Confirm a single-store cart with a demo address. The server reloads scoped offers under locks, checks exact revision, currency and price, and stores a private receipt with a creator-bound replay key. Retry an unchanged uncertain request in the same tab. The development fixture caps history at 100 orders per store. Editors see their own orders and product approvers with editing access see the store queue. Ten scoped API tests, 124 Seller tests, Chromium and TypeScript passed. See [module notes](modules/order-management.md).
+
+## Phase 6 · Slice 4 — Single-store preview cart
+
+Add up to ten variants of one mode and currency. The tab keeps cart snapshots for browsing between pages. Edit quantities, remove lines or clear the cart. Totals use integer minor units. No reservations occur in the cart. TypeScript, 123 tests and Chromium reload and isolation checks passed. See [module notes](modules/customer-shopping.md).
+
+## Phase 6 · Slice 3 — Product details and preferences
+
+Switch variants to see their current price and verified quantity or an estimate requiring confirmation. Follow the preview store or mark favorites. Only identifiers persist within this tab and session. TypeScript, 122 Seller tests and mobile-width Chromium preference isolation passed. See [module notes](modules/customer-shopping.md).
+
+## Phase 6 · Slice 2 — Private discovery and product links
+
+Search approved titles, brand, category or model across catalog pages. Filter by exact category and mode and sort by catalog name. Product URLs recheck the same store authorization and current listing. Nine scoped tests, TypeScript and 122 Seller tests passed. See [module notes](modules/customer-shopping.md).
+
+## Phase 6 · Slice 1 — Private storefront preview
+
+From the private catalog, open Preview storefront for grid and list views. A scoped read checks current editor access, active product, approval, photo, availability and prices. Only customer-facing fields and internal preview references cross this boundary. Unavailable entries are omitted from each twelve-candidate page. Nine API tests, TypeScript and 122 Seller tests passed. See [module notes](modules/customer-shopping.md).
+
+## Phase 5 · Slice 8 — Private manual export closeout
+
+2026-12-26. The owner approved closing Phase 5 for private Seller web manual export if regression, browser ZIP and live Android emulator checks passed. [Slice 8 acceptance](PHASE_5_ACCEPTANCE.md) passed. Official templates, direct integrations, physical devices and release remain separate. Paid AI, publication and managed scopes remain disabled. No further owner closeout is pending for this scope. Phase 6 has not started.
+
+## Phase 5 · Slice 7 — Listing validation and download history
+
+Readiness checks reject invalid stock, prices, duplicate SKUs, missing fields and incomplete Shopee tiers. The ZIP reports checks and image enlargement. Retry by reviewing again. Identical bytes yield a stable reference. The current tab retains up to 20 deduplicated request references scoped by store and session, without product data. This is request history only, with no claim of filesystem delivery or publication. TypeScript, 122 Seller tests and image checks passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 5 · Slice 6 — Channel image formatting
+
+The approved image is re-encoded locally. Store packages use native dimensions in PNG. TikTok Shop, Shopee and Lazada use 1200, 1000 and 1600 pixel square JPEG working presets respectively. Full-frame fit uses white padding. Metadata records source and output sizes and enlargement. Corrupt or oversized images stop the package. TypeScript, 121 tests and Chromium pixel checks passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 5 · Slice 5 — Lazada manual worksheet
+
+Lazada groups delivery details, package weight, color, size, selling price and quantity under each seller SKU. Pre-orders carry a null quantity. TypeScript and 121 Seller tests passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 5 · Slice 4 — Shopee manual worksheet
+
+Shopee models reference consistent size and color option indexes. A partially filled tier blocks export. Shipping weight is converted from grams to kilograms. TypeScript and 120 Seller tests passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 5 · Slice 3 — TikTok Shop manual worksheet
+
+Choose TikTok Shop after approving the corresponding listing. The additional JSON worksheet groups seller SKUs, options, prices and verified quantities under each product. Check regional codes in Seller Center. Worksheets are Merchora transfer aids with no direct import compatibility guarantee. TypeScript and 119 Seller tests passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 5 · Slice 2 — Destination mappings
+
+Review category and brand codes, the destination model attribute, shipping service and packed weight for each download. These package-only inputs never modify confirmed facts. Ready stock uses the verified count and other modes carry no stock commitment. TypeScript and 118 tests passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 5 · Slice 1 — Private manual packages
+
+Select one to five products in the private catalog, check readiness and explicitly download a ZIP. The current editor session must still have access to every selected product and immutable approved photo. Only current approved listings qualify. Each package contains JSON and re-encoded images. Review the contents before sharing outside Merchora. Seller TypeScript and 117 tests passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 4 · Slice 12 — Private Seller web closeout
+
+2026-12-26. Phase 4 closed for private Seller web development under the owner's conditional approval after [Slice 12 acceptance](PHASE_4_ACCEPTANCE.md). Paid AI, publication and managed scopes remain disabled. Marketplace export, order reservations, physical devices and release remain separate. The live test followed a synthetic product from sourcing to private approval and rechecked the listing after a Seller web restart. Phase 5 marketplace export is next on the roadmap.
+
+## Phase 4 · Slice 11 — Private listing previews and approval
+
+Each store product keeps separate store, Shopee, Lazada and TikTok Shop listing drafts. Edit title and description, review the selected approved photo reference, active variants and destination prices, then explicitly submit. Approval and rejection require product approval rights in addition to editing rights. Stale inputs require a fresh draft. Archive remains private. No published transition, public endpoint, external call or paid AI. Eight scoped tests, TypeScript and 115 Seller tests passed. Consolidated acceptance remains. See [module notes](modules/product-catalog.md).
+
+## Phase 4 · Slice 10 — Catalog browsing and batch management
+
+Browse 12 products per page. Search by product name or variant SKU, sort by name and filter archived status or approved photos. Select up to 50 of one status across pages. Review then confirm an atomic archive or restore. The server rejects unauthorized, stale, duplicate and mixed-status operations. Seven scoped tests, TypeScript and 115 Seller tests passed. Private listing controls are next. See [module notes](modules/product-catalog.md).
+
+## Phase 4 · Slice 9 — Explicit private product conversion
+
+A Ready draft with an active variant can be converted after review. Each source draft has one private master ID. Confirmed attributes, active variant details and the highest approved photo reference are copied on explicit creation or refresh. The photo may be absent. Costs, seller notes and stock are separate. Six scoped tests, TypeScript and 115 Seller tests passed. Catalog browsing is next. See [module notes](modules/product-catalog.md).
+
+## Phase 4 · Slice 8 — Store and channel prices
+
+Keep independent private prices for the current store, Shopee, Lazada and TikTok Shop per variant. Enter destination units per source unit (up to eight decimals, exactly one for the same currency). Conversion and converted unit cost round to nearest, ties away from zero. Destination overrides recalculate estimated profit using the base fee rate. Repricing invalidates dependent quotes. No exchange feed, marketplace integration or publication. Five scoped tests, TypeScript and 115 Seller tests passed. Private catalog conversion is next. See [module notes](modules/pricing.md).
+
+## Phase 4 · Slice 7 — Unit pricing and profit
+
+Set per-unit shipping, handling, packaging, tax and promotional costs in the purchase currency. Fees are a seller-entered percentage of selling price. Margin divides total cost by one minus fee and target fractions. Markup multiplies cost by one plus markup before dividing by one minus fee. Round suggested prices up to the minor unit, fees and displayed percentages to nearest with ties away from zero. Overrides recalculate profit and can show a loss. Changed cost, source, draft or variant requires repricing. Four API and calculation tests, type checks and 115 Seller tests passed. Currency conversion is next. See [module notes](modules/pricing.md).
+
+## Phase 4 · Slice 6 — Physical counts by variant
+
+Save an absolute count only after inspecting that variant. Positive counts require current ready-stock verification. Rechecking availability, changing the variant, expiry, or a changed source removes the effective balance until recount. Previous counts stay visible. Reservations and order acceptance remain separate. Scoped API, TypeScript and 115 Seller tests passed. Pricing is next. See [module notes](modules/inventory.md).
+
+## Phase 4 · Slice 5 — Product variants and seller SKUs
+
+Each draft supports up to 100 size and color combinations including one standard option with both fields blank. Archived options reserve the combination and SKU. Store-wide seller SKU checks include draft and variant writes under a shared store lock. Manufacturer SKUs remain separate. API, TypeScript and 115 Seller tests passed. Inventory is next. See [module notes](modules/product-catalog.md).
+
+## Phase 4 · Slice 4 — Fulfilment and availability
+
+Store editors can [configure ready stock, pre-order or personal shopper sourcing](modules/inventory.md) and record purchase status. A seller check is current for up to 24 hours. Purchased, physically verified ready stock qualifies for review only. No stock counts, reservations, order acceptance, paid AI, publication or managed activation. Phase 4 remains open. Product variants and variant SKUs are next.
+
+Release builds, migration alignment, TypeScript, 673 .NET tests (513 opt-in skips), 115 Seller tests and both mobile-width photo checks passed. A controlled browser test covered expiry and stale saves. The live 390 px Keycloak and PostgreSQL browser test verified all three modes, explicit confirmation, persistence and invalidation after changing to returned. The development migration and restart preserved all seven fingerprint groups for 17 drafts. No new emulator or physical-device acceptance is claimed.
+
+## Phase 4 · Slice 3 — Private receipts and supporting documents
+
+[Source shop evidence](modules/product-sourcing.md) supports explicit private uploads, pending upload recovery, authorized downloads, archiving and restoration. Authenticity evidence remains unverified. Phase 4 stays open with ready-stock, pre-order and personal shopper configuration next. Paid AI, publication and managed scopes remain disabled.
+
+Release builds, migration alignment, TypeScript, 671 .NET tests (513 opt-in skips), 114 Seller tests and both mobile-width photo checks passed. A live 390 px browser with generated Keycloak identity, PostgreSQL and MinIO verified receipt and simple PDF byte equality, anonymous denial, missing CSRF denial, archive, blocked retrieval and restore. Temporary storage was removed. After the isolated development migration and service restart, seven fingerprint groups matched across 17 drafts. No new emulator or physical-device acceptance is claimed. PDF format checks do not provide malware scanning.
+
+## Phase 4 · Slice 2 — Private purchase costs and discounts
+
+Store editors can [record unit prices and purchase costs](modules/product-sourcing.md) for each linked source shop. The selected currency is saved independently of the shop default. Phase 4 remains open. Receipt attachments and authenticity evidence are next. Paid AI, publication and managed scopes remain disabled.
+
+Release builds, migration alignment, TypeScript, 670 .NET tests (513 opt-in skips), 113 Seller tests and both mobile-width photo checks passed. The live 390 px browser workflow against generated Keycloak identities and isolated PostgreSQL verified THB discount preview, independent purchase cost, save and reload, JPY input reset and cancellation. The additive migration on the persistent development fixture preserved all seven fingerprint groups for 17 drafts. No emulator acceptance was performed for this slice.
+
+## Phase 4 · Slice 1 — Private product sourcing
+
+Store editors can [create and reuse source shops](modules/product-sourcing.md), edit shared shop details and save a private supplier reference and notes against a saved draft. Shop creation and draft assignment are separate actions. No inventory, cost, AI or publication operations are enabled. Phase 4 remains open. Purchase costs, discounts and currency handling are next.
+
+Release build and migration alignment passed. 663 .NET tests passed with 513 opt-in skips, alongside 110 Seller tests, TypeScript and both mobile-width photo checks. The private-original fault test runs separately to avoid competing for decoder slots. The generated Keycloak, PostgreSQL and private storage browser run passed with sourcing at 390 CSS pixels, including independent creation, explicit assignment, shared branch edits and reload. The isolated development migration retained all seven Phase 3 fingerprint groups across 17 drafts. This slice has no new device acceptance claim.
+
+## Phase 3 · Slice 11 — Private Photo Studio closed
+
+2026-12-25. The owner approved closing Phase 3 upon passing pinned checks for private Seller web Photo Studio including Android emulator Chrome. [Slice 11 acceptance](PHASE_3_ACCEPTANCE.md) passed. Physical devices, native release, external AI, export and publication remain separate. Paid AI, managed scopes and publication stay disabled.
+
+Candidate 13f2071 passed the live generated Seller browser and Android workflow, including a Seller web restart. A separate restart of the persistent test database, object store, API and web preserved all seven fingerprint groups. Phase 4 product sourcing, pricing and catalog is next and has not started. Earlier pending entries below are historical.
+
+## Phase 3 · Slice 10 — Studio Gallery integration
+
+Gallery cards show the latest saved private version, with read-only history and separate capture access. Processing and approval filters apply before pagination. Batch review refreshes both indicators without changing identification readiness. No schema change, paid AI, managed scopes or publication.
+
+Local validation passed with 661 .NET tests (513 skipped), 109 Seller tests, TypeScript and both mobile-width Chromium workflows. Live-stack, emulator and restart validation remain for Slice 11. Phase 3 stays open pending that evidence and explicit owner closeout.
+
+## Phase 3 · Slice 9 — Output sizes and private thumbnails
+
+Seller web offers five exact listing sizes within the existing 1,024 px limit. JPEG and WebP quality is part of immutable edit history and replay. Version history displays encoded byte counts and lazy, authorized 160 px PNG thumbnails generated from saved versions. No schema change, provider, export, publication or Gallery preview change. Paid AI and managed scopes remain disabled.
+
+Type checking, 109 Seller tests, mobile-width Chromium and 660 .NET tests passed. 513 .NET tests were skipped. Live deployment and emulator acceptance remain for exit. Next is Slice 10 for Gallery integration. Phase 3 remains open through Slice 11 and explicit owner closeout.
+
+## Phase 3 · Slice 8 — Guided automatic framing and product protection
+
+Private Seller web now estimates a product outline locally, suggests centered crops with adjustable padding and keeps manual control. The editor requires a fresh detail check for each risky edit before saving a private version. No change to storage, permissions, approval, draft facts or readiness. Paid AI, publication and managed scopes remain off.
+
+Seller type checking, 107 tests and the mobile-width Chromium editor workflow passed. Live backend and emulator acceptance were not repeated for this slice. Slice 9 covers output sizes and private thumbnails. Phase 3 remains open through Slice 11 and owner closeout.
+
 ## Phase 3 · Slice 7 — Native setup startup
 
 PR run 51704965136 passed browser logout but both setup runs stopped before the first Flutter phase. The XCTest assistant now requests accessibility during bootstrap and waits for the scoped sign-in phase before searching Safari. Early termination fails the handoff. The PR Android driver also stopped after connecting while the parallel branch job passed. Hosted checks and owner closeout remain pending.

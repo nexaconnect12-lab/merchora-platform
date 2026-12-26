@@ -44,7 +44,8 @@ const origin = required('WEB_TEST_ORIGIN'), issuer = required('WEB_TEST_ISSUER')
 const directory = resolve(required('WEB_TEST_DIRECTORY')); mkdirSync(directory, {recursive:true});
 const nextEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('WEB_TEST_') && !key.startsWith('MERCHORA_LIVE_') && !key.startsWith('SELLER_')));
 Object.assign(nextEnv, { NODE_ENV:'production', NEXT_TELEMETRY_DISABLED:'1', SELLER_WEB_ORIGIN:origin, SELLER_API_ORIGIN:required('WEB_TEST_API'), SELLER_OIDC_ISSUER:issuer, SELLER_OIDC_CLIENT_ID:required('WEB_TEST_CLIENT'), SELLER_OIDC_CLIENT_SECRET:required('WEB_TEST_SECRET'), SELLER_SESSION_KEY:randomBytes(32).toString('hex'), SELLER_SESSION_DATABASE:join(directory,'sessions.sqlite') });
-const child = spawn(process.execPath, ['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',new URL(origin).port], {cwd:process.cwd(),env:nextEnv,stdio:'ignore',windowsHide:true});
+const startNext = () => spawn(process.execPath, ['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',new URL(origin).port], {cwd:process.cwd(),env:nextEnv,stdio:'ignore',windowsHide:true});
+let child = startNext();
 const lines = createInterface({input:process.stdin}); const iterator = lines[Symbol.asyncIterator]();
 async function control(signal) { console.log(signal); const line = await iterator.next(); assert.equal(line.value,'continue'); }
 let browser, page, phase='startup';
@@ -92,6 +93,16 @@ try {
   await page.getByRole('link',{name:'More stores'}).click(); assert.equal(await page.locator('.store-card').count(),1);
   await page.getByRole('link',{name:'Back to first page'}).click(); assert.equal(await page.locator('.store-card').count(),20);
   const ids = JSON.parse(required('WEB_TEST_STORE'));
+  if(process.env.WEB_TEST_PHASE6==='1'){
+    const {storefront}=await import('./storefront-live.mjs');
+    await storefront(context,origin,ids,value=>{phase=value;});
+    if(process.env.WEB_TEST_LINK_REALM){
+      const {handoff}=await import('./customer-link.mjs');
+      await handoff(context,origin,ids,value=>{phase=value;});
+    }
+    // Keep the existing dashboard regression in a separate API rate window.
+    await new Promise(resolve=>setTimeout(resolve,61000));
+  }
   await page.goto(origin+`/stores/${ids.tenantId}/${ids.storeId}`); await page.getByRole('heading',{name:'Fixture store',exact:true}).waitFor();
   await page.goto(origin+`/stores/${ids.foreignTenantId}/${ids.foreignStoreId}`); await page.getByRole('heading',{name:'Store unavailable.'}).waitFor();
   await page.goto(origin+'/dashboard?afterSlug=UPPER'); await page.waitForURL(origin+'/dashboard');
@@ -148,18 +159,19 @@ try {
   phase='Studio Gallery combined filters and order';
   const sort = gallery.getByRole('combobox',{name:'Sort by'});
   const confirmation = gallery.getByRole('combobox',{name:'Name confirmation'});
-  const preview = gallery.getByRole('combobox',{name:'Preview',exact:true});
+  const preview = gallery.getByRole('combobox',{name:'Capture preview',exact:true});
   const apply = gallery.getByRole('button',{name:'Search',exact:true});
   phase='saved identification readiness filters';
   const readinessFilter=gallery.getByRole('combobox',{name:'Identification status'});
-  const stageFilters=['Capture','Transfer','Recognition','Seller review'].map(name=>gallery.getByRole('combobox',{name,exact:true}));
-  for(const [i,v] of ['none','none','none','complete'].entries()) await stageFilters[i].selectOption(v);
+  const stageFilters=['Capture','Transfer','Recognition','Seller review','Photo processing','Photo approval']
+    .map(name=>gallery.getByRole('combobox',{name,exact:true}));
+  for(const [i,v] of ['none','none','none','complete','none','none'].entries()) await stageFilters[i].selectOption(v);
   await readinessFilter.selectOption('yes');
   await apply.click();
   await gallery.getByText('Saved drafts (1)').waitFor();
   assert.equal(await gallery.locator('li a').textContent(),'Gallery mug 12');
   await gallery.locator('li .ready').waitFor();
-  await gallery.locator('li dd').getByText('Complete',{exact:true}).waitFor();
+  await gallery.locator('li dd').filter({hasText:/^Complete$/}).waitFor();
   for(const filter of stageFilters) await filter.selectOption('');
   await preview.selectOption('yes');
   await apply.click();
@@ -309,6 +321,31 @@ try {
   await skuPage.getByLabel('Barcode (GTIN)').fill('96385074');
   assert.equal(await duplicateSummary.getByText(/Duplicate in this store/).count(),0);
   await skuPage.close();
+  if(process.env.WEB_TEST_ORIGINALS === '1' && process.env.WEB_TEST_ANDROID_PORT){
+    const {androidPhotos}=await import('./android-photos.mjs');
+    await androidPhotos({origin,issuer,ids,context,mark:value=>{phase=value;},restart:async()=>{
+      const exit=new Promise(resolve=>child.once('exit',resolve));
+      child.kill();
+      await exit;
+      // Windows may briefly retain the old listener. Only retry a replacement
+      // that exited, and never proceed on a health response from another process.
+      for(let attempt=0;attempt<3;attempt++){
+        await new Promise(resolve=>setTimeout(resolve,1000));
+        child=startNext();
+        for(let poll=0;poll<60;poll++){
+          await new Promise(resolve=>setTimeout(resolve,250));
+          if(child.exitCode!==null || child.signalCode!==null) break;
+          try{
+            const response=await fetch(origin+'/health',{signal:AbortSignal.timeout(1500),redirect:'error'});
+            if(response.ok && child.exitCode===null && child.signalCode===null) return;
+          }catch{/* Waiting for this process to listen. */}
+        }
+        if(child.exitCode===null && child.signalCode===null) throw Error('Test server startup timed out');
+      }
+      throw Error('Test server exited during restart');
+    }});
+  }
+
   phase='responsive layout';
   await page.screenshot({path:join(directory,'dashboard-desktop.png'),fullPage:true});
   await page.setViewportSize({width:390,height:844}); await page.screenshot({path:join(directory,'dashboard-mobile.png'),fullPage:true});
@@ -447,6 +484,7 @@ try {
   context = await browser.newContext({viewport:{width:1440,height:1000}}); page = await context.newPage(); page.setDefaultTimeout(15000);
   context.on('request', request => { if (new URL(request.url()).origin === required('WEB_TEST_API') || request.headers().authorization) forbiddenRequests.push(true); });
   await signIn(url=>url.pathname==='/dashboard',undefined,'web-setup');
+  const setupWindowEnd=Date.now()+61000;
   check((await page.locator('.stats strong').allTextContents()).join(',')==='0,0,0','Setup sign-in changed business state');
   await page.getByRole('link',{name:'Account and seller setup'}).click();
   const profileCsrf = await page.locator('form[action="/actions/profile"] input[name="_csrf"]').inputValue();
@@ -757,6 +795,169 @@ try {
     await studio.getByRole('button',{name:'Retry identical original'}).click();
     await studio.getByText('Private original saved.').waitFor();
   }
+  phase='private sourcing setup';
+  // Keep the additional sourcing and settings checks in a fresh per-seller API window.
+  await new Promise(resolve=>setTimeout(resolve,Math.max(0,setupWindowEnd-Date.now())));
+  const sourcing=await context.newPage();
+  sourcing.setDefaultTimeout(9000);
+  await sourcing.setViewportSize({width:390,height:844});
+  await sourcing.goto(new URL(await studio.getByRole('link',{name:'Manage sourcing'}).getAttribute('href'),origin).href);
+  phase='private sourcing load';
+  await sourcing.waitForLoadState('networkidle');
+  const sourceButton=name=>sourcing.getByRole('button',{name,exact:true});
+  await sourceButton('Add shop').click();
+  phase='private sourcing fields';
+  await sourcing.getByLabel('Shop name').fill('Fixture shop');
+  await sourcing.getByLabel('Branch or outlet').fill('Central');
+  await sourcing.getByLabel('Source country').selectOption('TH');
+  await sourcing.getByLabel('Source currency').selectOption('THB');
+  await sourceButton('Create shop').click();
+  phase='private sourcing create';
+  await sourcing.getByText('Shop created. Save sourcing to link it to this draft.').waitFor();
+  await sourcing.reload();
+  await sourcing.getByText('No shop linked to this draft.').waitFor();
+  phase='private sourcing assignment';
+  await sourcing.getByLabel('Choose source shop').selectOption({label:'Fixture shop · Central · TH · THB'});
+  await sourcing.getByLabel('Supplier reference').fill('TEST-001');
+  await sourcing.getByLabel('Sourcing notes').fill('Private fixture');
+  await sourceButton('Save sourcing').click();
+  await sourcing.getByText('Private sourcing saved.').waitFor();
+  await sourcing.reload();
+  await sourcing.getByText('Saved source · Fixture shop · Central · TH · THB').waitFor();
+  assert.equal(await sourcing.getByLabel('Supplier reference').inputValue(),'TEST-001');
+  assert.equal(await sourcing.getByLabel('Sourcing notes').inputValue(),'Private fixture');
+  phase='private shared shop edit';
+  await sourceButton('Edit shop').click();
+  await sourcing.getByLabel('Branch or outlet').fill('North');
+  await sourceButton('Update shared shop').click();
+  await sourcing.getByText('Shared shop updated.').waitFor();
+  await sourcing.reload();
+  await sourcing.getByText('Saved source · Fixture shop · North · TH · THB').waitFor();
+  assert.ok(await sourcing.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  phase='private purchase discount preview';
+  await sourcing.getByRole('link',{name:'Manage purchase costs'}).click();
+  const currency=sourcing.getByLabel('Purchase currency');
+  const retail=sourcing.getByLabel('Original retail price');
+  const discounted=sourcing.getByLabel('Discounted purchase price');
+  const cost=sourcing.getByLabel('Actual purchase cost');
+  assert.equal(await currency.inputValue(),'THB');
+  await retail.fill('120.00');
+  await discounted.fill('90');
+  await sourcing.getByText('Discount · THB 30.00 (25.00%)').waitFor();
+  await sourceButton('Use discounted price').click();
+  assert.equal(await cost.inputValue(),'90');
+  await cost.fill('89.95');
+  phase='private purchase save';
+  await sourceButton('Save purchase costs').click();
+  await sourcing.getByText('Private purchase costs saved.').waitFor();
+  await sourcing.reload();
+  await sourcing.getByText('Saved purchase cost · THB 89.95').waitFor();
+  assert.equal(await discounted.inputValue(),'90.00');
+  assert.equal(await retail.inputValue(),'120.00');
+  phase='private purchase currency change';
+  await currency.selectOption('JPY');
+  for(const field of [retail,discounted,cost]) assert.equal(await field.inputValue(),'');
+  await retail.fill('120.5');
+  await sourceButton('No discount').click();
+  assert.ok(await sourceButton('Save purchase costs').isDisabled());
+  await sourceButton('Reset changes').click();
+  assert.equal(await cost.inputValue(),'89.95');
+  assert.equal(await currency.inputValue(),'THB');
+  assert.ok(await sourcing.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  if(process.env.WEB_TEST_ORIGINALS==='1'){
+    phase='private receipt attachment';
+    await sourcing.getByRole('link',{name:'Return to sourcing'}).click();
+    await sourcing.getByRole('link',{name:'Receipts and evidence'}).click();
+    const bytes=Buffer.from(sample,'base64');
+    await sourcing.getByLabel('Evidence file').setInputFiles({name:'private-test.png',mimeType:'image/png',buffer:bytes});
+    const upload=sourcing.waitForResponse(r=>r.url().includes('/documents/file?')&&r.request().method()==='PUT');
+    await sourceButton('Upload private file').click();
+    assert.equal((await upload).status(),204);
+    phase='private evidence retrieval';
+    const download=sourcing.getByRole('link',{name:'Download receipt'});
+    const url=new URL(await download.getAttribute('href'),origin).href;
+    const response=await context.request.get(url);
+    assert.equal(response.status(),200);
+    assert.deepEqual(await response.body(),bytes);
+    assert.match(response.headers()['content-disposition'],/^attachment;/);
+    assert.match(response.headers()['cache-control'],/no-store/);
+    assert.equal(await sourcing.evaluate(async path=>(await fetch(path,{credentials:'omit'})).status,url),401);
+    assert.equal((await context.request.put(url,{headers:{origin,'Content-Type':'image/png'},data:bytes})).status(),403);
+    phase='private receipt archive';
+    await sourceButton('Archive').click();
+    await sourceButton('Cancel').click();
+    await sourceButton('Archive').click();
+    await sourceButton('Confirm archive').click();
+    await sourcing.getByText('Archived (1)',{exact:true}).waitFor();
+    assert.equal((await context.request.get(url)).status(),404);
+    await sourceButton('Restore').click();
+    await sourceButton('Confirm restore').click();
+    await download.waitFor();
+    assert.deepEqual(await (await context.request.get(url)).body(),bytes);
+    phase='private supporting PDF';
+    let pdf='%PDF-1.4\n';
+    const offsets=[];
+    for(const entry of ['/Type /Catalog /Pages 2 0 R','/Type /Pages /Kids [3 0 R] /Count 1',
+      '/Type /Page /Parent 2 0 R /MediaBox [0 0 100 100]']){
+      offsets.push(pdf.length);
+      pdf+=offsets.length+' 0 obj\n<< '+entry+' >>\nendobj\n';
+    }
+    const xref=pdf.length;
+    pdf+='xref\n0 4\n0000000000 65535 f \n';
+    for(const offset of offsets) pdf+=String(offset).padStart(10,'0')+' 00000 n \n';
+    pdf+='trailer\n<< /Root 1 0 R /Size 4 >>\nstartxref\n'+xref+'\n%%EOF\n';
+    await sourcing.getByLabel('Document type').selectOption('supporting');
+    await sourcing.getByLabel('Evidence file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from(pdf)});
+    await sourceButton('Upload private file').click();
+    const support=sourcing.getByRole('link',{name:'Download supporting document'});
+    const pdfRead=await context.request.get(new URL(await support.getAttribute('href'),origin).href);
+    assert.equal(pdfRead.headers()['content-type'],'application/pdf');
+    assert.match(pdfRead.headers()['content-disposition'],/^attachment;/);
+    assert.deepEqual(await pdfRead.body(),Buffer.from(pdf));
+    assert.ok(await sourcing.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  phase='private sourcing availability';
+  await sourcing.getByRole('link',{name:'Return to sourcing'}).click();
+  phase='open availability form';
+  await sourcing.getByRole('link',{name:'Configure availability'}).click();
+  const mode=sourcing.getByRole('combobox',{name:'Fulfilment mode'});
+  const purchaseStatus=sourcing.getByRole('combobox',{name:'Purchase status'});
+  const availability=sourcing.getByRole('combobox',{name:'Availability check'});
+  const saveAvailability=sourceButton('Save availability');
+  const savedAvailability=sourcing.getByRole('region',{name:'Saved availability'});
+  await mode.selectOption('pre-order');
+  phase='pick source availability';
+  await availability.selectOption('available');
+  assert.ok(await saveAvailability.isDisabled());
+  phase='confirm source availability';
+  await sourcing.getByLabel(/I checked availability at the source shop/).check();
+  await saveAvailability.click();
+  phase='verify pre-order summary';
+  await savedAvailability.getByText('Source availability · Available').waitFor();
+  await savedAvailability.getByText('No confirmed inventory.').waitFor();
+  phase='ready stock safeguards';
+  await mode.selectOption('ready-stock');
+  assert.equal(await availability.inputValue(),'unknown');
+  assert.ok(await availability.locator('option[value=available]').isDisabled());
+  await purchaseStatus.selectOption('purchased');
+  await availability.selectOption('available');
+  await sourcing.getByLabel(/I checked physical availability/).check();
+  assert.ok(await saveAvailability.isDisabled());
+  await sourcing.getByLabel(/I confirm this item has been purchased/).check();
+  await saveAvailability.click();
+  await savedAvailability.getByText('Eligible for inventory review.').waitFor();
+  await sourcing.reload();
+  await savedAvailability.getByText('Physical availability · Available').waitFor();
+  assert.ok(await saveAvailability.isDisabled());
+  phase='personal shopper status reset';
+  await mode.selectOption('personal-shopper');
+  await purchaseStatus.selectOption('returned');
+  await saveAvailability.click();
+  await savedAvailability.getByText('Personal shopper · Returned').waitFor();
+  await savedAvailability.getByText('Source availability · Unverified').waitFor();
+  await savedAvailability.getByText('No confirmed inventory.').waitFor();
+  assert.ok(await sourcing.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await sourcing.close();
   await studio.close();
   phase='settings validation and stale revision';
   const stale = await context.newPage(); await stale.goto(settingsUrl);

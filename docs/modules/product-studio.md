@@ -1,5 +1,9 @@
 # Smart Product Studio
 
+## Phase 4 · Private sourcing
+
+Open **Manage sourcing** beside Photo Studio on a saved draft. [Source shops and draft notes](product-sourcing.md) have independent saves and revisions. Sourcing does not change readiness, evidence, photos or approval status.
+
 ## Phase 3 · Private photo versions
 
 ### Restore an earlier photo
@@ -34,7 +38,21 @@ The local edge-cutout method samples one output corner and removes pixels connec
 
 Save pending draft changes and choose **Open Photo Studio**. Select a private original, saved angle, lower-resolution Gallery preview or earlier version. Drag the crop frame or enter pixel coordinates. Choose a ratio preset or custom dimensions, rotate in quarter turns and set the longest output edge. The preview preserves proportions and limits output to the crop size or 1,024 pixels, whichever is smaller.
 
-Choose PNG, JPEG (white background) or WebP. Check the preview and choose **Create private version**. The server applies encoded orientation, rotation and the crop in rotated coordinates, resizes and encodes without original metadata. JPEG and WebP use quality 90. Earlier PNG versions remain readable. Saving leaves the primary photo, confirmed facts, evidence and readiness unchanged. No paid AI, approval or publication runs.
+**Marketplace output** offers square 1,024 × 1,024, portrait 800 × 1,000, landscape 960 × 720, compact 640 × 640 and grid 256 × 256 px. Each centers an exact-ratio crop inside the current frame. Enlarge or reset the crop if a size is disabled. Check the resulting frame for lost details. These sizes do not guarantee acceptance by any marketplace.
+
+JPEG and WebP accept quality 40–95 with a default of 90. PNG stays lossless. The preview shows the crop before compression. Review the encoded version and actual byte count in history before approval. The maximum encoded size remains 5,000,000 bytes. Changing quality requires another product detail check and a new private save.
+
+History loads private PNG thumbnails on demand through the Seller session. The scoped version thumbnail endpoint verifies current editing access and the saved byte digest before fitting the image within 160 × 160 px without enlargement. Responses are limited to 128,000 bytes and never cached. Thumbnail reads do not fetch original objects or change the Gallery preview. Approval and restoration still use the full saved version.
+
+**Studio Gallery** shows the latest saved version when one exists, otherwise the saved capture preview. This display choice never replaces the capture. Open **Photo history** to switch between versions and the capture, inspect dimensions, date and draft revision, or follow the Photo Studio link for editing and approval. History and image requests recheck permissions. If an image is unavailable, reopen it or search again to refresh.
+
+**Photo processing** describes the latest completed operation. Enhancement takes precedence over background editing in a combined recipe. A restored copy is marked Restored. There is no asynchronous processing queue. **Photo approval** distinguishes no version, awaiting first approval, approval of earlier versions only and approval of the latest version. Earlier approval never transfers to a copy. Capture preview filtering still refers to the stored capture. Search, sorting and all filters combine before pagination. Read-only batch review fetches current photo statuses even if the draft revision has not changed. Photo approval neither changes identification readiness nor authorizes publication.
+
+**Guided framing** uses two edge-connected masks on the rotated source overview. A dashed outline appears for a single sufficiently stable foreground away from the edges. Choose a ratio or Custom for a tight fit. Padding adds 0–50% of the longer product dimension on each side. Choose **Apply suggested crop** to center as closely as the photo permits. Insufficient space or an uncertain outline leaves manual framing available. No background replacement or image correction runs automatically.
+
+Use **Hide guides** to inspect the unobscured source. Compare the preview for clipping, color changes, missing marks, stitching, texture and fine print. Adjust the crop, keep the original background, reset enhancements or reset the entire edit if needed. Confirm the details for the current edit before saving a crop, isolation, enhancement, reduction or compressed format. An empty cutout cannot be saved. A detail check does not approve a version.
+
+Choose PNG, JPEG (white background) or WebP. Check the preview and choose **Create private version**. The server applies encoded orientation, rotation and the crop in rotated coordinates, resizes and encodes without original metadata. Legacy JPEG and WebP edits without a quality setting use 90. Earlier PNG versions remain readable. Saving leaves the primary photo, confirmed facts, evidence and readiness unchanged. No paid AI, approval or publication runs.
 
 Apply EF migrations `20261223224613_PhotoVersions` and `20261224050301_PhotoEdits` before starting the updated API. Stop older API instances before the second migration because it renames Png to Bytes and adds the nullable Edit recipe. Downgrade refuses to discard edited history. Back up the private PostgreSQL table with its immutable bytes, source references, digests, dimensions, draft revision, rendering method and timestamps. Allow up to 50 versions per draft at 5,000,000 bytes each. Original object storage is unchanged.
 

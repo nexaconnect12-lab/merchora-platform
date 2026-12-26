@@ -83,6 +83,122 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         storeMember.HasOne<UserProfile>().WithMany().HasForeignKey(x => x.UserProfileId).OnDelete(DeleteBehavior.Restrict);
         SyncStorage.Configure(model);
+        var rehearsal=model.Entity<PreviewOrder>();
+        rehearsal.ToTable("PreviewOrders");
+        rehearsal.HasKey(o=>new {o.TenantId,o.StoreId,o.Id});
+        rehearsal.Property(o=>o.Revision).IsConcurrencyToken();
+        rehearsal.HasOne<Store>().WithMany().HasForeignKey(o=>new {o.TenantId,o.StoreId})
+            .HasPrincipalKey(s=>new {s.TenantId,s.Id}).OnDelete(DeleteBehavior.Restrict);
+        var master=model.Entity<CatalogProduct>();
+        master.HasKey(p=>new {p.TenantId,p.StoreId,p.Id});
+        master.HasIndex(p=>new {p.TenantId,p.StoreId,p.DraftId}).IsUnique();
+        master.HasOne<StudioDraft>().WithMany().HasForeignKey(p=>new {p.TenantId,p.StoreId,p.DraftId}).OnDelete(DeleteBehavior.Restrict);
+        master.Property(p=>p.Revision).IsConcurrencyToken();
+        master.Property(p=>p.Snapshot).HasConversion(
+            v=>System.Text.Json.JsonSerializer.Serialize(v,(System.Text.Json.JsonSerializerOptions?)null),
+            v=>System.Text.Json.JsonSerializer.Deserialize<ProductSnapshot>(v,(System.Text.Json.JsonSerializerOptions?)null)!);
+        master.Property(p=>p.Listings).HasConversion(
+            v=>System.Text.Json.JsonSerializer.Serialize(v,(System.Text.Json.JsonSerializerOptions?)null),
+            v=>System.Text.Json.JsonSerializer.Deserialize<StoreListing[]>(v,(System.Text.Json.JsonSerializerOptions?)null));
+        master.ToTable("CatalogProducts");
+
+        var variant = model.Entity<ProductVariant>();
+        variant.HasKey(v => new {v.TenantId,v.StoreId,v.DraftId,v.Id});
+        variant.HasOne<StudioDraft>().WithMany().HasForeignKey(v => new {v.TenantId,v.StoreId,v.DraftId}).OnDelete(DeleteBehavior.Restrict);
+        variant.HasIndex(v => new {v.TenantId,v.StoreId,v.SkuKey}).IsUnique();
+        variant.HasIndex(v => new {v.TenantId,v.StoreId,v.DraftId,v.SizeKey,v.ColorKey}).IsUnique();
+        variant.Property(v => v.Revision).IsConcurrencyToken();
+        variant.Property(v=>v.Stock).HasConversion(
+            v=>System.Text.Json.JsonSerializer.Serialize(v,(System.Text.Json.JsonSerializerOptions?)null),
+            v=>System.Text.Json.JsonSerializer.Deserialize<InventoryItem>(v,(System.Text.Json.JsonSerializerOptions?)null));
+        variant.Property(v=>v.Price).HasConversion(
+            v=>System.Text.Json.JsonSerializer.Serialize(v,(System.Text.Json.JsonSerializerOptions?)null),
+            v=>System.Text.Json.JsonSerializer.Deserialize<VariantPrice>(v,(System.Text.Json.JsonSerializerOptions?)null));
+        variant.Property(v=>v.Quotes).HasConversion(
+            v=>System.Text.Json.JsonSerializer.Serialize(v,(System.Text.Json.JsonSerializerOptions?)null),
+            v=>System.Text.Json.JsonSerializer.Deserialize<ChannelPrice[]>(v,(System.Text.Json.JsonSerializerOptions?)null));
+        variant.ToTable("ProductVariants");
+
+        var availability = model.Entity<SourcingAvailability>();
+        availability.HasKey(a => new { a.TenantId,a.StoreId,a.DraftId,a.ShopId });
+        availability.HasOne<SourceLink>().WithMany().HasForeignKey(a => new { a.TenantId,a.StoreId,a.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        availability.HasOne<SourceShop>().WithMany().HasForeignKey(a => new { a.TenantId,a.StoreId,a.ShopId })
+            .OnDelete(DeleteBehavior.Restrict);
+        availability.Property(a => a.Revision).IsConcurrencyToken();
+        availability.ToTable("SourcingAvailability", t => t.HasCheckConstraint("CK_SourcingAvailability",
+            "\"Mode\" IN ('ready-stock','pre-order','personal-shopper') AND " +
+            "\"PurchaseStatus\" IN ('not-purchased','ordered','purchased','returned') AND " +
+            "\"Availability\" IN ('unknown','available','unavailable') AND " +
+            "(\"Availability\" = 'unknown' OR \"LastCheckedAt\" IS NOT NULL) AND " +
+            "(\"Mode\" <> 'ready-stock' OR \"Availability\" <> 'available' OR \"PurchaseStatus\" = 'purchased') AND " +
+            "\"Revision\" > 0 AND \"DraftRevision\" > 0 AND \"ShopRevision\" > 0 AND \"SourceRevision\" > 0"));
+
+        var file = model.Entity<SourceDocument>();
+        file.HasKey(f => new { f.TenantId,f.StoreId,f.DraftId,f.ShopId,f.Id });
+        file.HasOne<SourceLink>().WithMany().HasForeignKey(f => new { f.TenantId,f.StoreId,f.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        file.HasOne<SourceShop>().WithMany().HasForeignKey(f => new { f.TenantId,f.StoreId,f.ShopId })
+            .OnDelete(DeleteBehavior.Restrict);
+        file.HasIndex(f => f.ObjectId).IsUnique();
+        file.HasIndex(f => new { f.TenantId,f.StoreId,f.DraftId,f.ShopId,f.Digest }).IsUnique();
+        file.Property(f => f.Revision).IsConcurrencyToken();
+        file.Property(f => f.Type).HasMaxLength(32);
+        file.Property(f => f.Kind).HasMaxLength(16);
+        file.ToTable("SourceDocuments", t => t.HasCheckConstraint("CK_SourceDocuments",
+            "\"Length\" BETWEEN 12 AND 10000000 AND length(\"Digest\") = 32 AND \"Revision\" > 0 " +
+            "AND \"Kind\" IN ('receipt','supporting','authenticity') " +
+            "AND \"Type\" IN ('image/png','image/jpeg','image/webp','application/pdf')"));
+
+        var purchase = model.Entity<PurchaseCost>();
+        purchase.HasKey(p => new { p.TenantId,p.StoreId,p.DraftId,p.ShopId });
+        purchase.HasOne<SourceLink>().WithMany().HasForeignKey(p => new { p.TenantId,p.StoreId,p.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        purchase.HasOne<SourceShop>().WithMany().HasForeignKey(p => new { p.TenantId,p.StoreId,p.ShopId })
+            .OnDelete(DeleteBehavior.Restrict);
+        purchase.Property(p => p.Revision).IsConcurrencyToken();
+        purchase.Property(p => p.Currency).HasMaxLength(3);
+        purchase.Property(p => p.Retail).HasPrecision(14,2);
+        purchase.Property(p => p.Discounted).HasPrecision(14,2);
+        purchase.Property(p => p.Cost).HasPrecision(14,2);
+        // SQLite maps decimal to text, which makes range checks lexicographic.
+        if (Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+        {
+            purchase.Property(p => p.Retail).HasConversion(v => (long)(v * 100m),v => v / 100m);
+            purchase.Property(p => p.Discounted).HasConversion(v => (long)(v * 100m),v => v / 100m);
+            purchase.Property(p => p.Cost).HasConversion(v => (long)(v * 100m),v => v / 100m);
+        }
+        purchase.ToTable("PurchaseCosts", t =>
+        {
+            t.HasCheckConstraint("CK_PurchaseCosts_Amounts",
+                "\"Revision\" > 0 AND \"Retail\" > 0 AND \"Discounted\" BETWEEN 0 AND \"Retail\" AND \"Cost\" >= 0");
+            t.HasCheckConstraint("CK_PurchaseCosts_Currency",
+                "\"Currency\" IN ('" + StoreConfigurationInput.Currencies.Replace(" ", "','") + "')");
+        });
+
+        var shop = model.Entity<SourceShop>();
+        shop.ToTable("SourceShops");
+        shop.HasKey(s => new { s.TenantId, s.StoreId, s.Id });
+        shop.HasOne<Store>().WithMany().HasForeignKey(s => new { s.TenantId, s.StoreId })
+            .HasPrincipalKey(s => new { s.TenantId, s.Id }).OnDelete(DeleteBehavior.Restrict);
+        shop.HasIndex(s => new { s.TenantId, s.StoreId, s.Country, s.Name, s.Branch }).IsUnique();
+        shop.Property(s => s.Name).HasMaxLength(120);
+        shop.Property(s => s.Branch).HasMaxLength(120);
+        shop.Property(s => s.Country).HasMaxLength(2);
+        shop.Property(s => s.Currency).HasMaxLength(3);
+        shop.Property(s => s.Revision).IsConcurrencyToken();
+
+        var source = model.Entity<SourceLink>();
+        source.ToTable("DraftSources");
+        source.HasKey(l => new { l.TenantId, l.StoreId, l.DraftId });
+        source.HasOne<StudioDraft>().WithMany().HasForeignKey(l => new { l.TenantId, l.StoreId, l.DraftId })
+            .OnDelete(DeleteBehavior.Restrict);
+        source.HasOne<SourceShop>().WithMany().HasForeignKey(l => new { l.TenantId, l.StoreId, l.ShopId })
+            .OnDelete(DeleteBehavior.Restrict);
+        source.Property(l => l.SupplierReference).HasMaxLength(120);
+        source.Property(l => l.Notes).HasMaxLength(1000);
+        source.Property(l => l.Revision).IsConcurrencyToken();
+
         var draft = model.Entity<StudioDraft>();
         draft.HasKey(x => new { x.TenantId, x.StoreId, x.Id });
         draft.HasOne<Store>().WithMany().HasForeignKey(x => new { x.TenantId, x.StoreId })

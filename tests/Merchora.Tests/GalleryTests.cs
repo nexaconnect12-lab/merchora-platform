@@ -13,6 +13,72 @@ namespace Merchora.Tests;
 public sealed class GalleryTests
 {
     [Fact]
+    public async Task GalleryFiltersLatestPrivateVersionsAndRefreshesApprovalsAcrossPages()
+    {
+        await using var factory=new ApiFactory { SeedStore=true };
+        using var client=factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+        var root=$"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts";
+        var ids=Enumerable.Range(0,14).Select(_=>Guid.NewGuid()).ToArray();
+        var rgb=new byte[256*256*3];
+        rgb[3*32896]=255;
+        var edit=new PhotoEdit(0,0,256,256,0,256,"png",Enhance:new Enhancement(5,0,0,0));
+        async Task Add(int i,int head,PhotoEdit recipe) =>
+            (await client.PostAsJsonAsync($"{root}/{ids[i]}/versions",
+                new CreatePhotoVersion(Guid.NewGuid(),1,head,"preview",recipe))).EnsureSuccessStatusCode();
+        for(int i=0;i<ids.Length;i++)
+        {
+            var draft=new SaveDraft(0,$"Mug {i:D2}",true,false,rgb,
+                [new("brand","Demo",true),new("category","Drinkware",true),new("model","M1",true),
+                 new("description","Private details",true),new("sellerSku",$"C-{i}",true)]);
+            (await client.PutAsJsonAsync($"{root}/{ids[i]}",draft)).EnsureSuccessStatusCode();
+            if(i>0) await Add(i,0,edit);
+        }
+        async Task<GalleryPage> Browse(GalleryQuery q)
+        {
+            var response=await client.PostAsJsonAsync(root+"/gallery",q);
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<GalleryPage>())!;
+        }
+        var query=new GalleryQuery(2,"mug",Confirmed:true,HasPreview:true,Ready:true,
+            ProcessingStatus:"enhanced",ApprovalStatus:"pending");
+        var page=await Browse(query);
+        Assert.Equal(13,page.Total);
+        Assert.Equal(ids[13],Assert.Single(page.Items).Id);
+        var path=$"{root}/{ids[13]}";
+        var before=await client.GetStringAsync(path);
+        (await client.PostAsJsonAsync(path+"/photo-approvals",new ApprovePhoto(Guid.NewGuid(),1,1,1,true))).EnsureSuccessStatusCode();
+        Assert.Empty((await Browse(query)).Items);
+        Assert.Equal(ids[13],Assert.Single((await Browse(query with {Page=1,ApprovalStatus="approved"})).Items).Id);
+        await Add(13,1,edit with {Enhance=null,Cutout=new Cutout("transparent",0,5)});
+        Assert.Single((await Browse(query with {Page=1,ProcessingStatus="isolated",ApprovalStatus="prior"})).Items);
+        (await client.PostAsJsonAsync(path+"/versions/restore",new RestorePhoto(Guid.NewGuid(),1,2,1,true))).EnsureSuccessStatusCode();
+        var restored=Assert.Single((await Browse(query with {Page=1,ProcessingStatus="restored",ApprovalStatus="prior"})).Items);
+        Assert.Equal((3,1),(restored.PhotoHead,restored.ApprovedPhoto));
+        var batch=await client.PostAsJsonAsync(root+"/gallery/review",new GallerySelection([new(ids[13],1),new(ids[0],1)]));
+        var items=(await batch.Content.ReadFromJsonAsync<DraftSummary[]>())!;
+        Assert.All(items,item=>Assert.True(item.Ready));
+        var json=await batch.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Private details",json);
+        Assert.DoesNotContain("digest",json,StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("brightness",json,StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(restored,items[0]);
+        Assert.Equal(("none","none"),(items[1].ProcessingStatus,items[1].ApprovalStatus));
+        Assert.Equal(before,await client.GetStringAsync(path));
+        foreach(var bad in new[]{query with {ProcessingStatus="running"},query with {ApprovalStatus="published"}})
+            Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync(root+"/gallery",bad)).StatusCode);
+        using var scope=factory.Services.CreateScope();
+        var db=scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var sibling=await StoreTestData.Seed(db,new("test-issuer","member"));
+        db.Add(new StudioDraft { TenantId=sibling.TenantId,StoreId=sibling.StoreId,Id=ids[13],Revision=1,Name="Sibling" });
+        await db.SaveChangesAsync();
+        var other=$"/api/tenants/{sibling.TenantId}/stores/{sibling.StoreId}/studio/drafts";
+        var isolated=Assert.Single((await client.GetFromJsonAsync<DraftSummary[]>(other))!);
+        Assert.Equal((0,0,"none","none"),(isolated.PhotoHead,isolated.ApprovedPhoto,isolated.ProcessingStatus,isolated.ApprovalStatus));
+        Assert.Equal(HttpStatusCode.NotFound,(await client.GetAsync($"{other}/{ids[13]}/versions/3/thumbnail")).StatusCode);
+    }
+
+    [Fact]
     public async Task ReviewRequiresCurrentScopedRevisionsAndCannotWriteConfirmedFacts()
     {
         await using var factory = new ApiFactory { SeedStore = true };

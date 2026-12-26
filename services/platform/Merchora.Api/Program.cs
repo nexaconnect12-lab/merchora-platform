@@ -40,10 +40,20 @@ builder.Services.AddScoped<ISellerOnboarding, SellerOnboarding>();
 builder.Services.AddScoped<IStores, Stores>();
 builder.Services.AddScoped<IStoreConfigurations, StoreConfigurations>();
 builder.Services.AddScoped<IStudio, Studio>();
+builder.Services.AddScoped<ISourcing, Studio>();
+builder.Services.AddScoped<IMerchandising, Studio>();
+builder.Services.AddScoped<IPrivateCatalog, Studio>();
+builder.Services.AddScoped<IPreviewOrders, Studio>();
+builder.Services.AddScoped<ISourcingAvailability, Studio>();
+builder.Services.AddScoped<IPurchaseCosts, Studio>();
 builder.Services.AddScoped<IPhotoVersions, Studio>();
 builder.Services.AddScoped<IOriginals, Studio>();
 builder.Services.AddScoped<IQuickSync, Studio>();
 var media = builder.Configuration.GetSection("StudioStorage");
+builder.Services.AddKeyedSingleton<IPrivateObjects>("evidence",(_,_) => new PrivateObjects(media["Endpoint"],
+    media["Bucket"],media["AccessKey"],media["SecretKey"],builder.Environment.IsDevelopment(),documents:true));
+builder.Services.AddScoped<ISourceDocuments>(sp => ActivatorUtilities.CreateInstance<Studio>(sp,
+    sp.GetRequiredKeyedService<IPrivateObjects>("evidence")));
 builder.Services.AddSingleton<IPrivateObjects>(_ => new PrivateObjects(media["Endpoint"], media["Bucket"],
     media["AccessKey"], media["SecretKey"], builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton<ICaptureSuggestions, MockCaptureSuggestions>();

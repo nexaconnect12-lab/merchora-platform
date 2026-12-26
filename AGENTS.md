@@ -1,5 +1,23 @@
 # Merchora implementation instructions
 
+2026-12-26. The owner approved Phase 7 private Flutter development closeout upon successful regression, isolated API and Android emulator acceptance. [Slice 9 acceptance](docs/PHASE_7_ACCEPTANCE.md) passed with synthetic stores and temporary test orders. Shared identity activation, actual Seller integration, iOS validation, external push, payments and release remain separate. Keep paid AI, publication and managed scopes disabled.
+
+2026-12-26. The owner approved closing Phase 6 for private Seller web rehearsals if regression, browser and live PostgreSQL checks passed. [Slice 8 acceptance](docs/PHASE_6_ACCEPTANCE.md) passed. Public storefronts, guest access, real customers, live orders, payments, delivery and external notifications remain separate. Paid AI, publication and managed scopes remain disabled.
+
+2026-12-26. The owner approved closing Phase 5 for private Seller web manual export if regression, browser ZIP and live Android emulator checks passed. [Slice 8 acceptance](docs/PHASE_5_ACCEPTANCE.md) passed. Official templates, direct integrations, physical devices and release remain separate. Paid AI, publication and managed scopes remain disabled.
+
+2026-12-26. Phase 4 closed for private Seller web development under the owner's conditional approval after [Slice 12 acceptance](docs/PHASE_4_ACCEPTANCE.md). Paid AI, publication and managed scopes remain disabled. Marketplace export, order reservations, physical devices and release remain separate.
+
+Owner progression, 2026-12-25. Phase 4 · Slice 4 adds [private fulfilment settings](docs/modules/inventory.md). Separate shop availability from physical ready stock. Require current seller checks and explicit purchase confirmation for ready-stock review. No inventory writes, reservations, order acceptance, paid AI, publication or managed activation.
+
+Owner progression, 2026-12-25. Phase 4 · Slice 3 covers [private sourcing documents](docs/modules/product-sourcing.md). Require current store editor authorization, immutable file bindings, scoped downloads and explicit archive or restore. Never infer authenticity, inventory or availability from an attachment. Keep paid AI, publication and managed scopes disabled.
+
+Owner progression, 2026-12-25. Phase 4 · Slice 2 adds [private purchase costs](docs/modules/product-sourcing.md) per draft and linked shop. Keep exact amounts and explicit currencies private to current store editors. Never reinterpret saved prices when a shop changes currency. Keep paid AI, publication and managed scopes disabled.
+
+Owner progression, 2026-12-25. Phase 4 starts with [private source shops and Studio draft links](docs/modules/product-sourcing.md). Require explicit saves and current store product editing rights. Preserve confirmed facts, photos and readiness. Never infer stock or authenticity from sourcing. Keep publication, paid AI and managed scopes disabled.
+
+2026-12-25. The owner approved closing Phase 3 upon passing pinned checks for private Seller web Photo Studio including Android emulator Chrome. [Slice 11 acceptance](docs/PHASE_3_ACCEPTANCE.md) passed. Physical devices, native release, external AI, export and publication remain separate. Paid AI, managed scopes and publication stay disabled.
+
 Owner progression, 2026-12-22. Phase 2 [private Studio Gallery](docs/modules/product-studio.md) allows paginated draft browsing, search and current-authority thumbnail and preview reads. Keep gallery requests read-only, scoped and independent of original files, paid AI and publication.
 
 Owner progression, 2026-12-21. Phase 2 [private originals](docs/modules/product-studio.md) use explicit attachment, validated image bytes, immutable scoped bindings and private S3-compatible storage. Never expose public media links or replace bound files. Keep paid AI and publication off.

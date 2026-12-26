@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Phase 3 · Slice 7 complete.** [Consolidated acceptance and the fixed finish plan](PHASE_3_ACCEPTANCE.md) cover the private Photo Studio workflow. Phase 3 remains open. The [Phase 2 private development boundary](PHASE_2_ACCEPTANCE.md) remains closed. Paid AI, publication and managed scopes remain disabled.
+**Phase 7 · Integration slice 4 implemented.** [Joint Android and Seller browser acceptance](modules/customer-seller-integration.md). Paid AI, publication and managed scopes remain disabled.
 
 **Phase 2 delivery summary.** [Private Seller draft capture](modules/product-studio.md) is delivered. [Private original storage and retrieval](modules/product-studio.md#phase-2--private-originals) are delivered. The [private Studio Gallery](modules/product-studio.md#phase-2--private-studio-gallery) supports paging, combined name search and filters, name ordering and authorized previews. [Multi-selection and read-only batch review](modules/product-studio.md#phase-2--read-only-batch-review) are delivered. [Structured draft facts](modules/product-studio.md#phase-2--structured-draft-facts) include brand, category, model, description and individual seller confirmation. [Seller and manufacturer SKU management](modules/product-studio.md#phase-2--product-identification) supports separate confirmation and store-scoped duplicate detection. [Manual barcode entry](modules/product-studio.md#phase-2--manual-barcode-entry) validates GTINs and detects equivalent codes within a store. [Local barcode scanning](modules/product-studio.md#phase-2---local-barcode-scanning) adds camera and photo review. [Phone acceptance](modules/product-studio.md#phone-acceptance) has Android emulator evidence. Both physical browsers remain pending. [Local English label OCR](modules/product-studio.md#local-label-ocr) supports individual approval of product name, brand, model and SKU suggestions. [Unified identification review](modules/product-studio.md#unified-identification-review) combines local readings with draft edits and explicit conflict choices. [Identification readiness](modules/product-studio.md#identification-readiness) provides advisory checks in the private editor. [Gallery readiness](modules/product-studio.md#gallery-readiness) includes saved status filters, missing facts and read-only batch summaries. [Phase 1](PHASE_1_ACCEPTANCE.md) remains complete. [Admin approvals](deployment/admin-s6-operations.md) remain open and managed scopes stay disabled.
 
@@ -195,7 +195,7 @@ See the [ten-area gap review](PHASE_2_ACCEPTANCE.md#roadmap-reconciliation) and 
 
 ### Phase 3 — Professional photo studio
 
-Slices 1–6 deliver private source selection, crop presets, resize, rotation, PNG/JPEG/WebP formatting, edge-based segmentation with transparent or solid backgrounds, local enhancement, immutable history, authorized retrieval, comparison, explicit version approval and private restoration. Slice 7 verified the workflow on Android emulator Chrome. Follow the [fixed closeout sequence](PHASE_3_ACCEPTANCE.md#fixed-closeout-sequence) for guided framing and protection, output profiles, Gallery integration and final owner acceptance.
+Slices 1–6 deliver private source selection, crop presets, resize, rotation, PNG/JPEG/WebP formatting, edge-based segmentation with transparent or solid backgrounds, local enhancement, immutable history, authorized retrieval, comparison, explicit version approval and private restoration. Slice 7 verified the workflow on Android emulator Chrome. Slice 8 adds guided framing and product protection. Slice 9 adds listing sizes, compression controls and private thumbnails. Slice 10 integrates previews, version history and photo status filters into the Gallery. Slice 11 completed [exit validation and owner closeout](PHASE_3_ACCEPTANCE.md).
 
 - Background removal.
 - Product segmentation.
@@ -207,13 +207,14 @@ Slices 1–6 deliver private source selection, crop presets, resize, rotation, P
 
 ### Phase 4 — Product sourcing, pricing and catalog
 
-- Source shop information.
-- Purchase costs.
-- Ready-stock and pre-order configuration.
-- Pricing engine.
-- Product variants.
-- Product catalog.
-- Store-specific product publication.
+- Source shop information (Slice 1 implemented for private Seller web).
+- Purchase costs (Slice 2 implemented for private Seller web).
+- Private receipts and supporting evidence (Slice 3 implemented for private Seller web).
+- Ready-stock, pre-order and personal shopper configuration (Slice 4 implemented for private Seller web).
+- Variants and verified counts (Slices 5–6).
+- Private pricing and manual currency conversion (Slices 7–8).
+- Private product snapshots, catalog and batch actions (Slices 9–10).
+- Store-specific listing review and approval (Slice 11). Public publication remains disabled under the approved Slice 12 boundary.
 
 ### Phase 5 — Marketplace export
 
@@ -227,6 +228,8 @@ Slices 1–6 deliver private source selection, crop presets, resize, rotation, P
 
 ### Phase 6 — Public storefront and customer orders
 
+The following roadmap targets were rehearsed privately under the [approved closeout](PHASE_6_ACCEPTANCE.md). Public access and real customer ordering remain deferred.
+
 - Public customer website.
 - Shareable storefront URLs.
 - Product browsing.
@@ -237,6 +240,8 @@ Slices 1–6 deliver private source selection, crop presets, resize, rotation, P
 - Ready-stock and pre-order workflows.
 
 ### Phase 7 — Dedicated customer mobile application
+
+[Private Customer app](modules/customer-mobile.md) delivered and [validated on Android](PHASE_7_ACCEPTANCE.md) using synthetic data and temporary services. Shared activation, iOS acceptance, commercial operations and release remain separate.
 
 - Flutter customer application.
 - Shared account authentication.

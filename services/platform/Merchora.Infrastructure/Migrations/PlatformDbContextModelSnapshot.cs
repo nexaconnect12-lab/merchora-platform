@@ -264,6 +264,53 @@ namespace Merchora.Infrastructure.Migrations
                     b.ToTable("UserProfiles");
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.CatalogProduct", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Archived")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("HasPhoto")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Listings")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SearchKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Snapshot")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("TenantId", "StoreId", "Id");
+
+                    b.HasIndex("TenantId", "StoreId", "DraftId")
+                        .IsUnique();
+
+                    b.ToTable("CatalogProducts", (string)null);
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.PhotoApproval", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -371,6 +418,149 @@ namespace Merchora.Infrastructure.Migrations
                     b.ToTable("PhotoVersions", null, t =>
                         {
                             t.HasCheckConstraint("CK_PhotoVersion", " \"Number\" BETWEEN 1 AND 50 AND \"Revision\" > 0 AND \"Width\" BETWEEN 1 AND 1024 AND \"Height\" BETWEEN 1 AND 1024 AND length(\"Bytes\") BETWEEN 1 AND 5000000 AND length(\"SourceDigest\") = 32 AND length(\"Digest\") = 32 ");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.PreviewOrder", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Creator")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ReceiptJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RequestJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "StoreId", "Id");
+
+                    b.ToTable("PreviewOrders", (string)null);
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ProductVariant", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Archived")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ColorKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Price")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Quotes")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Size")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SizeKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SkuKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Stock")
+                        .HasColumnType("text");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId", "Id");
+
+                    b.HasIndex("TenantId", "StoreId", "SkuKey")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "StoreId", "DraftId", "SizeKey", "ColorKey")
+                        .IsUnique();
+
+                    b.ToTable("ProductVariants", (string)null);
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.PurchaseCost", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<decimal>("Discounted")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<decimal>("Retail")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId", "ShopId");
+
+                    b.HasIndex("TenantId", "StoreId", "ShopId");
+
+                    b.ToTable("PurchaseCosts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PurchaseCosts_Amounts", "\"Revision\" > 0 AND \"Retail\" > 0 AND \"Discounted\" BETWEEN 0 AND \"Retail\" AND \"Cost\" >= 0");
+
+                            t.HasCheckConstraint("CK_PurchaseCosts_Currency", "\"Currency\" IN ('SGD','MYR','THB','IDR','PHP','VND','AUD','GBP','JPY','USD','EUR','CNY','HKD')");
                         });
                 });
 
@@ -2035,6 +2225,72 @@ namespace Merchora.Infrastructure.Migrations
                     b.ToTable("SourceDependencies", (string)null);
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.SourceDocument", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Added")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Archived")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Delivered")
+                        .HasColumnType("boolean");
+
+                    b.Property<byte[]>("Digest")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("Length")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ObjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId", "ShopId", "Id");
+
+                    b.HasIndex("ObjectId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "StoreId", "ShopId");
+
+                    b.HasIndex("TenantId", "StoreId", "DraftId", "ShopId", "Digest")
+                        .IsUnique();
+
+                    b.ToTable("SourceDocuments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourceDocuments", "\"Length\" BETWEEN 12 AND 10000000 AND length(\"Digest\") = 32 AND \"Revision\" > 0 AND \"Kind\" IN ('receipt','supporting','authenticity') AND \"Type\" IN ('image/png','image/jpeg','image/webp','application/pdf')");
+                        });
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.SourceEventHeadRow", b =>
                 {
                     b.Property<Guid>("SourceId")
@@ -2135,6 +2391,41 @@ namespace Merchora.Infrastructure.Migrations
 
                             t.HasCheckConstraint("CK_SourceWithdrawalParent", "\"Withdrawn\"=(\"WithdrawalOperation\" IS NOT NULL)");
                         });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceLink", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SupplierReference")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId");
+
+                    b.HasIndex("TenantId", "StoreId", "ShopId");
+
+                    b.ToTable("DraftSources", (string)null);
                 });
 
             modelBuilder.Entity("Merchora.Infrastructure.SourceManagedScopeRow", b =>
@@ -2386,6 +2677,49 @@ namespace Merchora.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.SourceShop", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Branch")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "StoreId", "Id");
+
+                    b.HasIndex("TenantId", "StoreId", "Country", "Name", "Branch")
+                        .IsUnique();
+
+                    b.ToTable("SourceShops", (string)null);
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.SourceTrustRow", b =>
                 {
                     b.Property<string>("Key")
@@ -2407,6 +2741,58 @@ namespace Merchora.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_SourceTrust", "\"Kind\" BETWEEN 0 AND 3");
 
                             t.HasCheckConstraint("CK_SourceTrustRow_Cipher", "length(\"Ciphertext\") BETWEEN 40 AND 40000");
+                        });
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourcingAvailability", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DraftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Availability")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("DraftRevision")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("LastCheckedAt")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PurchaseStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ShopRevision")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SourceRevision")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "StoreId", "DraftId", "ShopId");
+
+                    b.HasIndex("TenantId", "StoreId", "ShopId");
+
+                    b.ToTable("SourcingAvailability", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SourcingAvailability", "\"Mode\" IN ('ready-stock','pre-order','personal-shopper') AND \"PurchaseStatus\" IN ('not-purchased','ordered','purchased','returned') AND \"Availability\" IN ('unknown','available','unavailable') AND (\"Availability\" = 'unknown' OR \"LastCheckedAt\" IS NOT NULL) AND (\"Mode\" <> 'ready-stock' OR \"Availability\" <> 'available' OR \"PurchaseStatus\" = 'purchased') AND \"Revision\" > 0 AND \"DraftRevision\" > 0 AND \"ShopRevision\" > 0 AND \"SourceRevision\" > 0");
                         });
                 });
 
@@ -2908,6 +3294,15 @@ namespace Merchora.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.CatalogProduct", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.StudioDraft", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.PhotoApproval", b =>
                 {
                     b.HasOne("Merchora.Infrastructure.PhotoVersion", null)
@@ -2922,6 +3317,40 @@ namespace Merchora.Infrastructure.Migrations
                     b.HasOne("Merchora.Infrastructure.StudioDraft", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.PreviewOrder", b =>
+                {
+                    b.HasOne("Merchora.Domain.Store", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ProductVariant", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.StudioDraft", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.PurchaseCost", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceLink", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SourceShop", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "ShopId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -3437,6 +3866,21 @@ namespace Merchora.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.SourceDocument", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceLink", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SourceShop", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "ShopId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.SourceGuardRow", b =>
                 {
                     b.HasOne("Merchora.Infrastructure.SourceOperationRow", null)
@@ -3448,6 +3892,21 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("WithdrawalOperation")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceLink", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.StudioDraft", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SourceShop", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "ShopId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Merchora.Infrastructure.SourceManifestMemberRow", b =>
@@ -3505,6 +3964,31 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("OperationId", "EventId")
                         .HasPrincipalKey("Id", "EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourceShop", b =>
+                {
+                    b.HasOne("Merchora.Domain.Store", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.SourcingAvailability", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.SourceLink", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "DraftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Merchora.Infrastructure.SourceShop", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "ShopId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

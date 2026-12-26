@@ -1,5 +1,15 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-26. The owner approved Phase 7 private Flutter development closeout upon successful regression, isolated API and Android emulator acceptance. [Slice 9 acceptance](PHASE_7_ACCEPTANCE.md) passed with synthetic stores and temporary test orders. Shared identity activation, actual Seller integration, iOS validation, external push, payments and release remain separate. Keep paid AI, publication and managed scopes disabled.
+
+2026-12-26. The owner approved closing Phase 6 for private Seller web rehearsals if regression, browser and live PostgreSQL checks passed. [Slice 8 acceptance](PHASE_6_ACCEPTANCE.md) passed. Public storefronts, guest access, real customers, live orders, payments, delivery and external notifications remain separate. Paid AI, publication and managed scopes remain disabled.
+
+2026-12-26. The owner approved closing Phase 5 for private Seller web manual export if regression, browser ZIP and live Android emulator checks passed. [Slice 8 acceptance](PHASE_5_ACCEPTANCE.md) passed. Official templates, direct integrations, physical devices and release remain separate. Paid AI, publication and managed scopes remain disabled.
+
+2026-12-26. Phase 4 closed for private Seller web development under the owner's conditional approval after [Slice 12 acceptance](PHASE_4_ACCEPTANCE.md). Paid AI, publication and managed scopes remain disabled. Marketplace export, order reservations, physical devices and release remain separate.
+
+2026-12-25. The owner approved closing Phase 3 upon passing pinned checks for private Seller web Photo Studio including Android emulator Chrome. [Slice 11 acceptance](PHASE_3_ACCEPTANCE.md) passed. Physical devices, native release, external AI, export and publication remain separate. Paid AI, managed scopes and publication stay disabled.
+
 2026-12-23. The owner explicitly approved closing Phase 2 for private Seller web development with deterministic mock recognition if pinned validation passed. The [Slice 23 exit run](PHASE_2_ACCEPTANCE.md) passed at candidate `ecf60b6d9ec2cc2a2486744c9e17ea707c3a7f95`. Phase 2 is closed for that boundary. Physical devices, real provider accuracy, independent verification, native clients and release remain separate. No paid AI, publication, managed activation or automatic Phase 3 start.
 
 2026-12-23. The owner requested Phase 2 Slice 22 integrated Studio Gallery capture, transfer, recognition and seller review statuses, filtering, retries and completion from saved drafts. Paid AI and publication stay disabled.
