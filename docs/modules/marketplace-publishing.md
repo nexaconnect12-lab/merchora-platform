@@ -35,3 +35,7 @@ The approved image is re-encoded locally. Store packages use native dimensions i
 ## Phase 5 · Slice 7 — Listing validation and download history
 
 Readiness checks reject invalid stock, prices, duplicate SKUs, missing fields and incomplete Shopee tiers. The ZIP reports checks and image enlargement. Retry by reviewing again. Identical bytes yield a stable reference. The current tab retains up to 20 deduplicated request references scoped by store and session, without product data. This is request history only, with no claim of filesystem delivery or publication. TypeScript, 122 Seller tests and image checks passed.
+
+## Phase 5 · Slice 8 — Acceptance
+
+[Private manual export passed](../PHASE_5_ACCEPTANCE.md). Official marketplace templates and provider connections remain separate.

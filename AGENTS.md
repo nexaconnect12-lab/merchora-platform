@@ -1,5 +1,7 @@
 # Merchora implementation instructions
 
+2026-12-26. The owner approved closing Phase 5 for private Seller web manual export if regression, browser ZIP and live Android emulator checks passed. [Slice 8 acceptance](docs/PHASE_5_ACCEPTANCE.md) passed. Official templates, direct integrations, physical devices and release remain separate. Paid AI, publication and managed scopes remain disabled.
+
 2026-12-26. Phase 4 closed for private Seller web development under the owner's conditional approval after [Slice 12 acceptance](docs/PHASE_4_ACCEPTANCE.md). Paid AI, publication and managed scopes remain disabled. Marketplace export, order reservations, physical devices and release remain separate.
 
 Owner progression, 2026-12-25. Phase 4 · Slice 4 adds [private fulfilment settings](docs/modules/inventory.md). Separate shop availability from physical ready stock. Require current seller checks and explicit purchase confirmation for ready-stock review. No inventory writes, reservations, order acceptance, paid AI, publication or managed activation.

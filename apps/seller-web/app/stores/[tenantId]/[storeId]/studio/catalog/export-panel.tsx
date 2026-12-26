@@ -3,7 +3,8 @@ import {defaults,labels,mapped,names,worksheet,type Mapping} from '../../../../.
 import {edges,formatPhoto} from '../../../../../../lib/export-image.ts';
 import {useEffect,useRef,useState} from 'react';
 import {strToU8,zipSync} from 'fflate';
-import {channels,type Channel,type Review,type Picked} from '../../../../../../lib/export.ts';
+import {channels} from '../../../../../../lib/export-channels.ts';
+import type {Channel,Review,Picked} from '../../../../../../lib/export.ts';
 
 export type Inspect=(items:Picked[],channel:Channel)=>Promise<Review>;
 export default function ExportPanel({items,studio,inspect,scope}:{scope:string;items:Picked[];studio:string;inspect:Inspect}){

@@ -31,6 +31,9 @@ internal static class LiveSellerWebTests
         template["clientAuthenticatorType"] = "client-secret";
         template["redirectUris"] = new JsonArray(origin + "/auth/callback");
         template["attributes"]!["post.logout.redirect.uris"] = origin + "/?signedout=1";
+        var catalog = Environment.GetEnvironmentVariable("WEB_TEST_PHASE4") == "1";
+        // Only the generated loopback client spans both mobile flows and desktop recovery.
+        if (catalog) template["attributes"]!["access.token.lifespan"] = "900";
         await stack.AdminMutate(HttpMethod.Post, stack.Realm + "/clients", template);
         await using var db = stack.NewDb();
         var token = await stack.Token(username: "web-owner");
@@ -114,9 +117,8 @@ internal static class LiveSellerWebTests
         var passed = false;
         var android = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEB_TEST_ANDROID_PORT"));
         var androidPassed = false;
-        var catalog = Environment.GetEnvironmentVariable("WEB_TEST_PHASE4") == "1";
         var catalogPassed = false;
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(catalog ? 510 : android ? 330 : 165));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(catalog ? 720 : android ? 330 : 165));
         try
         {
             while (await process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)

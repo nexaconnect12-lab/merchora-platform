@@ -55,22 +55,28 @@ export async function androidPhotos({origin,issuer,ids,context,mark,restart}){
       owned.push(endpoint);
     }
     page=await browser.contexts()[0].newPage();
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(20000);
     mark('Android login');
+    await page.bringToFront();
+    mark('Android open test origin');
     await page.goto(origin);
+    mark('Android sign-in button');
     assert.match(await page.evaluate(()=>navigator.userAgent),/Android/);
-    await page.getByRole('button',{name:'Sign in to your workspace'}).click();
+    await page.getByRole('button',{name:'Sign in to your workspace'}).press('Enter');
+    mark('Android provider form');
     await page.locator('#username').waitFor();
     assert.ok(page.url().startsWith(issuer+'/'));
     await page.locator('#username').fill('web-owner');
     await page.locator('#password').fill(process.env.WEB_TEST_PASSWORD);
-    await page.locator('#kc-login').click();
+    mark('Android login submit');
+    await page.locator('#kc-login').press('Enter');
     await page.waitForURL(origin+'/dashboard');
     await page.goto(url);
+    const photoWindow=Date.now()+61000;
     for(const stage of ['profile','edit','approve','restore','gallery','restart','verify','gallery']){
       mark('Android '+stage);
       if(stage==='restart'){
-        await nextWindow();
+        await new Promise(resolve=>setTimeout(resolve,Math.max(0,photoWindow-Date.now())));
         await restart();
         mark('Android restart health');
         await expect.poll(async()=>fetch(origin+'/health').then(r=>r.ok).catch(()=>false),{timeout:20000}).toBe(true);

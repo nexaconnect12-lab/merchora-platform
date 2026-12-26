@@ -317,7 +317,22 @@ try {
       const exit=new Promise(resolve=>child.once('exit',resolve));
       child.kill();
       await exit;
-      child=startNext();
+      // Windows may briefly retain the old listener. Only retry a replacement
+      // that exited, and never proceed on a health response from another process.
+      for(let attempt=0;attempt<3;attempt++){
+        await new Promise(resolve=>setTimeout(resolve,1000));
+        child=startNext();
+        for(let poll=0;poll<60;poll++){
+          await new Promise(resolve=>setTimeout(resolve,250));
+          if(child.exitCode!==null || child.signalCode!==null) break;
+          try{
+            const response=await fetch(origin+'/health',{signal:AbortSignal.timeout(1500),redirect:'error'});
+            if(response.ok && child.exitCode===null && child.signalCode===null) return;
+          }catch{/* Waiting for this process to listen. */}
+        }
+        if(child.exitCode===null && child.signalCode===null) throw Error('Test server startup timed out');
+      }
+      throw Error('Test server exited during restart');
     }});
   }
 

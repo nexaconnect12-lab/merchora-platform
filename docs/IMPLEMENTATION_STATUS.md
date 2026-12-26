@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 5 · Slice 8 — Private manual export closeout
+
+2026-12-26. The owner approved closing Phase 5 for private Seller web manual export if regression, browser ZIP and live Android emulator checks passed. [Slice 8 acceptance](PHASE_5_ACCEPTANCE.md) passed. Official templates, direct integrations, physical devices and release remain separate. Paid AI, publication and managed scopes remain disabled. No further owner closeout is pending for this scope. Phase 6 has not started.
+
 ## Phase 5 · Slice 7 — Listing validation and download history
 
 Readiness checks reject invalid stock, prices, duplicate SKUs, missing fields and incomplete Shopee tiers. The ZIP reports checks and image enlargement. Retry by reviewing again. Identical bytes yield a stable reference. The current tab retains up to 20 deduplicated request references scoped by store and session, without product data. This is request history only, with no claim of filesystem delivery or publication. TypeScript, 122 Seller tests and image checks passed. See [module notes](modules/marketplace-publishing.md).

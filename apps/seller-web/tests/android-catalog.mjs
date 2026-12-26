@@ -1,8 +1,10 @@
+import {unzipSync,strFromU8} from 'fflate';
 import assert from 'node:assert/strict';
 import {expect} from '@playwright/test';
 
 // Called only with the synthetic pouch and owned process restart from android-photos.
 export async function androidCatalog(page,url,file,restart,mark){
+  const windowEnd=Date.now()+61000;
   page.setDefaultTimeout(20000);
   // Keyboard activation avoids the Android IME covering a form button after entry.
   const activate=async name=>{
@@ -151,4 +153,64 @@ export async function androidCatalog(page,url,file,restart,mark){
   await expect(preview).not.toContainText(/Profit|P-PRIVATE|THB|60.00/);
   assert.equal(await button('Publish').count(),0);
   await width();
+
+  // Start the independent export acceptance with a fresh per-subject rate window.
+  await new Promise(resolve=>setTimeout(resolve,Math.max(0,windowEnd-Date.now())));
+  mark('Android export readiness');
+  await follow('Browse private catalog');
+  if(!page.url().includes('/studio/catalog')) throw Error('Catalog session expired');
+  await pick.check();
+  await activate('Check export readiness');
+  await field('Shipping service or instructions').fill('Parcel');
+  await field('Packed weight (grams)').fill('400');
+  await field('Packed weight (grams)').blur();
+  await width();
+  mark('Android private ZIP');
+  // Capture only this generated fixture's blob before handing it to Android's downloads folder.
+  await page.evaluate(()=>{
+    const create=URL.createObjectURL;
+    URL.createObjectURL=function(blob){
+      const url=create.call(URL,blob);
+      if(blob.type==='application/zip'){
+        window.testPackage={blob,url};
+        URL.createObjectURL=create;
+      }
+      return url;
+    };
+    const original=HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click=function(){
+      if(this.download.startsWith('merchora-store-') && this.href.startsWith('blob:')){
+        if(window.testPackage?.url!==this.href) throw Error('Unexpected download');
+        HTMLAnchorElement.prototype.click=original;
+      }else original.call(this);
+    };
+  });
+  await activate('Download private ZIP');
+  const success=text('Download requested. Keep your package private.');
+  try{await success.waitFor({timeout:30000});}
+  catch(error){
+    const status=await page.getByRole('status').allTextContents();
+    const phase=['Package unavailable','Check access','Check Shipping','Check Packed','Enter packed','Checking private'].find(s=>status.some(t=>t.includes(s)));
+    mark('Android ZIP '+(phase??'not ready')+' blob '+await page.evaluate(()=>Boolean(window.testPackage)));
+    throw error;
+  }
+  const bytes=await page.evaluate(async()=>{
+    const file=window.testPackage.blob;
+    return await new Promise(resolve=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result.split(',')[1]);
+      reader.readAsDataURL(file);
+    });
+  });
+  const files=unzipSync(Buffer.from(bytes,'base64'));
+  assert.deepEqual(Object.keys(files).sort(),['photo-1.png','products.json']);
+  const json=strFromU8(files['products.json']);
+  assert.doesNotMatch(json,/P-PRIVATE|THB|supplier|profit|purchase|receipt|draftId/i);
+  const manifest=JSON.parse(json);
+  assert.equal(manifest.validation.publication,'Disabled');
+  assert.equal(manifest.products[0].photo,2);
+  assert.equal(manifest.products[0].variants[0].stock,4);
+  assert.equal(manifest.products[0].variants[0].price,'3.00');
+  assert.equal(manifest.products[0].mapping.shipping.grams,400);
+  assert.equal(files['photo-1.png'][0],137);
 }
