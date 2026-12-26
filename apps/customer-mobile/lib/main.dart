@@ -1,3 +1,4 @@
+import 'profile.dart';
 import 'orders.dart';
 import 'cart.dart';
 import 'discover.dart';
@@ -46,8 +47,37 @@ class CustomerHome extends StatefulWidget {
 
 class _Home extends State<CustomerHome> {
   final cart = Cart();
+  int generation = 0;
+  int? revision;
+  @override
+  void initState() {
+    super.initState();
+    widget.customer?.addListener(sessionChanged);
+    sessionChanged();
+  }
+
+  void sessionChanged() {
+    final user = widget.customer;
+    if (user == null) {
+      return;
+    }
+    if (generation != user.generation) {
+      generation = user.generation;
+      cart.clear();
+      cart.address = 'Demo home';
+      revision = null;
+    }
+    final prefs = user.profile;
+    if (prefs != null && revision != prefs['revision']) {
+      revision = prefs['revision'];
+      cart.address = prefs['address'];
+      cart.pending = null;
+    }
+  }
+
   @override
   void dispose() {
+    widget.customer?.removeListener(sessionChanged);
     cart.dispose();
     super.dispose();
   }
@@ -85,7 +115,7 @@ class _Home extends State<CustomerHome> {
           Visibility(
             visible: tab == 0,
             maintainState: true,
-            child: const Discovery(),
+            child: Discovery(key: ValueKey(generation)),
           ),
           if (tab == 0)
             const SizedBox.shrink()
@@ -97,6 +127,8 @@ class _Home extends State<CustomerHome> {
             Inbox(user!)
           else if (tab == 4 && user != null) ...[
             Text(user.signedIn ? 'Signed in' : 'Signed out'),
+            if (user.signedIn && user.profile != null)
+              Profile(user, key: ValueKey(user.profile!['revision'])),
             FilledButton(
               onPressed: user.busy
                   ? null
@@ -113,6 +145,8 @@ class _Home extends State<CustomerHome> {
                 'Signed out',
               ][tab],
             ),
+          if (tab == 4 && user == null)
+            const Text('Private sign-in requires a configured test service.'),
           if (user != null && user.message.isNotEmpty) Text(user.message),
           if (user?.busy == true) const LinearProgressIndicator(),
         ],

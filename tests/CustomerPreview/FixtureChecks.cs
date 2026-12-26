@@ -5,6 +5,11 @@ static class FixtureChecks
         var book=new Book(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"catalog.json")));
         static int Code(IResult result)=>((IStatusCodeHttpResult)result).StatusCode??0;
         static void Require(bool ok){if(!ok)throw new InvalidOperationException("Customer fixture check failed.");}
+        var profiles=new Profiles("sample");
+        Require(Code(profiles.Save("one",new(0,"Explorer","Demo office")))==200);
+        Require(Code(profiles.Save("one",new(0,"Traveler","Demo home")))==409);
+        Require(Code(profiles.Save("two",new(0,"Traveler","Demo home")))==200);
+        Require(Code(profiles.Save("two",new(1,"Traveler","Real address")))==400);
         var a=new Request(Guid.NewGuid(),"Demo home",[new Pick("mug-s",1200,3)]);
         var b=a with {Id=Guid.NewGuid()};
         var results=await Task.WhenAll(new[]{a,b}.Select(r=>Task.Run(()=>(r,Code(book.Place("one",r))))));

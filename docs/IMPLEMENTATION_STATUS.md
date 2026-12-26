@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 7 · Slice 8 — Private account preferences
+
+Save a sample display alias and default demo address with revision checks and account isolation. Signing out or losing a session clears order data, preferences, cart and local favorites. The configured login uses the shared identity protocol. No actual customer address is collected. Nine Flutter tests and server checks passed. See [module notes](modules/customer-mobile.md).
+
 ## Phase 7 · Slice 7 — Customer notifications
 
 Every order change adds an in-app event. Refresh the inbox and acknowledge updates for the current order revision. Read status is subject-bound in the temporary API. No external push service. Eight Flutter tests and fixture checks passed. See [module notes](modules/customer-mobile.md).

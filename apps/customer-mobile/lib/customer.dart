@@ -26,6 +26,17 @@ class Customer extends ChangeNotifier {
   final Transport? transport;
   Customer(this.config, this.provider, this.vault, {this.transport});
   Data? account;
+  int generation = 0;
+  Data? get profile => account?['profile'] as Data?;
+  Future<void> preferences([Data? input]) => _run(() async {
+    final data = await authorized('/account', input);
+    if (data['subject'] != account?['subject'] ||
+        data['realm'] != config.realm) {
+      throw Unauthorized();
+    }
+    account = data;
+    message = input == null ? 'Profile refreshed.' : 'Preferences saved.';
+  });
   List<Data> orders = [];
   List<Data> notices = [];
   int get unread => notices.where((n) => n['seen'] == false).length;
@@ -105,6 +116,7 @@ class Customer extends ChangeNotifier {
 
   void _forget() {
     _expiry?.cancel();
+    generation++;
     account = null;
     orders = [];
     notices = [];
@@ -119,7 +131,8 @@ class Customer extends ChangeNotifier {
     try {
       await task();
     } on Conflict {
-      message = 'Check stock or refresh Orders before retrying.';
+      message =
+          'Check availability or refresh your information before retrying.';
     } on Unauthorized {
       _forget();
       message = 'Session ended. Sign in again.';
