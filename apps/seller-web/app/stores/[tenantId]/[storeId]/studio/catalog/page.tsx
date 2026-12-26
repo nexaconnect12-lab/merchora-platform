@@ -1,8 +1,11 @@
+import {createHash} from 'node:crypto';
+import {project,selection,type Channel,type Picked,type Review} from '../../../../../../lib/export.ts';
+import type {Workspace} from '../products/products';
 import {headers} from 'next/headers';
 import {notFound,redirect} from 'next/navigation';
 import {formContext} from '../../../../../../lib/setup-server.ts';
 import {isId,matchesToken} from '../../../../../../lib/setup-validation.ts';
-import {ApiFailure,sellerCommand,settings} from '../../../../../../lib/server.ts';
+import {ApiFailure,sellerApi,sellerCommand,settings} from '../../../../../../lib/server.ts';
 import Catalog,{type Page,type Query} from './catalog';
 
 export const dynamic='force-dynamic';
@@ -36,6 +39,28 @@ export default async function CatalogPage({params}:{params:Promise<{tenantId:str
       return action==='search'?result:200;
     }catch(error){return error instanceof ApiFailure?error.status:503;}
   }
+  const exportPath=root+'export';
+  const exportToken=(await formContext(exportPath))?.csrf;
+  async function inspect(items:Picked[],channel:Channel):Promise<Review>{
+    'use server';
+    const request=await headers();
+    const active=await formContext(exportPath);
+    const denied={errors:['Check access and selection.'],products:[],pin:''};
+    if(!active || !exportToken || !matchesToken(active.csrf,exportToken) || request.get('origin')!==settings().origin ||
+      request.get('sec-fetch-site')==='cross-site' || !selection(items,channel)) return denied;
+    const products=[],errors=[],bindings=[];
+    for(const [i,item] of items.entries()){
+      let view:Workspace;
+      try{view=await sellerApi<Workspace>(root.replace(/catalog\/$/,'')+item.draftId+'/merchandising',active.session);}
+      catch{return denied;}
+      try{
+        products.push(project(view,item,channel));
+        bindings.push(view.listings?.channels.find(c=>c.channel===channel)?.binding);
+      }catch(error){errors.push('Product '+(i+1)+' · '+(error as Error).message);}
+    }
+    const pin=createHash('sha256').update(JSON.stringify([items,channel,bindings,products])).digest('hex');
+    return {errors,products:errors.length?[]:products,pin};
+  }
   return <main><a className="text-link" href={studio}>← Product Studio</a>
-    <h1>Private catalog</h1><Catalog initial={initial} defaults={query} run={run} studio={studio}/></main>;
+    <h1>Private catalog</h1><Catalog inspect={inspect} initial={initial} defaults={query} run={run} studio={studio}/></main>;
 }

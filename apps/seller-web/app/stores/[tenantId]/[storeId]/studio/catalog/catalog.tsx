@@ -1,11 +1,12 @@
 'use client';
 
+import ExportPanel,{type Inspect} from './export-panel';
 import {useState} from 'react';
 type Card={id:string;draftId:string;name:string;revision:number;archived:boolean;photo:number;skus:string[]};
 export type Page={items:Card[];total:number;page:number;pageSize:number};
 export type Query={page:number;search:string;photo:string;status:string;order:string};
 
-export default function Catalog({initial,defaults,run,studio}:{initial:Page;defaults:Query;studio:string;
+export default function Catalog({initial,defaults,run,studio,inspect}:{inspect:Inspect;initial:Page;defaults:Query;studio:string;
   run:(action:'search'|'batch',input:object)=>Promise<Page|number>}){
   const [page,setPage]=useState(initial);
   const [query,setQuery]=useState(defaults);
@@ -49,6 +50,7 @@ export default function Catalog({initial,defaults,run,studio}:{initial:Page;defa
     </form>
     <p role="status">{busy?'Loading…':message}</p>
     <h2>{page.total} products · {selected.length} selected</h2>
+    {!busy && !review && selected.length>0 && <ExportPanel key={JSON.stringify(selected)} items={selected} studio={studio} inspect={inspect}/>}
     {selected.length>0 && <aside>
       {review?<><h3>Review selected products</h3>
         <ul>{selected.map(c=><li key={c.id}>{c.name} · {c.skus.join(', ')}</li>)}</ul>

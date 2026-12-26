@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 5 · Slice 1 — Private manual packages
+
+Select one to five products in the private catalog, check readiness and explicitly download a ZIP. The current editor session must still have access to every selected product and immutable approved photo. Only current approved listings qualify. Each package contains JSON and re-encoded images. Review the contents before sharing outside Merchora. Seller TypeScript and 117 tests passed. See [module notes](modules/marketplace-publishing.md).
+
 ## Phase 4 · Slice 12 — Private Seller web closeout
 
 2026-12-26. Phase 4 closed for private Seller web development under the owner's conditional approval after [Slice 12 acceptance](PHASE_4_ACCEPTANCE.md). Paid AI, publication and managed scopes remain disabled. Marketplace export, order reservations, physical devices and release remain separate. The live test followed a synthetic product from sourcing to private approval and rechecked the listing after a Seller web restart. Phase 5 marketplace export is next on the roadmap.

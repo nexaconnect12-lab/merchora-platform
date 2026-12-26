@@ -2,8 +2,12 @@
 
 Planned delivery: Phase 5 exports; Phase 8 approved APIs. See the authoritative [roadmap](../DEVELOPMENT_ROADMAP.md).
 
-Current state: Not implemented.
+Current scope is private Seller web. No submission, account connections or marketplace API access.
 
-Requirements and next work: Define channel adapters, category/brand/attribute mapping, title/description/image transformation and validation. Manual export precedes approved TikTok Shop/Shopee/Lazada APIs; track statuses/errors/retries. Export never implies publication.
+Roadmap requirements. Define channel adapters, category/brand/attribute mapping, title/description/image transformation and validation. Manual export precedes approved TikTok Shop/Shopee/Lazada APIs; track statuses/errors/retries. Export never implies publication.
 
 Owner [agreement](../PROJECT_AGREEMENT.md) governs scope. Validate authorization, tenant/store isolation and affected documentation whenever this module changes.
+
+## Phase 5 · Slice 1 — Private manual packages
+
+Select one to five products in the private catalog, check readiness and explicitly download a ZIP. The current editor session must still have access to every selected product and immutable approved photo. Only current approved listings qualify. Each package contains JSON and re-encoded images. Review the contents before sharing outside Merchora. Seller TypeScript and 117 tests passed.
