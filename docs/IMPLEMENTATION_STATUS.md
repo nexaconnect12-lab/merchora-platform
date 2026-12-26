@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 7 · Integration slice 4 — Joint Android and Seller browser acceptance
+
+The isolated run passed in 4m19s. Flutter signed in, restored its session, loaded the approved bag and submitted one request. Seller Chromium reserved stock, recorded mock payment, packed, shipped and delivered. Flutter verified the same order, tracking, six updates, two remaining units and logout. Phase 8 has not started. Paid AI and publication stay disabled. See [module notes](modules/customer-seller-integration.md).
+
 ## Phase 7 · Integration slice 3 — Flutter Seller preview mode
 
 CUSTOMER_SELLER_LINK enables signed-in catalog refresh, thumbnail display, currency-aware checkout, Seller tracking and status history in debug rehearsals. The linked UI omits simulated Seller actions. Analyzer and ten Flutter tests passed. See [module notes](modules/customer-seller-integration.md).

@@ -7,7 +7,9 @@ import {once} from 'node:events';
 
 const run=(app,args,input)=>execFileSync(app,args,{input,windowsHide:true,encoding:'utf8',stdio:['pipe','pipe','pipe'],timeout:45000}).trim();
 const adb=(...args)=>run('adb',['-s','emulator-5554',...args]);
-const realm='merchora-customer-test-'+randomBytes(8).toString('hex');
+const linked=process.env.CUSTOMER_LINK_REALM;
+if(linked && !/^merchora-customer-test-[a-f0-9]{16}$/.test(linked))throw Error('Generated realm required');
+const realm=linked||'merchora-customer-test-'+randomBytes(8).toString('hex');
 const password=randomBytes(24).toString('hex');
 const issuer='http://localhost:18880/realms/'+realm;
 const id='merchora-customer-mobile';
@@ -78,17 +80,18 @@ try{
  run('docker',['exec','-i',container,'/bin/bash','-c','mkdir -p /opt/keycloak/data/import && cat > /opt/keycloak/data/import/'+realm+'-realm.json && touch /tmp/customer-ready'],JSON.stringify(config));
  await waitFor(async()=> (await (await fetch(issuer+'/.well-known/openid-configuration',{signal:AbortSignal.timeout(2000)})).json()).issuer===issuer);
  stage='customer API';
- host=spawn('dotnet',[resolve('tests/CustomerPreview/bin/Debug/net10.0/CustomerPreview.dll')],{
+ if(!linked)host=spawn('dotnet',[resolve('tests/CustomerPreview/bin/Debug/net10.0/CustomerPreview.dll')],{
  windowsHide:true,stdio:'ignore',env:{...process.env,CUSTOMER_TEST_REALM:realm}});
  const api='http://127.0.0.1:15880';
  await waitFor(async()=> (await (await fetch(api+'/health')).json()).realm===realm,18000);
  if((await fetch(api+'/orders')).status!==401)throw Error('Expected guest denial');
+ if(linked&&(await fetch(api+'/catalog')).status!==401)throw Error('Expected catalog denial');
  for(const port of ['tcp:18880','tcp:15880']){
  adb('reverse','--no-rebind',port,port);mappings.push(port);
  }
  forward=adb('forward','tcp:0','localabstract:chrome_devtools_remote');
  stage='Flutter build';installed=true;
- const command='flutter test --no-pub -d emulator-5554 --reporter expanded --dart-define=CUSTOMER_TEST_REALM='+realm+' integration_test/customer_test.dart;exit $LASTEXITCODE';
+ const command='flutter test --no-pub -d emulator-5554 --reporter expanded --dart-define=CUSTOMER_TEST_REALM='+realm+(linked?' --dart-define=CUSTOMER_SELLER_LINK=true':'')+' integration_test/customer_test.dart;exit $LASTEXITCODE';
  driver=spawn('pwsh',['-NoProfile','-Command',command],{windowsHide:true,cwd:'apps/customer-mobile',stdio:['ignore','pipe','pipe']});
  const exit=once(driver,'exit');
  let completed=false;

@@ -96,6 +96,10 @@ try {
   if(process.env.WEB_TEST_PHASE6==='1'){
     const {storefront}=await import('./storefront-live.mjs');
     await storefront(context,origin,ids,value=>{phase=value;});
+    if(process.env.WEB_TEST_LINK_REALM){
+      const {handoff}=await import('./customer-link.mjs');
+      await handoff(context,origin,ids,value=>{phase=value;});
+    }
     // Keep the existing dashboard regression in a separate API rate window.
     await new Promise(resolve=>setTimeout(resolve,61000));
   }

@@ -34,7 +34,7 @@ internal static class LiveSellerWebTests
         var storefront = Environment.GetEnvironmentVariable("WEB_TEST_PHASE6") == "1";
         var catalog = Environment.GetEnvironmentVariable("WEB_TEST_PHASE4") == "1";
         // Only the generated loopback client spans both mobile flows and desktop recovery.
-        if (catalog) template["attributes"]!["access.token.lifespan"] = "900";
+        if (catalog || Environment.GetEnvironmentVariable("WEB_TEST_LINK") == "1") template["attributes"]!["access.token.lifespan"] = "900";
         await stack.AdminMutate(HttpMethod.Post, stack.Realm + "/clients", template);
         await using var db = stack.NewDb();
         var token = await stack.Token(username: "web-owner");
