@@ -27,9 +27,11 @@ public interface IPrivateCatalog
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ShopQuery(int Page)
+public sealed record ShopQuery(int Page,string Search="",string Category="",string Mode="",string Sort="asc",Guid? Product=null)
 {
-    public bool Valid()=>Page is >=1 and <=1000000;
+    public bool Valid()=>Page is >=1 and <=1000000 && SourceText.Valid(Search,120) && SourceText.Valid(Category,120)
+        && Mode is "" or "ready-stock" or "pre-order" or "personal-shopper" && Sort is "asc" or "desc"
+        && Product!=Guid.Empty;
 }
 public sealed record ShopOption(Guid Id,string Size,string Color,string Price,string Currency,int? Available);
 public sealed record ShopItem(Guid Id,Guid DraftId,int Revision,int ListingRevision,string Title,string Description,

@@ -16,7 +16,7 @@ public sealed partial class MerchandisingTests
     {
         await using var f=new Fixture();
         await f.Start();
-        async Task<ShopWindow> Preview()=>(await (await f.Client.PostAsJsonAsync(f.Root+"/catalog/preview",new ShopQuery(1)))
+        async Task<ShopWindow> Preview(ShopQuery? query=null)=>(await (await f.Client.PostAsJsonAsync(f.Root+"/catalog/preview",query??new ShopQuery(1)))
             .Content.ReadFromJsonAsync<ShopWindow>())!;
         Assert.Empty((await Preview()).Items);
         var price=await PriceDraft(f);
@@ -57,6 +57,10 @@ public sealed partial class MerchandisingTests
         Assert.Equal("Approved privately",(await Listing()).Status);
         var offer=Assert.Single((await Preview()).Items);
         Assert.Equal(3,Assert.Single(offer.Options).Available);
+        Assert.Single((await Preview(new(1,"bAg",offer.Category,"ready-stock","desc",offer.Id))).Items);
+        Assert.Empty((await Preview(new(1,Mode:"pre-order"))).Items);
+        Assert.Empty((await Preview(new(1,Product:Guid.NewGuid()))).Items);
+        Assert.Empty((await Preview(new(1,Search:"missing"))).Items);
         Assert.DoesNotContain("Cost",JsonSerializer.Serialize(offer));
         Assert.DoesNotContain("Profit",JsonSerializer.Serialize((await Listing()).Preview));
         Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/stock",count with {ExpectedRevision=1,Quantity=0}));

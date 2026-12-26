@@ -32,12 +32,28 @@ public sealed partial class Studio
             .Select(s=>new {s.Name,s.Slug}).SingleOrDefaultAsync(ct);
         if(shop==null) return null;
         const int size=12;
-        var candidates=await Masters(tenant,store).AsNoTracking().Where(p=>!p.Archived && p.HasPhoto && p.Listings!=null)
-            .OrderBy(p=>p.Name).ThenBy(p=>p.Id).Select(p=>p.DraftId)
-            .Skip((input.Page-1)*size).Take(size+1).ToArrayAsync(ct);
+        var query=Masters(tenant,store).AsNoTracking().Where(p=>!p.Archived && p.HasPhoto && p.Listings!=null);
+        if(input.Product is {} product) query=query.Where(p=>p.Id==product);
+        var sorted=input.Sort=="asc"?query.OrderBy(p=>p.Name):query.OrderByDescending(p=>p.Name);
+        var candidates=new List<Guid>();
+        var skip=(input.Page-1)*size;
+        await foreach(var row in sorted.ThenBy(p=>p.Id).Select(p=>new {p.DraftId,p.Listings,p.Snapshot})
+            .AsAsyncEnumerable().WithCancellation(ct))
+        {
+            var listing=row.Listings?.SingleOrDefault(l=>l.Channel=="store" && l.Status=="Approved privately");
+            if(listing==null || input.Mode!="" && listing.Preview.Mode!=input.Mode) continue;
+            var facts=row.Snapshot.Attributes;
+            var category=facts.GetValueOrDefault("category","");
+            if(input.Category!="" && !category.Equals(input.Category,StringComparison.OrdinalIgnoreCase)) continue;
+            if(input.Search!="" && !new[]{listing.Preview.Title,category,facts.GetValueOrDefault("brand",""),
+                facts.GetValueOrDefault("model","")}.Any(v=>v.Contains(input.Search,StringComparison.OrdinalIgnoreCase))) continue;
+            if(skip-- > 0) continue;
+            candidates.Add(row.DraftId);
+            if(candidates.Count>size) break;
+        }
         var items=new List<ShopItem>();
         foreach(var id in candidates.Take(size))
             if(await Offer(actor,tenant,store,id,ct) is {} item) items.Add(item);
-        return new(shop.Name,shop.Slug,items.ToArray(),candidates.Length>size);
+        return new(shop.Name,shop.Slug,items.ToArray(),candidates.Count>size);
     }
 }

@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 6 · Slice 2 — Private discovery and product links
+
+Search approved titles, brand, category or model across catalog pages. Filter by exact category and mode and sort by catalog name. Product URLs recheck the same store authorization and current listing. Nine scoped tests, TypeScript and 122 Seller tests passed. See [module notes](modules/customer-shopping.md).
+
 ## Phase 6 · Slice 1 — Private storefront preview
 
 From the private catalog, open Preview storefront for grid and list views. A scoped read checks current editor access, active product, approval, photo, availability and prices. Only customer-facing fields and internal preview references cross this boundary. Unavailable entries are omitted from each twelve-candidate page. Nine API tests, TypeScript and 122 Seller tests passed. See [module notes](modules/customer-shopping.md).
