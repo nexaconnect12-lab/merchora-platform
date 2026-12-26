@@ -18,3 +18,7 @@ The in-memory recovery drill verifies readiness loss, continued liveness and res
 ## Phase 9 · Slice 5 — Private catalog security and latency probe
 
 The local probe measures repeated private Seller catalog reads and rechecks guest, subject, tenant and revoked access. Its provisional stall threshold does not establish production capacity. Independent security and load reviews remain open. Beta rehearsal follows.
+
+## Phase 9 · Slice 6 — Seller beta and Customer feedback rehearsal
+
+Synthetic journeys check explicit consent, ordered tasks, finite issue categories, blocker escalation and withdrawal. No real participant contact or collection. Launch review follows.
