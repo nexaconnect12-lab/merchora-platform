@@ -1,0 +1,139 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
+import 'config.dart';
+import 'session.dart';
+
+typedef Data = Map<String, dynamic>;
+
+class Unauthorized implements Exception {}
+
+typedef Transport = Future<Data> Function(
+  String token,
+  String path,
+  Data? body,
+);
+
+class Customer extends ChangeNotifier {
+  final AppConfig config;
+  final IdentityProvider provider;
+  final SessionVault vault;
+  final Transport? transport;
+  Customer(this.config, this.provider, this.vault, {this.transport});
+  Data? account;
+  Session? _session;
+  Timer? _expiry;
+  bool busy = false;
+  String message = '';
+  bool get signedIn =>
+      account != null && _session?.validAt(DateTime.now().toUtc()) == true;
+  Future<Data> _request(String token, String path, Data? body) async {
+    if (!RegExp(r'^/[a-z-]+$').hasMatch(path)) throw ArgumentError();
+    if (transport != null) return transport!(token, path, body);
+    final client = HttpClient()..findProxy = (_) => 'DIRECT';
+    try {
+      final request = await client
+          .openUrl(body == null ? 'GET' : 'POST', config.api.resolve(path))
+          .timeout(const Duration(seconds: 6));
+      request.followRedirects = false;
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      if (body != null) {
+        request.headers.contentType = ContentType.json;
+        request.write(jsonEncode(body));
+      }
+      final response = await request.close().timeout(
+        const Duration(seconds: 8),
+      );
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        throw Unauthorized();
+      }
+      if (response.statusCode != 200) throw const FormatException();
+      final bytes = <int>[];
+      await for (final block in response.timeout(const Duration(seconds: 6))) {
+        if (bytes.length + block.length > 262144) throw const FormatException();
+        bytes.addAll(block);
+      }
+      return jsonDecode(utf8.decode(bytes)) as Data;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  void _forget() {
+    _expiry?.cancel();
+    account = null;
+    _session = null;
+  }
+
+  Future<void> _run(Future<void> Function() task) async {
+    if (busy) return;
+    busy = true;
+    message = '';
+    notifyListeners();
+    try {
+      await task();
+    } on Unauthorized {
+      _forget();
+      message = 'Session ended. Sign in again.';
+      try {
+        await vault.clear();
+      } catch (_) {
+        message = 'Secure storage unavailable.';
+      }
+    } catch (_) {
+      message = 'Private service unavailable. Please try again.';
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> login({bool restore = false}) => _run(() async {
+    Session? session;
+    if (restore) {
+      final saved = await vault.read();
+      if (saved == null) return;
+      try {
+        session = decodeSession(saved, config, DateTime.now().toUtc());
+      } catch (_) {
+        await vault.clear();
+        return;
+      }
+    } else {
+      session = await provider.signIn();
+    }
+    if (session == null) return;
+    final data = await _request(session.accessToken, '/account', null);
+    if (data['subject'] is! String || data['realm'] != config.realm) {
+      throw Unauthorized();
+    }
+    await vault.write(encodeSession(session, config));
+    final left = session.expires.difference(DateTime.now().toUtc());
+    if (left <= Duration.zero) throw Unauthorized();
+    _session = session;
+    account = data;
+    _expiry = Timer(left, () {
+      _forget();
+      message = 'Session expired.';
+      notifyListeners();
+    });
+  });
+  Future<void> logout() => _run(() async {
+    _forget();
+    notifyListeners();
+    await vault.clear();
+    try {
+      await provider.signOut();
+    } catch (_) {
+      message = 'Signed out locally. Browser sign-out was not confirmed.';
+    }
+  });
+  @override
+  void dispose() {
+    _expiry?.cancel();
+    super.dispose();
+  }
+}

@@ -1,9 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
-void main() => runApp(const CustomerApp());
+import 'config.dart';
+import 'session.dart';
+import 'customer.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  final config = AppConfig.configured();
+  final customer = config == null
+      ? null
+      : Customer(
+          config,
+          NativeIdentityProvider(config),
+          const PlatformSessionVault(),
+        );
+  runApp(CustomerApp(customer: customer));
+  customer?.login(restore: true);
+}
 
 class CustomerApp extends StatelessWidget {
-  const CustomerApp({super.key});
+  final Customer? customer;
+  const CustomerApp({super.key, this.customer});
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Merchora Customer',
@@ -12,12 +29,13 @@ class CustomerApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff006858)),
       scaffoldBackgroundColor: const Color(0xfff7f8f5),
     ),
-    home: const CustomerHome(),
+    home: CustomerHome(customer: customer),
   );
 }
 
 class CustomerHome extends StatefulWidget {
-  const CustomerHome({super.key});
+  final Customer? customer;
+  const CustomerHome({super.key, this.customer});
   @override
   State<CustomerHome> createState() => _Home();
 }
@@ -33,7 +51,11 @@ class _Home extends State<CustomerHome> {
     Icons.person_outline,
   ];
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([widget.customer]),
+    builder: (_, _) => shell(widget.customer),
+  );
+  Widget shell(Customer? user) => Scaffold(
     appBar: AppBar(
       title: const Text('Merchora'),
       actions: const [
@@ -49,15 +71,26 @@ class _Home extends State<CustomerHome> {
         children: [
           Text(labels[tab], style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 16),
-          Text(
-            [
-              'No stores available.',
-              'Your cart is empty.',
-              'No test orders yet.',
-              'No updates yet.',
-              'Signed out',
-            ][tab],
-          ),
+          if (tab == 4 && user != null) ...[
+            Text(user.signedIn ? 'Signed in' : 'Signed out'),
+            FilledButton(
+              onPressed: user.busy
+                  ? null
+                  : () => user.signedIn ? user.logout() : user.login(),
+              child: Text(user.signedIn ? 'Sign out' : 'Sign in with Merchora'),
+            ),
+          ] else
+            Text(
+              [
+                'No stores available.',
+                'Your cart is empty.',
+                'No test orders yet.',
+                'No updates yet.',
+                'Signed out',
+              ][tab],
+            ),
+          if (user != null && user.message.isNotEmpty) Text(user.message),
+          if (user?.busy == true) const LinearProgressIndicator(),
         ],
       ),
     ),
