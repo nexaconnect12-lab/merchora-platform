@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Http;
 using System.Text.Json.Serialization;
+
+namespace Merchora.CustomerFixture;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 record Preferences(int Revision,string Alias,string Address);

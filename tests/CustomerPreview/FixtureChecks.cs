@@ -1,3 +1,4 @@
+using Merchora.CustomerFixture;
 static class FixtureChecks
 {
     public static async Task Run()

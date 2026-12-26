@@ -104,6 +104,9 @@ internal static class LiveSellerWebTests
         Assert.True(StoreConfigurationInput.TryCreate("private-description-web-marker", "SG", "SGD", "en", "private-policy-web-marker", null, null, out var input));
         Assert.Null((await new StoreConfigurations(db, new UserProfiles(db, TimeProvider.System), TimeProvider.System).ReplaceAsync(identity, first.TenantId, first.StoreId, 0, input, default)).Error);
         if (storefront) await PreviewAcceptance.Prepare(stack, grants[2], token, otherToken);
+        var realm = storefront && Environment.GetEnvironmentVariable("WEB_TEST_LINK") == "1"
+            ? "merchora-customer-test-" + Guid.NewGuid().ToString("N")[..16] : null;
+        await using var link = realm == null ? null : await CustomerLink.Start(stack,identity,grants[2],realm);
         var directory = Path.Combine(root, ".artifacts", "seller-web-live", Guid.NewGuid().ToString("N"));
         var start = new ProcessStartInfo("node") { WorkingDirectory = web, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true };
         start.ArgumentList.Add("tests/live-browser.mjs");
@@ -114,20 +117,24 @@ internal static class LiveSellerWebTests
             ["WEB_TEST_ORIGIN"] = origin, ["WEB_TEST_API"] = stack.Bases[1], ["WEB_TEST_ISSUER"] = stack.Issuer,
             ["WEB_TEST_CLIENT"] = "seller-web-integration", ["WEB_TEST_SECRET"] = secret, ["WEB_TEST_PASSWORD"] = stack.FixturePassword,
             ["WEB_TEST_DIRECTORY"] = directory, ["WEB_TEST_STORE"] = JsonSerializer.Serialize(new { tenantId = first.TenantId, storeId = first.StoreId, skuStoreId = raceStore.StoreId, previewTenant = grants[2].TenantId, previewStore = grants[2].StoreId, foreignTenantId = foreign.TenantId, foreignStoreId = foreign.StoreId, foreignSlug }) }) start.Environment[pair.Key] = pair.Value;
-        using var process = Process.Start(start)!;
-        var errors = process.StandardError.ReadToEndAsync();
+        var linkPassed = false;
         var previewPassed = false;
         var passed = false;
         var android = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEB_TEST_ANDROID_PORT"));
         var androidPassed = false;
         var catalogPassed = false;
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(catalog ? 720 : android || storefront ? 330 : 165));
+        start.Environment.Remove("WEB_TEST_LINK_REALM");
+        if (realm != null) start.Environment["WEB_TEST_LINK_REALM"] = realm;
+        using var process = Process.Start(start)!;
+        var errors = process.StandardError.ReadToEndAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(catalog || realm != null ? 720 : android || storefront ? 330 : 165));
         try
         {
             while (await process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
             {
                 switch (line)
                 {
+                    case "WEB_LINK_PASSED": linkPassed = true; break;
                     case "WEB_STOREFRONT": previewPassed = true; break;
                     case "WEB_ANDROID_PHOTOS": androidPassed = true; break;
                     case "WEB_ANDROID_CATALOG": catalogPassed = true; break;
@@ -234,6 +241,7 @@ internal static class LiveSellerWebTests
             // Driver emits only a fixed phase label on failure; never print raw browser/network diagnostics.
             var safeError = (await errors).Split('\n').FirstOrDefault(line => line.StartsWith("Seller web Chromium check failed at:", StringComparison.Ordinal));
             Assert.True(process.ExitCode == 0 && passed, safeError ?? "Seller web Chromium test did not finish successfully.");
+            if (realm != null) Assert.True(linkPassed,"Missing Customer handoff.");
             if (storefront) Assert.True(previewPassed, "Missing storefront acceptance.");
             if (android) Assert.True(androidPassed, "Missing Android Photo Studio acceptance.");
             if (catalog) Assert.True(catalogPassed, "Missing Android private catalog acceptance.");
