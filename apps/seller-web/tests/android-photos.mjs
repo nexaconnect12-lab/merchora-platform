@@ -72,7 +72,8 @@ export async function androidPhotos({origin,issuer,ids,context,mark,restart}){
       if(stage==='restart'){
         await nextWindow();
         await restart();
-        await expect.poll(async()=>fetch(origin+'/health').then(r=>r.ok).catch(()=>false)).toBe(true);
+        mark('Android restart health');
+        await expect.poll(async()=>fetch(origin+'/health').then(r=>r.ok).catch(()=>false),{timeout:20000}).toBe(true);
       }else {
         try{ await photoStage(page,stage,url,1); }
         catch(error){
@@ -81,6 +82,18 @@ export async function androidPhotos({origin,issuer,ids,context,mark,restart}){
           throw error;
         }
       }
+    }
+    if(process.env.WEB_TEST_PHASE4==='1'){
+      const {androidCatalog}=await import('./android-catalog.mjs');
+      let stage='Android catalog';
+      try{
+        await androidCatalog(page,url,file,restart,value=>{stage=value;mark(value);});
+      }catch(error){
+        const line=error.stack?.match(/android-catalog\.mjs:(\d+)/)?.[1];
+        mark(stage+' line '+(line??'unknown'));
+        throw error;
+      }
+      console.log('WEB_ANDROID_CATALOG');
     }
   }finally{
     await page?.close().catch(()=>{});

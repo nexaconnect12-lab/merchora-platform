@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 4 · Slice 12 — Private Seller web closeout
+
+2026-12-26. Phase 4 closed for private Seller web development under the owner's conditional approval after [Slice 12 acceptance](PHASE_4_ACCEPTANCE.md). Paid AI, publication and managed scopes remain disabled. Marketplace export, order reservations, physical devices and release remain separate. The live test followed a synthetic product from sourcing to private approval and rechecked the listing after a Seller web restart. Phase 5 marketplace export is next on the roadmap.
+
 ## Phase 4 · Slice 11 — Private listing previews and approval
 
 Each store product keeps separate store, Shopee, Lazada and TikTok Shop listing drafts. Edit title and description, review the selected approved photo reference, active variants and destination prices, then explicitly submit. Approval and rejection require product approval rights in addition to editing rights. Stale inputs require a fresh draft. Archive remains private. No published transition, public endpoint, external call or paid AI. Eight scoped tests, TypeScript and 115 Seller tests passed. Consolidated acceptance remains. See [module notes](modules/product-catalog.md).

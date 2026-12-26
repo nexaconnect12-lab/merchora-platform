@@ -20,7 +20,7 @@ The initial freshness window is 24 hours from server time, exclusive of the expi
 
 ## Remaining work
 
-Inventory quantities, variant balances, reservations, release on cancellation, overselling prevention and Phase 6 order acceptance remain separate [roadmap](../DEVELOPMENT_ROADMAP.md) work. No configuration creates sellable inventory or publishes a listing.
+Slice 6 adds verified inventory quantities. Reservations, release on cancellation, overselling prevention and Phase 6 order acceptance remain separate [roadmap](../DEVELOPMENT_ROADMAP.md) work. No configuration creates sellable inventory or publishes a listing.
 
 Owner [agreement](../PROJECT_AGREEMENT.md) governs scope. Validate authorization, tenant/store isolation and affected documentation whenever this module changes.
 

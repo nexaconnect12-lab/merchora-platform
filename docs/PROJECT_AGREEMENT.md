@@ -1,5 +1,7 @@
 <!-- Authoritative owner agreement supplied 2026-12-07. Supersedes conflicting prior proposals. -->
 
+2026-12-26. Phase 4 closed for private Seller web development under the owner's conditional approval after [Slice 12 acceptance](PHASE_4_ACCEPTANCE.md). Paid AI, publication and managed scopes remain disabled. Marketplace export, order reservations, physical devices and release remain separate.
+
 2026-12-25. The owner approved closing Phase 3 upon passing pinned checks for private Seller web Photo Studio including Android emulator Chrome. [Slice 11 acceptance](PHASE_3_ACCEPTANCE.md) passed. Physical devices, native release, external AI, export and publication remain separate. Paid AI, managed scopes and publication stay disabled.
 
 2026-12-23. The owner explicitly approved closing Phase 2 for private Seller web development with deterministic mock recognition if pinned validation passed. The [Slice 23 exit run](PHASE_2_ACCEPTANCE.md) passed at candidate `ecf60b6d9ec2cc2a2486744c9e17ea707c3a7f95`. Phase 2 is closed for that boundary. Physical devices, real provider accuracy, independent verification, native clients and release remain separate. No paid AI, publication, managed activation or automatic Phase 3 start.
