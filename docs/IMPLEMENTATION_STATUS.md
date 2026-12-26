@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 8 · Slice 6 — Mock AI credit ledger
+
+Tenant invoice allowances support atomic holds, one completion per request, release on mock failure and term-bound usage history. Only deterministic zero-cost mock usage is accepted. The entitlement adapter is isolated from runtime registration. Next is integrated acceptance. See [module notes](modules/commercial-rehearsal.md).
+
 ## Phase 8 · Slice 5 — Tenant subscription billing simulation
 
 The fixture supplies plan prices, store limits, credits and feature flags. UTC calendar invoices, declines, retries, cancellation at period end and explicit new term purchases run in memory per tenant. No automatic charge or production entitlement changes. Next is AI credit accounting. See [module notes](modules/commercial-rehearsal.md).
