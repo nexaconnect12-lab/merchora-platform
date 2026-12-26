@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Services slice 5 — Authenticated private commerce API
+
+Commerce__Mode=PrivateSimulation enables the scoped Seller API. Explicit confirmed operations use server-owned synthetic terms. All billing and store projections require current access. No live payments, publishing or AI dispatch. PostgreSQL acceptance follows. See [module notes](modules/production-services.md).
+
 ## Phase 9 · Services slice 4 — Persistent store commerce
 
 The journal reconstructs channel drafts, net inventory, mock payment state and settlement reports. Commands load private Seller data inside the transaction. Store access requires current edit and approval rights. Replay checks the original actor and exact operation. No payment provider or publishing adapter. Private service endpoints follow. See [module notes](modules/production-services.md).

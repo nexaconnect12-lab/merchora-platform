@@ -85,6 +85,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 builder.Services.AddAuthorization();
+var simulations=builder.Configuration["Commerce:Mode"]=="PrivateSimulation";
+if(simulations && verificationAdmin==null)
+{
+    builder.Services.AddScoped<Studio>();
+    builder.Services.AddScoped<CommercialJournal>();
+}
 var customerEnabled = CustomerAuthentication.Register(builder.Services,builder.Configuration);
 if (verificationAdmin is not null)
 {
@@ -124,7 +130,8 @@ app.Use(VerificationCommandEndpoints.Boundary);
 app.UseAuthentication();
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.StartsWithSegments("/api/admin") || context.Request.Path.StartsWithSegments("/api/customer")) context.Response.Headers.CacheControl = "no-store";
+    if (context.Request.Path.StartsWithSegments("/api/admin") || context.Request.Path.StartsWithSegments("/api/customer") ||
+        context.Request.Path.StartsWithSegments("/api/commerce")) context.Response.Headers.CacheControl = "no-store";
     await next(context);
 });
 app.UseAuthorization();
@@ -140,6 +147,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 });
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapSellerEndpoints();
+if(simulations && verificationAdmin==null) CommercialApi.Map(app);
 if(customerEnabled) CustomerAuthentication.Map(app);
 app.MapStoreEndpoints();
 app.MapStoreConfigurationEndpoints();
