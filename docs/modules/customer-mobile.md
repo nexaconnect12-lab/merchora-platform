@@ -33,3 +33,7 @@ Every order change adds an in-app event. Refresh the inbox and acknowledge updat
 ## Phase 7 · Slice 8 — Private account preferences
 
 Save a sample display alias and default demo address with revision checks and account isolation. Signing out or losing a session clears order data, preferences, cart and local favorites. The configured login uses the shared identity protocol. No actual customer address is collected. Nine Flutter tests and server checks passed.
+
+## Phase 7 · Slice 9 — Acceptance
+
+[Private Flutter acceptance and reproduction](../PHASE_7_ACCEPTANCE.md) passed. For guest discovery, run `flutter run` in `apps/customer-mobile`. The authenticated flow requires the generated service and dedicated test client. The test runner is `scripts/test-customer-mobile.ps1`.
