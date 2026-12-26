@@ -25,3 +25,7 @@ Combine variants and edit quantities within one sample store and mode. Ready sto
 ## Phase 7 · Slice 6 — Private checkout and order tracking
 
 Signed-in customers can review a test order with a synthetic address. A loopback-only in-memory fixture validates catalog prices, mode, stock and owner on every operation. Unchanged cart retries retain the same request ID. Explicit demo actions simulate a seller quote at the estimated price, shipment and delivery. No Seller data or payment provider is connected. Seven Flutter tests, analysis and dotnet fixture checks passed.
+
+## Phase 7 · Slice 7 — Customer notifications
+
+Every order change adds an in-app event. Refresh the inbox and acknowledge updates for the current order revision. Read status is subject-bound in the temporary API. No external push service. Eight Flutter tests and fixture checks passed.

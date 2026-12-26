@@ -93,6 +93,8 @@ class _Home extends State<CustomerHome> {
             CartView(user)
           else if (tab == 2 && user?.signedIn == true)
             Orders(user!)
+          else if (tab == 3 && user?.signedIn == true)
+            Inbox(user!)
           else if (tab == 4 && user != null) ...[
             Text(user.signedIn ? 'Signed in' : 'Signed out'),
             FilledButton(
@@ -121,7 +123,12 @@ class _Home extends State<CustomerHome> {
       onDestinationSelected: (v) => setState(() => tab = v),
       destinations: [
         for (int i = 0; i < labels.length; i++)
-          NavigationDestination(icon: Icon(icons[i]), label: labels[i]),
+          NavigationDestination(
+            icon: i == 3 && (user?.unread ?? 0) > 0
+                ? Badge.count(count: user!.unread, child: Icon(icons[i]))
+                : Icon(icons[i]),
+            label: labels[i],
+          ),
       ],
     ),
   );

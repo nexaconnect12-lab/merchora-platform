@@ -25,6 +25,9 @@ static class FixtureChecks
         foreach(var action in new[]{"simulate-quote","accept","simulate-ship","simulate-delivery"})
             Require(Code(book.Move("one",new(pre.Id,revision++,action)))==200);
         Require(Code(book.Move("one",new(pre.Id,revision,"cancel")))==409);
+        Require(Code(book.Move("other",new(pre.Id,revision,"read")))==404);
+        Require(Code(book.Move("one",new(pre.Id,1,"read")))==409);
+        Require(Code(book.Move("one",new(pre.Id,revision,"read")))==200);
         Console.WriteLine("Customer reservation, replay, price, store, identity and fulfilment checks passed.");
     }
 }

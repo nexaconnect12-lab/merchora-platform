@@ -27,6 +27,15 @@ class Customer extends ChangeNotifier {
   Customer(this.config, this.provider, this.vault, {this.transport});
   Data? account;
   List<Data> orders = [];
+  List<Data> notices = [];
+  int get unread => notices.where((n) => n['seen'] == false).length;
+  Future<void> markRead(String order) => sync(
+    change: {
+      'id': order,
+      'action': 'read',
+      'revision': orders.firstWhere((o) => o['id'] == order)['revision'],
+    },
+  );
   Future<Data> authorized(String path, Data? body) async {
     final session = _session;
     if (session == null || !signedIn) {
@@ -45,6 +54,7 @@ class Customer extends ChangeNotifier {
           change == null ? '/orders' : '/transition',
           change ?? order,
         );
+        notices = ((result['notices'] ?? []) as List).cast<Data>();
         orders = (result['orders'] as List).cast<Data>();
         if (order != null && !orders.any((o) => o['id'] == order['id'])) {
           throw const FormatException();
@@ -97,6 +107,7 @@ class Customer extends ChangeNotifier {
     _expiry?.cancel();
     account = null;
     orders = [];
+    notices = [];
     _session = null;
   }
 
@@ -151,6 +162,7 @@ class Customer extends ChangeNotifier {
     if (left <= Duration.zero) throw Unauthorized();
     _session = session;
     account = data;
+    notices = ((history['notices'] ?? []) as List).cast<Data>();
     orders = initial;
     _expiry = Timer(left, () {
       _forget();

@@ -82,3 +82,41 @@ class Orders extends StatelessWidget {
     );
   }
 }
+
+class Inbox extends StatelessWidget {
+  final Customer user;
+  const Inbox(this.user, {super.key});
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text('${user.unread} unread · private order updates'),
+      OutlinedButton(
+        onPressed: user.busy ? null : () => user.sync(),
+        child: const Text('Refresh inbox'),
+      ),
+      if (user.notices.isEmpty) const Text('No updates yet.'),
+      for (final n in user.notices)
+        Card(
+          child: ListTile(
+            leading: Icon(
+              n['seen']
+                  ? Icons.drafts_outlined
+                  : Icons.mark_email_unread_outlined,
+            ),
+            title: Text("${n['status']} · ${n['orderId'].substring(0, 8)}"),
+            subtitle: Text(n['updated']),
+            trailing: n['seen']
+                ? null
+                : IconButton(
+                    tooltip: 'Mark order read',
+                    icon: const Icon(Icons.done_all),
+                    onPressed: user.busy
+                        ? null
+                        : () => user.markRead(n['orderId']),
+                  ),
+          ),
+        ),
+    ],
+  );
+}

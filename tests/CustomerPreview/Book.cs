@@ -10,6 +10,7 @@ record Request(Guid Id,string Address,Pick[] Lines);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 record Change(Guid Id,int Revision,string Action);
 record Item(string Id,string Title,string Label,int Quantity,int Cents);
+record Notice(Guid OrderId,string Status,int Revision,DateTimeOffset Updated,bool Seen=false);
 record Order(Guid Id,string Store,string Address,Item[] Items,int Total,string Status,int Revision,DateTimeOffset Updated);
 
 // Disposable, single-process fixture. No Seller inventory, real orders or payment.
@@ -19,9 +20,15 @@ sealed class Book(string catalog)
         .Deserialize<Product[]>(catalog,JsonSerializerOptions.Web)!
         .SelectMany(p=>p.Options.Select(v=>(p,v))).ToDictionary(pair=>pair.v.Id);
     readonly Dictionary<(string Actor,Guid Id),(string Payload,Order Receipt)> orders=[];
+    readonly Dictionary<string,List<Notice>> inbox=[];
+    void Notify(string actor,Order r)
+    {
+        if(!inbox.TryGetValue(actor,out var entries))inbox[actor]=entries=[];
+        entries.Insert(0,new(r.Id,r.Status,r.Revision,r.Updated));
+    }
     readonly object gate=new();
 
-    IResult Snapshot(string actor)=>Results.Ok(new {orders=orders.Where(e=>e.Key.Actor==actor)
+    IResult Snapshot(string actor)=>Results.Ok(new {notices=inbox.GetValueOrDefault(actor,[]).ToArray(),orders=orders.Where(e=>e.Key.Actor==actor)
         .Select(e=>e.Value.Receipt).OrderByDescending(r=>r.Updated).ToArray()});
 
     public IResult List(string actor){lock(gate)return Snapshot(actor);}
@@ -53,6 +60,7 @@ sealed class Book(string catalog)
             }
             orders.Add(key,(payload,new(request.Id,first.Product.Store,request.Address,items.ToArray(),
                 items.Sum(i=>i.Quantity*i.Cents),first.Variant.Stock==null?"Requested":"Reserved",1,DateTimeOffset.UtcNow)));
+            Notify(actor,orders[key].Receipt);
             return Snapshot(actor);
         }
     }
@@ -65,6 +73,13 @@ sealed class Book(string catalog)
             if(!orders.TryGetValue(key,out var saved)) return Results.NotFound();
             var r=saved.Receipt;
             if(r.Revision!=change.Revision)return Results.Conflict();
+            if(change.Action=="read")
+            {
+                var list=inbox[actor];
+                for(int i=0;i<list.Count;i++)
+                    if(list[i].OrderId==change.Id && list[i].Revision<=r.Revision)list[i]=list[i] with {Seen=true};
+                return Snapshot(actor);
+            }
             var next=(r.Status,change.Action) switch
             {
                 ("Requested","simulate-quote")=>"Quoted",
@@ -76,6 +91,7 @@ sealed class Book(string catalog)
             };
             if(next==null)return Results.Conflict();
             orders[key]=(saved.Payload,r with {Status=next,Revision=r.Revision+1,Updated=DateTimeOffset.UtcNow});
+            Notify(actor,orders[key].Receipt);
             return Snapshot(actor);
         }
     }
