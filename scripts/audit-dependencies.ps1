@@ -18,6 +18,7 @@ try {
     $inventory=@{}
     $inputs=@{}
     $issues=@()
+    $components=@{npm=@{};pub=@{};nuget=@{}}
     $counts=@{npm=0;pub=0;nuget=0}
     foreach ($path in git ls-files '*.csproj' '*/package-lock.json' '*/pubspec.lock') {
         if ($path.EndsWith('.csproj')) {
@@ -28,6 +29,8 @@ try {
             foreach ($item in $assets.libraries.GetEnumerator()) {
                 if ($item.Value.type -ne 'package') { continue }
                 $counts.nuget++
+                $name,$resolvedVersion=$item.Key.Split('/')
+                $components.nuget["$path#$name"]=$resolvedVersion
                 if ($item.Value.sha512 -notmatch '^[\w+/]{86}==$') { $issues+="Review package hash $($item.Key)" }
                 $inventory[$item.Key]=$true
             }
@@ -38,6 +41,7 @@ try {
             foreach ($item in $lock.packages.GetEnumerator()) {
                 if (!$item.Key) { continue }
                 $counts.npm++
+                $components.npm["$path#$($item.Key)"]=$item.Value.version
                 if ($item.Value.integrity -notmatch '^sha512-[A-Za-z0-9+/]{86}==$' -or
                     $item.Value.resolved -cnotmatch '^https://registry\.npmjs\.org/' -or !$item.Value.version) {
                     $issues+="Review npm pin $path $($item.Key)"
@@ -49,6 +53,10 @@ try {
             foreach ($entry in $entries | Select-Object -Skip 1) {
                 if ($entry -match '(?m)^    source: sdk\r?$') { continue }
                 $counts.pub++
+                $name=[regex]::Match($entry,'(?m)^      name: "?(\w+)"?\r?$').Groups[1].Value
+                $resolvedVersion=[regex]::Match($entry,'(?m)^    version: "([^"]+)"\r?$').Groups[1].Value
+                if (!$name) { throw 'Missing hosted package name' }
+                $components.pub["$path#$name"]=$resolvedVersion
                 if ($entry -notmatch '(?m)^    source: hosted\r?$' -or
                     $entry -notmatch '(?m)^      sha256: "?[0-9a-f]{64}"?\r?$' -or
                     $entry -notmatch '(?m)^      url: "https://pub\.dev"\r?$' -or
@@ -73,7 +81,7 @@ try {
         }
     }
     $report=[ordered]@{revision=(git rev-parse HEAD);decision='HOLD';counts=$counts;distinctNuGet=$inventory.Count
-        feeds=$sources;inputs=$inputs;issues=$issues;unassessed=@('npm and pub advisories','containers','cache freshness')}
+        components=$components;feeds=$sources;inputs=$inputs;issues=$issues;unassessed=@('npm and pub advisories','containers','cache freshness')}
     New-Item -Path .artifacts/security -ItemType Directory -Force | Out-Null
     $report | ConvertTo-Json -Depth 6 | Set-Content .artifacts/security/dependencies.json
     $counts

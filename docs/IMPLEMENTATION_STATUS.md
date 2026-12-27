@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Operations slice 18 — Advisory coverage reconciliation
+
+Run `node scripts/release/coverage.mjs` for local inventory refresh and six-family signed scan reconciliation. Exact paths and versions are available for 234 .NET, 432 npm and 131 hosted pub entries. Unknown, stale, missing, mismatched or unresolved results block completion. Native Android, iOS and image coverage depends on candidate-bound scanner attestations. No complete current signed advisory bundle was available. Cached NuGet results alone cannot meet the coverage gate. See [module notes](modules/operations.md).
+
 ## Phase 9 · Operations slice 17 — Independent review evidence validation
 
 Run `node scripts/release/evidence.mjs` on a clean checkout. Missing independent evidence exits 2. The verifier regenerates the nine-control packet and checks the detached Ed25519 signature, independently supplied signer pin, candidate, validity window, exact control set and report hash. Self-assessment cannot fill the missing reviewer role. The owner confirmed no independent results are available. Launch stays on hold. See [module notes](modules/operations.md).
