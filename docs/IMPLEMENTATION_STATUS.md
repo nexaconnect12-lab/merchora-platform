@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Operations slice 20 — Fixed commercial closeout sequence
+
+The seven checkpoints in docs/PHASE_9_CLOSEOUT.md assign all eleven commercial requirements exactly once. Thirteen release tests passed, including missing and duplicate requirement checks. P9-C1 requires a signed candidate, named owners and agreed budgets. Device testing remains deferred. Independent, production, distribution, trial and launch approvals remain pending. See [module notes](modules/operations.md).
+
 ## Phase 9 · Operations slice 19 — Infrastructure qualification evidence
 
 The offline infrastructure verifier inventories six local Docker Desktop images, binds the staging recovery result to the source revision and checks separately signed production evidence against topology, rollback, availability and approved performance objectives. See docs/security/phase-9-assessment.md for the input contract and operator checks. No production deployment, independent approval or complete advisory evidence was available. All three gates remain open. See [module notes](modules/operations.md).
