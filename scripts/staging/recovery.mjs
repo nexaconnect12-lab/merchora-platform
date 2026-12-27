@@ -13,7 +13,7 @@ function pg(id,args,input){
 
 function manifest(id){
   const tables=['__EFMigrationsHistory','UserProfiles','SellerProfiles','Tenants','TenantMembers','Stores',
-    'StoreMembers','CommercialEvents'];
+    'StoreMembers','CommercialEvents','StudioDrafts','StudioEvidence','StudioFacts','StudioOriginals'];
   const query=tables.map(name=>'SELECT '+ "'"+name+"'"+',count(*),coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)),'
     +"'[]'"+'::jsonb) FROM "'+name+'" t').join(' UNION ALL ')+' ORDER BY 1';
   return digest(sql(id,query));
@@ -32,7 +32,18 @@ export async function recover(stack,sales){
     verify(digest(archive.subarray(0,-1))!==check && digest(archive)===check,'Archive integrity');
     pg(replica,['pg_restore','--exit-on-error','--single-transaction','--no-owner','--no-acl','-U','postgres','-d','merchora'],archive);
     verify(manifest(replica)===expected,'Restored row comparison');
+    const object=sql(replica,'SELECT "ObjectId" FROM "StudioOriginals"').replaceAll('-','');
+    verify(/^[0-9a-f]{32}$/.test(object),'Restored object reference');
+    const key='private/originals/studio/originals/'+object;
+    const media=stack.storage.objects.mc(['cat',key]);
+    try{
+      verify(media.equals(sales.image),'Media archive mismatch');
+      stack.storage.copy.mc(['pipe',key],media);
+    }finally{media.fill(0);}
     await stack.openReplica(replica);
+    await sales.checkMedia('/recovered');
+    await sales.checkMedia();
+    console.log('Restored private object binding, exact image bytes and foreign denial passed');
     verify(await sales.read('/recovered')===sales.before,'Recovered identity or billing drift');
     // Change the clone only, then prove that the original still has its old balance.
     const write=await sales.post('/recovered'+sales.root+'/hold',sales.action(sales.invoice));

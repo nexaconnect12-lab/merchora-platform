@@ -14,11 +14,11 @@ const containers=[];
 const network=owner+'-internal';
 let created=false;
 
-export function docker(args,input,env={}){
-  const p=spawnSync('docker',args,{input,env:{...process.env,...env},encoding:'utf8',
+export function docker(args,input,env={},binary=false){
+  const p=spawnSync('docker',args,{input,env:{...process.env,...env},encoding:binary?'buffer':'utf8',
     windowsHide:true,timeout:120000,maxBuffer:4*1024*1024});
   if(p.status!==0)throw Error('Docker '+args[0]+' failed');
-  return p.stdout.trim();
+  return binary?p.stdout:p.stdout.trim();
 }
 
 export function start(name,image,args=[],options=[],environment={}){
@@ -51,6 +51,14 @@ const gatewayConfig=`{
   auto_https disable_redirects
   skip_install_trust
 }
+https://media.${domain} {
+  tls internal
+  reverse_proxy objects:9000
+}
+https://copy.${domain} {
+  tls internal
+  reverse_proxy copy:9000
+}
 https://${domain} {
   tls internal
   @identity path /realms/* /resources/*
@@ -74,7 +82,7 @@ export async function deploy(realms){
     'cat > /opt/keycloak/data/import/'+realm.realm+'-realm.json'],JSON.stringify(realm));
   docker(['exec',kc,'touch','/tmp/ready']);
   const proxy=start('edge','caddy:2.11.9-alpine',['-c','until test -f /tmp/config; do sleep 1; done; exec caddy run --config /tmp/config --adapter caddyfile'],
-    ['--entrypoint','sh','--network-alias',domain,'-p','127.0.0.1::443']);
+    ['--entrypoint','sh','--network-alias',domain,'--network-alias','media.'+domain,'--network-alias','copy.'+domain,'-p','127.0.0.1::443']);
   docker(['network','connect','bridge',proxy]);
   docker(['exec','-i',proxy,'sh','-c','cat > /tmp/tmpfile && mv /tmp/tmpfile /tmp/config'],gatewayConfig+'\n');
   const port=Number(docker(['port',proxy,'443/tcp']).match(/^127\.0\.0\.1:(\d+)$/)?.[1]);
@@ -84,14 +92,13 @@ export async function deploy(realms){
   const db=await database('db');
   sql(db,readFileSync('.artifacts/staging/schema.sql'));
   console.log('Isolated schema migrated');
-  const http=(path,{method='GET',token,body,type='application/json'}={})=>new Promise((resolve,reject)=>{
+  const http=(path,{method='GET',token,body,type='application/json',revision}={})=>new Promise((resolve,reject)=>{
     const req=https.request({host:'127.0.0.1',port,path,servername:domain,ca,method,agent:false,
-      headers:{Host:domain,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':type}:{})}},res=>{
-      let text='';
-      res.setEncoding('utf8');
-      res.on('data',chunk=>{text+=chunk;if(text.length>1048576)res.destroy(Error('Oversize'));});
+      headers:{Host:domain,...(revision?{'X-Draft-Revision':revision}:{}),...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':type}:{})}},res=>{
+      const chunks=[];let size=0;
+      res.on('data',chunk=>{chunks.push(chunk);size+=chunk.length;if(size>1048576)res.destroy(Error('Oversize'));});
       res.on('error',reject);
-      res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,text,cert:res.socket.getPeerCertificate()}));
+      res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,bytes:Buffer.concat(chunks),text:Buffer.concat(chunks).toString(),cert:res.socket.getPeerCertificate()}));
     });
     req.on('error',reject);
     req.setTimeout(6000,()=>req.destroy(Error('Timeout')));
@@ -109,10 +116,22 @@ export async function deploy(realms){
   const password=secret();
   const grant=id=>sql(id,`CREATE ROLE staging_api LOGIN PASSWORD '${password}';
     GRANT SELECT ON ALL TABLES IN SCHEMA public TO staging_api;
-    GRANT INSERT,UPDATE ON "UserProfiles","SellerProfiles","Tenants","TenantMembers","Stores","StoreMembers" TO staging_api;
-    GRANT INSERT ON "CommercialEvents" TO staging_api;`);
+    GRANT INSERT,UPDATE ON "UserProfiles","SellerProfiles","Tenants","TenantMembers","Stores","StoreMembers","StudioDrafts","StudioFacts","StudioOriginals" TO staging_api;
+    GRANT INSERT ON "StudioEvidence","CommercialEvents" TO staging_api;`);
   grant(db);
-  const launchApi=(name,host)=>launch(name,'Merchora.Api',{SSL_CERT_FILE:'/tmp/stage.crt',Identity__Authority:issuer+'seller',
+  const storage={};
+  for(const name of ['objects','copy']){
+    const user=secret().slice(0,18),key=secret();
+    start(name,'minio/minio:RELEASE.2025-07-23T15-54-02Z',['server','/data'],['--tmpfs','/data:rw,size=96m'],
+      {MINIO_ROOT_USER:user,MINIO_ROOT_PASSWORD:key});
+    const mc=(args,input)=>docker(['run','--rm','-i','--pull=never','--network',network,'-e','MC_HOST_private',
+      'minio/mc:RELEASE.2025-07-21T05-28-08Z',...args],input,
+      {MC_HOST_private:'http://'+user+':'+key+'@'+name+':9000'},true);
+    await until('Private storage',()=>{mc(['mb','--ignore-existing','private/originals']);return true;});
+    storage[name]={mc,config:{StudioStorage__Endpoint:'https://'+(name==='copy'?'copy.':'media.')+domain,
+      StudioStorage__Bucket:'originals',StudioStorage__AccessKey:user,StudioStorage__SecretKey:key}};
+  }
+  const launchApi=(name,host)=>launch(name,'Merchora.Api',{...storage[name==='api'?'objects':'copy'].config,SSL_CERT_FILE:'/tmp/stage.crt',Identity__Authority:issuer+'seller',
     CustomerIdentity__Issuer:issuer+'customer',Commerce__Mode:'PrivateSimulation',
     ConnectionStrings__Platform:'Host='+host+';Database=merchora;Username=staging_api;Password='+password+';SSL Mode=Disable'});
   const api=launchApi('api','db');
@@ -121,7 +140,7 @@ export async function deploy(realms){
   await ready();
   await until('Gateway guest denial',async()=> (await http('/api/customer/account')).status===401);
   console.log('Staging TLS, readiness and guest denial passed');
-  return {api,gateway,db,http,port,issuer,ready,openReplica:async id=>{
+  return {api,gateway,db,storage,http,port,issuer,ready,openReplica:async id=>{
     grant(id);
     launchApi('recovered','replica');
     await ready('/recovered');
@@ -129,6 +148,13 @@ export async function deploy(realms){
 }
 
 export function cleanup(){
+  if(process.exitCode){
+    for(const id of containers){
+      const logs=spawnSync('docker',['logs','--tail','100',id],{encoding:'utf8',windowsHide:true,timeout:5000});
+      const matches=(String(logs.stdout)+String(logs.stderr)).match(/permission denied for (?:table|sequence) [A-Za-z0-9_]+|[A-Za-z0-9.]+Exception\b|AccessDenied|SignatureDoesNotMatch/g);
+      if(matches)console.error([...new Set(matches)].slice(-7).join(' '));
+    }
+  }
   const failed=[];
   for(const id of containers.reverse()){
     try{

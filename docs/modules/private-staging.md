@@ -14,3 +14,7 @@ The generated Seller provisions an account and an unpublished store. A stranger 
 ## Phase 9 · Staging slice 4 — PostgreSQL backup and independent restore
 
 An in-memory custom-format pg_dump is restored transactionally to a fresh container. Eight table projections, migration history, exact replay, store privacy and foreign denial match through a second API. A clone-only hold raises its event count to fourteen while the source remains at thirteen. Private object recovery and final validation follow.
+
+## Phase 9 · Staging slice 5 — Private media recovery
+
+A Seller API upload created an immutable private PNG original in a dedicated MinIO container. A separate store received the archived bytes using the restored object ID. Both APIs returned the exact original for its owner and denied another Seller. The database comparison includes draft facts, evidence and media bindings. Final staging checks follow.

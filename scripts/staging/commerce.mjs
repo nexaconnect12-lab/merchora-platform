@@ -43,11 +43,23 @@ export async function commerce(stack,seller,token){
     verify(JSON.stringify(replay)===JSON.stringify(invoice),'Receipt mismatch');
     return JSON.stringify(view);
   };
+  const draft=storePath+'/'+store.id+'/studio/drafts/'+randomUUID();
+  ok(await stack.http(draft,{token,method:'PUT',body:JSON.stringify({expectedRevision:0,name:'Staging sample',confirmName:true})}),'Draft');
+  const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
+  const original=draft+'/original';
+  const attached=await stack.http(original,{token,method:'PUT',body:image,type:'image/png',revision:1});
+  verify(attached.status===204,'Original upload '+attached.status);
+  const checkMedia=async(prefix='')=>{
+    const response=await get(prefix+original);
+    verify(response.status===200 && response.bytes.equals(image),'Original bytes '+response.status);
+    verify((await get(prefix+original,other)).status===404,'Foreign media');
+  };
+  await checkMedia();
   const before=await read();
   docker(['restart',stack.api]);
   await stack.ready();
   verify(await read()===before,'API restart drift');
   verify(sql(stack.db,'SELECT count(*) FROM "CommercialEvents"')==='13','Journal count');
   console.log('Unpublished store, scoped commerce, 12 concurrent holds and restart replay passed');
-  return {read,before,root,post,action,invoice:trial.operation};
+  return {read,checkMedia,image,before,root,post,action,invoice:trial.operation};
 }
