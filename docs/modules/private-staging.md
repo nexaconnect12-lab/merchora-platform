@@ -6,3 +6,7 @@ Release API and YARP run under Staging behind loopback Caddy HTTPS. PostgreSQL u
 ## Phase 9 · Staging slice 2 — Genuine Customer Keycloak integration
 
 Generated Seller and Customer users authenticate in Chromium through private HTTPS with authorization code and S256 PKCE. The driver intercepts the exact native callback before OS dispatch. Both issuers use explicit basic, profile and email scopes and exclusive API audiences. Customer account read and bidirectional purpose rejection passed. This does not test physical callback delivery. Commerce follows.
+
+## Phase 9 · Staging slice 3 — Persistent staging commerce
+
+The generated Seller provisions an account and an unpublished store. A stranger is denied. Twelve concurrent attempts consume exactly ten available holds. Consume, release, changed replay, missing confirmation and original receipt replay are checked through HTTPS. Thirteen journal events and the billing view survive API restart. Backup and restore follow.
