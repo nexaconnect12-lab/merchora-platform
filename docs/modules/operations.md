@@ -84,3 +84,7 @@ Run `./scripts/audit-dependencies.ps1` on Windows with resolved local assets and
 ## Phase 9 · Operations slice 16 — Authenticated capacity test on local staging
 
 Use `./scripts/test-staging.ps1 -Scale` with cached staging prerequisites. Four concurrent browser launches at a time establish 64 distinct generated Customer sessions. At 1.25-second intervals the test checks exact subjects, issuer and private caching with a Seller billing read every second batch. Across 16, 64 and 16 Customer stages all 5,820 reads passed. Stage p95 was 57, 84 and 24 ms. Peak sustained throughput was 51 requests per second for 100.5 seconds. Session logout, refresh denial and recovery passed. This single-host synthetic read profile excludes production topology, representative write mix and device latency. Launch remains on HOLD.
+
+## Phase 9 · Operations slice 17 — Independent review evidence validation
+
+Run `node scripts/release/evidence.mjs` on a clean checkout. Missing independent evidence exits 2. The verifier regenerates the nine-control packet and checks the detached Ed25519 signature, independently supplied signer pin, candidate, validity window, exact control set and report hash. Self-assessment cannot fill the missing reviewer role. The owner confirmed no independent results are available. Launch stays on hold.
