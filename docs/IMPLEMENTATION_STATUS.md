@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Operations slice 4 — Private staging monitoring
+
+The local monitor records status codes, timing and transitions without response bodies. During a controlled identity outage, liveness returned 200, readiness returned 503 and anonymous access remained 401. The system recovered to healthy. Bounded load validation follows. See [module notes](modules/operations.md).
+
 ## Phase 9 · Operations slice 3 — Identity-provider disaster recovery
 
 The generated Keycloak realms use a dedicated PostgreSQL service. During the drill the original provider stops and an encrypted dump restores into a new database. A replacement provider starts without realm import. Fresh browser sessions match the original Customer subject and Seller billing projection. Monitoring follows. See [module notes](modules/operations.md).

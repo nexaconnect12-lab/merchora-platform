@@ -21,7 +21,7 @@ function manifest(id){
   return digest(sql(id,query));
 }
 
-export async function recover(stack,sales,verifyIdentity){
+export async function recover(stack,sales,health,verifyIdentity){
   const start=Date.now();
   const checkRole=id=>verify(sql(id,`SELECT
     has_table_privilege('staging_api','"CommercialEvents"','INSERT') AND
@@ -31,6 +31,8 @@ export async function recover(stack,sales,verifyIdentity){
   const expected=manifest(stack.db);
   // Quiesced generated data only. Capture the bound original with its database archive.
   const realmDb=stack.stopIdentity();
+  const outage=await health.probe();
+  verify(outage.live===200 && outage.ready===503 && outage.guest===401,'Unexpected identity outage boundary');
   const realms=pg(realmDb,['pg_dump','--format=custom','--no-acl','--no-owner','-U','postgres','merchora']);
   const archive=pg(stack.db,['pg_dump','--format=custom','--no-acl','--no-owner','-U','postgres','merchora']);
   const object=sql(stack.db,'SELECT "ObjectId" FROM "StudioOriginals"').replaceAll('-','');
