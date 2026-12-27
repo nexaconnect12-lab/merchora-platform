@@ -26,7 +26,7 @@ Run `node scripts/release/freeze.mjs --verify <trusted-manifest-sha256>` with th
 
 ## P9-C2 · Accept both apps on hardware
 
-**Mobile QA.** Emulator vault checks passed previously. Resume only after the owner authorizes hardware. Use the [device protocol](testing/release-devices.md) for Seller and Customer on physical iPhone and Android. Record callback delivery, secure storage, permission denial, interruption, restart, logout, installation and cleanup by build and OS. Include applicable camera and gallery flows. Exit with both device matrices signed and all blockers retested.
+**Mobile QA.** The offline P9-C2 worksheet generator and structural checks are prepared for all four native pairings. Physical execution remains deferred and P9-C1 remains open. Emulator vault checks passed previously. Resume only after the owner authorizes hardware. Use the [device protocol](testing/release-devices.md) for Seller and Customer on physical iPhone and Android. Record callback delivery, secure storage, permission denial, interruption, restart, logout, installation and cleanup by build and OS. Include applicable camera and gallery flows. Exit with both device matrices signed and all blockers retested.
 
 ## P9-C3 · Qualify security and dependencies
 

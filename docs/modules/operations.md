@@ -108,3 +108,7 @@ Use `pwsh -NoProfile -File scripts/test-phase9.ps1` for the clean-revision accep
 ## Phase 9 · P9-C1 — Private source freeze and approved targets
 
 The owner approved private synthetic Seller and Customer testing and the P9-C1 budgets in scripts/release/objectives.json. Accepted revision 554d08f and its local evidence are frozen separately from the checkpoint tooling. See docs/PHASE_9_CLOSEOUT.md for verification, target definitions and outstanding assignments. Roles, signed builds and the signed candidate manifest remain pending. Commercial launch stays on HOLD.
+
+## Phase 9 · P9-C2 — Physical device acceptance preparation
+
+The offline packet covers Seller and Customer on iOS 16+ and Android 10+. Run `node scripts/release/devices.mjs` to generate four deferred worksheets. See docs/testing/release-devices.md for evidence fields, approved timing limits, cleanup and validation. No devices were used. P9-C1 signing and roles remain pending, P9-C2 hardware execution is deferred and launch stays on HOLD.
