@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Operations slice 1 — Docker runtime hardening
+
+Read-only API and gateway containers run as app without Linux capabilities, with bounded temporary storage, diagnostics disabled and no privilege escalation. Process limits, private ingress headers and restart provisioning passed the full staging drill. Encrypted retention follows. See [module notes](modules/operations.md).
+
 ## Phase 9 · Staging slice 6 — Consolidated staging acceptance
 
 Run `pwsh -File scripts/test-staging.ps1` for private Docker acceptance. Customer session logout and refresh denial, scoped database privileges, restart, recovery, foreign denial and cleanup passed. Commercial launch remains on hold. Next review retained backup and identity recovery controls. Physical testing stays deferred. See [module notes](modules/private-staging.md).

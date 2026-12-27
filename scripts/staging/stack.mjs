@@ -23,7 +23,7 @@ export function docker(args,input,env={},binary=false){
 
 export function start(name,image,args=[],options=[],environment={}){
   const id=docker(['run','-d','--pull=never','--name',owner+'-'+name,'--label',label+'='+owner,
-    '--network',network,'--network-alias',name,...options,...Object.keys(environment).flatMap(k=>['-e',k]),image,...args],undefined,environment);
+    '--security-opt','no-new-privileges','--pids-limit','512','--network',network,'--network-alias',name,...options,...Object.keys(environment).flatMap(k=>['-e',k]),image,...args],undefined,environment);
   if(!/^[0-9a-f]{64}$/.test(id))throw Error('Container ID unavailable');
   containers.push(id);
   return id;
@@ -61,6 +61,12 @@ https://copy.${domain} {
 }
 https://${domain} {
   tls internal
+  header {
+    -Server
+    X-Content-Type-Options nosniff
+    Referrer-Policy no-referrer
+    Cache-Control no-store
+  }
   @identity path /realms/* /resources/*
   reverse_proxy @identity identity:8080
   reverse_proxy /health/* api:8080
@@ -105,12 +111,17 @@ export async function deploy(realms){
     req.end(body);
   });
   const issuer='https://'+domain+'/realms/';
+  const provision=id=>docker(['exec','-i',id,'sh','-c','cat >/tmp/stage.crt && touch /tmp/ready'],ca+'\n');
   const launch=(name,project,env)=>{
     const id=start(name,runtime,['-c','until test -f /tmp/ready; do sleep 1; done; exec dotnet '+project+'.dll'],
-      ['--entrypoint','sh','-w','/app','--user','app','--mount',
-        'type=bind,readonly,source='+resolve('.artifacts/staging',project)+',target=/app'],{ASPNETCORE_ENVIRONMENT:'Staging',
+      ['--entrypoint','sh','-w','/app','--user','app','--read-only','--cap-drop','ALL',
+        '--tmpfs','/tmp:rw,nosuid,nodev,size=64m,mode=1777','--mount',
+        'type=bind,readonly,source='+resolve('.artifacts/staging',project)+',target=/app'],{ASPNETCORE_ENVIRONMENT:'Staging',HOME:'/tmp',DOTNET_EnableDiagnostics:'0',
       ASPNETCORE_URLS:'http://+:8080',AllowedHosts:domain+';api;gateway',Logging__LogLevel__Default:'Warning',...env});
-    docker(['exec','-i',id,'sh','-c','cat >/tmp/stage.crt && touch /tmp/ready'],ca+'\n');
+    const settings=JSON.parse(docker(['inspect','--format','{{json .HostConfig}}',id]));
+    if(!settings.ReadonlyRootfs || !settings.CapDrop.includes('ALL') ||
+        !settings.SecurityOpt.some(o=>o.startsWith('no-new-privileges')))throw Error('Runtime isolation missing');
+    provision(id);
     return id;
   };
   const password=secret();
@@ -142,7 +153,10 @@ export async function deploy(realms){
   await ready();
   await until('Gateway guest denial',async()=> (await http('/api/customer/account')).status===401);
   console.log('Staging TLS, readiness and guest denial passed');
-  return {api,gateway,db,storage,http,port,issuer,ready,openReplica:async id=>{
+  const denied=await http("/api/customer/account");
+  if(denied.headers["x-content-type-options"]!=="nosniff" || denied.headers.server || denied.headers["cache-control"]!=="no-store")throw Error("Ingress privacy headers");
+  console.log("Read-only runtimes, capability drops and private ingress passed");
+  return {restartApi:()=>{docker(["restart",api]);provision(api);},api,gateway,db,storage,http,port,issuer,ready,openReplica:async id=>{
     grant(id);
     launchApi('recovered','replica');
     await ready('/recovered');

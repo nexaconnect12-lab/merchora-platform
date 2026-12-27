@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {docker,sql} from './stack.mjs';
+import {sql} from './stack.mjs';
 import {login,verify} from './identity.mjs';
 
 export async function commerce(stack,seller,token){
@@ -56,7 +56,7 @@ export async function commerce(stack,seller,token){
   };
   await checkMedia();
   const before=await read();
-  docker(['restart',stack.api]);
+  stack.restartApi();
   await stack.ready();
   verify(await read()===before,'API restart drift');
   verify(sql(stack.db,'SELECT count(*) FROM "CommercialEvents"')==='13','Journal count');
