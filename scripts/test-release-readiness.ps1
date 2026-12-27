@@ -15,7 +15,9 @@ try {
             if($LASTEXITCODE){throw "$role tests failed"}
         } finally {Pop-Location}
     }
-    dotnet test tests/Merchora.Tests --no-restore -c Release --verbosity minimal
+    # Test hosts share a process-wide pair of non-queuing decoder slots.
+    # Serialize collections here while preserving concurrency inside each test.
+    dotnet test tests/Merchora.Tests --no-restore -c Release --verbosity minimal -- xUnit.ParallelizeTestCollections=false
     if($LASTEXITCODE){throw 'Platform regression failed'}
     dotnet ef migrations has-pending-model-changes --no-build --configuration Release --project services/platform/Merchora.Infrastructure
     if($LASTEXITCODE){throw 'Migration check failed'}
