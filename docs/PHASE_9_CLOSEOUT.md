@@ -38,7 +38,7 @@ Run `node scripts/release/freeze.mjs --verify <trusted-manifest-sha256>` with th
 
 ## P9-C5 · Prepare stores and authorize private distribution
 
-**Distribution owner.** Development metadata checks exist. Review [store preparation](deployment/store-preparation.md), production identifiers, signing, privacy disclosures, support and rollback instructions for both apps. Obtain explicit permission before any upload or invitation. Exit with accepted TestFlight installation evidence and reviewed App Store and Google Play packets. Public submission and publication remain separate decisions.
+**Distribution owner.** Six frozen-source draft packets and local worksheet checks are prepared. Signing, branding, physical acceptance, disclosures and distribution authorization remain pending. Review [store preparation](deployment/store-preparation.md), production identifiers, signing, privacy disclosures, support and rollback instructions for both apps. Obtain explicit permission before any upload or invitation. Exit with accepted TestFlight installation evidence and reviewed App Store and Google Play packets. Public submission and publication remain separate decisions.
 
 ## P9-C6 · Run consented trials and retests
 

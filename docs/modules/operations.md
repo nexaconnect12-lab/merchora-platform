@@ -120,3 +120,7 @@ The local qualification packet reconciles the nine-control frozen review scope a
 ## Phase 9 · P9-C4 — Local production infrastructure qualification preparation
 
 The frozen staging evidence was verified against P9-C1. The local preparation packet covers eight topology layers, nine pending production checks and 90,000 minimum mixed requests. See docs/deployment/phase-9-infrastructure.md for the offline command, worksheet and stop conditions. No production resources were contacted or qualified. Commercial launch stays on HOLD.
+
+## Phase 9 · P9-C5 — TestFlight and store preparation
+
+Six frozen-source packets cover Seller and Customer across TestFlight, App Store and Google Play. See docs/deployment/store-preparation.md for local regeneration and review. Shared source icons need branding review. Signed artifacts, device acceptance, disclosures and distribution authorization remain pending. No upload, invitation or publication occurred.
