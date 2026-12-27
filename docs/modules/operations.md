@@ -100,3 +100,7 @@ The offline infrastructure verifier inventories six local Docker Desktop images,
 ## Phase 9 · Operations slice 20 — Fixed commercial closeout sequence
 
 The seven checkpoints in docs/PHASE_9_CLOSEOUT.md assign all eleven commercial requirements exactly once. Thirteen release tests passed, including missing and duplicate requirement checks. P9-C1 requires a signed candidate, named owners and agreed budgets. Device testing remains deferred. Independent, production, distribution, trial and launch approvals remain pending.
+
+## Phase 9 · Operations slice 21 — Consolidated Phase 9 local acceptance
+
+Use `pwsh -NoProfile -File scripts/test-phase9.ps1` for the clean-revision acceptance run and inspect `.artifacts/security/phase9.json`. See docs/PHASE_9_ACCEPTANCE.md and docs/PHASE_9_CLOSEOUT.md for historical gaps and the fixed P9-C1 through P9-C7 exit criteria. The local report keeps commercial launch on HOLD. No owner closeout or publication approval has been granted.

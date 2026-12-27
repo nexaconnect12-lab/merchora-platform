@@ -17,7 +17,7 @@ try {
     }
     dotnet test tests/Merchora.Tests --no-restore -c Release --verbosity minimal
     if($LASTEXITCODE){throw 'Platform regression failed'}
-    dotnet ef migrations has-pending-model-changes --project services/platform/Merchora.Infrastructure
+    dotnet ef migrations has-pending-model-changes --no-build --configuration Release --project services/platform/Merchora.Infrastructure
     if($LASTEXITCODE){throw 'Migration check failed'}
     Push-Location apps/seller-web
     try {
