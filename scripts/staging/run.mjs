@@ -20,7 +20,7 @@ try{
     if(restored.customerSubject!==customerSubject)throw Error('Customer subject changed');
     const result=await stack.http(sales.root+'/billing',{token:restored.owner});
     if(result.status!==200 || result.text!==sales.before)throw Error('Restored Seller access mismatch');
-    metrics=await load(stack,sales,customer,customerSubject,restored.owner);
+    metrics=await load(stack,sales,customer,customerSubject,restored.owner,process.argv.includes('--extended'));
     console.log('Fresh logins preserved Customer identity and Seller ownership after Keycloak replacement');
   });
   success=true;

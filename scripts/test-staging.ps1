@@ -1,3 +1,4 @@
+param([switch]$Extended)
 # Run from a trusted checkout with restored .NET and Playwright dependencies.
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
@@ -13,7 +14,8 @@ try {
     node --test scripts/staging/*.test.mjs
     if ($LASTEXITCODE) { throw 'Operations tests failed' }
     & ./scripts/build-staging.ps1
-    node scripts/staging/run.mjs
+    if ($Extended) { node scripts/staging/run.mjs --extended }
+    else { node scripts/staging/run.mjs }
     if ($LASTEXITCODE) { throw 'Private staging validation failed' }
     node scripts/staging/vault.mjs
     if ($LASTEXITCODE) { throw 'Retained backup verification failed' }

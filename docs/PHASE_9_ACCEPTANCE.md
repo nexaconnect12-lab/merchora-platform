@@ -38,4 +38,6 @@ Phase 9 remains open. No physical iPhone or Android acceptance, TestFlight distr
 
 [Private staging operations](modules/operations.md) added runtime hardening, three encrypted local recovery points, Keycloak replacement, independent cold restores, monitoring and a bounded mixed HTTPS workload. Both generated roles signed in again with their original access. This is local evidence only.
 
+The portable encrypted replica recovered locally. The Windows daily verification task restored three generations on demand. The sign-in monitor observed the planned provider outage and recovery. Extended private HTTPS validation passed 192 requests across three stages. Off-host custody, unattended service monitoring and production performance qualification remain open.
+
 Next review independent backup custody, production identity recovery and representative sustained load. For each eventual candidate bind the evidence to commit and signed artifact digest. Record operators, review decisions, test dates, open incidents, monitoring thresholds and a rehearsed rollback owner. Stop for any missing evidence, unresolved critical finding or revoked consent. Require an explicit change to the publication restriction and independent launch signoff before any rollout.

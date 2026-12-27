@@ -11,3 +11,13 @@ test('load gate checks count, failures, nearest-rank p95 and maximum',()=>{
     assert.ok(!acceptable({...result,...change}));
   assert.throws(()=>summary([],10));
 });
+
+test('extended peak and total require complete evidence and independent latency budgets',()=>{
+  for(const count of [96,192]){
+    const result={requests:count,errors:0,p95:2000,max:5000};
+    assert.ok(acceptable(result,count));
+    assert.ok(!acceptable(result,count+1));
+    assert.ok(!acceptable({...result,errors:1},count));
+    assert.ok(!acceptable({...result,p95:2001},count));
+  }
+});

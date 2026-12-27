@@ -56,3 +56,7 @@ Installed the limited interactive Windows task at 09:00 local with missed-start 
 ## Phase 9 · Operations slice 9 — Continuous local monitoring
 
 Installed and started the current-user sign-in task. Five tests passed and the independent process recorded idle with no alerts. Use `./scripts/staging-task.ps1 Install -Monitor`, `Status -Monitor` or `Remove -Monitor`. Inspect `.artifacts/operations/watch.json` for the latest 120 samples this session. Check heartbeat age before trusting it. Polling runs every 15 seconds idle and five seconds during announced staging, with pinned local TLS probes and alerts for guest access, backup age over 48 hours and recovery overdue after 26 hours. After a crash check the recorded process and owned resources before clearing orphaned active.json. Alerts stay local.
+
+## Phase 9 · Operations slice 10 — Extended staging performance validation
+
+Run `pwsh -File scripts/test-staging.ps1 -Extended` for 36 paced batches spaced at least two seconds apart, with concurrency 4, 8 and 4. Each batch checks Customer access, exact Seller billing, cross-purpose denial and health. Every phase and the aggregate require exact counts, zero errors, p95 within 2 seconds and maximum within 5 seconds. All 192 requests passed locally with p50 12 ms, p95 24 ms and maximum 34 ms. The independent monitor observed unready then healthy. Restore, private media, identity and cleanup checks passed. This bounded drill leaves production capacity and release on hold.
