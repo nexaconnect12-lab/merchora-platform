@@ -48,3 +48,7 @@ Three retained generations passed cold restores in isolated containers. The fina
 ## Phase 9 · Operations slice 7 — Portable recovery architecture
 
 Run `node scripts/staging/replica.mjs` to decrypt the newest staging generation under the current Windows user and seal platform, provider and media together using AES-256-GCM and an ephemeral RSA-3072 OAEP-SHA256 recipient. The sender holds the generation and digest separately. Local disk readback and fresh PostgreSQL recovery passed, including negative tests for substitution, tampering and wrong recipient. The drill removes its package. External transfer stays disabled. Real offsite protection still requires an approved independent destination, pinned recipient, separately protected receipt ledger and key custody, immutable retention and a second-host restore.
+
+## Phase 9 · Operations slice 8 — Daily recovery verification
+
+Installed the limited interactive Windows task at 09:00 local with missed-start catch-up. Its on-demand scheduler run passed all three cold restores under the retention lock. Use `./scripts/staging-task.ps1 Install`, `Status` or `Remove` in a trusted checkout. Requires the signed-in owner, Docker Desktop, Node and pwsh. Inspect `.artifacts/operations/recovery-status.json` and LastTaskResult. After forced termination check for live writers and owned Docker resources before manually clearing a stale retention lock. This verifies existing backups and does not create daily snapshots.
