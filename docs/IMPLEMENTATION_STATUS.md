@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Operations slice 16 — Authenticated capacity test on local staging
+
+Use `./scripts/test-staging.ps1 -Scale` with cached staging prerequisites. Four concurrent browser launches at a time establish 64 distinct generated Customer sessions. At 1.25-second intervals the test checks exact subjects, issuer and private caching with a Seller billing read every second batch. Across 16, 64 and 16 Customer stages all 5,820 reads passed. Stage p95 was 57, 84 and 24 ms. Peak sustained throughput was 51 requests per second for 100.5 seconds. Session logout, refresh denial and recovery passed. This single-host synthetic read profile excludes production topology, representative write mix and device latency. Launch remains on HOLD. See [module notes](modules/operations.md).
+
 ## Phase 9 · Operations slice 15 — Offline dependency audit
 
 Run `./scripts/audit-dependencies.ps1` on Windows with resolved local assets and the NuGet.org advisory cache. Missing evidence stops the run and findings exit 2. Inspect `.artifacts/security/dependencies.json` for input hashes, cache times and findings. Two stale test graphs were refreshed from installed packages. The rerun checked 234 resolved .NET entries with 99 distinct package versions and zero cached matches. Registry and integrity metadata checks passed for 432 npm and 131 hosted pub entries. Cache freshness, npm and pub advisory coverage, installed byte verification and container image assessment remain open. See [module notes](modules/operations.md).
