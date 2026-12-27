@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Operations slice 7 — Portable recovery architecture
+
+Run `node scripts/staging/replica.mjs` to decrypt the newest staging generation under the current Windows user and seal platform, provider and media together using AES-256-GCM and an ephemeral RSA-3072 OAEP-SHA256 recipient. The sender holds the generation and digest separately. Local disk readback and fresh PostgreSQL recovery passed, including negative tests for substitution, tampering and wrong recipient. The drill removes its package. External transfer stays disabled. Real offsite protection still requires an approved independent destination, pinned recipient, separately protected receipt ledger and key custody, immutable retention and a second-host restore. See [module notes](modules/operations.md).
+
 ## Phase 9 · Operations slice 6 — Independent cold recovery and operational acceptance
 
 Three retained generations passed cold restores in isolated containers. The final staging runner again passed all three operations tests, fresh identity sign-in, media integrity, 48 traffic checks with zero errors, cleanup, reopening all three backups and a cold restore of the newest. Local p50 was 8 ms and p95 was 14 ms. Release remains on hold. Next review offsite custody and sustained-load objectives. See [module notes](modules/operations.md).

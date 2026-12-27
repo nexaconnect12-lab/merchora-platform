@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {join,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {list,openBackup} from './vault.mjs';
@@ -5,12 +6,18 @@ import {cleanup,database,networkStart,sql} from './stack.mjs';
 import {pg} from './recovery.mjs';
 import {verify} from './identity.mjs';
 
+if(process.argv[1]===fileURLToPath(import.meta.url)){
 // No connection string, Docker ID or arbitrary restore path can be supplied.
 const directory=resolve('.artifacts/operations/backups');
 const retained=list(directory);
 const name=process.argv[2]??retained[0];
 verify(retained.includes(name),'Select a retained staging generation');
 const parts=openBackup(join(directory,name),name);
+  await verifyRecovery(parts);
+  console.log("Cold restore passed for "+name);
+}
+
+export async function verifyRecovery(parts){
 try{
   verify(parts.realms?.subarray(0,5).toString()==='PGDMP' &&
     parts.archive?.subarray(0,5).toString()==='PGDMP' && parts.media?.length,'Incomplete recovery set');
@@ -31,8 +38,8 @@ try{
       verify(sql(target,`SELECT count(*) FROM client WHERE client_id IN ('merchora-customer-mobile','merchora-seller-mobile')`)==='2','Missing OAuth client');
     }
   }
-  console.log('Cold restore passed for '+name);
 }finally{
   for(const value of Object.values(parts))value.fill(0);
   cleanup();
+}
 }
