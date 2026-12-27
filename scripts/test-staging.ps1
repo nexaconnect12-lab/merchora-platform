@@ -9,7 +9,12 @@ try {
         node --check $file.FullName
         if ($LASTEXITCODE) { throw 'Invalid staging driver' }
     }
+    if (-not $IsWindows) { throw 'Windows DPAPI is required for local backup retention.' }
+    node --test scripts/staging/*.test.mjs
+    if ($LASTEXITCODE) { throw 'Operations tests failed' }
     & ./scripts/build-staging.ps1
     node scripts/staging/run.mjs
     if ($LASTEXITCODE) { throw 'Private staging validation failed' }
+    node scripts/staging/vault.mjs
+    if ($LASTEXITCODE) { throw 'Retained backup verification failed' }
 } finally { Pop-Location }

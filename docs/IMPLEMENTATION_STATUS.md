@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Operations slice 5 — Bounded HTTPS load acceptance
+
+Four workers verified 48 mixed Customer account, Seller billing and expected cross-purpose denials with zero errors. Local p50 was 9 ms and p95 was 14 ms. These are smoke measurements, not production capacity targets. Independent cold recovery follows. See [module notes](modules/operations.md).
+
 ## Phase 9 · Operations slice 4 — Private staging monitoring
 
 The local monitor records status codes, timing and transitions without response bodies. During a controlled identity outage, liveness returned 200, readiness returned 503 and anonymous access remained 401. The system recovered to healthy. Bounded load validation follows. See [module notes](modules/operations.md).
