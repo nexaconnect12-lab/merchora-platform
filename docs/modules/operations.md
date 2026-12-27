@@ -92,3 +92,7 @@ Run `node scripts/release/evidence.mjs` on a clean checkout. Missing independent
 ## Phase 9 · Operations slice 18 — Advisory coverage reconciliation
 
 Run `node scripts/release/coverage.mjs` for local inventory refresh and six-family signed scan reconciliation. Exact paths and versions are available for 234 .NET, 432 npm and 131 hosted pub entries. Unknown, stale, missing, mismatched or unresolved results block completion. Native Android, iOS and image coverage depends on candidate-bound scanner attestations. No complete current signed advisory bundle was available. Cached NuGet results alone cannot meet the coverage gate.
+
+## Phase 9 · Operations slice 19 — Infrastructure qualification evidence
+
+The offline infrastructure verifier inventories six local Docker Desktop images, binds the staging recovery result to the source revision and checks separately signed production evidence against topology, rollback, availability and approved performance objectives. See docs/security/phase-9-assessment.md for the input contract and operator checks. No production deployment, independent approval or complete advisory evidence was available. All three gates remain open.
