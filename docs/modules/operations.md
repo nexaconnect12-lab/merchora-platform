@@ -60,3 +60,7 @@ Installed and started the current-user sign-in task. Five tests passed and the i
 ## Phase 9 · Operations slice 10 — Extended staging performance validation
 
 Run `pwsh -File scripts/test-staging.ps1 -Extended` for 36 paced batches spaced at least two seconds apart, with concurrency 4, 8 and 4. Each batch checks Customer access, exact Seller billing, cross-purpose denial and health. Every phase and the aggregate require exact counts, zero errors, p95 within 2 seconds and maximum within 5 seconds. All 192 requests passed locally with p50 12 ms, p95 24 ms and maximum 34 ms. The independent monitor observed unready then healthy. Restore, private media, identity and cleanup checks passed. This bounded drill leaves production capacity and release on hold.
+
+## Phase 9 · Operations slice 11 — Isolated recovery-key custody rehearsal
+
+Run `node scripts/staging/custody.mjs` after local staging. A disposable custodian process returns only a public key, stores encrypted PKCS#8 locally and exits. A new process receives a random unlock secret via stdin, checks the recipient fingerprint and receipt, then restores the encrypted package. Wrong-secret denial and full recovery passed. The harness removes its test directory. This models separate roles under one Windows account. The harness controls the secret and receipt. Actual enrollment, separate access controls, independent fingerprint confirmation and operator-held recovery material remain pending. Never supply live material or import untrusted archives.
