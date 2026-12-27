@@ -112,3 +112,7 @@ The owner approved private synthetic Seller and Customer testing and the P9-C1 b
 ## Phase 9 · P9-C2 — Physical device acceptance preparation
 
 The offline packet covers Seller and Customer on iOS 16+ and Android 10+. Run `node scripts/release/devices.mjs` to generate four deferred worksheets. See docs/testing/release-devices.md for evidence fields, approved timing limits, cleanup and validation. No devices were used. P9-C1 signing and roles remain pending, P9-C2 hardware execution is deferred and launch stays on HOLD.
+
+## Phase 9 · P9-C3 — Frozen independent review and dependency preparation
+
+The local qualification packet reconciles the nine-control frozen review scope and 797 component entries. Internal evidence covers six controls. Independent review, signed candidate binding and six current advisory reports remain pending. See docs/security/phase-9-assessment.md. No external data transfers, paid AI, managed scopes or publication are enabled.

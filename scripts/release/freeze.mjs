@@ -11,7 +11,7 @@ const root='.artifacts/freeze';
 const destination=join(root,revision);
 const reports=['phase9','internal','dependencies','coverage','infrastructure',revision].map(n=>n+'.json');
 const files=[...reports,'health.json','source.tar','objectives.json'];
-const git=(...args)=>execFileSync('git',args,{windowsHide:true,maxBuffer:64*1024*1024});
+const git=(...args)=>execFileSync('git',['--no-lazy-fetch',...args],{windowsHide:true,maxBuffer:64*1024*1024});
 
 export function manifest(read){
   const data=Object.fromEntries(files.map(name=>[name,read(name)]));

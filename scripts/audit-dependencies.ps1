@@ -1,3 +1,4 @@
+param([switch]$AsJson)
 # Local caches only. No restore, feed refresh or transmission of package data.
 $ErrorActionPreference='Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
@@ -82,6 +83,11 @@ try {
     }
     $report=[ordered]@{revision=(git rev-parse HEAD);decision='HOLD';counts=$counts;distinctNuGet=$inventory.Count
         components=$components;feeds=$sources;inputs=$inputs;issues=$issues;unassessed=@('npm and pub advisories','containers','cache freshness')}
+    if ($AsJson) {
+        $report | ConvertTo-Json -Depth 6
+        if ($issues.Count) { exit 2 }
+        return
+    }
     New-Item -Path .artifacts/security -ItemType Directory -Force | Out-Null
     $report | ConvertTo-Json -Depth 6 | Set-Content .artifacts/security/dependencies.json
     $counts

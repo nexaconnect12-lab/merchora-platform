@@ -2,9 +2,26 @@
 
 Commercial launch remains **HOLD**. No assessor has signed off. This procedure keeps all evidence local.
 
+## P9-C3 frozen source preparation
+
+Independent review and dependency qualification are pending. Only local preparation is authorized. Use the P9-C1 manifest digest retained separately at freeze time. From the repository root on Windows with Git history, restored assets, PowerShell 7 and cached advisories, run `node scripts/release/qualification.mjs <trusted-manifest-sha256>`. Do not use a digest from an untrusted evidence folder.
+
+The command verifies the archived source and frozen inputs, refreshes the local audit in memory and compares its component identities, versions, counts and input hashes against the frozen records. It writes only the generated preparation file in `.artifacts/qualification/<frozen-revision>/preparation.json`. Compare its revision, packet and inventory to the intended candidate. Preserve assessor notes separately. A failed refresh invalidates any earlier output for that run. The current checkout can contain newer preparation tools. Review the archived source referenced by the packet, not the current checkout.
+
+| Area | Available locally | Required independent work |
+| --- | --- | --- |
+| Identity, authorization, ingress | Internal sign-in, isolation and private TLS observations | Review purpose boundaries, current authority and fail-closed behavior |
+| Recovery, custody, release | Isolated recovery and launch hold | Confirm separate key control, signed provenance and operator authority |
+| Privacy and mobile | Source references and deferred device protocol | Review retention, consent and both signed apps on authorized devices |
+| Supply chain | Frozen package inputs and component IDs | Resolve native and deployed inventories, verify provenance and current advisory coverage |
+
+The 234 NuGet, 432 npm and 131 hosted pub entries include repeated packages across projects. Cached NuGet checks and registry pin checks do not establish current advisory coverage. Six local Docker images describe staging only. Collect both mobile platforms' resolved native inventories and production image component lists when authorized. Review unknown components, advisory snapshot dates, exceptions, remediations and independent retests before accepting any results.
+
+For an authorized future signed candidate matching this source, append `--check` to the same command. Use the signed evidence contract below with the frozen revision, frozen packet digest and inventory from preparation.json. The command reads the existing local evidence directory. Exit 2 indicates missing or incomplete review or scan evidence. Invalid signatures or inconsistent inputs are errors. Exit 0 in check mode confirms the supplied statements passed structural checks only. Verify the relationship between the signed candidate and the frozen source, complete native and image inventories, assessor independence and underlying report quality separately. No command requests a reviewer, submits packages, grants approval or enables launch.
+
 ## Prepare a review
 
-1. Use a clean trusted checkout. Run `node --test scripts/release/*.test.mjs` and `node scripts/release/security.mjs`. Review the revision-named JSON file under ignored `.artifacts/security/`. Git blob bytes determine the SHA-256 values so checkout line endings do not affect the inventory.
+1. Use a clean trusted checkout. For a new checkout assessment run `node --test scripts/release/*.test.mjs` and `node scripts/release/security.mjs`. Review the revision-named JSON file under ignored `.artifacts/security/`. Git blob bytes determine the SHA-256 values so checkout line endings do not affect the inventory.
 2. Confirm HEAD and the proposed build source match. Regenerate on any source change. The packet covers selected control references and dependency inputs. Obtain resolved .NET dependencies, container digests, build provenance, a software bill of materials and signed artifact digests independently before candidate review.
 3. Assign an independent reviewer and record authorized targets, review window, system owner and stop contact. Limit rehearsals to generated identities and owned disposable resources. No shared tenants, customer records, remote scans, live transactions, device installation, uploads or invitations.
 4. Keep the original packet unchanged. Maintain the following separate review record in approved local storage. Exclude raw requests, credentials, private keys, customer data, receipts, photos and database dumps.

@@ -30,7 +30,7 @@ Run `node scripts/release/freeze.mjs --verify <trusted-manifest-sha256>` with th
 
 ## P9-C3 · Qualify security and dependencies
 
-**Independent reviewer.** Internal authority checks and cached package metadata are available. Obtain independently signed review results covering all nine controls, verify signer independence, and reconcile current transitive scans for NuGet, npm, pub, Android, iOS and images. Follow the [offline evidence contract](security/phase-9-assessment.md). Exit with both verifiers successful, no unknown components or unresolved findings, and documented remediation retests. No evidence may be sent externally under current restrictions.
+**Independent reviewer.** Local P9-C3 preparation now reconciles the frozen evidence against current local dependency inputs. Independent signoff and all six signed scan groups remain pending. Internal authority checks and cached package metadata are available. Obtain independently signed review results covering all nine controls, verify signer independence, and reconcile current transitive scans for NuGet, npm, pub, Android, iOS and images. Follow the [offline evidence contract](security/phase-9-assessment.md). Exit with both verifiers successful, no unknown components or unresolved findings, and documented remediation retests. No evidence may be sent externally under current restrictions.
 
 ## P9-C4 · Qualify private production infrastructure
 
