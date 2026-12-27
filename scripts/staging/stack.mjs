@@ -83,6 +83,21 @@ export function networkStart(){
   created=true;
 }
 
+export function transport(port,ca){
+  return (path,{method='GET',token,body,type='application/json',revision}={})=>new Promise((resolve,reject)=>{
+    const req=https.request({host:'127.0.0.1',port,path,servername:domain,ca,method,agent:false,
+      headers:{Host:domain,...(revision?{'X-Draft-Revision':revision}:{}),...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':type}:{})}},res=>{
+      const chunks=[];let size=0;
+      res.on('data',chunk=>{chunks.push(chunk);size+=chunk.length;if(size>1048576)res.destroy(Error('Oversize'));});
+      res.on('error',reject);
+      res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,bytes:Buffer.concat(chunks),text:Buffer.concat(chunks).toString(),cert:res.socket.getPeerCertificate()}));
+    });
+    req.on('error',reject);
+    req.setTimeout(6000,()=>req.destroy(Error('Timeout')));
+    req.end(body);
+  });
+ }
+
 export async function deploy(realms){
   networkStart();
   const realmPassword=secret();
@@ -113,18 +128,7 @@ export async function deploy(realms){
   const db=await database('db');
   sql(db,readFileSync('.artifacts/staging/schema.sql'));
   console.log('Isolated schema migrated');
-  const http=(path,{method='GET',token,body,type='application/json',revision}={})=>new Promise((resolve,reject)=>{
-    const req=https.request({host:'127.0.0.1',port,path,servername:domain,ca,method,agent:false,
-      headers:{Host:domain,...(revision?{'X-Draft-Revision':revision}:{}),...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':type}:{})}},res=>{
-      const chunks=[];let size=0;
-      res.on('data',chunk=>{chunks.push(chunk);size+=chunk.length;if(size>1048576)res.destroy(Error('Oversize'));});
-      res.on('error',reject);
-      res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,bytes:Buffer.concat(chunks),text:Buffer.concat(chunks).toString(),cert:res.socket.getPeerCertificate()}));
-    });
-    req.on('error',reject);
-    req.setTimeout(6000,()=>req.destroy(Error('Timeout')));
-    req.end(body);
-  });
+  const http=transport(port,ca);
   const issuer='https://'+domain+'/realms/';
   const provision=id=>docker(['exec','-i',id,'sh','-c','cat >/tmp/stage.crt && touch /tmp/ready'],ca+'\n');
   const launch=(name,project,env)=>{
@@ -184,7 +188,7 @@ export async function deploy(realms){
       ['--network-alias','identity'],identitySettings('restored-realms'));
     await ready();
   };
-  return {stopIdentity,restoreIdentity,restartApi:()=>{docker(["restart",api]);provision(api);},api,gateway,db,storage,http,port,issuer,ready,openReplica:async id=>{
+  return {ca,stopIdentity,restoreIdentity,restartApi:()=>{docker(["restart",api]);provision(api);},api,gateway,db,storage,http,port,issuer,ready,openReplica:async id=>{
     grant(id);
     launchApi('recovered','replica');
     await ready('/recovered');

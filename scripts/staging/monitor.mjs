@@ -9,7 +9,7 @@ export async function sample(http){
   const [live,ready,guest]=await Promise.all(routes.map(async path=>{
     try{return (await http(path)).status;}catch{return 0;}
   }));
-  const state=guest===200?'exposure':live!==200?'down':ready!==200?'unready':guest!==401?'gateway':'healthy';
+  const state=guest>=200&&guest<300?'exposure':live!==200?'down':ready!==200?'unready':guest!==401?'gateway':'healthy';
   return {at:new Date().toISOString(),state,live,ready,guest,ms:Math.ceil(performance.now()-start)};
 }
 

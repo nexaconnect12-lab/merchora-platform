@@ -52,3 +52,7 @@ Run `node scripts/staging/replica.mjs` to decrypt the newest staging generation 
 ## Phase 9 · Operations slice 8 — Daily recovery verification
 
 Installed the limited interactive Windows task at 09:00 local with missed-start catch-up. Its on-demand scheduler run passed all three cold restores under the retention lock. Use `./scripts/staging-task.ps1 Install`, `Status` or `Remove` in a trusted checkout. Requires the signed-in owner, Docker Desktop, Node and pwsh. Inspect `.artifacts/operations/recovery-status.json` and LastTaskResult. After forced termination check for live writers and owned Docker resources before manually clearing a stale retention lock. This verifies existing backups and does not create daily snapshots.
+
+## Phase 9 · Operations slice 9 — Continuous local monitoring
+
+Installed and started the current-user sign-in task. Five tests passed and the independent process recorded idle with no alerts. Use `./scripts/staging-task.ps1 Install -Monitor`, `Status -Monitor` or `Remove -Monitor`. Inspect `.artifacts/operations/watch.json` for the latest 120 samples this session. Check heartbeat age before trusting it. Polling runs every 15 seconds idle and five seconds during announced staging, with pinned local TLS probes and alerts for guest access, backup age over 48 hours and recovery overdue after 26 hours. After a crash check the recorded process and owned resources before clearing orphaned active.json. Alerts stay local.
