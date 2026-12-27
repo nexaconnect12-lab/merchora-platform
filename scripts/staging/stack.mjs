@@ -81,9 +81,20 @@ https://${domain} {
 export async function deploy(realms){
   docker(['network','create','--internal','--label',label+'='+owner,network]);
   created=true;
-  const kc=start('identity','quay.io/keycloak/keycloak:26.4.7',
+  const realmPassword=secret();
+  async function identityDb(host){
+    const id=await database(host);
+    sql(id,`CREATE ROLE realm_service LOGIN PASSWORD '${realmPassword}';
+      ALTER DATABASE merchora OWNER TO realm_service;`);
+    return id;
+  }
+  const realmDb=await identityDb('realm-db');
+  const identitySettings=host=>({KC_DB:'postgres',KC_DB_USERNAME:'realm_service',KC_DB_PASSWORD:realmPassword,
+    KC_DB_URL:'jdbc:postgresql://'+host+':5432/merchora'});
+  const image='quay.io/keycloak/keycloak:26.4.7';
+  const kc=start('identity',image,
     ['-c','mkdir -p /opt/keycloak/data/import; until test -f /tmp/ready; do sleep 1; done; exec /opt/keycloak/bin/kc.sh start-dev --import-realm --proxy-headers=xforwarded --hostname=https://'+domain],
-    ['--entrypoint','/bin/bash']);
+    ['--entrypoint','/bin/bash'],identitySettings('realm-db'));
   for(const realm of realms)docker(['exec','-i',kc,'/bin/bash','-c',
     'cat > /opt/keycloak/data/import/'+realm.realm+'-realm.json'],JSON.stringify(realm));
   docker(['exec',kc,'touch','/tmp/ready']);
@@ -156,7 +167,20 @@ export async function deploy(realms){
   const denied=await http("/api/customer/account");
   if(denied.headers["x-content-type-options"]!=="nosniff" || denied.headers.server || denied.headers["cache-control"]!=="no-store")throw Error("Ingress privacy headers");
   console.log("Read-only runtimes, capability drops and private ingress passed");
-  return {restartApi:()=>{docker(["restart",api]);provision(api);},api,gateway,db,storage,http,port,issuer,ready,openReplica:async id=>{
+  const stopIdentity=()=>{
+    if(docker(['inspect','--format','{{index .Config.Labels "merchora.stage"}}',kc])!==owner)
+      throw Error('Unknown identity container');
+    docker(['stop','--time','25',kc]);
+    return realmDb;
+  };
+  const restoreIdentity=async restore=>{
+    const replacement=await identityDb('restored-realms');
+    restore(replacement);
+    start('restored-identity',image,['start-dev','--proxy-headers=xforwarded','--hostname=https://'+domain],
+      ['--network-alias','identity'],identitySettings('restored-realms'));
+    await ready();
+  };
+  return {stopIdentity,restoreIdentity,restartApi:()=>{docker(["restart",api]);provision(api);},api,gateway,db,storage,http,port,issuer,ready,openReplica:async id=>{
     grant(id);
     launchApi('recovered','replica');
     await ready('/recovered');

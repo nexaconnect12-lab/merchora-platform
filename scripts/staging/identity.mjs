@@ -106,5 +106,5 @@ export async function customerCheck(stack,customer,seller){
   const owner=await login(stack,seller);
   verify((await stack.http(account,{token:owner})).status===401,'Seller to Customer isolation');
   console.log('Customer and Seller browser PKCE, dedicated JWTs and cross-purpose denial passed');
-  return owner;
+  return {owner,customerSubject:identity.subject};
 }
