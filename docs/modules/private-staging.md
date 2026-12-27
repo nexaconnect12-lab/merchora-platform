@@ -1,6 +1,6 @@
 # Phase 9 isolated local Docker staging
 
-From a trusted repository checkout, run `pwsh -File scripts/test-staging.ps1`. Use PowerShell 7, .NET 10 with restored solution and EF tool, Docker Linux containers, Node 24, installed Seller web dependencies and Playwright Chromium. The runner expects cached images for PostgreSQL 17 Alpine, ASP.NET 10, Caddy 2.11.9 Alpine, Keycloak 26.4.7, MinIO RELEASE.2025-07-23T15-54-02Z and mc RELEASE.2025-07-21T05-28-08Z. Exact tags are in `scripts/staging/stack.mjs`. Build output under ignored `.artifacts/staging` is mounted read-only. Run one build at a time.
+From a trusted repository checkout, run `pwsh -File scripts/test-staging.ps1`. Use Windows current-user DPAPI, PowerShell 7, .NET 10 with restored solution and EF tool, Docker Linux containers, Node 24, installed Seller web dependencies and Playwright Chromium. The runner expects cached images for PostgreSQL 17 Alpine, ASP.NET 10, Caddy 2.11.9 Alpine, Keycloak 26.4.7, MinIO RELEASE.2025-07-23T15-54-02Z and mc RELEASE.2025-07-21T05-28-08Z. Exact tags are in `scripts/staging/stack.mjs`. Build output under ignored `.artifacts/staging` is mounted read-only. Run one build at a time.
 
 ## Deployment and identity
 
@@ -14,7 +14,7 @@ The simulated commerce API uses a dedicated database role. No live payment, deli
 
 With fixture writes paused, the driver takes a bounded custom PostgreSQL archive in memory and restores to an empty second container. It compares ordered rows for migration history, identity and memberships, stores, commercial history, draft facts, evidence and media references. One generated original is copied by immutable object ID to a separate private bucket. A second API uses the restored data and verifies authorization and original bytes. A clone-only write proves independence.
 
-The archive and original exist only for the drill. It does not retain offsite backups or establish production recovery targets. Identity remains available during recovery. Keycloak realm disaster recovery, production-scale archives, point-in-time recovery, all media classes and external provider reconciliation require separate validation.
+[Operations validation](operations.md) retains three encrypted local recovery points and restores Keycloak from a separate PostgreSQL backup. The primary provider is stopped for this drill. Offsite backups, production-scale archives, point-in-time recovery, all media classes and external provider reconciliation require separate validation.
 
 ## Cleanup
 
@@ -42,4 +42,4 @@ A Seller API upload created an immutable private PNG original in a dedicated Min
 
 ## Phase 9 · Staging slice 6 — Consolidated staging acceptance
 
-Run `pwsh -File scripts/test-staging.ps1` for private Docker acceptance. Customer session logout and refresh denial, scoped database privileges, restart, recovery, foreign denial and cleanup passed. Commercial launch remains on hold. Next review retained backup and identity recovery controls. Physical testing stays deferred.
+Run `pwsh -File scripts/test-staging.ps1` for private Docker acceptance. Customer session logout and refresh denial, scoped database privileges, restart, recovery, foreign denial and cleanup passed. Commercial launch remains on hold. See the subsequent operations validation for retained backup and identity recovery controls. Physical testing stays deferred.

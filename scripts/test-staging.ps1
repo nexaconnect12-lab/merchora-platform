@@ -17,4 +17,6 @@ try {
     if ($LASTEXITCODE) { throw 'Private staging validation failed' }
     node scripts/staging/vault.mjs
     if ($LASTEXITCODE) { throw 'Retained backup verification failed' }
+    node scripts/staging/cold-restore.mjs
+    if ($LASTEXITCODE) { throw 'Cold recovery failed' }
 } finally { Pop-Location }

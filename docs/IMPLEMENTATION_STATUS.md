@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Operations slice 6 — Independent cold recovery and operational acceptance
+
+Three retained generations passed cold restores in isolated containers. The final staging runner again passed all three operations tests, fresh identity sign-in, media integrity, 48 traffic checks with zero errors, cleanup, reopening all three backups and a cold restore of the newest. Local p50 was 8 ms and p95 was 14 ms. Release remains on hold. Next review offsite custody and sustained-load objectives. See [module notes](modules/operations.md).
+
 ## Phase 9 · Operations slice 5 — Bounded HTTPS load acceptance
 
 Four workers verified 48 mixed Customer account, Seller billing and expected cross-purpose denials with zero errors. Local p50 was 9 ms and p95 was 14 ms. These are smoke measurements, not production capacity targets. Independent cold recovery follows. See [module notes](modules/operations.md).

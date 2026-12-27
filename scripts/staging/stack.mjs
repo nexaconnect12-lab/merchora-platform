@@ -78,9 +78,13 @@ https://${domain} {
   respond @closed 404
 }`;
 
-export async function deploy(realms){
+export function networkStart(){
   docker(['network','create','--internal','--label',label+'='+owner,network]);
   created=true;
+}
+
+export async function deploy(realms){
+  networkStart();
   const realmPassword=secret();
   async function identityDb(host){
     const id=await database(host);

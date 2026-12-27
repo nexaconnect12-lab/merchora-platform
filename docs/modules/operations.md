@@ -1,3 +1,25 @@
+# Private staging operations
+
+Run `pwsh -File scripts/test-staging.ps1` from the root of a trusted checkout on Windows with the [staging prerequisites](private-staging.md). The runner builds, deploys, exercises and tears down an isolated deployment. It runs one drill per invocation. It does not install a scheduler or leave a service listening. Use a single runner per checkout. All identities, commerce activity and media are synthetic.
+
+## Encrypted retention and recovery
+
+The owner selected three verified local recovery points. Each run stops its original Keycloak instance, captures the dedicated realm database, platform database and one bound private original, then writes an authenticated encrypted file under `.artifacts/operations/backups`. Each generation has a fresh AES-256-GCM key and nonce. Windows current-user DPAPI protects the key. Keep this directory out of source control. Treat encrypted archives as sensitive because they include generated provider credentials and signing material.
+
+The runner flushes the pending file and reads it back before restoring. Promotion follows the fresh identity login, database, private object and source-isolation checks. Only matching, authenticated generations beyond the newest three are rotated. If a run fails, inspect the status and retained files. For an interrupted lock, confirm no staging process remains before removing only the orphaned .retention.lock. Do not delete prior verified files to fix a key error.
+
+- Run `node scripts/staging/vault.mjs` to authenticate retained files without exporting plaintext.
+- Run `node scripts/staging/cold-restore.mjs` for the newest backup or append a listed .mcb filename to select an earlier one. Only files in the local retention directory are eligible. The command restores both databases into empty, private containers. It checks the ledger, unpublished store, media digest, generated users and mobile clients, then removes the temporary resources.
+- The full staging drill additionally exercises restored API authorization, actual Keycloak login, scoped media retrieval and an independent write. It does not certify session revocation across a production disaster. Reconcile credentials, active sessions, signing keys and revocation history before any real recovery.
+- Loss of this Windows profile or the local disk can make every generation inaccessible. This policy does not provide geographic redundancy, portable key custody, immutable offsite retention or a production recovery objective.
+
+## Monitoring and bounded traffic
+
+The current run writes `.artifacts/operations/health.json` with UTC samples, durations, status codes, service state and aggregate load results. A local console transition records liveness failure, dependency unavailability, guest-gateway failure, unexpected anonymous access or recovery. The monitor operates during the staging drill. Synchronous Docker operations may delay sampling. Check the runner exit code for teardown and cold recovery outcomes as well as the health report.
+
+During a provider interruption expect live 200, ready 503 and guest account 401. If guest access succeeds, stop testing, keep traffic isolated and investigate authorization. On dependency failure keep traffic drained until readiness, identity and ownership checks pass. No external notifications are dispatched.
+
+Four workers perform 48 requests after identity recovery. They check 24 Customer self reads, 12 Seller billing reads and 12 expected Customer denials on Seller billing. The gate requires zero mismatches, nearest-rank p95 at most 2 seconds and maximum at most 5 seconds. These are provisional local smoke limits. Establish separate sustained load, alerting and service objectives before launch.
 
 ## Phase 9 · Operations slice 1 — Docker runtime hardening
 
@@ -17,4 +39,8 @@ The local monitor records status codes, timing and transitions without response 
 
 ## Phase 9 · Operations slice 5 — Bounded HTTPS load acceptance
 
-Four workers verified 48 mixed Customer account, Seller billing and expected cross-purpose denials with zero errors. Local p50 was 9 ms and p95 was 14 ms. These are smoke measurements, not production capacity targets. Independent cold recovery follows.
+Four workers verified 48 mixed Customer account, Seller billing and expected cross-purpose denials with zero errors. Local p50 was 9 ms and p95 was 14 ms. These measurements cover a local smoke test only. Independent cold recovery follows.
+
+## Phase 9 · Operations slice 6 — Independent cold recovery and operational acceptance
+
+Three retained generations passed cold restores in isolated containers. The final staging runner again passed all three operations tests, fresh identity sign-in, media integrity, 48 traffic checks with zero errors, cleanup, reopening all three backups and a cold restore of the newest. Local p50 was 8 ms and p95 was 14 ms. Release remains on hold. Next review offsite custody and sustained-load objectives.

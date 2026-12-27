@@ -5,7 +5,7 @@ import {database,sql} from './stack.mjs';
 import {verify} from './identity.mjs';
 
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
-function pg(id,args,input){
+export function pg(id,args,input){
   const r=spawnSync('docker',['exec','-i',id,...args],{input,windowsHide:true,
     timeout:90000,maxBuffer:64*1024*1024});
   verify(r.status===0,'Database archive command failed');
