@@ -1,3 +1,24 @@
+# Phase 9 isolated local Docker staging
+
+From a trusted repository checkout, run `pwsh -File scripts/test-staging.ps1`. Use PowerShell 7, .NET 10 with restored solution and EF tool, Docker Linux containers, Node 24, installed Seller web dependencies and Playwright Chromium. The runner expects cached images for PostgreSQL 17 Alpine, ASP.NET 10, Caddy 2.11.9 Alpine, Keycloak 26.4.7, MinIO RELEASE.2025-07-23T15-54-02Z and mc RELEASE.2025-07-21T05-28-08Z. Exact tags are in `scripts/staging/stack.mjs`. Build output under ignored `.artifacts/staging` is mounted read-only. Run one build at a time.
+
+## Deployment and identity
+
+The runner creates an internal Docker network and publishes only a random loopback HTTPS port on Caddy. It resolves stage.merchora.invalid inside the isolated network and dedicated Chromium process. The private CA is scoped to the test clients, with a generated certificate key pin in Chromium. No host trust or DNS changes. Release binaries use the Staging environment. Keycloak uses disposable development mode with imported generated realms and users. Internal database and proxy hops are on the private network. This configuration is unsuitable for public ingress.
+
+Browser sign-in uses the application client IDs and native redirect URIs. The test captures the authorization response in Chromium before OS handoff and exchanges the code with its PKCE verifier. It verifies Customer account identity through YARP, no-store responses and separation from Seller. No production users, credentials or client registrations are used. This does not exercise native AppAuth delivery, mobile vault access or physical hardware.
+
+## Data protection and recovery
+
+The simulated commerce API uses a dedicated database role. No live payment, delivery, AI invocation, marketplace dispatch or public listing occurs. The test provisions a synthetic private Seller store, records one invoice and ten holds, consumes one and releases one. It compares the original receipt and balance across API restart.
+
+With fixture writes paused, the driver takes a bounded custom PostgreSQL archive in memory and restores to an empty second container. It compares ordered rows for migration history, identity and memberships, stores, commercial history, draft facts, evidence and media references. One generated original is copied by immutable object ID to a separate private bucket. A second API uses the restored data and verifies authorization and original bytes. A clone-only write proves independence.
+
+The archive and original exist only for the drill. It does not retain offsite backups or establish production recovery targets. Identity remains available during recovery. Keycloak realm disaster recovery, production-scale archives, point-in-time recovery, all media classes and external provider reconciliation require separate validation.
+
+## Cleanup
+
+Normal success and handled failure remove owned containers, anonymous volumes and network. After an abrupt host interruption inspect Docker resources labeled `merchora.stage`. Verify the exact run label and container IDs before any cleanup. Never prune unrelated resources. Do not share environment dumps, raw logs, callback URLs or generated tokens.
 
 ## Phase 9 · Staging slice 1 — Isolated Docker staging deployment
 
@@ -18,3 +39,7 @@ An in-memory custom-format pg_dump is restored transactionally to a fresh contai
 ## Phase 9 · Staging slice 5 — Private media recovery
 
 A Seller API upload created an immutable private PNG original in a dedicated MinIO container. A separate store received the archived bytes using the restored object ID. Both APIs returned the exact original for its owner and denied another Seller. The database comparison includes draft facts, evidence and media bindings. Final staging checks follow.
+
+## Phase 9 · Staging slice 6 — Consolidated staging acceptance
+
+Run `pwsh -File scripts/test-staging.ps1` for private Docker acceptance. Customer session logout and refresh denial, scoped database privileges, restart, recovery, foreign denial and cleanup passed. Commercial launch remains on hold. Next review retained backup and identity recovery controls. Physical testing stays deferred.

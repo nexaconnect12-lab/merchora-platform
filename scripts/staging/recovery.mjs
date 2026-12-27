@@ -14,13 +14,19 @@ function pg(id,args,input){
 function manifest(id){
   const tables=['__EFMigrationsHistory','UserProfiles','SellerProfiles','Tenants','TenantMembers','Stores',
     'StoreMembers','CommercialEvents','StudioDrafts','StudioEvidence','StudioFacts','StudioOriginals'];
-  const query=tables.map(name=>'SELECT '+ "'"+name+"'"+',count(*),coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)),'
-    +"'[]'"+'::jsonb) FROM "'+name+'" t').join(' UNION ALL ')+' ORDER BY 1';
+  const query=tables.map(name=>`SELECT '${name}',count(*),
+    coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)), '[]'::jsonb) FROM "${name}" t`
+  ).join(' UNION ALL ')+' ORDER BY 1';
   return digest(sql(id,query));
 }
 
 export async function recover(stack,sales){
   const start=Date.now();
+  const checkRole=id=>verify(sql(id,`SELECT
+    has_table_privilege('staging_api','"CommercialEvents"','INSERT') AND
+    NOT has_table_privilege('staging_api','"CommercialEvents"','UPDATE,DELETE,TRUNCATE') AND
+    NOT has_table_privilege('staging_api','"SellerVerificationCases"','SELECT')`)==='t','Commercial role isolation');
+  checkRole(stack.db);
   const expected=manifest(stack.db);
   // Binary archive stays in memory. No shell pipeline or host backup file.
   const archive=pg(stack.db,['pg_dump','--format=custom','--no-acl','--no-owner','-U','postgres','merchora']);
@@ -41,6 +47,7 @@ export async function recover(stack,sales){
       stack.storage.copy.mc(['pipe',key],media);
     }finally{media.fill(0);}
     await stack.openReplica(replica);
+    checkRole(replica);
     await sales.checkMedia('/recovered');
     await sales.checkMedia();
     console.log('Restored private object binding, exact image bytes and foreign denial passed');

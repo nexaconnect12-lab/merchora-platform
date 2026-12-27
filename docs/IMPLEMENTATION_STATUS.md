@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Staging slice 6 — Consolidated staging acceptance
+
+Run `pwsh -File scripts/test-staging.ps1` for private Docker acceptance. Customer session logout and refresh denial, scoped database privileges, restart, recovery, foreign denial and cleanup passed. Commercial launch remains on hold. Next review retained backup and identity recovery controls. Physical testing stays deferred. See [module notes](modules/private-staging.md).
+
 ## Phase 9 · Staging slice 5 — Private media recovery
 
 A Seller API upload created an immutable private PNG original in a dedicated MinIO container. A separate store received the archived bytes using the restored object ID. Both APIs returned the exact original for its owner and denied another Seller. The database comparison includes draft facts, evidence and media bindings. Final staging checks follow. See [module notes](modules/private-staging.md).

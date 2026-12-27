@@ -77,12 +77,24 @@ export async function login(stack,realm,index=0){
     verify(claims.azp===client(role),'Token client');
     verify(claims.typ==='Bearer','Token type');
     verify(claims.aud==='merchora-'+(role==='customer'?'customer-':'')+'api','Token audience');
+    if(role==='customer'){
+      const refresh=JSON.parse(result.text).refresh_token;
+      verify(refresh,'Missing generated session');
+      const send=(action,fields)=>stack.http(root+action,{method:'POST',type:'application/x-www-form-urlencoded',
+        body:new URLSearchParams({client_id:client(role),refresh_token:refresh,...fields}).toString()});
+      return {token,end:async()=>{
+        verify((await send('logout',{})).status===204,'Customer logout');
+        const denied=await send('token',{grant_type:'refresh_token'});
+        verify(denied.status===400 && JSON.parse(denied.text).error==='invalid_grant','Refresh after logout');
+        console.log('Customer session logout and refresh denial passed');
+      }};
+    }
     return token;
   }finally{await browser.close();}
 }
 
 export async function customerCheck(stack,customer,seller){
-  const token=await login(stack,customer);
+  const {token,end}=await login(stack,customer);
   const account='/api/customer/account';
   const result=await stack.http(account,{token});
   verify(result.status===200,'Customer authentication '+result.status);
@@ -90,6 +102,7 @@ export async function customerCheck(stack,customer,seller){
   verify(identity.issuer===stack.issuer+'customer' && identity.subject &&
     Object.keys(identity).length===2 && result.headers['cache-control']==='no-store','Customer projection');
   verify((await stack.http('/api/account/profile',{token})).status===401,'Customer to Seller isolation');
+  await end();
   const owner=await login(stack,seller);
   verify((await stack.http(account,{token:owner})).status===401,'Seller to Customer isolation');
   console.log('Customer and Seller browser PKCE, dedicated JWTs and cross-purpose denial passed');

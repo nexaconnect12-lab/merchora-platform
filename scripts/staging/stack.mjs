@@ -115,7 +115,9 @@ export async function deploy(realms){
   };
   const password=secret();
   const grant=id=>sql(id,`CREATE ROLE staging_api LOGIN PASSWORD '${password}';
-    GRANT SELECT ON ALL TABLES IN SCHEMA public TO staging_api;
+    GRANT SELECT ON "__EFMigrationsHistory","UserProfiles","SellerProfiles","Tenants","TenantMembers","Stores",
+      "StoreMembers","StoreMemberships","StoreConfigurations","StudioDrafts","StudioFacts","StudioEvidence",
+      "StudioBlocks","StudioAngles","StudioReceipts","StudioOriginals","CommercialEvents" TO staging_api;
     GRANT INSERT,UPDATE ON "UserProfiles","SellerProfiles","Tenants","TenantMembers","Stores","StoreMembers","StudioDrafts","StudioFacts","StudioOriginals" TO staging_api;
     GRANT INSERT ON "StudioEvidence","CommercialEvents" TO staging_api;`);
   grant(db);
@@ -169,5 +171,7 @@ export function cleanup(){
     }catch{failed.push(network);}
   }
   if(failed.length)throw Error('Review owned cleanup '+failed.join(','));
+  if(docker(['ps','-aq','--filter','label='+label+'='+owner]) ||
+     docker(['network','ls','-q','--filter','label='+label+'='+owner]))throw Error('Residual staging resources');
   console.log('Owned staging resources removed');
 }
