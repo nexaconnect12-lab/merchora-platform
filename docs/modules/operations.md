@@ -72,3 +72,7 @@ Run `pwsh -File scripts/test-staging.ps1 -Sustained` on local staging. Ten 30-se
 ## Phase 9 · Operations slice 13 — Independent security assessment preparation
 
 Run `node scripts/release/security.mjs` from a clean checkout for a local revision-bound inventory of dependency inputs and evidence references. The assessment guide in docs/security/phase-9-assessment.md defines review boundaries, evidence handling, findings and retests. Eight release tests passed. All nine controls await review and all eleven release gates remain pending. No evidence transfer, publication or paid AI.
+
+## Phase 9 · Operations slice 14 — Internal security control assessment
+
+Run `./scripts/test-security-assessment.ps1` on a clean checkout. The internal assessment binds the review packet to HEAD, requires both .NET authority suites, release tests, fresh isolated staging and a restarted custody drill. Inspect `.artifacts/security/internal.json` for completion, scope and health evidence digest. Only a completed run for the intended revision counts. This assessment grants no independent approval. Privacy, devices, dependencies and signed candidate review stay open.
