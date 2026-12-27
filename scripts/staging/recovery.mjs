@@ -1,3 +1,4 @@
+import {retain} from './vault.mjs';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {database,sql} from './stack.mjs';
@@ -28,9 +29,14 @@ export async function recover(stack,sales){
     NOT has_table_privilege('staging_api','"SellerVerificationCases"','SELECT')`)==='t','Commercial role isolation');
   checkRole(stack.db);
   const expected=manifest(stack.db);
-  // Binary archive stays in memory. No shell pipeline or host backup file.
+  // Quiesced generated data only. Capture the bound original with its database archive.
   const archive=pg(stack.db,['pg_dump','--format=custom','--no-acl','--no-owner','-U','postgres','merchora']);
+  const object=sql(stack.db,'SELECT "ObjectId" FROM "StudioOriginals"').replaceAll('-','');
+  verify(/^[0-9a-f]{32}$/.test(object),'Source object reference');
+  const key='private/originals/studio/originals/'+object;
+  const media=stack.storage.objects.mc(['cat',key]);
   try{
+    await retain({archive,media},async ({archive,media})=>{
     verify(archive.subarray(0,5).toString()==='PGDMP','Archive format');
     const check=digest(archive);
     const replica=await database('replica');
@@ -38,14 +44,9 @@ export async function recover(stack,sales){
     verify(digest(archive.subarray(0,-1))!==check && digest(archive)===check,'Archive integrity');
     pg(replica,['pg_restore','--exit-on-error','--single-transaction','--no-owner','--no-acl','-U','postgres','-d','merchora'],archive);
     verify(manifest(replica)===expected,'Restored row comparison');
-    const object=sql(replica,'SELECT "ObjectId" FROM "StudioOriginals"').replaceAll('-','');
-    verify(/^[0-9a-f]{32}$/.test(object),'Restored object reference');
-    const key='private/originals/studio/originals/'+object;
-    const media=stack.storage.objects.mc(['cat',key]);
-    try{
-      verify(media.equals(sales.image),'Media archive mismatch');
-      stack.storage.copy.mc(['pipe',key],media);
-    }finally{media.fill(0);}
+    verify(sql(replica,'SELECT "ObjectId" FROM "StudioOriginals"').replaceAll('-','')===object,'Restored object reference');
+    verify(media.equals(sales.image),'Media archive mismatch');
+    stack.storage.copy.mc(['pipe',key],media);
     await stack.openReplica(replica);
     checkRole(replica);
     await sales.checkMedia('/recovered');
@@ -57,5 +58,6 @@ export async function recover(stack,sales){
     verify(write.status===200 && sql(replica,'SELECT count(*) FROM "CommercialEvents"')==='14','Replica write');
     verify(await sales.read()===sales.before && manifest(stack.db)===expected,'Source changed during recovery');
     console.log('Separate PostgreSQL restore, matching history, scoped replay and independent writes passed in '+(Date.now()-start)+' ms');
-  }finally{archive.fill(0);}
+    });
+  }finally{archive.fill(0);media.fill(0);}
 }
