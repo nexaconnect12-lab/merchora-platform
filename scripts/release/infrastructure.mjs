@@ -5,16 +5,21 @@ import {fileURLToPath} from 'node:url';
 import {head,evidence,digest,hex,local} from './evidence.mjs';
 
 export const checks=['privateIngress','identity','tenantIsolation','migration','rollback','restore','failover','alerts','mixedLoad'];
+export const layers=['ingress','gateway','api','identity','database','privateMedia','backups','monitoring'];
 export function qualifies(record,read){
   if(!record||record.environment!=='production'||!hex(record.topology)||!hex(record.objectives)||
     !hex(record.report)||record.approved!==true)return false;
   const bytes=read('production-report.json');
   const goals=read('objectives.json');
+  const topology=read('topology.json');
   if(digest(bytes)!==record.report||digest(goals)!==record.objectives||
-    digest(read('topology.json'))!==record.topology)return false;
+    digest(topology)!==record.topology)return false;
+  const layout=JSON.parse(topology);
+  if(layout.environment!=='production'||layout.artifact!==record.artifact||!hex(record.artifact)||
+    !layers.every(k=>hex(layout.configurationDigests?.[k])))return false;
   const report=JSON.parse(bytes),limits=JSON.parse(goals);
   if(report.artifact!==record.artifact||report.topology!==record.topology||
-    !checks.every(c=>report.checks?.[c]===true)||report.errors!==0||report.unresolved!==0)return false;
+    !checks.every(c=>report.checks?.[c]===true&&hex(report.evidenceDigests?.[c]))||report.errors!==0||report.unresolved!==0)return false;
   return meetsTargets(report,limits);
 }
 

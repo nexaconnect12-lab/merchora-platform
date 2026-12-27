@@ -44,6 +44,22 @@ function verify(folder,source){
   return digest(expected);
 }
 
+// Read a consistent pinned snapshot without relying on mutable latest reports.
+export function frozenInputs(pin){
+  if(!/^[a-f0-9]{64}$/.test(pin))throw Error('Expected trusted P9-C1 manifest digest');
+  const bytes=readFileSync(join(destination,'manifest.json'));
+  if(digest(bytes)!==pin)throw Error('Freeze pin mismatch');
+  const hashes=JSON.parse(bytes).sha256;
+  if(git('rev-parse',revision+'^{tree}').toString().trim()!==tree||
+     verify(destination,git('archive','--format=tar',revision))!==pin)throw Error('Freeze changed');
+  return name=>{
+    if(!files.includes(name))throw Error('Unknown frozen input');
+    const data=readFileSync(join(destination,name));
+    if(digest(data)!==hashes[name])throw Error('Frozen evidence changed');
+    return data;
+  };
+}
+
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   if(git('rev-parse',revision+'^{tree}').toString().trim()!==tree)throw Error('Source tree mismatch');
   const source=git('archive','--format=tar',revision);

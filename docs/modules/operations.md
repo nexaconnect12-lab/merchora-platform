@@ -116,3 +116,7 @@ The offline packet covers Seller and Customer on iOS 16+ and Android 10+. Run `n
 ## Phase 9 · P9-C3 — Frozen independent review and dependency preparation
 
 The local qualification packet reconciles the nine-control frozen review scope and 797 component entries. Internal evidence covers six controls. Independent review, signed candidate binding and six current advisory reports remain pending. See docs/security/phase-9-assessment.md. No external data transfers, paid AI, managed scopes or publication are enabled.
+
+## Phase 9 · P9-C4 — Local production infrastructure qualification preparation
+
+The frozen staging evidence was verified against P9-C1. The local preparation packet covers eight topology layers, nine pending production checks and 90,000 minimum mixed requests. See docs/deployment/phase-9-infrastructure.md for the offline command, worksheet and stop conditions. No production resources were contacted or qualified. Commercial launch stays on HOLD.

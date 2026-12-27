@@ -3,7 +3,7 @@ import {mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {coverage} from './coverage.mjs';
-import {revision} from './freeze.mjs';
+import {revision,frozenInputs} from './freeze.mjs';
 import {digest,evidence,hex,local,reviewed} from './evidence.mjs';
 
 const controls=['identity','authorization','recovery','custody','ingress','privacy','mobile','supply-chain','release'];
@@ -45,16 +45,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const [pin,mode]=process.argv.slice(2);
   if(!hex(pin)||(mode&&mode!=='--check'))throw Error('Supply trusted P9-C1 manifest SHA-256 and optional --check');
   const options={windowsHide:true,maxBuffer:16777216,env:{...process.env,GIT_NO_LAZY_FETCH:'1'}};
-  execFileSync(process.execPath,['scripts/release/freeze.mjs','--verify',pin],options);
-  const frozen=name=>readFileSync('.artifacts/freeze/'+revision+'/'+name);
-  const manifest=frozen('manifest.json');
-  if(digest(manifest)!==pin)throw Error('Freeze pin mismatch');
-  const hashes=JSON.parse(manifest).sha256;
-  function verified(name){
-    const bytes=frozen(name);
-    if(digest(bytes)!==hashes[name])throw Error('Evidence changed');
-    return bytes;
-  }
+  const verified=frozenInputs(pin);
   const packet=verified(revision+'.json');
   const audit=JSON.parse(verified('dependencies.json'));
   const current=JSON.parse(execFileSync('pwsh',['-NoProfile','-NonInteractive','-File','scripts/audit-dependencies.ps1','-AsJson'],options));

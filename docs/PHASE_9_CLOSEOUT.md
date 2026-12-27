@@ -34,7 +34,7 @@ Run `node scripts/release/freeze.mjs --verify <trusted-manifest-sha256>` with th
 
 ## P9-C4 · Qualify private production infrastructure
 
-**Operations owner.** Local Docker recovery, monitoring and synthetic reads passed. After separate authorization, validate restricted production deployment with real topology, scoped identity, migrations, durable commerce, off-host restore, independent key custody, failover, rollback and alert response. Reconcile mixed reads and writes and device timings against C1 targets. Include the earlier catalog probe limit in workload review. Exit with approved topology, signed production report, recovery drill and performance results within budget. Local throughput is historical context only.
+**Operations owner.** The [offline qualification packet and runbook](deployment/phase-9-infrastructure.md) are prepared. All nine production checks remain pending. Local Docker recovery, monitoring and synthetic reads passed. After separate authorization, validate restricted production deployment with real topology, scoped identity, migrations, durable commerce, off-host restore, independent key custody, failover, rollback and alert response. Reconcile mixed reads and writes and device timings against C1 targets. Include the earlier catalog probe limit in workload review. Exit with approved topology, signed production report, recovery drill and performance results within budget. Local throughput is historical context only.
 
 ## P9-C5 · Prepare stores and authorize private distribution
 
