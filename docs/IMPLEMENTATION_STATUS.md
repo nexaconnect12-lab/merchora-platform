@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Staging slice 1 — Isolated Docker staging deployment
+
+Release API and YARP run under Staging behind loopback Caddy HTTPS. PostgreSQL uses a fresh schema, scoped application role and migration script. A generated Keycloak container and scoped CA support both realms. The disposable run checks readiness and unauthenticated denial. Genuine browser authentication follows. See [module notes](modules/private-staging.md).
+
 ## Phase 9 · Services slice 8 — Schema readiness and recovery validation
 
 Readiness now fails on missing commercial columns. The isolated PostgreSQL downgrade test verified populated history cannot be dropped and receipts survive. Regression passed 705 .NET, 124 Seller web, 61 Flutter and six release checks. 514 opt-in .NET tests and one Flutter check were skipped in the default runs. Separate live commerce acceptance passed. Next is authorized staging identity and recovery validation. Publication and paid AI remain off, physical devices deferred, commercial launch on hold. See [module notes](modules/production-services.md).

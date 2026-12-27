@@ -1,0 +1,139 @@
+import {spawnSync} from 'node:child_process';
+import {randomBytes} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import https from 'node:https';
+import {resolve} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
+
+export const domain='stage.merchora.invalid';
+export const secret=()=>randomBytes(24).toString('hex');
+const runtime='mcr.microsoft.com/dotnet/aspnet:10.0';
+const owner='merchora-stage-'+secret().slice(0,12);
+const label='merchora.stage';
+const containers=[];
+const network=owner+'-internal';
+let created=false;
+
+export function docker(args,input,env={}){
+  const p=spawnSync('docker',args,{input,env:{...process.env,...env},encoding:'utf8',
+    windowsHide:true,timeout:120000,maxBuffer:4*1024*1024});
+  if(p.status!==0)throw Error('Docker '+args[0]+' failed');
+  return p.stdout.trim();
+}
+
+export function start(name,image,args=[],options=[],environment={}){
+  const id=docker(['run','-d','--pull=never','--name',owner+'-'+name,'--label',label+'='+owner,
+    '--network',network,'--network-alias',name,...options,...Object.keys(environment).flatMap(k=>['-e',k]),image,...args],undefined,environment);
+  if(!/^[0-9a-f]{64}$/.test(id))throw Error('Container ID unavailable');
+  containers.push(id);
+  return id;
+}
+export async function until(name,probe){
+  for(let i=0;i<90;i++){
+    try{if(await probe())return;}catch{}
+    await sleep(1000);
+  }
+  throw Error(name+' did not become ready');
+}
+
+export function sql(id,statement,database='merchora'){
+  return docker(['exec','-i',id,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d',database],statement);
+}
+
+export async function database(name){
+  const id=start(name,'postgres:17-alpine',[],[],{POSTGRES_DB:'merchora',POSTGRES_PASSWORD:secret()});
+  await until(name,()=>docker(['exec',id,'pg_isready','-h','127.0.0.1','-U','postgres']).includes('accepting'));
+  return id;
+}
+
+const gatewayConfig=`{
+  admin off
+  auto_https disable_redirects
+  skip_install_trust
+}
+https://${domain} {
+  tls internal
+  @identity path /realms/* /resources/*
+  reverse_proxy @identity identity:8080
+  reverse_proxy /health/* api:8080
+  reverse_proxy /api/* gateway:8080
+  @closed not path /realms/* /resources/* /health/* /api/*
+  respond @closed 404
+}`;
+
+export async function deploy(realms){
+  docker(['network','create','--internal','--label',label+'='+owner,network]);
+  created=true;
+  const kc=start('identity','quay.io/keycloak/keycloak:26.4.7',
+    ['-c','mkdir -p /opt/keycloak/data/import; until test -f /tmp/ready; do sleep 1; done; exec /opt/keycloak/bin/kc.sh start-dev --import-realm --proxy-headers=xforwarded --hostname=https://'+domain],
+    ['--entrypoint','/bin/bash']);
+  for(const realm of realms)docker(['exec','-i',kc,'/bin/bash','-c',
+    'cat > /opt/keycloak/data/import/'+realm.realm+'-realm.json'],JSON.stringify(realm));
+  docker(['exec',kc,'touch','/tmp/ready']);
+  const proxy=start('edge','caddy:2.11.9-alpine',['-c','until test -f /tmp/config; do sleep 1; done; exec caddy run --config /tmp/config --adapter caddyfile'],
+    ['--entrypoint','sh','--network-alias',domain,'-p','127.0.0.1::443']);
+  docker(['network','connect','bridge',proxy]);
+  docker(['exec','-i',proxy,'sh','-c','cat > /tmp/tmpfile && mv /tmp/tmpfile /tmp/config'],gatewayConfig+'\n');
+  const port=Number(docker(['port',proxy,'443/tcp']).match(/^127\.0\.0\.1:(\d+)$/)?.[1]);
+  if(!port)throw Error('Expected loopback HTTPS');
+  let ca;
+  await until('Private CA',()=>ca=docker(['exec',proxy,'cat','/data/caddy/pki/authorities/local/root.crt']));
+  const db=await database('db');
+  sql(db,readFileSync('.artifacts/staging/schema.sql'));
+  console.log('Isolated schema migrated');
+  const http=(path,{method='GET',token,body,type='application/json'}={})=>new Promise((resolve,reject)=>{
+    const req=https.request({host:'127.0.0.1',port,path,servername:domain,ca,method,agent:false,
+      headers:{Host:domain,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':type}:{})}},res=>{
+      let text='';
+      res.setEncoding('utf8');
+      res.on('data',chunk=>{text+=chunk;if(text.length>1048576)res.destroy(Error('Oversize'));});
+      res.on('error',reject);
+      res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,text,cert:res.socket.getPeerCertificate()}));
+    });
+    req.on('error',reject);
+    req.setTimeout(6000,()=>req.destroy(Error('Timeout')));
+    req.end(body);
+  });
+  const issuer='https://'+domain+'/realms/';
+  const launch=(name,project,env)=>{
+    const id=start(name,runtime,['-c','until test -f /tmp/ready; do sleep 1; done; exec dotnet '+project+'.dll'],
+      ['--entrypoint','sh','-w','/app','--user','app','--mount',
+        'type=bind,readonly,source='+resolve('.artifacts/staging',project)+',target=/app'],{ASPNETCORE_ENVIRONMENT:'Staging',
+      ASPNETCORE_URLS:'http://+:8080',AllowedHosts:domain+';api;gateway',Logging__LogLevel__Default:'Warning',...env});
+    docker(['exec','-i',id,'sh','-c','cat >/tmp/stage.crt && touch /tmp/ready'],ca+'\n');
+    return id;
+  };
+  const password=secret();
+  const grant=id=>sql(id,`CREATE ROLE staging_api LOGIN PASSWORD '${password}';
+    GRANT SELECT ON ALL TABLES IN SCHEMA public TO staging_api;
+    GRANT INSERT,UPDATE ON "UserProfiles","SellerProfiles","Tenants","TenantMembers","Stores","StoreMembers" TO staging_api;
+    GRANT INSERT ON "CommercialEvents" TO staging_api;`);
+  grant(db);
+  const api=launch('api','Merchora.Api',{SSL_CERT_FILE:'/tmp/stage.crt',Identity__Authority:issuer+'seller',
+    CustomerIdentity__Issuer:issuer+'customer',Commerce__Mode:'PrivateSimulation',
+    ConnectionStrings__Platform:'Host=db;Database=merchora;Username=staging_api;Password='+password+';SSL Mode=Disable'});
+  const gateway=launch('gateway','Merchora.Gateway',{ReverseProxy__Clusters__platform__Destinations__local__Address:'http://api:8080'});
+  const ready=()=>until('API readiness',async()=> (await http('/health/ready')).status===200);
+  await ready();
+  await until('Gateway guest denial',async()=> (await http('/api/customer/account')).status===401);
+  console.log('Staging TLS, readiness and guest denial passed');
+  return {api,gateway,db,grant,http,port,issuer,ready};
+}
+
+export function cleanup(){
+  const failed=[];
+  for(const id of containers.reverse()){
+    try{
+      if(docker(['inspect','--format','{{index .Config.Labels "merchora.stage"}}',id])!==owner)throw Error();
+      docker(['rm','-fv',id]);
+    }catch{failed.push(id.slice(0,12));}
+  }
+  if(created){
+    try{
+      if(docker(['network','inspect','--format','{{index .Labels "merchora.stage"}}',network])!==owner)throw Error();
+      docker(['network','rm',network]);
+    }catch{failed.push(network);}
+  }
+  if(failed.length)throw Error('Review owned cleanup '+failed.join(','));
+  console.log('Owned staging resources removed');
+}
