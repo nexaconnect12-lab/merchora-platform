@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Staging slice 4 — PostgreSQL backup and independent restore
+
+An in-memory custom-format pg_dump is restored transactionally to a fresh container. Eight table projections, migration history, exact replay, store privacy and foreign denial match through a second API. A clone-only hold raises its event count to fourteen while the source remains at thirteen. Private object recovery and final validation follow. See [module notes](modules/private-staging.md).
+
 ## Phase 9 · Staging slice 3 — Persistent staging commerce
 
 The generated Seller provisions an account and an unpublished store. A stranger is denied. Twelve concurrent attempts consume exactly ten available holds. Consume, release, changed replay, missing confirmation and original receipt replay are checked through HTTPS. Thirteen journal events and the billing view survive API restart. Backup and restore follow. See [module notes](modules/private-staging.md).

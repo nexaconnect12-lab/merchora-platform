@@ -57,7 +57,10 @@ https://${domain} {
   reverse_proxy @identity identity:8080
   reverse_proxy /health/* api:8080
   reverse_proxy /api/* gateway:8080
-  @closed not path /realms/* /resources/* /health/* /api/*
+  handle_path /recovered/* {
+    reverse_proxy recovered:8080
+  }
+  @closed not path /realms/* /resources/* /health/* /api/* /recovered/*
   respond @closed 404
 }`;
 
@@ -109,15 +112,20 @@ export async function deploy(realms){
     GRANT INSERT,UPDATE ON "UserProfiles","SellerProfiles","Tenants","TenantMembers","Stores","StoreMembers" TO staging_api;
     GRANT INSERT ON "CommercialEvents" TO staging_api;`);
   grant(db);
-  const api=launch('api','Merchora.Api',{SSL_CERT_FILE:'/tmp/stage.crt',Identity__Authority:issuer+'seller',
+  const launchApi=(name,host)=>launch(name,'Merchora.Api',{SSL_CERT_FILE:'/tmp/stage.crt',Identity__Authority:issuer+'seller',
     CustomerIdentity__Issuer:issuer+'customer',Commerce__Mode:'PrivateSimulation',
-    ConnectionStrings__Platform:'Host=db;Database=merchora;Username=staging_api;Password='+password+';SSL Mode=Disable'});
+    ConnectionStrings__Platform:'Host='+host+';Database=merchora;Username=staging_api;Password='+password+';SSL Mode=Disable'});
+  const api=launchApi('api','db');
   const gateway=launch('gateway','Merchora.Gateway',{ReverseProxy__Clusters__platform__Destinations__local__Address:'http://api:8080'});
-  const ready=()=>until('API readiness',async()=> (await http('/health/ready')).status===200);
+  const ready=(prefix="")=>until('API readiness',async()=> (await http(prefix+'/health/ready')).status===200);
   await ready();
   await until('Gateway guest denial',async()=> (await http('/api/customer/account')).status===401);
   console.log('Staging TLS, readiness and guest denial passed');
-  return {api,gateway,db,grant,http,port,issuer,ready};
+  return {api,gateway,db,http,port,issuer,ready,openReplica:async id=>{
+    grant(id);
+    launchApi('recovered','replica');
+    await ready('/recovered');
+  }};
 }
 
 export function cleanup(){

@@ -1,0 +1,43 @@
+import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {database,sql} from './stack.mjs';
+import {verify} from './identity.mjs';
+
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+function pg(id,args,input){
+  const r=spawnSync('docker',['exec','-i',id,...args],{input,windowsHide:true,
+    timeout:90000,maxBuffer:64*1024*1024});
+  verify(r.status===0,'Database archive command failed');
+  return r.stdout;
+}
+
+function manifest(id){
+  const tables=['__EFMigrationsHistory','UserProfiles','SellerProfiles','Tenants','TenantMembers','Stores',
+    'StoreMembers','CommercialEvents'];
+  const query=tables.map(name=>'SELECT '+ "'"+name+"'"+',count(*),coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)),'
+    +"'[]'"+'::jsonb) FROM "'+name+'" t').join(' UNION ALL ')+' ORDER BY 1';
+  return digest(sql(id,query));
+}
+
+export async function recover(stack,sales){
+  const start=Date.now();
+  const expected=manifest(stack.db);
+  // Binary archive stays in memory. No shell pipeline or host backup file.
+  const archive=pg(stack.db,['pg_dump','--format=custom','--no-acl','--no-owner','-U','postgres','merchora']);
+  try{
+    verify(archive.subarray(0,5).toString()==='PGDMP','Archive format');
+    const check=digest(archive);
+    const replica=await database('replica');
+    verify(replica!==stack.db && sql(replica,"SELECT count(*) FROM pg_tables WHERE schemaname='public'")==='0','Restore target must be empty');
+    verify(digest(archive.subarray(0,-1))!==check && digest(archive)===check,'Archive integrity');
+    pg(replica,['pg_restore','--exit-on-error','--single-transaction','--no-owner','--no-acl','-U','postgres','-d','merchora'],archive);
+    verify(manifest(replica)===expected,'Restored row comparison');
+    await stack.openReplica(replica);
+    verify(await sales.read('/recovered')===sales.before,'Recovered identity or billing drift');
+    // Change the clone only, then prove that the original still has its old balance.
+    const write=await sales.post('/recovered'+sales.root+'/hold',sales.action(sales.invoice));
+    verify(write.status===200 && sql(replica,'SELECT count(*) FROM "CommercialEvents"')==='14','Replica write');
+    verify(await sales.read()===sales.before && manifest(stack.db)===expected,'Source changed during recovery');
+    console.log('Separate PostgreSQL restore, matching history, scoped replay and independent writes passed in '+(Date.now()-start)+' ms');
+  }finally{archive.fill(0);}
+}

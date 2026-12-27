@@ -49,5 +49,5 @@ export async function commerce(stack,seller,token){
   verify(await read()===before,'API restart drift');
   verify(sql(stack.db,'SELECT count(*) FROM "CommercialEvents"')==='13','Journal count');
   console.log('Unpublished store, scoped commerce, 12 concurrent holds and restart replay passed');
-  return {read,before,root,post,action};
+  return {read,before,root,post,action,invoice:trial.operation};
 }
