@@ -1,12 +1,28 @@
 # Phase 9 · Fixed commercial release plan
 
-**HOLD.** All eleven [roadmap requirements](DEVELOPMENT_ROADMAP.md#phase-9--commercial-release) remain open at commercial scope. The [acceptance record](PHASE_9_ACCEPTANCE.md) documents private development and local rehearsals. The next decision is P9-C1. Physical devices are deferred by the owner. External transfers, paid AI, publication and managed scopes remain disabled.
+**HOLD.** All eleven [roadmap requirements](DEVELOPMENT_ROADMAP.md#phase-9--commercial-release) remain open at commercial scope. The [acceptance record](PHASE_9_ACCEPTANCE.md) documents private development and local rehearsals. P9-C1 has an approved private scope, approved targets and a frozen source snapshot. Roles and signing remain pending. Physical devices are deferred by the owner. External transfers, paid AI, publication and managed scopes remain disabled.
 
 Use these seven checkpoints in order. Roles below are proposed responsibilities pending named assignments. Each checkpoint requires dated evidence, the source revision, signed artifact digests, environment, accountable reviewer and outcome. Store sensitive records outside Git. Changes invalidate affected evidence and downstream decisions. Repeat affected checks within these checkpoints. Do not add further rehearsal slices as a condition of launch.
 
 ## P9-C1 · Freeze candidate and budgets
 
-**Release owner.** Local regression and generated staging exist. A signed candidate, named operators and agreed production targets are missing. Approve the feature boundary, support contacts, incident and rollback owners, signing custody, supported OS versions and private test scope. Decide which simulated commerce features stay disabled. Live payment or settlement requires separate provider and commercial approval. Record approved workload mix, duration, concurrency, throughput, p95, device budgets, recovery time and permitted data loss. Produce traceable builds for both apps and the backend, a resolved software inventory and the candidate digest manifest. Exit with a clean local acceptance report, signed manifest and approved targets. No distribution is implied.
+**Owner-approved private scope.** Seller and Customer use generated data and simulated commerce only. Live payments, settlement, external integrations, data transfers, paid AI, managed scopes and publication remain disabled. No device installation, distribution or launch is authorized.
+
+**Source freeze.** The accepted source is `554d08f660f87fc21378e7b08fadaeeb41ad2ea2`, tree `67467d725eadfda28a0de2f40c711704634b92f9`. The later checkpoint tooling commit is separate. The local archive, acceptance results, dependency inventory, infrastructure observations, health evidence, security packet, objectives and unsigned SHA-256 manifest are in `.artifacts/freeze/<revision>/`. No binaries or credentials are accepted as signed builds. The snapshot records existing advisory and infrastructure gaps.
+
+Run `node scripts/release/freeze.mjs --verify <trusted-manifest-sha256>` with the separately recorded digest to compare the archived source to Git and verify all frozen inputs. The initial `--create` operation requires the original local evidence, writes a new directory and refuses replacement. Retain the original evidence. A changed candidate requires renewed acceptance and a separate snapshot. The digest provides an integrity check and carries no signing authority.
+
+**Approved qualification targets.** Use [objectives.json](../scripts/release/objectives.json) as the exact future qualification policy. These are acceptance thresholds. No production or device pass is claimed.
+
+| Measure | Acceptance |
+| --- | --- |
+| Mixed traffic | At least 1,800 seconds, 64 concurrent users and 50 requests per second |
+| Workload | 80% reads and 20% writes, at least 72,000 reads and 18,000 writes at the minimum duration and rate |
+| Reliability | Zero errors and p95 at most 500 ms |
+| Recovery | Restore within 1,800 seconds and data loss at most 300 seconds |
+| Physical devices | Both apps on iOS 16+ and Android 10+, cold start at most 3,000 ms and screen response at most 1,000 ms |
+
+**Open exit conditions.** The owner deferred named release, support, incident, rollback and signing custody assignments. Record them privately. Obtain traceable signed Seller, Customer and backend builds, resolved candidate software inventory and a signed digest manifest bound to the tested revision. Reconcile those artifacts and assignments before declaring P9-C1 complete. Physical testing remains deferred.
 
 ## P9-C2 · Accept both apps on hardware
 

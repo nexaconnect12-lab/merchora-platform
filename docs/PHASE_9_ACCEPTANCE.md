@@ -18,7 +18,7 @@ Never treat a local rehearsal as physical, store, production or customer evidenc
 
 ## Consolidated acceptance and gaps
 
-Follow the [fixed seven-checkpoint plan](PHASE_9_CLOSEOUT.md). Start with P9-C1. All eleven commercial gates remain pending. Owner closeout is P9-C7.
+Follow the [fixed seven-checkpoint plan](PHASE_9_CLOSEOUT.md). P9-C1 has frozen the accepted source and local evidence. The owner approved private scope and qualification targets while deferring role assignments and signing. All eleven commercial gates remain pending. Owner closeout is P9-C7.
 
 Run `pwsh -NoProfile -File scripts/test-phase9.ps1` in a clean Windows checkout with restored dependencies and local Docker Desktop images. This runs the mobile, web and platform regressions, release checks, migration comparison, internal security assessment, disposable staging and recovery plus all three evidence verifiers. A successful exit means local checks completed and evidence status was reconciled. Missing external records remain pending. Errors, changed revisions or inconsistent results fail the run. Inspect the current revision and timestamps in `.artifacts/security/phase9.json`. Keep the report private.
 

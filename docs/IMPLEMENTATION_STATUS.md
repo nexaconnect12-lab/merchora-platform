@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · P9-C1 — Private source freeze and approved targets
+
+The owner approved private synthetic Seller and Customer testing and the P9-C1 budgets in scripts/release/objectives.json. Accepted revision 554d08f and its local evidence are frozen separately from the checkpoint tooling. See docs/PHASE_9_CLOSEOUT.md for verification, target definitions and outstanding assignments. Roles, signed builds and the signed candidate manifest remain pending. Commercial launch stays on HOLD. See [module notes](modules/operations.md).
+
 ## Phase 9 · Operations slice 21 — Consolidated Phase 9 local acceptance
 
 Use `pwsh -NoProfile -File scripts/test-phase9.ps1` for the clean-revision acceptance run and inspect `.artifacts/security/phase9.json`. See docs/PHASE_9_ACCEPTANCE.md and docs/PHASE_9_CLOSEOUT.md for historical gaps and the fixed P9-C1 through P9-C7 exit criteria. The local report keeps commercial launch on HOLD. No owner closeout or publication approval has been granted. See [module notes](modules/operations.md).

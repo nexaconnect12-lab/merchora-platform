@@ -1,3 +1,4 @@
+import {meetsTargets} from './targets.mjs';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -14,11 +15,7 @@ export function qualifies(record,read){
   const report=JSON.parse(bytes),limits=JSON.parse(goals);
   if(report.artifact!==record.artifact||report.topology!==record.topology||
     !checks.every(c=>report.checks?.[c]===true)||report.errors!==0||report.unresolved!==0)return false;
-  return ['seconds','requestsPerSecond','concurrentUsers','p95Ms','restoreSeconds','dataLossSeconds'].every(k=>{
-    const target=limits[k],actual=report[k];
-    if(![target,actual].every(v=>Number.isFinite(v)&&(k==='dataLossSeconds'?v>=0:v>0)))return false;
-    return ['seconds','requestsPerSecond','concurrentUsers'].includes(k)?actual>=target:actual<=target;
-  });
+  return meetsTargets(report,limits);
 }
 
 function desktop(){
