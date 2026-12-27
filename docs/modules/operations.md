@@ -76,3 +76,7 @@ Run `node scripts/release/security.mjs` from a clean checkout for a local revisi
 ## Phase 9 · Operations slice 14 — Internal security control assessment
 
 Run `./scripts/test-security-assessment.ps1` on a clean checkout. The internal assessment binds the review packet to HEAD, requires both .NET authority suites, release tests, fresh isolated staging and a restarted custody drill. Inspect `.artifacts/security/internal.json` for completion, scope and health evidence digest. Only a completed run for the intended revision counts. This assessment grants no independent approval. Privacy, devices, dependencies and signed candidate review stay open.
+
+## Phase 9 · Operations slice 15 — Offline dependency audit
+
+Run `./scripts/audit-dependencies.ps1` on Windows with resolved local assets and the NuGet.org advisory cache. Missing evidence stops the run and findings exit 2. Inspect `.artifacts/security/dependencies.json` for input hashes, cache times and findings. Two stale test graphs were refreshed from installed packages. The rerun checked 234 resolved .NET entries with 99 distinct package versions and zero cached matches. Registry and integrity metadata checks passed for 432 npm and 131 hosted pub entries. Cache freshness, npm and pub advisory coverage, installed byte verification and container image assessment remain open.
