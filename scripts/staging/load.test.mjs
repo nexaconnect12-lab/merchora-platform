@@ -12,8 +12,8 @@ test('load gate checks count, failures, nearest-rank p95 and maximum',()=>{
   assert.throws(()=>summary([],10));
 });
 
-test('extended peak and total require complete evidence and independent latency budgets',()=>{
-  for(const count of [96,192]){
+test('extended and sustained windows and totals require complete evidence and independent latency budgets',()=>{
+  for(const count of [96,120,192,600]){
     const result={requests:count,errors:0,p95:2000,max:5000};
     assert.ok(acceptable(result,count));
     assert.ok(!acceptable(result,count+1));

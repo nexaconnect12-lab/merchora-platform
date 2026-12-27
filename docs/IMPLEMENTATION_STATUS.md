@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Operations slice 12 — Sustained private HTTPS workload
+
+Run `pwsh -File scripts/test-staging.ps1 -Sustained` on local staging. Ten 30-second windows with eight concurrent requests per batch passed 1,200 requests in 302.592 seconds. Each window checked 15 Customer reads, 15 Seller billing reads, 15 expected denials and 75 health probes. Fresh browser logins separate two rounds. Zero errors, window p95 22–28 ms and maximum 53 ms. Per-window and round latency checks, logout, restore and cleanup passed. This paced local workload leaves production capacity and device performance open. See [module notes](modules/operations.md).
+
 ## Phase 9 · Operations slice 11 — Isolated recovery-key custody rehearsal
 
 Run `node scripts/staging/custody.mjs` after local staging. A disposable custodian process returns only a public key, stores encrypted PKCS#8 locally and exits. A new process receives a random unlock secret via stdin, checks the recipient fingerprint and receipt, then restores the encrypted package. Wrong-secret denial and full recovery passed. The harness removes its test directory. This models separate roles under one Windows account. The harness controls the secret and receipt. Actual enrollment, separate access controls, independent fingerprint confirmation and operator-held recovery material remain pending. Never supply live material or import untrusted archives. See [module notes](modules/operations.md).

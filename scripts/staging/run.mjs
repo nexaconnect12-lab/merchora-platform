@@ -1,5 +1,5 @@
 import {announce} from './watch.mjs';
-import {load} from './load.mjs';
+import {load,sustain} from './load.mjs';
 import {monitor} from './monitor.mjs';
 import {recover} from './recovery.mjs';
 import {commerce} from './commerce.mjs';
@@ -20,9 +20,13 @@ try{
     if(restored.customerSubject!==customerSubject)throw Error('Customer subject changed');
     const result=await stack.http(sales.root+'/billing',{token:restored.owner});
     if(result.status!==200 || result.text!==sales.before)throw Error('Restored Seller access mismatch');
-    metrics=await load(stack,sales,customer,customerSubject,restored.owner,process.argv.includes('--extended'));
+    if(!process.argv.includes('--sustained'))metrics=await load(stack,sales,customer,customerSubject,restored.owner,process.argv.includes('--extended'));
     console.log('Fresh logins preserved Customer identity and Seller ownership after Keycloak replacement');
   });
+  if(process.argv.includes('--sustained')){
+    metrics=await sustain(stack,sales,customer,customerSubject,seller);
+    console.log('Sustained traffic passed '+metrics.requests+' requests in '+metrics.elapsedMs+' ms');
+  }
   success=true;
 } catch(error){
   console.error('Staging failed:',/^[a-zA-Z0-9 .-]{1,80}$/.test(error.message)?error.message:error.name);

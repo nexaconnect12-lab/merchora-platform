@@ -15,7 +15,7 @@ export function acceptable(result,expected=48){
 }
 
 // Fixed workload against the owned HTTPS client only. No URL or load parameters.
-export async function load(stack,sales,customer,subject,owner,extended=false){
+export async function load(stack,sales,customer,subject,owner,extended=false,sustained=false){
   const session=await login(stack,customer);
   const samples=[];
   try{
@@ -35,23 +35,25 @@ export async function load(stack,sales,customer,subject,owner,extended=false){
         }catch{ /* Record only a failed sample. */ }
         samples.push({ms:performance.now()-began,ok});
     }
-    if(extended){
+    if(extended||sustained){
+      const ticks=sustained?15:12;
+      const widths=sustained?[8,8,8,8,8]:[4,8,4];
       const phases=[];
-      for(const width of [4,8,4]){
+      for(const width of widths){
         const before=samples.length;
         const began=performance.now();
-        for(let tick=0;tick<12;tick++){
+        for(let tick=0;tick<ticks;tick++){
           const due=performance.now()+2000;
           await Promise.all(Array.from({length:width},(_,index)=>request(index+1)));
           await wait(Math.max(0,due-performance.now()));
         }
         const phase=summary(samples.slice(before),performance.now()-began);
         console.log('HTTPS phase '+JSON.stringify({width,...phase}));
-        verify(acceptable(phase,width*12),'Extended phase budget failed');
+        verify(acceptable(phase,width*ticks),'Extended phase budget failed');
         phases.push({width,...phase});
       }
       const result=summary(samples,performance.now()-start);
-      verify(acceptable(result,192),'Extended workload failed');
+      verify(acceptable(result,sustained?600:192),'Extended workload failed');
       return {...result,phases};
     }
     await Promise.all(Array.from({length:4},async(_,worker)=>{
@@ -62,4 +64,17 @@ export async function load(stack,sales,customer,subject,owner,extended=false){
     verify(acceptable(result),'Local load budget failed');
     return result;
   }finally{await session.end();}
+}
+
+export async function sustain(stack,sales,customer,subject,seller){
+  const start=performance.now();
+  const rounds=[];
+  for(let i=0;i<2;i++){
+    const owner=await login(stack,seller);
+    rounds.push(await load(stack,sales,customer,subject,owner,false,true));
+  }
+  const elapsedMs=Math.round(performance.now()-start);
+  verify(elapsedMs>=299000&&elapsedMs<=360000,'Sustained duration outside budget');
+  return {requests:rounds.reduce((n,r)=>n+r.requests,0),errors:rounds.reduce((n,r)=>n+r.errors,0),
+    elapsedMs,rounds};
 }
