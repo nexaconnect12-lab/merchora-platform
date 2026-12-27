@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · P9-C6 — Seller beta and Customer feedback preparation
+
+The private local packet covers Seller setup on mobile, draft review on Seller web and debug-only Customer shopping. Both synthetic journeys exercise consent, withdrawal, incident stops and retest routing. See docs/testing/private-beta.md. No participants were contacted and no trial observations were retained. Human acceptance and launch remain pending. See [module notes](modules/operations.md).
+
 ## Phase 9 · P9-C5 — TestFlight and store preparation
 
 Six frozen-source packets cover Seller and Customer across TestFlight, App Store and Google Play. See docs/deployment/store-preparation.md for local regeneration and review. Shared source icons need branding review. Signed artifacts, device acceptance, disclosures and distribution authorization remain pending. No upload, invitation or publication occurred. See [module notes](modules/operations.md).

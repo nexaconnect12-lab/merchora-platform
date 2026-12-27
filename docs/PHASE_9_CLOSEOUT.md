@@ -42,7 +42,7 @@ Run `node scripts/release/freeze.mjs --verify <trusted-manifest-sha256>` with th
 
 ## P9-C6 · Run consented trials and retests
 
-**Product owner.** Synthetic workflows exist. Obtain separate outreach and consent approval before recruiting. Follow the [beta protocol](testing/private-beta.md). Record Seller onboarding and Customer shopping outcomes, consent withdrawal handling, anonymized feedback, triage owners and regression retests. Stop for access or privacy incidents. Exit with both trial reports accepted and blockers resolved.
+**Product owner.** Frozen-source moderator guides and synthetic consent, withdrawal and triage rehearsals are prepared. Customer shopping remains debug-only. Actual cohort activity and both reports are pending. Obtain separate outreach and consent approval before recruiting. Follow the [beta protocol](testing/private-beta.md). Record Seller onboarding and Customer shopping outcomes, consent withdrawal handling, anonymized feedback, triage owners and regression retests. Stop for access or privacy incidents. Exit with both trial reports accepted and blockers resolved.
 
 ## P9-C7 · Decide and verify launch
 
