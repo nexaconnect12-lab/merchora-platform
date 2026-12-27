@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · Operations slice 13 — Independent security assessment preparation
+
+Run `node scripts/release/security.mjs` from a clean checkout for a local revision-bound inventory of dependency inputs and evidence references. The assessment guide in docs/security/phase-9-assessment.md defines review boundaries, evidence handling, findings and retests. Eight release tests passed. All nine controls await review and all eleven release gates remain pending. No evidence transfer, publication or paid AI. See [module notes](modules/operations.md).
+
 ## Phase 9 · Operations slice 12 — Sustained private HTTPS workload
 
 Run `pwsh -File scripts/test-staging.ps1 -Sustained` on local staging. Ten 30-second windows with eight concurrent requests per batch passed 1,200 requests in 302.592 seconds. Each window checked 15 Customer reads, 15 Seller billing reads, 15 expected denials and 75 health probes. Fresh browser logins separate two rounds. Zero errors, window p95 22–28 ms and maximum 53 ms. Per-window and round latency checks, logout, restore and cleanup passed. This paced local workload leaves production capacity and device performance open. See [module notes](modules/operations.md).
