@@ -15,3 +15,7 @@ Seller confirmation keeps the initial unpaid deadline. Only the buyer may accept
 ## Phase 11 · Slice 3 — Stock counts and reconciliation
 
 Seller-confirmed absolute physical counts use exact stock revisions, atomic batches and immutable history. Counts below reserved quantities expose a shortage, preserve commitments and block new holds and fulfillment until corrected. Release and mock refunds remain possible. Reconciliation compares opening stock plus adjustments less shipped units with physical stock, and held units with active orders. Tests covered failed batches and simultaneous counts and checkout. Next validate the combined scenario.
+
+## Phase 11 · Slice 4 — Net stock across simulated channels
+
+A single locked projection supplies all ready-stock variants and a monotonic version to the existing isolated channel simulation. Tests verified two channels after holds, cancellation, expiry and physical corrections, including delayed snapshot rejection. No marketplace calls were made. Next add the loopback interactive simulator.
