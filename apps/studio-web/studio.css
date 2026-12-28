@@ -55,3 +55,11 @@ button:disabled{cursor:not-allowed}
 #ar p,#ar label{font-size:14px;margin:8px 0}
 #ar input[type=range]{accent-color:#154638;padding:0;margin:3px 0}
 #ar button{font-size:14px;padding:10px}
+#fitting{width:min(760px,94vw);max-width:94vw;padding:20px}
+.fitGrid{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
+#portrait{display:block;width:100%;max-width:40vh;margin:0 auto 10px;border-radius:18px}
+#fitting label,#fitting p{margin:6px 0;font-size:14px}
+#fitting input,#fitting select{padding:5px;margin:2px 0;accent-color:#154638}
+#fitting button{font-size:14px;padding:10px}
+#compareFit{display:block;margin:auto}
+@media(max-width:600px){.fitGrid{grid-template-columns:1fr;gap:6px}#portrait{max-width:26vh}#fitting h2{font-size:24px;margin-bottom:8px}}

@@ -1,3 +1,4 @@
+import {setupTryOn} from './try-on.mjs';
 import {setupAR} from './ar.mjs';
 import {reconstruct,drawModel,obj} from './reconstruct.mjs';
 import {sequence,angle,step,complete,place} from './spin.mjs';
@@ -371,3 +372,4 @@ $('saveModel').onclick=async()=>{
   finally{busy=$('model').inert=false;}
 };
 setupAR(()=>mesh);
+setupTryOn();

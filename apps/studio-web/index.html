@@ -19,7 +19,8 @@
 <fieldset><legend>Project photos</legend>
 <p>First photo is primary. Add up to six JPEG, PNG or WebP files, 4 MB each.</p>
 <label class="picker">Add photos<input id="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
-<div id="strip"></div></fieldset>
+<div id="strip"></div>
+<button type="button" id="tryOn">Virtual try-on</button></fieldset>
 <fieldset id="turn"><legend>360° photography</legend>
 <p>Keep the camera still. Start at the front and rotate clockwise by <b id="delta"></b> each time. Use matching dimensions and lighting.</p>
 <label>Views per turn<select id="count"><option>12</option><option>24</option></select></label>
@@ -79,5 +80,22 @@
 <label>Relative size<input id="zoom" type="range" min="40" max="180" value="100"></label>
 <label>Rotate model<input id="turnAR" type="range" min="-180" max="180" value="32"></label>
 <div class="actions"><button id="resetAR" class="quiet">Reset placement</button><button id="closeAR">Close AR</button></div>
+</dialog>
+<dialog id="fitting" aria-labelledby="fitTitle">
+<small>PRIVATE STUDIO · ILLUSTRATED PREVIEW</small>
+<h2 id="fitTitle">Virtual try-on</h2>
+<div class="fitGrid">
+<div><canvas id="portrait" width="480" height="540" aria-label="Illustrated accessory preview"></canvas>
+<button class="quiet" id="compareFit">Show without</button></div>
+<div>
+<label>Portrait<select id="person"><option value="oval">Oval</option><option value="broad">Broad</option><option value="narrow">Narrow</option></select></label>
+<label>Accessory<select id="kind"><option value="glasses">Eyewear</option><option value="earrings">Earrings</option><option value="necklace">Necklace</option></select></label>
+<label>Size<input id="fitScale" type="range" min="60" max="150" value="100"></label>
+<label>Horizontal<input id="fitX" type="range" min="-40" max="40" value="0"></label>
+<label>Vertical<input id="fitY" type="range" min="-40" max="40" value="0"></label>
+<label>Rotation<input id="fitAngle" type="range" min="-30" max="30" value="0"></label>
+</div></div>
+<p>Generated portraits only. Appearance preview without physical sizing. Adjustments disappear on close.</p>
+<div class="actions"><button class="quiet" id="fitReset">Reset fit</button><button id="fitClose">Close try-on</button></div>
 </dialog>
 </main><footer>Encrypted local storage · Private development preview</footer></body></html>
