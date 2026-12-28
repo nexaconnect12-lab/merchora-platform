@@ -30,6 +30,10 @@
 <p>Up to 4 MB each. Only previews up to 720 px are saved. Save project to keep your progress.</p>
 <button type="button" class="quiet" id="clearView">Remove angle</button>
 <button id="watch" type="button" disabled>Review full turn</button>
+<h3>Reconstruct 3D shape</h3>
+<p>Save a full turn first. Use a level, centered camera with little perspective, a white or clear backdrop and no shadows. Keep the object inside the frame.</p>
+<label>Background removal<select id="threshold"><option value="24">Light</option><option selected value="48">Standard</option><option value="80">Strong</option></select></label>
+<button type="button" id="buildMesh" disabled>Build 3D model</button>
 <p role="alert" id="spinError"></p></fieldset>
 <div class="actions"><button id="save">Save project</button><button class="quiet" id="review" type="button" disabled>Review export</button></div></form></section>
 <p role="status" id="status"></p>
@@ -53,4 +57,14 @@
 <label class="consent"><input type="checkbox" id="agreeSpin"> Export an unencrypted ZIP of previews and angles.</label>
 <div class="actions"><button id="spinZip" disabled>Download turn</button><button class="quiet" id="done">Close</button></div>
 <p id="spinIssue" role="alert"></p></dialog>
+<dialog id="model" aria-labelledby="modelTitle">
+<small>LOCAL VISUAL HULL</small><h2 id="modelTitle">Shape review</h2>
+<canvas width="560" height="560" id="surface" aria-label="Reconstructed 3D surface"></canvas>
+<label>Rotate<input type="range" id="yaw" min="-180" max="180" value="32"></label>
+<label>Tilt<input type="range" id="tilt" min="-90" max="90" value="22"></label>
+<p id="stats"></p>
+<p>Approximate outer shape only. Hidden recesses may be filled. No texture or physical scale.</p>
+<label class="consent"><input type="checkbox" id="agreeModel"> Download an unencrypted OBJ file.</label>
+<div class="actions"><button id="saveModel" disabled>Download OBJ</button><button class="quiet" id="closeModel">Close</button></div>
+<p role="alert" id="modelIssue"></p></dialog>
 </main><footer>Encrypted local storage · Private development preview</footer></body></html>

@@ -9,3 +9,7 @@ A 48³ orthographic visual hull intersects clockwise binary silhouettes and emit
 ## Phase 15 · Slice 2 — Local silhouette extraction
 
 Decode matching 48–720 px Studio previews over white, pad to a square without stretching and apply a selectable color difference threshold. Eight tests passed including a generated browser turn with white and transparent backgrounds. No original files or remote image requests.
+
+## Phase 15 · Slice 3 — Interactive mesh review and local OBJ
+
+Save a complete turn, choose background removal strength and build the model. Rotate and tilt the in-memory geometry. Download requires unencrypted export consent and the same saved workspace revision. Eight Studio tests passed including generated image import, 360 px review, changed canvas pixels and OBJ index validation.

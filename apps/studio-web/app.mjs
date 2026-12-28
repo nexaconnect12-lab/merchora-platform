@@ -1,3 +1,4 @@
+import {reconstruct,drawModel,obj} from './reconstruct.mjs';
 import {sequence,angle,step,complete,place} from './spin.mjs';
 import {spinView} from './photos.mjs';
 let cursor=0;
@@ -30,6 +31,7 @@ function switchProject(item){
   cursor=0;
   drawSpin();
   drawPhotos();
+  $('buildMesh').disabled=!complete(active.spin??[]);
   $('review').disabled=!active.photos.length;
   dirty=false;
   note('');
@@ -37,6 +39,7 @@ function switchProject(item){
 }
 function changed(){
   dirty=true;
+  $('buildMesh').disabled=true;
   $('review').disabled=true;
   $('state').textContent='UNSAVED CHANGES';
   note('');
@@ -319,4 +322,50 @@ $('spinZip').onclick=async()=>{
     $('viewer').close();
   }catch(error){$('spinIssue').textContent=error.message;}
   finally{busy=$('viewer').inert=false;}
+};
+
+let mesh;
+function paintMesh(){
+  if(mesh)drawModel($('surface'),mesh,Number($('yaw').value),Number($('tilt').value));
+}
+$('yaw').oninput=$('tilt').oninput=paintMesh;
+$('buildMesh').onclick=async()=>{
+  if(busy||dirty||!complete(active.spin??[]))return;
+  busy=$('editor').inert=true;
+  $('spinError').textContent='Reconstructing…';
+  try{
+    mesh=await reconstruct(active.spin,Number($('threshold').value));
+    if((await transact(db))?.revision!==record.revision)throw Error('Workspace changed. Lock and reopen.');
+    $('stats').textContent=mesh.vertices.length+' vertices · '+mesh.faces.length+' faces · '+
+      Math.floor(mesh.fit*100)+'% minimum silhouette coverage';
+    $('yaw').value=32;
+    $('tilt').value=22;
+    paintMesh();
+    $('agreeModel').checked=false;
+    $('saveModel').disabled=true;
+    $('modelIssue').textContent=$('spinError').textContent='';
+    $('model').showModal();
+  }catch(error){mesh=null;$('spinError').textContent=error.message;}
+  finally{busy=$('editor').inert=false;}
+};
+$('agreeModel').onchange=()=>$('saveModel').disabled=!$('agreeModel').checked;
+$('closeModel').onclick=()=>$('model').close();
+$('model').oncancel=e=>{if(busy)e.preventDefault();};
+$('model').onclose=()=>{
+  mesh=null;
+  $('surface').getContext('2d').clearRect(0,0,560,560);
+};
+$('saveModel').onclick=async()=>{
+  if(busy||dirty||!mesh||!$('model').open||!$('agreeModel').checked)return;
+  busy=$('model').inert=true;
+  try{
+    if((await transact(db))?.revision!==record.revision)throw Error('Workspace changed. Lock and reopen.');
+    const link=document.createElement('a');
+    link.download='merchora-shape.obj';
+    link.href=URL.createObjectURL(new Blob([obj(mesh)],{type:'text/plain'}));
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    $('model').close();
+  }catch(error){$('modelIssue').textContent=error.message;}
+  finally{busy=$('model').inert=false;}
 };

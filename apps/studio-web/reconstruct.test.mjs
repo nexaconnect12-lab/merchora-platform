@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -37,4 +38,39 @@ test('local turntable images yield a non-flat mesh without changing previews',as
     views[0].preview='/invalid';
     await reconstruct(views);
   },frames),/Local previews only/);
+  const pass='isolated-shape-15';
+  await page.fill('#pass',pass);
+  await page.fill('#confirm',pass);
+  await page.click('#enter');
+  await page.fill('#name','Private fixture');
+  await page.setInputFiles('#batch',frames.map(({preview},i)=>({
+    name:'test-'+i+'.png',mimeType:'image/png',buffer:Buffer.from(preview.split(',')[1],'base64')})));
+  await page.waitForSelector('#watch:enabled');
+  assert.ok(await page.isDisabled('#buildMesh'));
+  await page.click('#save');
+  await page.click('#buildMesh');
+  await page.waitForSelector('#model[open]');
+  assert.match(await page.textContent('#stats'),/minimum silhouette coverage/);
+  assert.ok(await page.isDisabled('#saveModel'));
+  const pixels=()=>page.evaluate(()=>document.querySelector('#surface').toDataURL());
+  const original=await pixels();
+  await page.locator('#yaw').press('End');
+  await page.locator('#tilt').press('Home');
+  assert.notEqual(await pixels(),original);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.check('#agreeModel');
+  const [download]=await Promise.all([page.waitForEvent('download'),page.click('#saveModel')]);
+  const text=readFileSync(await download.path(),'utf8');
+  assert.ok(!text.includes('Private fixture'));
+  const rows=text.trim().split('\n');
+  const vertices=rows.filter(s=>s.startsWith('v '));
+  const faces=rows.filter(s=>s.startsWith('f '));
+  assert.ok(vertices.length>100&&faces.length>100);
+  for(const row of faces){
+    const ids=row.split(' ').slice(1).map(Number);
+    assert.equal(new Set(ids).size,4);
+    assert.ok(ids.every(i=>Number.isInteger(i)&&i>=1&&i<=vertices.length));
+  }
+  await page.fill('#description','Unsaved');
+  assert.ok(await page.isDisabled('#buildMesh'));
 });

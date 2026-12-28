@@ -44,3 +44,9 @@ button:disabled{cursor:not-allowed}
 #spinImage{display:block;width:100%;height:min(36vh,340px);background:#f1efe6;object-fit:contain;cursor:grab;touch-action:pan-y;border-radius:14px}
 #viewer button{padding:10px;font-size:14px}
 #viewer p{margin:8px 0;font-size:14px}
+#surface{display:block;width:100%;max-width:38vh;margin:auto;border-radius:14px}
+#model{width:460px}
+#model label{margin:8px 0}
+#model input[type=range]{accent-color:#154638;padding:0}
+#model p{margin:8px 0;font-size:14px}
+#modelIssue{color:#963e1a}

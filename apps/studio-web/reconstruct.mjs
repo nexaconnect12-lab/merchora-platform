@@ -30,3 +30,42 @@ export async function reconstruct(frames,threshold=48){
   }
   return carve(masks);
 }
+
+export function drawModel(canvas,mesh,yaw,tilt){
+  const ctx=canvas.getContext('2d');
+  const a=yaw*Math.PI/180,b=tilt*Math.PI/180;
+  const points=mesh.vertices.map(([x,y,z])=>{
+    const depth=x*Math.sin(a)+z*Math.cos(a);
+    return [x*Math.cos(a)-z*Math.sin(a),y*Math.cos(b)-depth*Math.sin(b),
+      y*Math.sin(b)+depth*Math.cos(b)];
+  });
+  ctx.fillStyle='#f1efe6';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  const scale=canvas.width*0.56;
+  const sorted=[];
+  for(const face of mesh.faces){
+    const corners=face.map(i=>points[i]);
+    const [p,q,r]=corners;
+    const u=q.map((v,i)=>v-p[i]),v=r.map((v,i)=>v-p[i]);
+    const nz=u[0]*v[1]-u[1]*v[0];
+    if(nz<=0)continue;
+    const nx=u[1]*v[2]-u[2]*v[1],ny=u[2]*v[0]-u[0]*v[2];
+    const light=Math.max(0,(-0.4*nx+0.7*ny+0.5*nz)*size*size);
+    sorted.push({corners,light,z:p[2]+r[2]});
+  }
+  sorted.sort((a,b)=>a.z-b.z);
+  for(const {corners,light} of sorted){
+    ctx.beginPath();
+    for(const [x,y] of corners)ctx.lineTo(canvas.width/2+x*scale,canvas.height/2-y*scale);
+    ctx.closePath();
+    ctx.fillStyle=ctx.strokeStyle='hsl(163 34% '+(21+light*45)+'%)';
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+export function obj(mesh){
+  return ['# Merchora visual hull, unit frame, Y up',
+    ...mesh.vertices.map(p=>'v '+p.join(' ')),
+    ...mesh.faces.map(f=>'f '+f.map(i=>i+1).join(' '))].join('\n')+'\n';
+}
