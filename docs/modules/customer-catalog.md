@@ -9,3 +9,7 @@ Use the existing persisted PreviewOrders creator with a deterministic UUIDv8 fro
 ## Slice 2 · Authenticated private catalog
 
 CustomerShopping is off by default. Development or Staging only, Mode Isolated, one configured Tenant, Store, SellerIssuer, SellerSubject and explicit Subjects list. GET /api/customer/catalog uses the dedicated Customer scheme, first Seller page and THB only. Scoped offer handles, public-facing fields and authorized thumbnails only. 22 focused checks passed.
+
+## Slice 3 · Persistent signed order workflow
+
+GET and POST /api/customer/orders and POST /api/customer/transition use the same scoped principal. Explicitly confirmed orders bind the buyer, original offer, amount and quantities. Exact retries survive a full API restart. Only revision-matched accept and cancel are available to buyers. History includes a read-only event timeline. 23 focused tests passed with disposable SQLite and signed tokens.

@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using Merchora.Application;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
@@ -11,7 +13,7 @@ namespace Merchora.Tests;
 
 public sealed partial class MerchandisingTests
 {
-    private static Fixture Shopping(RSA key)=>new(b=>{
+    private static Fixture Shopping(RSA key,string? path=null)=>new(b=>{
         b.UseSetting("CustomerIdentity:Issuer",CustomerAuthenticationTests.Issuer);
         b.UseSetting("CustomerShopping:Mode","Isolated");
         b.UseSetting("CustomerShopping:Tenant",ApiFactory.Tenant.ToString());
@@ -22,7 +24,7 @@ public sealed partial class MerchandisingTests
         b.UseSetting("CustomerShopping:Subjects:1","bob");
         b.ConfigureServices(s=>s.AddHttpClient("customer-metadata")
             .ConfigurePrimaryHttpMessageHandler(()=>new CustomerAuthenticationTests.Documents(key)));
-    });
+    },path);
 
     private static HttpClient Shopper(Fixture f,RSA key,string subject)
     {
@@ -68,5 +70,57 @@ public sealed partial class MerchandisingTests
         Assert.NotEqual(await Pin(alice),await Pin(bob));
         await f.Revoke();
         Assert.Equal(HttpStatusCode.Forbidden,(await alice.GetAsync(CatalogRoute)).StatusCode);
+    }
+
+    [Fact]
+    public async Task AuthenticatedOrdersPersistAfterHostRestartAndFollowSellerStatus()
+    {
+        var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".sqlite");
+        using var key=RSA.Create(2048);
+        const string route="/api/customer/orders",change="/api/customer/transition";
+        var id=Guid.NewGuid();
+        string handle;
+        long cents;
+        object Buy(string pin,long cost,bool confirmed=true)=>new {id,address="Demo home",confirmed,
+            lines=new[]{new {id=pin,cents=cost,quantity=2}}};
+        try
+        {
+            await using(var f=Shopping(key,path))
+            {
+                await PrepareRequest(f);
+                using var alice=Shopper(f,key,"alice");
+                using var bob=Shopper(f,key,"bob");
+                var item=(await alice.GetFromJsonAsync<JsonElement>(CatalogRoute)).GetProperty("products")[0].GetProperty("options")[0];
+                handle=item.GetProperty("id").GetString()!;
+                cents=item.GetProperty("cents").GetInt64();
+                Assert.Equal(HttpStatusCode.Conflict,(await bob.PostAsJsonAsync(route,Buy(handle,cents))).StatusCode);
+                Assert.Equal(HttpStatusCode.BadRequest,(await alice.PostAsJsonAsync(route,Buy(handle,cents,false))).StatusCode);
+                Assert.Equal(HttpStatusCode.Conflict,(await alice.PostAsJsonAsync(route,Buy(handle,cents+1))).StatusCode);
+                (await alice.PostAsJsonAsync(route,Buy(handle,cents))).EnsureSuccessStatusCode();
+                (await f.Client.PostAsJsonAsync(f.Root+"/catalog/rehearsals/decision",
+                    new OrderDecision(id,1,"reserve",true))).EnsureSuccessStatusCode();
+            }
+            await using var reopened=Shopping(key,path);
+            using var owner=Shopper(reopened,key,"alice");
+            using var stranger=Shopper(reopened,key,"bob");
+            Assert.Equal(HttpStatusCode.Unauthorized,(await reopened.Client.GetAsync(route)).StatusCode);
+            Assert.Empty((await stranger.GetFromJsonAsync<JsonElement>(route)).GetProperty("orders").EnumerateArray());
+            var replay=await owner.PostAsJsonAsync(route,Buy(handle,cents));
+            replay.EnsureSuccessStatusCode();
+            var receipt=Assert.Single((await replay.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("orders").EnumerateArray());
+            Assert.Equal(id,receipt.GetProperty("id").GetGuid());
+            Assert.Equal("Accepted",receipt.GetProperty("status").GetString());
+            object Move(string action,int revision)=>new {id,action,revision,confirmed=true};
+            Assert.Equal(HttpStatusCode.Conflict,(await stranger.PostAsJsonAsync(change,Move("cancel",2))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest,(await owner.PostAsJsonAsync(change,Move("pay",2))).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict,(await owner.PostAsJsonAsync(change,Move("cancel",1))).StatusCode);
+            (await owner.PostAsJsonAsync(change,Move("cancel",2))).EnsureSuccessStatusCode();
+            reopened.Client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+            var desk=await reopened.Client.GetFromJsonAsync<OrderDesk>(reopened.Root+"/catalog/rehearsals");
+            Assert.Equal("Cancelled",Assert.Single(desk!.Orders).Status);
+            await reopened.Revoke();
+            Assert.Equal(HttpStatusCode.Forbidden,(await owner.GetAsync(route)).StatusCode);
+        }
+        finally{File.Delete(path);}
     }
 }

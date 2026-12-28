@@ -135,6 +135,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public bool ValidateJwt { get; init; }
     public bool SeedStore { get; init; }
+    internal string? ShoppingDatabase {get;set;}
     internal Action<IWebHostBuilder>? Shopping {get;set;}
     public bool RecordMigrations { get; init; } = true;
     public HttpMessageHandler? IdentityHandler { get; init; }
@@ -143,6 +144,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     private readonly SqliteConnection connection = new("Data Source=:memory:");
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        if(ShoppingDatabase!=null)connection.ConnectionString=new SqliteConnectionStringBuilder{
+            DataSource=ShoppingDatabase,Pooling=false}.ToString();
         connection.Open();
         Shopping?.Invoke(builder);
         builder.UseEnvironment("Development");
@@ -177,7 +180,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         var host = base.CreateHost(builder);
         using var scope = host.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        db.Database.EnsureCreated();
+        if(!db.Database.EnsureCreated()&&ShoppingDatabase!=null)return host;
         if (RecordMigrations)
         {
             // SQLite fixtures model the migrated metadata; PostgreSQL migration execution is covered by live tests.
