@@ -1,0 +1,9 @@
+# Phase 11 · Advanced Commerce
+
+Private isolated .NET order rehearsal using existing StoreScope, ShopItem, PreviewRequest, PreviewReceipt and CommandReceipt contracts. Use generated store, grants and stock only. The host supplies trusted issuer and subject identities. The fixture is in memory, guarded by one lock per store instance. No production registration, shared data, publication, live payment, settlement, notification or paid AI. Phase 9 remains on HOLD.
+
+Run `dotnet test tests/Merchora.Tests -c Release --no-restore --filter FullyQualifiedName~OrderSandboxTests` with restored dependencies. A fresh instance starts a separate simulation. Do not seed from a catalog projection already reduced by these same holds.
+
+## Phase 11 · Slice 1 — Atomic inventory reservations
+
+Generated single-store checkout verifies every line, price, currency, listing and variant before taking any units. The initial test policy holds ready stock for 15 minutes and expires it on the next scoped interaction. Pre-orders do not reserve. Scoped exact operation replay cannot extend a hold. Sixteen concurrent requests for one unit produced one winner. Next implement the actor-specific lifecycle.

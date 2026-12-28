@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 11 · Slice 1 — Atomic inventory reservations
+
+Generated single-store checkout verifies every line, price, currency, listing and variant before taking any units. The initial test policy holds ready stock for 15 minutes and expires it on the next scoped interaction. Pre-orders do not reserve. Scoped exact operation replay cannot extend a hold. Sixteen concurrent requests for one unit produced one winner. Next implement the actor-specific lifecycle. See [module notes](modules/advanced-commerce.md).
+
 ## Phase 10 · Slice 4 — Standalone Studio acceptance
 
 The owner-approved private scope passed offline project and photo recovery after Chromium restart, incorrect passphrase denial, 360-pixel layout and local export checks. Three Studio, 124 Seller web and 34 release tests passed. See docs/PHASE_10_ACCEPTANCE.md. Connected services, native apps, sync and public release remain separate. Phase 9 stays on HOLD. Select the next expansion scope with the owner. See [module notes](modules/standalone-studio.md).
