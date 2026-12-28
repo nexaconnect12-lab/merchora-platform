@@ -20,7 +20,11 @@ public sealed record PreviewLine(RequestedLine Input,string Title,string Size,st
 public sealed record OrderEvent(string Status,DateTimeOffset At);
 public sealed record PreviewReceipt(Guid Id,int Revision,string Address,string Mode,string Status,PreviewLine[] Lines,
     decimal Total,string Currency,OrderEvent[] History,string Tracking="",decimal? Quote=null,bool Mine=false,
-    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? HoldUntil=null);
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? HoldUntil=null)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ReservedCheckout {get;init;}
+}
 public sealed record OrderDesk(bool CanConfirm,PreviewReceipt[] Orders);
 public interface IPreviewOrders
 {

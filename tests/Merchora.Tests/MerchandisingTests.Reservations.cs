@@ -2,6 +2,8 @@ using Merchora.Application;
 using Merchora.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
+using System.Net;
+using System.Net.Http.Json;
 
 namespace Merchora.Tests;
 
@@ -50,5 +52,42 @@ public sealed partial class MerchandisingTests
         Assert.Equal(1,await Free());
         Assert.Equal(SourceResult.Saved,await store.Submit(studio,alice,a,default));
         Assert.Equal("Expired",(await Read()).Status);
+    }
+
+    [Fact]
+    public async Task ShortageStopsDispatchAndRecountCannotDoubleChargeShipment()
+    {
+        await using var f=new Fixture();
+        var request=await PrepareRequest(f);
+        using var services=f.Factory.Services.CreateScope();
+        var studio=Assert.IsType<Studio>(services.ServiceProvider.GetRequiredService<IPreviewOrders>());
+        var store=new CustomerStore(ApiFactory.Tenant,ApiFactory.Store,new("test-issuer","member"));
+        Assert.Equal(SourceResult.Saved,await store.Submit(studio,new("buyer","one"),request,default));
+        Task<HttpStatusCode> Step(int revision,string action)=>f.Post(f.Root+"/catalog/rehearsals/decision",
+            new OrderDecision(request.Id,revision,action,true,Tracking:action=="ship"?"TEST-002":""));
+        var pin=(await f.View()).Verification;
+        Task<HttpStatusCode> Count(int rev,int quantity)=>f.Post(f.Path+"/stock",
+            new CountStock(f.Variant.Id,1,1,rev,quantity,true,pin));
+        Assert.Equal(HttpStatusCode.OK,await Step(1,"reserve"));
+        Assert.Equal(HttpStatusCode.OK,await Count(1,1));
+        Assert.Equal(HttpStatusCode.Conflict,await Step(2,"pay"));
+        Assert.Equal(HttpStatusCode.OK,await Count(2,3));
+        Assert.Equal(HttpStatusCode.OK,await Step(2,"pay"));
+        Assert.Equal(HttpStatusCode.OK,await Step(3,"pack"));
+        Assert.Equal(HttpStatusCode.OK,await Count(3,0));
+        Assert.Equal(HttpStatusCode.Conflict,await Step(4,"ship"));
+        Assert.Equal(HttpStatusCode.OK,await Count(4,3));
+        Assert.Equal(HttpStatusCode.OK,await Step(4,"ship"));
+        Assert.Equal(HttpStatusCode.Conflict,await Step(4,"ship"));
+        Assert.Equal(HttpStatusCode.OK,await Step(5,"deliver"));
+        var item=(await f.View()).Variants.Single();
+        Assert.Equal(1,item.VerifiedQuantity);
+        Assert.Equal(2,item.Stock!.Dispatched);
+        Assert.Equal(6,item.Stock.Revision);
+        Assert.Equal(HttpStatusCode.Conflict,await Count(5,3));
+        Assert.Equal(HttpStatusCode.OK,await Count(6,4));
+        var counted=(await f.View()).Variants.Single();
+        Assert.Equal(4,counted.VerifiedQuantity);
+        Assert.Equal(0,counted.Stock!.Dispatched);
     }
 }

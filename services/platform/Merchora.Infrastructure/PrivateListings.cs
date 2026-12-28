@@ -23,7 +23,9 @@ public sealed partial class Studio
             var binding=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
                 tenant,store,draft,DraftRevision=revision,product.Id,ProductRevision=product.Revision,conversion.VariantRevision,conversion.ApprovedPhoto,
                 channel,source?.SourceRevision,Shop=source?.Shop.Id,ShopRevision=source?.Shop.Revision,check,
-                Items=active.Select((v,index)=>new {v.Id,v.Revision,v.VerifiedQuantity,Stock=v.Stock?.Revision,
+                Items=active.Select((v,index)=>new {v.Id,v.Revision,
+                    VerifiedQuantity=v.VerifiedQuantity>0?v.VerifiedQuantity+(v.Stock?.Dispatched??0):0,
+                    Stock=v.Stock?.CountRevision??v.Stock?.Revision,
                     Price=v.Price?.Revision,Quote=prices[index]?.Revision})
             })));
             string? blocker=product.Archived?"Restore the product first.":

@@ -92,7 +92,7 @@ public sealed partial class Studio : IPreviewOrders
         if(await orders.CountAsync(ct)>=100 || await CheckRequest(actor,tenant,store,request,ct) is not {} receipt)
             return SourceResult.Conflict;
         if(requester!=null && receipt.Mode=="ready-stock")
-            receipt=receipt with {HoldUntil=receipt.History[0].At.AddMinutes(15)};
+            receipt=receipt with {ReservedCheckout=true,HoldUntil=receipt.History[0].At.AddMinutes(15)};
         db.Add(new PreviewOrder{TenantId=tenant,StoreId=store,Creator=(requester??editor.UserProfileId),Id=request.Id,
             Revision=1,RequestJson=json,ReceiptJson=JsonSerializer.Serialize(receipt)});
         await db.SaveChangesAsync(ct);
@@ -100,14 +100,42 @@ public sealed partial class Studio : IPreviewOrders
         return SourceResult.Saved;
     }
 
-    private async Task<Dictionary<Guid,int>> Allocated(Guid tenant,Guid store,CancellationToken ct,Guid? exclude)
+    private async Task<Dictionary<(Guid Draft,Guid Variant),int>> Allocated(Guid tenant,Guid store,CancellationToken ct,Guid? exclude)
     {
         var all=await Orders(tenant,store).AsNoTracking().ToArrayAsync(ct);
         var now=InventoryNow();
         return all.Where(o=>o.Id!=exclude).Select(o=>Effective(o.Read(),now)).Where(r=>r.Mode=="ready-stock" &&
             (r.HoldUntil!=null ||
-            r.Status is "Paid (mock)" or "Accepted" or "Packing" or "Shipped" or "Delivered"))
-            .SelectMany(r=>r.Lines).GroupBy(l=>l.Input.Variant).ToDictionary(g=>g.Key,g=>g.Sum(l=>l.Input.Quantity));
+            r.Status is "Paid (mock)" or "Accepted" or "Packing" ||
+             (!r.ReservedCheckout && r.Status is "Shipped" or "Delivered")))
+            .SelectMany(r=>r.Lines).GroupBy(l=>(l.Input.Draft,l.Input.Variant)).ToDictionary(g=>g.Key,g=>g.Sum(l=>l.Input.Quantity));
+    }
+
+    private async Task<bool> CheckHeldStock(IdentityKey actor,Guid tenant,Guid store,PreviewReceipt receipt,
+        bool dispatch,CancellationToken ct)
+    {
+        var allocated=await Allocated(tenant,store,ct,null);
+        var changes=new List<(ProductVariant Row,InventoryItem Next)>();
+        foreach(var group in receipt.Lines.GroupBy(l=>l.Input.Draft).OrderBy(g=>g.Key))
+        {
+            if(await LockSourcing(actor,tenant,store,group.Key,ct)==null||
+                await LoadWorkspace(actor,tenant,store,group.Key,ct) is not {} view)return false;
+            foreach(var line in group.Select(l=>l.Input))
+            {
+                var item=view.Variants.SingleOrDefault(v=>v.Id==line.Variant);
+                if(item?.Stock is not {} stock||item.VerifiedQuantity<line.Quantity||
+                    item.VerifiedQuantity<allocated.GetValueOrDefault((line.Draft,line.Variant)))return false;
+                if(!dispatch)continue;
+                if(stock.Revision==int.MaxValue)return false;
+                var row=await Options(tenant,store,group.Key).AsTracking().SingleAsync(v=>v.Id==line.Variant,ct);
+                if(row.Stock!=stock)return false;
+                changes.Add((row,stock with {CountRevision=stock.CountRevision??stock.Revision,
+                    Revision=stock.Revision+1,Quantity=stock.Quantity-line.Quantity,
+                    Dispatched=stock.Dispatched+line.Quantity}));
+            }
+        }
+        foreach(var (row,next) in changes)row.Stock=next;
+        return true;
     }
 
     public Task<SourceResult> Decide(IdentityKey actor,Guid tenant,Guid store,OrderDecision decision,CancellationToken ct) =>
@@ -152,6 +180,9 @@ public sealed partial class Studio : IPreviewOrders
             var request=JsonSerializer.Deserialize<PreviewRequest>(row.RequestJson)!;
             if(await CheckRequest(actor,tenant,store,request,ct,row.Id)==null) return SourceResult.Conflict;
         }
+        if(ready && status is ("Paid (mock)" or "Packing" or "Shipped") &&
+            !await CheckHeldStock(actor,tenant,store,receipt,status=="Shipped"&&receipt.ReservedCheckout,ct))
+            return SourceResult.Conflict;
         var now=InventoryNow();
         if(receipt.HoldUntil<=now)return SourceResult.Conflict;
         row.Revision++;

@@ -3,7 +3,14 @@ using System.Text.Json.Serialization;
 namespace Merchora.Application;
 
 public sealed record StockPin(Guid ShopId,int LinkRevision,int AvailabilityRevision);
-public sealed record InventoryItem(int Revision,int Quantity,long CountedAt,int VariantRevision,StockPin? Pin);
+public sealed record InventoryItem(int Revision,int Quantity,long CountedAt,int VariantRevision,StockPin? Pin)
+{
+    // Keep the verified count pin separate from physical shipment revisions.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public int? CountRevision {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int Dispatched {get;init;}
+}
 public sealed record VariantInfo(Guid Id,int Revision,string Size,string Color,string Sku,bool Archived,
     InventoryItem? Stock,int VerifiedQuantity,VariantPrice? Price,bool PriceCurrent,ChannelPrice[] Quotes);
 public sealed record MerchandisingView(string Name,int DraftRevision,VariantInfo[] Variants,
