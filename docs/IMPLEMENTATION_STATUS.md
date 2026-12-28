@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phases 1–17 · Consolidated acceptance slice 4
+
+Joint Android Customer and Seller browser rehearsal passed. Six coverage tests passed. The production plan retains seven checkpoints and eleven open requirements. Next owner decision is candidate scope and accountable roles at P9-C1. See [platform acceptance](PLATFORM_ACCEPTANCE.md). Commercial release remains on HOLD.
+
 ## Phases 1–17 · Consolidated acceptance slice 3
 
 Integration review mapped all phases to application boundaries, missing production behavior and verification requirements. See [platform acceptance](PLATFORM_ACCEPTANCE.md). Commercial release remains on HOLD.

@@ -50,3 +50,11 @@ Both Flutter analyzers, Seller web type checks and EF migration drift checks pas
 ## Integration review
 
 The [cross-phase gap review](PLATFORM_INTEGRATION_GAPS.md) maps each phase to connected behavior, a production gap and a verification task. Four inventory and coverage tests passed. The Customer account profile, debug shopping bridge and commercial simulator remain distinct.
+
+## Joint emulator result and production decision
+
+The separate linked run passed one test in 6m57s. It rebuilt the live .NET artifacts and reused the local Seller web build with current browser test scripts. The generated Customer signed in on Android emulator 5554, ordered a private item and checked the same order after Seller fulfilment. The Seller browser recorded a mock payment, packed, shipped and delivered. Customer verified tracking and two remaining units. The run also checked Seller login, private media and dashboard regressions.
+
+The fixture removed owned storage, temporary installation, provider container and reverse mappings. One residual Flutter debug forward was verified against the new VM port and removed. The original 13 forwards remained. This is fresh evidence for the targeted browser path only. No broader live security pass is claimed.
+
+Follow the [production readiness plan](PRODUCTION_READINESS.md). Candidate scope, accountable roles, signatures and all eleven commercial requirements remain open. No approval or release state changed.

@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
+import {validate} from '../release/plan.mjs';
 import {assess} from '../release/assessment.mjs';
 
 export function inventory(matrix,read,revision,dirty){
@@ -23,7 +24,7 @@ export function inventory(matrix,read,revision,dirty){
       throw Error('Review decision for '+file);
     return {phase,file,scope,gap,sha256:createHash('sha256').update(bytes).digest('hex')};
   });
-  return {release,records};
+  return {release,records,checkpoints:validate()};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
