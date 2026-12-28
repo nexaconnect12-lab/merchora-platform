@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 1 · Slice 1 — Durable scoped buyer identity
+
+Use the existing persisted PreviewOrders creator with a deterministic UUIDv8 from versioned tenant, store, issuer and exact subject. This is a pseudonym, not a secret. Legacy random creators are never claimed. The sponsor must still have current editing authority. 21 focused tests passed including fresh database contexts, conflicting replay, seller action denial and revocation. See [integration notes](modules/customer-catalog.md).
+
 ## Phases 1–17 · Consolidated acceptance slice 4
 
 Joint Android Customer and Seller browser rehearsal passed. Six coverage tests passed. The production plan retains seven checkpoints and eleven open requirements. Next owner decision is candidate scope and accountable roles at P9-C1. See [platform acceptance](PLATFORM_ACCEPTANCE.md). Commercial release remains on HOLD.

@@ -24,7 +24,7 @@ internal static class CustomerLink
     {
         var tenant=grant.TenantId;
         var store=grant.StoreId;
-        var owners=new ConcurrentDictionary<string,Guid>();
+        var binding=new CustomerStore(tenant,store,actor);
         var offers=new ConcurrentDictionary<string,RequestedLine>();
         var seen=new ConcurrentDictionary<(Guid,Guid),int>();
         var app=CustomerHost.Create(realm,out var group);
@@ -33,7 +33,7 @@ internal static class CustomerLink
         async Task<IResult> Handle(HttpContext context,Buy? buy=null,Move? move=null,bool browse=false)
         {
             var ct=context.RequestAborted;
-            var owner=owners.GetOrAdd(context.User.FindFirst("sub")!.Value,_=>Guid.NewGuid());
+            var owner=binding.Owner(new(context.User.FindFirst("iss")!.Value,context.User.FindFirst("sub")!.Value));
             await using var db=stack.NewDb();
             using var objects=new PrivateObjects(LiveStack.Required("MERCHORA_LIVE_MEDIA_ENDPOINT"),
                 LiveStack.Required("MERCHORA_LIVE_MEDIA_BUCKET"),LiveStack.Required("MERCHORA_LIVE_MEDIA_ACCESS"),
