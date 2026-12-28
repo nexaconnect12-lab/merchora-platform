@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 3 · Slice 1 — Atomic seller orders
+
+Stage ready-stock THB orders in canonical tenant and store order, then save all sibling reservations in one database transaction. Child IDs bind the buyer, checkout and store. A shared digest inside private request JSON binds the reviewed group without exposing sibling details to sellers. SQLite rollback, ownership and exact replay passed. See [integration notes](modules/split-checkout.md).
+
 ## Production Integration · Stage 2 · Slice 6 — Isolated lifecycle acceptance
 
 Buyer cancellation, Seller decline and mock refund release stock once. Checkout replay preserves terminal history. All 33 focused checks and six integration inventory checks passed. The platform regression passed before the three additional release cases, with 516 .NET and one Seller Flutter case skipped. Private single-store Stage 2 is complete. Phase 9 launch remains on HOLD pending release approvals. See [integration notes](modules/durable-reservations.md).

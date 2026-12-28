@@ -12,7 +12,17 @@ public sealed partial class MerchandisingTests
 {
     private sealed class Fixture : IAsyncDisposable
     {
-        public readonly ApiFactory Factory=new() {SeedStore=true};
+        public readonly ApiFactory Factory;
+        private readonly string subject="member";
+        private readonly bool shared;
+        public Fixture(ApiFactory factory,CustomerStore shop)
+        {
+            shared=true;
+            Factory=factory;
+            Client=factory.CreateClient();
+            Root=$"/api/tenants/{shop.Tenant}/stores/{shop.Store}/studio/drafts";
+            subject=shop.Sponsor.Subject;
+        }
         public readonly HttpClient Client;
         public readonly string Root=$"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts";
         public readonly Guid Id=Guid.NewGuid();
@@ -21,17 +31,18 @@ public sealed partial class MerchandisingTests
         public readonly SaveVariant Variant=new(Guid.NewGuid(),1,0,"M","Navy","NV-M",false);
         public Fixture(Action<Microsoft.AspNetCore.Hosting.IWebHostBuilder>? shopping=null,string? path=null,Live.LiveStack? stack=null)
         {
+            Factory=new() {SeedStore=true};
             Factory.Shopping=shopping;
             Factory.ShoppingDatabase=path;
             Factory.ShoppingStack=stack;
             Client=Factory.CreateClient();
         }
-        public async ValueTask DisposeAsync(){ Client.Dispose();await Factory.DisposeAsync(); }
+        public async ValueTask DisposeAsync(){ Client.Dispose();if(!shared)await Factory.DisposeAsync(); }
         public async Task<HttpStatusCode> Post(string url,object input) => (await Client.PostAsJsonAsync(url,input)).StatusCode;
         public async Task<MerchandisingView> View() => (await Client.GetFromJsonAsync<MerchandisingView>(Path))!;
         public async Task Start()
         {
-            Client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+            Client.DefaultRequestHeaders.Add("X-Test-Identity",subject);
             (await Client.PutAsJsonAsync(Draft,new SaveDraft(0,"Canvas bag",true,false,new byte[256*256*3],
                 [new("sellerSku","BAG",true),new("category","Bag",true),new("brand","Demo",true),
                 new("model","M1",true),new("description","Cotton",true)]))).EnsureSuccessStatusCode();

@@ -81,23 +81,34 @@ public sealed partial class Studio : IPreviewOrders
     internal async Task<SourceResult> RequestCore(IdentityKey actor,Guid tenant,Guid store,PreviewRequest request,Guid? requester,CancellationToken ct)
     {
         await using var tx=await db.Database.BeginTransactionAsync(ct);
+        var result=await StageRequest(actor,tenant,store,request,requester,null,ct);
+        if(result==SourceResult.Saved)
+        {
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        return result;
+    }
+
+    private async Task<SourceResult> StageRequest(IdentityKey actor,Guid tenant,Guid store,PreviewRequest request,
+        Guid? requester,string? group,CancellationToken ct)
+    {
         if(!request.Valid() || !await LockEditor(actor,tenant,store,ct)) return SourceResult.Missing;
         await LockSkuDirectory(tenant,store,ct);
         var editor=await Editors(actor,tenant,store).SingleAsync(ct);
         var orders=Orders(tenant,store);
-        var json=JsonSerializer.Serialize(request);
-        var previous=await orders.SingleOrDefaultAsync(o=>o.Id==request.Id,ct);
+        var json=group==null?JsonSerializer.Serialize(request):JsonSerializer.Serialize(new SplitInput(group,request));
+        var previous=await orders.AsTracking().SingleOrDefaultAsync(o=>o.Id==request.Id,ct);
         if(previous!=null) return previous.Creator==(requester??editor.UserProfileId) && previous.RequestJson==json
             ? SourceResult.Saved : SourceResult.Conflict;
         if(await orders.CountAsync(ct)>=100 || await CheckRequest(actor,tenant,store,request,ct) is not {} receipt)
             return SourceResult.Conflict;
+        if(group!=null && receipt.Mode!="ready-stock")return SourceResult.Conflict;
         if(requester!=null && receipt.Mode=="ready-stock")
             receipt=receipt with {ReservedCheckout=true,HoldUntil=receipt.History[0].At.AddMinutes(15)};
         await RecordExpiries(tenant,store,InventoryNow(),ct);
         db.Add(new PreviewOrder{TenantId=tenant,StoreId=store,Creator=(requester??editor.UserProfileId),Id=request.Id,
             Revision=1,RequestJson=json,ReceiptJson=JsonSerializer.Serialize(receipt)});
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
         return SourceResult.Saved;
     }
 
@@ -192,7 +203,7 @@ public sealed partial class Studio : IPreviewOrders
         }
         if(status is "Accepted" or "Quoted")
         {
-            var request=JsonSerializer.Deserialize<PreviewRequest>(row.RequestJson)!;
+            var request=ReadInput(row.RequestJson).Request;
             if(await CheckRequest(actor,tenant,store,request,ct,row.Id)==null) return SourceResult.Conflict;
         }
         if(ready && status is ("Paid (mock)" or "Packing" or "Shipped") &&
