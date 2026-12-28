@@ -46,3 +46,7 @@ Application baseline `d49d363`. The default runner was exercised after inventory
 | Release policy | 34 | Commercial decision HOLD |
 
 Both Flutter analyzers, Seller web type checks and EF migration drift checks passed. Default regression does not establish that the earlier live security failure is resolved. Joint browser evidence is tracked separately.
+
+## Integration review
+
+The [cross-phase gap review](PLATFORM_INTEGRATION_GAPS.md) maps each phase to connected behavior, a production gap and a verification task. Four inventory and coverage tests passed. The Customer account profile, debug shopping bridge and commercial simulator remain distinct.

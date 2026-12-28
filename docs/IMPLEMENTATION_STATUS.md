@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phases 1–17 · Consolidated acceptance slice 3
+
+Integration review mapped all phases to application boundaries, missing production behavior and verification requirements. See [platform acceptance](PLATFORM_ACCEPTANCE.md). Commercial release remains on HOLD.
+
 ## Phases 1–17 · Consolidated acceptance slice 2
 
 The repeatable local runner passed across Flutter, .NET, web, Studio and simulator checks. Opt-in coverage remains separate. See [platform acceptance](PLATFORM_ACCEPTANCE.md). Commercial release remains on HOLD.
