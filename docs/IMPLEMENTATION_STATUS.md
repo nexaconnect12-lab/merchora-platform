@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 17 · Slice 1 — Generated portrait alignment
+
+Three synthetic portrait proportions define eye, earlobe and neckline anchors. Scale, rotation and position are bounded. Twelve Studio tests passed, including proportional alignment and invalid adjustments. See [module notes](modules/virtual-try-on.md).
+
 ## Phase 16 · Slice 4 — Private marker AR acceptance
 
 Owner-approved marker AR scope closed after 10 Studio, 124 Seller and 34 release tests passed. See docs/PHASE_16_ACCEPTANCE.md for generated video evidence, private operation and device exclusions. Phase 9 launch stays on HOLD. See [module notes](modules/augmented-reality.md).
