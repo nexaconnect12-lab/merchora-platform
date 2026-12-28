@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 12 · Slice 2 — Atomic seller-specific orders
+
+Explicit confirmation stages affected order books under one coordinator lock and sampled clock. Only a fully validated cart swaps into the simulation. A consumed review cannot create a second order set. Exact retries return original child references. Sellers can only read their scoped receipts. Tests verified competing carts, late conflicts and changed stock revisions. Next add independent decisions and partial cancellation. See [module notes](modules/multi-store-checkout.md).
+
 ## Phase 12 · Slice 1 — Combined cart review
 
 The buyer can review up to ten scoped variant lines grouped by tenant, store and fulfillment mode. Reviews pin the generated address, current stock revisions, price, product and listing facts. Pre-order totals are estimates. Duplicate lines, mixed currencies and unavailable stock fail before a hold is taken. Next implement confirmed checkout. See [module notes](modules/multi-store-checkout.md).
