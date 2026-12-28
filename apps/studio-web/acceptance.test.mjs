@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {once} from 'node:events';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {serve} from './server.mjs';
+
+const {chromium}=createRequire(new URL('../seller-web/package.json',import.meta.url))('@playwright/test');
+test('offline mobile-width save and encrypted recovery in a restarted browser',async()=>{
+  const server=serve(0);
+  await once(server,'listening');
+  const base='http://127.0.0.1:'+server.address().port;
+  const profile=mkdtempSync(join(tmpdir(),'merchora-studio-test-'));
+  let context;
+  const unexpected=[];
+  const pass='fixture-passphrase-1';
+  const title='<b>Sample cup</b>';
+  async function open(){
+    context=await chromium.launchPersistentContext(profile,{viewport:{width:360,height:780}});
+    context.setDefaultTimeout(6000);
+    await context.route('**/*',route=>{
+      if(new URL(route.request().url()).origin!==base){unexpected.push('external');return route.abort();}
+      return route.continue();
+    });
+    const page=context.pages()[0];
+    page.on('pageerror',e=>unexpected.push(e.message));
+    const response=await page.goto(base);
+    assert.match(response.headers()['content-security-policy'],/default-src 'none'/);
+    await page.waitForSelector('#pass');
+    return page;
+  }
+  async function fits(page){
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  try{
+    const first=await open();
+    await fits(first);
+    await first.fill('#pass',pass);
+    await first.fill('#confirm',pass);
+    await first.click('#enter');
+    await first.waitForSelector('#workspace');
+    await context.setOffline(true);
+    await first.fill('#name',title);
+    await first.fill('#description','Private test details');
+    const bytes=await first.evaluate(()=>{
+      const c=document.createElement('canvas');
+      c.width=168;c.height=94;
+      return c.toDataURL().split(',')[1];
+    });
+    await first.setInputFiles('#photos',{name:'sample.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')});
+    await first.waitForSelector('figure img');
+    await first.click('#save');
+    await first.getByText('Saved on this device.').waitFor();
+    await fits(first);
+    assert.equal(await first.locator('#list b').count(),0);
+    await context.close();
+    const second=await open();
+    assert.equal(await second.inputValue('#name'),'');
+    await second.fill('#pass','wrong-passphrase');
+    await second.click('#enter');
+    await second.getByText(/Could not open/).waitFor();
+    assert.ok(await second.isHidden('#workspace'));
+    await second.fill('#pass',pass);
+    await second.click('#enter');
+    await second.waitForSelector('#workspace');
+    assert.equal(await second.inputValue('#name'),title);
+    assert.equal(await second.inputValue('#description'),'Private test details');
+    assert.equal(await second.locator('figcaption').textContent(),'Primary · 168 × 94');
+    await second.click('#review');
+    await fits(second);
+    assert.equal(await second.locator('#title b').count(),0);
+    assert.ok(await second.isDisabled('#download'));
+    await second.click('#cancel');
+    assert.ok(await second.isHidden('#export'));
+    assert.deepEqual(unexpected,[]);
+  }finally{
+    await context?.close();
+    server.close();
+    rmSync(profile,{recursive:true,force:true,maxRetries:4});
+  }
+});

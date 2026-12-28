@@ -17,3 +17,7 @@ Import up to six PNG, JPEG or WebP photos per project, at most 4 MB and 25 megap
 ## Phase 10 · Slice 3 — Reviewed manual export
 
 Review a saved project with photos and explicitly acknowledge the unencrypted download. ZIP contents are product.json and ordered, re-encoded PNG or square JPEG files. No original filenames, project IDs or vault credentials are included. Files use the shared Seller Studio formatter and locally installed fflate. The 32 MB export budget applies to rendered photo bytes. Chromium ZIP tests and 124 Seller web tests passed. Next verify standalone operation and recovery across browser restarts.
+
+## Phase 10 · Slice 4 — Standalone Studio acceptance
+
+The owner-approved private scope passed offline project and photo recovery after Chromium restart, incorrect passphrase denial, 360-pixel layout and local export checks. Three Studio, 124 Seller web and 34 release tests passed. See docs/PHASE_10_ACCEPTANCE.md. Connected services, native apps, sync and public release remain separate. Phase 9 stays on HOLD. Select the next expansion scope with the owner.
