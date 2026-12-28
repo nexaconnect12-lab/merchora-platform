@@ -19,6 +19,16 @@ test('private accessory comparison and alignment at mobile width',async t=>{
   await page.fill('#pass','private-try-on-fixture');
   await page.fill('#confirm','private-try-on-fixture');
   await page.click('#enter');
+  await page.waitForSelector('#workspace');
+  await page.context().setOffline(true);
+  await page.evaluate(()=>{
+    window.mediaCalls=0;
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{
+      window.mediaCalls++;
+      throw Error('Unexpected media request');
+    }});
+  });
+  page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('Unexpected network request');});
   await page.click('#tryOn');
   const pixels=()=>page.evaluate(()=>document.querySelector('#portrait').toDataURL());
   for(const [kind,id] of [['glasses','oval'],['earrings','broad'],['necklace','narrow']]){
@@ -80,5 +90,20 @@ test('private accessory comparison and alignment at mobile width',async t=>{
   await page.waitForSelector('#fitting',{state:'hidden'});
   assert.deepEqual(await originals(),before);
   assert.equal(await page.textContent('#state'),'SAVED PROJECT');
+  await page.waitForFunction(()=>document.querySelector('#fitPhoto').options.length===0);
+  assert.ok(await page.evaluate(()=>document.querySelector('#portrait').getContext('2d')
+    .getImageData(0,0,480,540).data.every(v=>v===0)));
+  await page.click('#new');
+  await page.click('#tryOn');
+  assert.equal(await page.locator('#fitPhoto option').count(),1);
+  assert.equal(await page.inputValue('#kind'),'glasses');
+  assert.equal(await page.inputValue('#person'),'oval');
+  assert.ok(!await page.isChecked('#fitWhite'));
+  await page.click('#fitClose');
+  await page.click('#list button');
+  await page.click('#tryOn');
+  assert.equal(await page.locator('#fitPhoto option').count(),3);
+  assert.equal(await page.inputValue('#fitPhoto'),'');
+  assert.equal(await page.evaluate(()=>window.mediaCalls),0);
   assert.deepEqual(errors,[]);
 });
