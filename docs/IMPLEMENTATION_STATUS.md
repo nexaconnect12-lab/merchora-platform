@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 12 · Slice 1 — Combined cart review
+
+The buyer can review up to ten scoped variant lines grouped by tenant, store and fulfillment mode. Reviews pin the generated address, current stock revisions, price, product and listing facts. Pre-order totals are estimates. Duplicate lines, mixed currencies and unavailable stock fail before a hold is taken. Next implement confirmed checkout. See [module notes](modules/multi-store-checkout.md).
+
 ## Phase 11 · Slice 6 — Advanced Commerce acceptance
 
 The approved interactive simulator boundary passed 13 targeted cases, Chromium acceptance and 34 release tests. Platform regression passed 718 with 514 skipped. See docs/PHASE_11_ACCEPTANCE.md for local startup, scenario steps and limits. No production persistence or live payment is activated. Next proposed scope is isolated multi-store checkout. See [module notes](modules/advanced-commerce.md).
