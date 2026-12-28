@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 2 · Slice 6 — Isolated lifecycle acceptance
+
+Buyer cancellation, Seller decline and mock refund release stock once. Checkout replay preserves terminal history. All 33 focused checks and six integration inventory checks passed. The platform regression passed before the three additional release cases, with 516 .NET and one Seller Flutter case skipped. Private single-store Stage 2 is complete. Phase 9 launch remains on HOLD pending release approvals. See [integration notes](modules/durable-reservations.md).
+
 ## Production Integration · Stage 2 · Slice 5 — PostgreSQL concurrency and rollback
 
 Two buyers attempted two units each out of three. Only one succeeded. An injected failure after SaveChanges and before commit rolled back physical inventory and order status together. Two competing shipments then debited once. Both owned PostgreSQL tests and all 14 Customer Flutter tests passed with scripts/test-customer-shopping.ps1. See [integration notes](modules/durable-reservations.md).

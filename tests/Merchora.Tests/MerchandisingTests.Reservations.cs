@@ -61,6 +61,49 @@ public sealed partial class MerchandisingTests
         Assert.Equal(deadline,Assert.Single(persisted.Read().History,h=>h.Status=="Expired").At);
     }
 
+    [Theory]
+    [InlineData("cancel","Cancelled")]
+    [InlineData("decline","Declined")]
+    [InlineData("refund","Refunded (mock)")]
+    public async Task TerminalReleaseSurvivesCheckoutReplay(string action,string expected)
+    {
+        await using var f=new Fixture();
+        var request=await PrepareRequest(f);
+        var clock=new InventoryClock();
+        using var scope=f.Factory.Services.CreateScope();
+        var studio=ActivatorUtilities.CreateInstance<Studio>(scope.ServiceProvider,clock);
+        var store=new CustomerStore(ApiFactory.Tenant,ApiFactory.Store,new("test-issuer","member"));
+        IdentityKey buyer=new("buyers","one");
+        Task<SourceResult> Seller(int revision,string step)=>studio.Decide(store.Sponsor,store.Tenant,
+            store.Store,new(request.Id,revision,step,true),default);
+        async Task<PreviewReceipt> Read()=>Assert.Single((await store.History(studio,buyer,default))!.Orders);
+        Assert.Equal(SourceResult.Saved,await store.Submit(studio,buyer,request,default));
+        Assert.Equal(2,(await f.View()).Variants.Single().Allocated);
+        if(action=="refund")
+        {
+            Assert.Equal(SourceResult.Saved,await Seller(1,"reserve"));
+            Assert.Equal(SourceResult.Saved,await Seller(2,"pay"));
+            clock.Now=clock.Now.AddMinutes(16);
+            Assert.Null((await Read()).HoldUntil);
+            Assert.Equal(SourceResult.Saved,await Seller(3,"pack"));
+            Assert.Equal(2,(await f.View()).Variants.Single().Allocated);
+        }
+        var result=action=="cancel"
+            ?await store.Change(studio,buyer,new(request.Id,1,action,true),default)
+            :await Seller(action=="refund"?4:1,action);
+        Assert.Equal(SourceResult.Saved,result);
+        Assert.Equal(SourceResult.Conflict,await Seller(1,"reserve"));
+        Assert.Equal(SourceResult.Saved,await store.Submit(studio,buyer,request,default));
+        var receipt=await Read();
+        Assert.Equal(expected,receipt.Status);
+        Assert.Null(receipt.HoldUntil);
+        Assert.Single(receipt.History,h=>h.Status==expected);
+        var item=(await f.View()).Variants.Single();
+        Assert.Equal(0,item.Allocated);
+        Assert.Equal(3,item.Available);
+        Assert.Equal(0,item.Stock!.Dispatched);
+    }
+
     [Fact]
     public async Task ShortageStopsDispatchAndRecountCannotDoubleChargeShipment()
     {
