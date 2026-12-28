@@ -14,7 +14,11 @@ export function originalBlob(photo){
   checkBytes(photo.type,bytes);
   return new Blob([bytes],{type:photo.type});
 }
-async function importPhoto(file){
+export async function spinView(file){
+  if(!file.size||file.size>4000000)throw Error('Choose files up to 4 MB each.');
+  return importPhoto(file,true);
+}
+async function importPhoto(file,spin=false){
   const bytes=new Uint8Array(await file.arrayBuffer());
   checkBytes(file.type,bytes);
   const bitmap=await createImageBitmap(file).catch(()=>{throw Error('This photo cannot be decoded.');});
@@ -26,6 +30,7 @@ async function importPhoto(file){
     preview.width=Math.max(1,Math.round(width*scale));
     preview.height=Math.max(1,Math.round(height*scale));
     preview.getContext('2d').drawImage(bitmap,0,0,preview.width,preview.height);
+    if(spin)return {width,height,preview:preview.toDataURL('image/webp',0.86)};
     const base64=await new Promise((resolve,reject)=>{
       const reader=new FileReader();
       reader.onload=()=>resolve(reader.result.split(',')[1]);

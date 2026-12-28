@@ -51,6 +51,13 @@ test('offline mobile-width save and encrypted recovery in a restarted browser',a
     });
     await first.setInputFiles('#photos',{name:'sample.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')});
     await first.waitForSelector('figure img');
+    const view={name:'angle.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')};
+    await first.selectOption('#count','24');
+    await first.setInputFiles('#batch',[view,view]);
+    await first.getByText(/Duplicate view/).waitFor();
+    await first.getByText('0 / 24 views',{exact:false}).waitFor();
+    await first.setInputFiles('#camera',view);
+    await first.getByText('1 / 24 views · 15° selected').waitFor();
     await first.click('#save');
     await first.getByText('Saved on this device.').waitFor();
     await fits(first);
@@ -68,6 +75,8 @@ test('offline mobile-width save and encrypted recovery in a restarted browser',a
     assert.equal(await second.inputValue('#name'),title);
     assert.equal(await second.inputValue('#description'),'Private test details');
     assert.equal(await second.locator('figcaption').textContent(),'Primary · 168 × 94');
+    await second.getByText('1 / 24 views · 0° selected').waitFor();
+    await second.waitForSelector('#view');
     await second.click('#review');
     await fits(second);
     assert.equal(await second.locator('#title b').count(),0);

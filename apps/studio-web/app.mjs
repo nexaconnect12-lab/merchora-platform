@@ -1,3 +1,6 @@
+import {sequence,angle,step,complete,place} from './spin.mjs';
+import {spinView} from './photos.mjs';
+let cursor=0;
 import {archive} from './archive.mjs';
 import {edges} from './format.mjs';
 import {importBatch} from './photos.mjs';
@@ -24,6 +27,8 @@ function switchProject(item){
   $('name').value=active.name;
   $('description').value=active.description;
   $('state').textContent=item?'SAVED PROJECT':'NEW PROJECT';
+  cursor=0;
+  drawSpin();
   drawPhotos();
   $('review').disabled=!active.photos.length;
   dirty=false;
@@ -179,4 +184,65 @@ $('download').onclick=async()=>{
     note('ZIP prepared. Keep your downloaded copy private.');
   }catch(error){$('issue').textContent=error.message;}
   finally{busy=false;$('export').inert=false;}
+};
+
+$('turn').oninput=e=>e.stopPropagation();
+function drawSpin(){
+  const frames=active.spin??sequence();
+  const filled=frames.filter(Boolean).length;
+  $('spinError').textContent='';
+  $('count').value=frames.length;
+  $('delta').textContent=360/frames.length+'°';
+  $('progress').textContent=filled+' / '+frames.length+' views · '+angle(frames,cursor)+'° selected';
+  $('angles').replaceChildren();
+  frames.forEach((view,i)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=(view?'✓ ':'')+angle(frames,i)+'°';
+    if(!view)button.className='quiet';
+    button.setAttribute('aria-pressed',String(i===cursor));
+    button.onclick=()=>{cursor=i;drawSpin();};
+    $('angles').append(button);
+  });
+  const view=frames[cursor];
+  $('clearView').disabled=!view;
+  $('empty').textContent=view?'':'Add '+angle(frames,cursor)+'° view';
+  $('view').hidden=!view;
+  if(view){
+    $('view').src=view.preview;
+    $('view').alt='Product at '+angle(frames,cursor)+'°';
+  }else $('view').removeAttribute('src');
+}
+$('count').onchange=()=>{
+  if(active.spin?.some(Boolean)&&!confirm('Clear all angles and change the step size?'))return drawSpin();
+  active.spin=sequence(Number($('count').value));
+  cursor=0;
+  changed();
+  drawSpin();
+};
+$('clearView').onclick=()=>{
+  if(!confirm('Remove this angle on the next save?'))return;
+  active.spin[cursor]=null;
+  changed();
+  drawSpin();
+};
+for(const input of [$('batch'),$('camera')])input.onchange=async()=>{
+  const files=Array.from(input.files);
+  input.value='';
+  if(busy||!files.length)return;
+  const frames=active.spin??sequence();
+  if(files.length===1&&frames[cursor]&&!confirm('Replace the selected angle?'))return;
+  busy=$('editor').inert=true;
+  try{
+    if(files.length>frames.length-cursor)throw Error('Too many files for the remaining angles.');
+    const batch=[];
+    for(const file of files)batch.push(await spinView(file));
+    active.spin=place(frames,cursor,batch);
+    if(!complete(active.spin)){
+      do{cursor=step(frames,cursor,1);}while(active.spin[cursor]);
+    }
+    changed();
+    drawSpin();
+  }catch(error){$('spinError').textContent=error.message;}
+  finally{busy=$('editor').inert=false;}
 };

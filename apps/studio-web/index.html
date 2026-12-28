@@ -20,6 +20,16 @@
 <p>First photo is primary. Add up to six JPEG, PNG or WebP files, 4 MB each.</p>
 <label class="picker">Add photos<input id="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
 <div id="strip"></div></fieldset>
+<fieldset id="turn"><legend>360° photography</legend>
+<p>Keep the camera still. Start at the front and rotate clockwise by <b id="delta"></b> each time. Use matching dimensions and lighting.</p>
+<label>Views per turn<select id="count"><option>12</option><option>24</option></select></label>
+<p id="progress"></p><div id="angles"></div>
+<div id="stage"><img hidden id="view" alt=""><span id="empty"></span></div>
+<label class="picker">Capture this angle<input id="camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+<label class="picker">Import in selection order<input id="batch" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+<p>Up to 4 MB each. Only previews up to 720 px are saved. Save project to keep your progress.</p>
+<button type="button" class="quiet" id="clearView">Remove angle</button>
+<p role="alert" id="spinError"></p></fieldset>
 <div class="actions"><button id="save">Save project</button><button class="quiet" id="review" type="button" disabled>Review export</button></div></form></section>
 <p role="status" id="status"></p>
 <dialog id="export" aria-labelledby="title">

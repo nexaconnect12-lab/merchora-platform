@@ -34,3 +34,9 @@ dialog::backdrop{background:#0e312c99}
 .consent input{width:auto;margin:0;accent-color:#154638}
 #issue{color:#873b20}
 button:disabled{cursor:not-allowed}
+#angles{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:5px;margin:12px 0}
+#angles button{font-size:13px;padding:9px 2px}
+#angles [aria-pressed=true]{outline:2px solid #be582c;outline-offset:1px}
+#stage{background:#f1efe6;min-height:100px;display:grid;place-items:center;border-radius:16px;overflow:hidden}
+#view{width:100%;object-fit:contain;max-height:380px}
+#spinError{color:#963e1a}
