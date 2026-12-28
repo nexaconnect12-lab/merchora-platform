@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phases 1–17 · Consolidated acceptance slice 1
+
+All 17 historical records indexed with scope and exclusions. Inventory and negative tests passed. See [platform acceptance](PLATFORM_ACCEPTANCE.md). Commercial release remains on HOLD.
+
 ## Phase 17 · Slice 4 — Private accessory try-on acceptance
 
 Owner-approved generated portrait scope closed after 13 Studio, 124 Seller and 34 release checks passed. See docs/PHASE_17_ACCEPTANCE.md for local operation and exclusions. Phase 9 launch stays on HOLD. See [module notes](modules/virtual-try-on.md).
