@@ -27,6 +27,7 @@ class Customer extends ChangeNotifier {
   final Transport? transport;
   Customer(this.config, this.provider, this.vault, {this.transport});
   static const linked = bool.fromEnvironment('CUSTOMER_SELLER_LINK');
+  bool get sellerCatalog => linked || config.shopping;
   Data? shop;
   List<Product> products = [];
   Future<void> refreshCatalog() => _run(() async {
@@ -97,10 +98,19 @@ class Customer extends ChangeNotifier {
   Future<Data> _request(String token, String path, Data? body) async {
     if (!RegExp(r'^/[a-z-]+$').hasMatch(path)) throw ArgumentError();
     if (!config.localHttp) {
-      if (path != '/account' || body != null) {
-        throw StateError('Account only');
-      }
-      path = '/api/customer/account';
+      final read =
+          body == null &&
+          (path == '/account' ||
+              config.shopping && (path == '/catalog' || path == '/orders'));
+      final write =
+          config.shopping &&
+          body != null &&
+          body['confirmed'] == true &&
+          (path == '/orders' ||
+              path == '/transition' &&
+                  const {'accept', 'cancel'}.contains(body['action']));
+      if (!read && !write) throw StateError('Unsupported Customer request');
+      path = '/api/customer$path';
     }
     if (transport != null) return transport!(token, path, body);
     final client = HttpClient()..findProxy = (_) => 'DIRECT';
@@ -126,7 +136,9 @@ class Customer extends ChangeNotifier {
       if (response.statusCode != 200) throw const FormatException();
       final bytes = <int>[];
       await for (final block in response.timeout(const Duration(seconds: 6))) {
-        if (bytes.length + block.length > 262144) throw const FormatException();
+        if (bytes.length + block.length > (config.shopping ? 4194304 : 262144)) {
+          throw const FormatException();
+        }
         bytes.addAll(block);
       }
       return jsonDecode(utf8.decode(bytes)) as Data;
@@ -195,7 +207,7 @@ class Customer extends ChangeNotifier {
             : data['issuer'] != config.issuer.toString())) {
       throw Unauthorized();
     }
-    final history = config.localHttp
+    final history = config.localHttp || config.shopping
         ? await _request(session.accessToken, '/orders', null)
         : <String, dynamic>{'orders': <Data>[]};
     final initial = (history['orders'] as List).cast<Data>();

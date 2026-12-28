@@ -34,7 +34,10 @@ class CustomerApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff006858)),
       scaffoldBackgroundColor: const Color(0xfff7f8f5),
     ),
-    home: customer != null && !customer!.config.localHttp
+    home:
+        customer != null &&
+            !customer!.config.localHttp &&
+            !customer!.config.shopping
         ? AccountOnly(customer!)
         : CustomerHome(customer: customer),
   );
@@ -117,7 +120,7 @@ class _Home extends State<CustomerHome> {
           Visibility(
             visible: tab == 0,
             maintainState: true,
-            child: Customer.linked
+            child: user?.sellerCatalog == true
                 ? LinkedShop(user, key: ValueKey(generation))
                 : Discovery(key: ValueKey(generation)),
           ),

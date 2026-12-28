@@ -20,12 +20,12 @@ class Orders extends StatelessWidget {
   );
   Widget entry(BuildContext context, Data r) {
     final actions = <String, String>{
-      if (!Customer.linked && r['status'] == 'Requested')
+      if (!user.sellerCatalog && r['status'] == 'Requested')
         'simulate-quote': 'Simulate seller quote',
       if (r['status'] == 'Quoted') 'accept': 'Accept final price',
-      if (!Customer.linked && r['status'] == 'Reserved')
+      if (!user.sellerCatalog && r['status'] == 'Reserved')
         'simulate-ship': 'Simulate shipment',
-      if (!Customer.linked && r['status'] == 'Shipped')
+      if (!user.sellerCatalog && r['status'] == 'Shipped')
         'simulate-delivery': 'Simulate delivery',
       if (['Requested', 'Reserved', 'Accepted', 'Quoted'].contains(r['status']))
         'cancel': 'Cancel order',
@@ -77,6 +77,7 @@ class Orders extends StatelessWidget {
                               'id': r['id'],
                               'revision': r['revision'],
                               'action': action.key,
+                              if (user.config.shopping) 'confirmed': true,
                             },
                           );
                         }
@@ -97,7 +98,11 @@ class Inbox extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('${user.unread} unread · private order updates'),
+      Text(
+        user.config.shopping
+            ? 'Private order history'
+            : '${user.unread} unread · private order updates',
+      ),
       OutlinedButton(
         onPressed: user.busy ? null : () => user.sync(),
         child: const Text('Refresh inbox'),

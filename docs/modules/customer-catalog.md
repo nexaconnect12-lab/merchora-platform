@@ -13,3 +13,7 @@ CustomerShopping is off by default. Development or Staging only, Mode Isolated, 
 ## Slice 3 · Persistent signed order workflow
 
 GET and POST /api/customer/orders and POST /api/customer/transition use the same scoped principal. Explicitly confirmed orders bind the buyer, original offer, amount and quantities. Exact retries survive a full API restart. Only revision-matched accept and cancel are available to buyers. History includes a read-only event timeline. 23 focused tests passed with disposable SQLite and signed tokens.
+
+## Slice 4 · Private Flutter HTTPS shopping
+
+Debug only with CUSTOMER_ISOLATED_SHOPPING=true, CUSTOMER_ISSUER and CUSTOMER_API_ORIGIN. Leave both legacy fixture flags off. Default HTTPS stays account-only. Separate session binding, explicit confirmed requests, order refresh and read-only timeline. Flutter analysis and 13 Customer tests passed using controlled transport.

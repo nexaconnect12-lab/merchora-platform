@@ -80,6 +80,72 @@ void main() {
       restored.dispose();
     },
   );
+  test('isolated HTTPS shopping binds the session, restores history and denies unconfirmed actions', () async {
+    final config = AppConfig.production(issuer, origin, shopping: true);
+    final vault = Vault();
+    final paths = <String>[];
+    var denied = false;
+    var submitted = false;
+    Customer create() => Customer(
+      config,
+      Browser(),
+      vault,
+      transport: (token, path, body) async {
+        paths.add(path);
+        if (denied) throw Unauthorized();
+        if (path == '/api/customer/account') {
+          return {'issuer': issuer, 'subject': 'alice'};
+        }
+        if (path == '/api/customer/catalog') {
+          return {
+            'name': 'Shop',
+            'products': [
+              {
+                'store': 'demo',
+                'category': 'Bag',
+                'title': 'Canvas',
+                'description': 'Sample',
+                'currency': 'THB',
+                'image': '',
+                'options': [
+                  {'id': 'pin', 'cents': 1200, 'stock': 2, 'label': 'M'},
+                ],
+              },
+            ],
+          };
+        }
+        if (body != null) submitted = true;
+        return {
+          'orders': [
+            if (submitted) {'id': 'order'},
+          ],
+        };
+      },
+    );
+    expect(config.binding, isNot(AppConfig.production(issuer, origin).binding));
+    final client = create();
+    await client.login();
+    expect(client.sellerCatalog, true);
+    await client.refreshCatalog();
+    expect(client.products.single.options.single.stock, 2);
+    await client.sync(order: {'id': 'order'});
+    await client.sync(change: {'action': 'pay', 'confirmed': true});
+    expect(submitted, false);
+    await client.sync(order: {'id': 'order', 'confirmed': true});
+    expect(client.orders.single['id'], 'order');
+    client.dispose();
+    final restored = create();
+    await restored.login(restore: true);
+    expect(restored.orders.single['id'], 'order');
+    await restored.sync(change: {'action': 'cancel', 'confirmed': true});
+    expect(paths.last, '/api/customer/transition');
+    denied = true;
+    await restored.refreshCatalog();
+    expect(restored.signedIn, false);
+    expect(restored.orders, isEmpty);
+    expect(vault.value, isNull);
+    restored.dispose();
+  });
   test('reject nonfixture realms', () {
     expect(() => AppConfig('merchora'), throwsFormatException);
   });

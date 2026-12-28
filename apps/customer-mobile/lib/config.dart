@@ -8,9 +8,11 @@ class AppConfig {
   final Uri issuer;
   final Uri api;
   final bool localHttp;
+  final bool shopping;
   AppConfig(this.realm)
     : issuer = Uri.parse('http://localhost:18880/realms/$realm'),
       api = Uri.parse('http://127.0.0.1:15880'),
+      shopping = false,
       localHttp = true {
     if (!kDebugMode ||
         !RegExp(r'^merchora-customer-test-[a-f0-9]{16}$').hasMatch(realm)) {
@@ -19,11 +21,14 @@ class AppConfig {
       );
     }
   }
-  AppConfig.production(String authority, String origin)
+  AppConfig.production(String authority, String origin, {this.shopping = false})
     : issuer = Uri.parse(authority),
       api = Uri.parse(origin),
       realm = '',
       localHttp = false {
+    if (shopping && !kDebugMode) {
+      throw const FormatException('Shopping requires a private debug build');
+    }
     for (final uri in [issuer, api]) {
       if (uri.scheme != 'https' ||
           uri.userInfo.isNotEmpty ||
@@ -46,15 +51,21 @@ class AppConfig {
     const authority = String.fromEnvironment('CUSTOMER_ISSUER');
     const origin = String.fromEnvironment('CUSTOMER_API_ORIGIN');
     const realm = String.fromEnvironment('CUSTOMER_TEST_REALM');
+    const shopping = bool.fromEnvironment('CUSTOMER_ISOLATED_SHOPPING');
+    if (shopping && authority.isEmpty) {
+      throw const FormatException('Shopping requires HTTPS configuration');
+    }
     if (authority.isNotEmpty || origin.isNotEmpty) {
       if (realm.isNotEmpty ||
           const bool.fromEnvironment('CUSTOMER_SELLER_LINK')) {
         throw const FormatException('Mixed deployment profiles');
       }
-      return AppConfig.production(authority, origin);
+      return AppConfig.production(authority, origin, shopping: shopping);
     }
     return kDebugMode && realm.isNotEmpty ? AppConfig(realm) : null;
   }
 
-  String get binding => '$issuer|$api|$clientId';
+  String get binding => shopping
+      ? '$issuer|$api|$clientId|isolated-shopping'
+      : '$issuer|$api|$clientId';
 }

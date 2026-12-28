@@ -207,6 +207,7 @@ class _Checkout extends State<Checkout> {
                   );
                   if (approved == true && mounted && user.signedIn) {
                     final body = c.request();
+                    if (user.config.shopping) body['confirmed'] = true;
                     await user.sync(
                       order: body,
                       done: () {
