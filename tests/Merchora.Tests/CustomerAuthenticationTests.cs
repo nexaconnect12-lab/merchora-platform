@@ -11,9 +11,9 @@ namespace Merchora.Tests;
 
 public sealed class CustomerAuthenticationTests
 {
-    const string Issuer="https://identity.example.invalid/realms/customers";
+    internal const string Issuer="https://identity.example.invalid/realms/customers";
     const string Route="/api/customer/account";
-    private sealed class Documents(RSA rsa):HttpMessageHandler
+    internal sealed class Documents(RSA rsa):HttpMessageHandler
     {
         public bool WrongKeys {get;set;}
         public bool Outside {get;private set;}

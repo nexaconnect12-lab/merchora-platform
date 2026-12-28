@@ -135,6 +135,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public bool ValidateJwt { get; init; }
     public bool SeedStore { get; init; }
+    internal Action<IWebHostBuilder>? Shopping {get;set;}
     public bool RecordMigrations { get; init; } = true;
     public HttpMessageHandler? IdentityHandler { get; init; }
     public static readonly Guid Tenant = Guid.NewGuid();
@@ -143,6 +144,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         connection.Open();
+        Shopping?.Invoke(builder);
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Platform", "unused-in-tests");
         builder.ConfigureServices(services =>

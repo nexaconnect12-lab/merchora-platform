@@ -149,6 +149,7 @@ if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapSellerEndpoints();
 if(simulations && verificationAdmin==null) CommercialApi.Map(app);
 if(customerEnabled) CustomerAuthentication.Map(app);
+CustomerShopping.Map(app,customerEnabled&&verificationAdmin==null);
 app.MapStoreEndpoints();
 app.MapStoreConfigurationEndpoints();
 app.MapStudio();
