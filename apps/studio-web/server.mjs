@@ -1,10 +1,14 @@
+import {stripTypeScriptTypes} from 'node:module';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
-const files=new Map(['index.html','studio.css','app.mjs','vault.mjs','photos.mjs'].map(name=>[
+const files=new Map(['index.html','studio.css','app.mjs','vault.mjs','photos.mjs','archive.mjs'].map(name=>[
   name==='index.html'?'/':'/'+name,readFileSync(new URL(name,import.meta.url))
 ]));
+// Reuse the existing Studio formatter and pinned offline ZIP library. No dynamic filesystem paths.
+files.set('/format.mjs',stripTypeScriptTypes(readFileSync(new URL('../seller-web/lib/export-image.ts',import.meta.url),'utf8')));
+files.set('/fflate.mjs',readFileSync(new URL('../seller-web/node_modules/fflate/esm/browser.js',import.meta.url)));
 export function serve(port=4179){
   const server=createServer((req,res)=>{
     const host='127.0.0.1:'+server.address().port;

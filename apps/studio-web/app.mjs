@@ -1,3 +1,5 @@
+import {archive} from './archive.mjs';
+import {edges} from './format.mjs';
 import {importBatch} from './photos.mjs';
 import {openVault,derive,unlock,seal,transact} from './vault.mjs';
 const $=id=>document.getElementById(id);
@@ -23,12 +25,14 @@ function switchProject(item){
   $('description').value=active.description;
   $('state').textContent=item?'SAVED PROJECT':'NEW PROJECT';
   drawPhotos();
+  $('review').disabled=!active.photos.length;
   dirty=false;
   note('');
   showList();
 }
 function changed(){
   dirty=true;
+  $('review').disabled=true;
   $('state').textContent='UNSAVED CHANGES';
   note('');
 }
@@ -133,4 +137,46 @@ $('photos').onchange=async()=>{
     note('Photos added. Save the project to keep them.');
   }catch(error){note(error.message);}
   finally{busy=false;$('editor').inert=false;}
+};
+
+for(const [key,edge] of Object.entries(edges)){
+  $('size').add(new Option(edge?edge+' × '+edge+' · JPEG on white':'Original dimensions · PNG',key));
+}
+function scaleNotice(){
+  const edge=edges[$('size').value];
+  const count=active.photos.filter(p=>Math.max(p.width,p.height)<edge).length;
+  $('scaling').textContent=count?count+' small photos will be enlarged.':'No enlargement.';
+}
+$('size').onchange=scaleNotice;
+$('review').onclick=()=>{
+  if(busy||dirty||!active.photos.length)return;
+  $('title').textContent=active.name;
+  $('summary').textContent=active.description;
+  $('contents').textContent='Photos: '+active.photos.length;
+  $('consent').checked=false;
+  $('download').disabled=true;
+  $('issue').textContent='';
+  scaleNotice();
+  $('export').showModal();
+};
+$('consent').onchange=()=>$('download').disabled=!$('consent').checked;
+$('cancel').onclick=()=>$('export').close();
+$('export').oncancel=e=>{if(busy)e.preventDefault();};
+$('download').onclick=async()=>{
+  if(busy||dirty||!$('consent').checked||!$('export').open)return;
+  busy=true;
+  $('export').inert=true;
+  try{
+    const blob=await archive(active,$('size').value);
+    const current=await transact(db);
+    if(current?.revision!==record.revision)throw Error('Another tab saved changes. Lock and reopen before export.');
+    const link=document.createElement('a');
+    link.download='merchora-project.zip';
+    link.href=URL.createObjectURL(blob);
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    $('export').close();
+    note('ZIP prepared. Keep your downloaded copy private.');
+  }catch(error){$('issue').textContent=error.message;}
+  finally{busy=false;$('export').inert=false;}
 };

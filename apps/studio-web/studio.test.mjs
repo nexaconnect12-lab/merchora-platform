@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -94,6 +95,32 @@ test('loopback workspace, explicit saves, restart, stale tab rejection and lock'
   await page.reload();
   await login(page);
   assert.equal(await page.locator('figure').count(),2);
+  const {unzipSync}=createRequire(new URL('../seller-web/package.json',import.meta.url))('fflate');
+  for(const mode of ['store','shopee']){
+    await page.click('#review');
+    assert.ok(await page.isDisabled('#download'));
+    await page.selectOption('#size',mode);
+    await page.check('#consent');
+    const [file]=await Promise.all([page.waitForEvent('download'),page.click('#download')]);
+    assert.equal(file.suggestedFilename(),'merchora-project.zip');
+    const files=unzipSync(readFileSync(await file.path()));
+    const ext=mode==='store'?'png':'jpg';
+    assert.deepEqual(Object.keys(files).sort(),['photos/01.'+ext,'photos/02.'+ext,'product.json']);
+    const json=Buffer.from(files['product.json']).toString();
+    assert.ok(!json.includes('private.png'));
+    const listing=JSON.parse(json);
+    assert.deepEqual(Object.keys(listing),['name','description','photos']);
+    assert.equal(listing.name,'Private flask');
+    assert.equal(listing.photos[0].primary,true);
+    assert.equal(listing.photos[1].primary,false);
+    assert.equal(listing.photos[0].width,mode==='store'?60:1000);
+    assert.equal(listing.photos[0].upscaled,mode!=='store');
+    assert.equal(files['photos/01.'+ext][0],mode==='store'?137:255);
+    await file.delete();
+  }
+  await page.fill('#name','not saved');
+  assert.ok(await page.isDisabled('#review'));
+  page.once('dialog',d=>d.accept());
   await page.click('#lock');
   await page.waitForSelector('#pass');
   assert.equal(await page.inputValue('#name'),'');

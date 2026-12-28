@@ -27,3 +27,10 @@ input::file-selector-button{border:none;background:#dce9d4;padding:9px;border-ra
 #strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(156px,100%),1fr));gap:12px}
 figure{margin:0;min-width:0}figure img{width:100%;object-fit:contain;aspect-ratio:1;max-height:300px;border-radius:12px;background:#f1efe6}
 figcaption{font-size:13px}figure button{font-size:13px;padding:8px;margin:3px 4px 3px 0}
+dialog{max-width:min(480px,92vw);border:0;padding:28px;border-radius:22px;background:#fffefa;color:inherit;overflow-wrap:anywhere}
+dialog::backdrop{background:#0e312c99}
+#summary{white-space:pre-wrap;max-height:15vh;overflow:auto}
+.consent{display:flex;gap:10px;align-items:center}
+.consent input{width:auto;margin:0;accent-color:#154638}
+#issue{color:#873b20}
+button:disabled{cursor:not-allowed}

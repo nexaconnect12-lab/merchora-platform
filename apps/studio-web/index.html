@@ -20,6 +20,16 @@
 <p>First photo is primary. Add up to six JPEG, PNG or WebP files, 4 MB each.</p>
 <label class="picker">Add photos<input id="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
 <div id="strip"></div></fieldset>
-<div class="actions"><button id="save">Save project</button></div></form></section>
+<div class="actions"><button id="save">Save project</button><button class="quiet" id="review" type="button" disabled>Review export</button></div></form></section>
 <p role="status" id="status"></p>
+<dialog id="export" aria-labelledby="title">
+<small>MANUAL EXPORT</small><h2 id="title"></h2>
+<p id="summary"></p><p id="contents"></p>
+<label>Export photos<select id="size"></select></label>
+<p id="scaling"></p>
+<p>Download a ZIP with product.json and rendered photos in the order shown. The first photo is primary. Originals and filenames stay private.</p>
+<label class="consent"><input id="consent" type="checkbox"> I understand this download is unencrypted.</label>
+<div class="actions"><button id="download" disabled>Download ZIP</button><button class="quiet" id="cancel">Cancel</button></div>
+<p role="alert" id="issue"></p>
+</dialog>
 </main><footer>Encrypted local storage · Private development preview</footer></body></html>

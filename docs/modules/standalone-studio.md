@@ -13,3 +13,7 @@ The separate loopback app supports multiple product projects, search, explicit s
 ## Phase 10 · Slice 2 — Private project photos
 
 Import up to six PNG, JPEG or WebP photos per project, at most 4 MB and 25 megapixels per image within the shared workspace limit. Originals and previews stay in the encrypted workspace after explicit save. Local Chromium covered invalid batches, duplicates, reordering, primary selection and unsaved removals. Next prepare manual exports without original file metadata.
+
+## Phase 10 · Slice 3 — Reviewed manual export
+
+Review a saved project with photos and explicitly acknowledge the unencrypted download. ZIP contents are product.json and ordered, re-encoded PNG or square JPEG files. No original filenames, project IDs or vault credentials are included. Files use the shared Seller Studio formatter and locally installed fflate. The 32 MB export budget applies to rendered photo bytes. Chromium ZIP tests and 124 Seller web tests passed. Next verify standalone operation and recovery across browser restarts.
