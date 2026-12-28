@@ -1,3 +1,4 @@
+import {setupAR} from './ar.mjs';
 import {reconstruct,drawModel,obj} from './reconstruct.mjs';
 import {sequence,angle,step,complete,place} from './spin.mjs';
 import {spinView} from './photos.mjs';
@@ -369,3 +370,4 @@ $('saveModel').onclick=async()=>{
   }catch(error){$('modelIssue').textContent=error.message;}
   finally{busy=$('model').inert=false;}
 };
+setupAR(()=>mesh);

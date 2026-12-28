@@ -50,3 +50,8 @@ button:disabled{cursor:not-allowed}
 #model input[type=range]{accent-color:#154638;padding:0}
 #model p{margin:8px 0;font-size:14px}
 #modelIssue{color:#963e1a}
+#ar{width:530px;padding:20px}
+#scene{width:100%;display:block;touch-action:none;border-radius:14px}
+#ar p,#ar label{font-size:14px;margin:8px 0}
+#ar input[type=range]{accent-color:#154638;padding:0;margin:3px 0}
+#ar button{font-size:14px;padding:10px}

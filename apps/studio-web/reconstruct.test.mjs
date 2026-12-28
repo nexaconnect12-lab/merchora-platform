@@ -59,6 +59,27 @@ test('local turntable images yield a non-flat mesh without changing previews',as
   await page.locator('#tilt').press('Home');
   assert.notEqual(await pixels(),original);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.click('#openAR');
+  await page.getByText('Markers locked').waitFor();
+  const center=()=>page.evaluate(()=>{
+    const data=document.querySelector('#scene').getContext('2d').getImageData(0,0,640,480).data;
+    let sum=0,count=0;
+    for(let i=0;i<data.length;i+=4)if(data[i+1]>data[i]+15&&data[i+2]<data[i+1]){
+      sum+=i/4%640;
+      count++;
+    }
+    return sum/count;
+  });
+  const x=await center();
+  assert.ok(Math.abs(x-320)<10);
+  await page.locator('#offset').press('End');
+  assert.ok(Math.abs(await center()-x-140)<5);
+  await page.selectOption('#placement','manual');
+  await page.locator('#scene').click({position:{x:65,y:100}});
+  assert.ok(await center()<200);
+  await page.click('#resetAR');
+  assert.ok(Math.abs(await center()-320)<10);
+  await page.click('#closeAR');
   await page.check('#agreeModel');
   const [download]=await Promise.all([page.waitForEvent('download'),page.click('#saveModel')]);
   const text=readFileSync(await download.path(),'utf8');

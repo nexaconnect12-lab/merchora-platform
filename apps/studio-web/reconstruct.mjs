@@ -31,7 +31,7 @@ export async function reconstruct(frames,threshold=48){
   return carve(masks);
 }
 
-export function drawModel(canvas,mesh,yaw,tilt){
+export function drawModel(canvas,mesh,yaw,tilt,transparent=false){
   const ctx=canvas.getContext('2d');
   const a=yaw*Math.PI/180,b=tilt*Math.PI/180;
   const points=mesh.vertices.map(([x,y,z])=>{
@@ -40,7 +40,8 @@ export function drawModel(canvas,mesh,yaw,tilt){
       y*Math.sin(b)+depth*Math.cos(b)];
   });
   ctx.fillStyle='#f1efe6';
-  ctx.fillRect(0,0,canvas.width,canvas.height);
+  if(transparent)ctx.clearRect(0,0,canvas.width,canvas.height);
+  else ctx.fillRect(0,0,canvas.width,canvas.height);
   const scale=canvas.width*0.56;
   const sorted=[];
   for(const face of mesh.faces){

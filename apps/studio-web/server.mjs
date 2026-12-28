@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
-const files=new Map(['index.html','studio.css','app.mjs','spin.mjs','hull.mjs','reconstruct.mjs','vault.mjs','photos.mjs','archive.mjs'].map(name=>[
+const files=new Map(['index.html','studio.css','app.mjs','spin.mjs','marker.mjs','ar.mjs','hull.mjs','reconstruct.mjs','vault.mjs','photos.mjs','archive.mjs'].map(name=>[
   name==='index.html'?'/':'/'+name,readFileSync(new URL(name,import.meta.url))
 ]));
 // Reuse the existing Studio formatter and pinned offline ZIP library. No dynamic filesystem paths.

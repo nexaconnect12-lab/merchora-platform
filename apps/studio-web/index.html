@@ -62,9 +62,19 @@
 <canvas width="560" height="560" id="surface" aria-label="Reconstructed 3D surface"></canvas>
 <label>Rotate<input type="range" id="yaw" min="-180" max="180" value="32"></label>
 <label>Tilt<input type="range" id="tilt" min="-90" max="90" value="22"></label>
-<p id="stats"></p>
+<button id="openAR">Preview in AR</button><p id="stats"></p>
 <p>Approximate outer shape only. Hidden recesses may be filled. No texture or physical scale.</p>
 <label class="consent"><input type="checkbox" id="agreeModel"> Download an unencrypted OBJ file.</label>
 <div class="actions"><button id="saveModel" disabled>Download OBJ</button><button class="quiet" id="closeModel">Close</button></div>
 <p role="alert" id="modelIssue"></p></dialog>
+<dialog id="ar" aria-labelledby="arTitle">
+<small>PRIVATE AR · RELATIVE SIZE</small><h2 id="arTitle">Place your model</h2>
+<canvas id="scene" width="640" height="480" aria-label="Product placement preview"></canvas>
+<p id="tracking" role="status"></p>
+<label>Placement<select id="placement"><option value="track">Follow markers</option><option value="manual">Tap or drag</option></select></label>
+<label id="demoLabel">Move demo markers<input id="offset" type="range" min="-140" max="140" value="0"></label>
+<label>Relative size<input id="zoom" type="range" min="40" max="180" value="100"></label>
+<label>Rotate model<input id="turnAR" type="range" min="-180" max="180" value="32"></label>
+<div class="actions"><button id="resetAR" class="quiet">Reset placement</button><button id="closeAR">Close AR</button></div>
+</dialog>
 </main><footer>Encrypted local storage · Private development preview</footer></body></html>
