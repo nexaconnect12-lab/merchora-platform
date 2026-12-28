@@ -39,6 +39,7 @@ public sealed partial class MultiStoreCheckout
         if(!confirmed||operation==Guid.Empty||!buyers.Contains(buyer))return null;
         lock(gate)
         {
+            if(changes.ContainsKey(operation))return null;
             if(placed.TryGetValue(operation,out var prior))
                 return prior.Buyer==buyer&&prior.Result.Review==reviewId?prior.Result:null;
             if(!reviews.TryGetValue(reviewId,out var pending)||pending.Buyer!=buyer||consumed.Contains(reviewId))

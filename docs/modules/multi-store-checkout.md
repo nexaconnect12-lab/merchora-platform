@@ -11,3 +11,7 @@ The buyer can review up to ten scoped variant lines grouped by tenant, store and
 ## Phase 12 · Slice 2 — Atomic seller-specific orders
 
 Explicit confirmation stages affected order books under one coordinator lock and sampled clock. Only a fully validated cart swaps into the simulation. A consumed review cannot create a second order set. Exact retries return original child references. Sellers can only read their scoped receipts. Tests verified competing carts, late conflicts and changed stock revisions. Next add independent decisions and partial cancellation.
+
+## Phase 12 · Slice 3 — Independent cancellation and balances
+
+Buyers can cancel an eligible child or reduce ready-stock lines before mock payment. The last unit requires whole-order cancellation. Revisions, exact retries, store binding and original deadlines protect independent holds. Buyer totals exclude inactive children and use current quotes. All 20 focused tests passed. Next is browser rehearsal.
