@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 13 · Slice 2 — Product performance and inventory insights
+
+Rank products by net mock sales, retaining zero-sale products. Allocate quotes by cumulative list-price share rounded to currency precision. Refunded units reflect the refund date. Current ready-stock variants exclude expired holds and flag shortages, zero availability and low stock at one or two units. Reports never mutate inventory. 24 focused tests passed. See [module notes](modules/advanced-analytics.md).
+
 ## Phase 13 · Slice 1 — Seller dashboard and sales trends
 
 Store and seller scoped 7 or 30 UTC days including today, zero-filled by currency. Gross uses actual mock payment totals including accepted quotes. Refunds count on refund date, so net can be negative. 22 focused tests passed. See [module notes](modules/advanced-analytics.md).

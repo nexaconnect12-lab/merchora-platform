@@ -1,3 +1,4 @@
+using Merchora.Application;
 using Merchora.Application.Rehearsal;
 using Xunit;
 
@@ -5,6 +6,47 @@ namespace Merchora.Tests.Commercial;
 
 public sealed partial class OrderSandboxTests
 {
+    [Fact]
+    public void CurrentStockSeparatesExpiredHoldsShortagesAndUnsoldProducts()
+    {
+        var book=Create(5);
+        var cart=Cart(3);
+        Assert.NotNull(book.Place(scope,buyer,Guid.NewGuid(),cart));
+        StockInsight Item()=>book.Dashboard(scope,seller,"SGD",7)!.Inventory.Single(i=>i.Variant==first);
+        Assert.Equal("Low",Item().Status);
+        Assert.Equal(3,Item().Held);
+        Assert.NotNull(book.Reconcile(scope,seller,Guid.NewGuid(),"damage",[new(first,2,0)],true));
+        Assert.Equal("Shortage",Item().Status);
+        clock.Now=clock.Now.AddMinutes(15);
+        Assert.Equal("Out of stock",Item().Status);
+        Assert.Equal(0,Item().Held);
+        Assert.Equal(0,book.Dashboard(scope,seller,"SGD",7)!.Products.Single().Sold);
+    }
+
+    [Fact]
+    public void AcceptedQuoteReconcilesAcrossProductsWithoutInventingStock()
+    {
+        ShopItem Item(Guid id)=>new(Guid.NewGuid(),draft,2,3,"Mug","","","","","pre-order",1,
+            [new(id,"S","Red","10","SGD",null)]);
+        var items=new[]{Item(first),Item(second)};
+        var book=new OrderSandbox(scope,seller,[buyer],items,clock);
+        var id=Guid.NewGuid();
+        var lines=items.Select(i=>new RequestedLine(i.Id,draft,i.Options[0].Id,2,3,1,"10","SGD")).ToArray();
+        Assert.NotNull(book.Place(scope,buyer,Guid.NewGuid(),new(id,"Demo home",lines,true)));
+        Assert.NotNull(book.Decide(scope,seller,Guid.NewGuid(),new(id,1,"quote",true,"17.01")));
+        Assert.NotNull(book.Decide(scope,buyer,Guid.NewGuid(),new(id,2,"accept",true)));
+        Assert.NotNull(book.Decide(scope,buyer,Guid.NewGuid(),new(id,3,"pay",true)));
+        var report=book.Dashboard(scope,seller,"SGD",7)!;
+        Assert.Empty(report.Inventory);
+        Assert.Equal(17.01m,report.Products.Sum(p=>p.Net));
+        Assert.Equal(8.51m,report.Products.First().Net);
+        Assert.NotNull(book.Decide(scope,seller,Guid.NewGuid(),new(id,4,"refund",true)));
+        Assert.All(book.Dashboard(scope,seller,"SGD",7)!.Products,p=>{
+            Assert.Equal(0,p.Net);
+            Assert.Equal(1,p.Refunded);
+        });
+    }
+
     [Fact]
     public void AnalyticsSeparatesPaymentAndRefundDatesAndRejectsForeignReads()
     {
