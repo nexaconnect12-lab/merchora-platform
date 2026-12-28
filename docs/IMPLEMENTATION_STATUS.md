@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 2 · Slice 5 — PostgreSQL concurrency and rollback
+
+Two buyers attempted two units each out of three. Only one succeeded. An injected failure after SaveChanges and before commit rolled back physical inventory and order status together. Two competing shipments then debited once. Both owned PostgreSQL tests and all 14 Customer Flutter tests passed with scripts/test-customer-shopping.ps1. See [integration notes](modules/durable-reservations.md).
+
 ## Production Integration · Stage 2 · Slice 4 — Seller reconciliation and Customer deadlines
 
 Seller product screens show allocation, available stock, shortages and units dispatched since count. Both clients display active deadlines. Manual ready-stock exports require consistent inventory arithmetic and use only available units. Seller type checking, 124 Seller tests and 14 Flutter tests passed using generated SQLite exchange data. See [integration notes](modules/durable-reservations.md).

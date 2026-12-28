@@ -1,3 +1,6 @@
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
 using Merchora.Application;
 using Merchora.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -98,5 +101,66 @@ public sealed partial class MerchandisingTests
         Assert.Equal(4,counted.VerifiedQuantity);
         Assert.Equal(4,counted.Available);
         Assert.Equal(0,counted.Stock!.Dispatched);
+    }
+
+    internal static async Task VerifyReservationRace(Live.LiveStack stack)
+    {
+        using var key=RSA.Create(2048);
+        await using var f=Shopping(key,stack:stack);
+        await PrepareRequest(f);
+        using var alice=Shopper(f,key,"alice");
+        using var bob=Shopper(f,key,"bob");
+        const string route="/api/customer/orders";
+        async Task<JsonElement> Option(HttpClient user)=>
+            (await user.GetFromJsonAsync<JsonElement>(CatalogRoute)).GetProperty("products")[0].GetProperty("options")[0];
+        async Task<object> Buy(HttpClient user,Guid id)
+        {
+            var option=await Option(user);
+            Assert.Equal(3,option.GetProperty("stock").GetInt32());
+            return new {id,address="Demo home",confirmed=true,lines=new[]{new {
+                id=option.GetProperty("id").GetString(),cents=option.GetProperty("cents").GetInt64(),quantity=2}}};
+        }
+        var buyers=new[]{alice,bob};
+        var ids=new[]{Guid.NewGuid(),Guid.NewGuid()};
+        var commands=new[]{await Buy(alice,ids[0]),await Buy(bob,ids[1])};
+        var race=await Task.WhenAll(buyers.Select((buyer,i)=>buyer.PostAsJsonAsync(route,commands[i])));
+        var winner=Array.FindIndex(race,r=>r.StatusCode==HttpStatusCode.OK);
+        Assert.InRange(winner,0,1);
+        Assert.Equal(HttpStatusCode.Conflict,race[1-winner].StatusCode);
+        Assert.Equal(1,(await Option(bob)).GetProperty("stock").GetInt32());
+        Assert.Empty((await buyers[1-winner].GetFromJsonAsync<JsonElement>(route)).GetProperty("orders").EnumerateArray());
+        var path=f.Root+"/catalog/rehearsals/decision";
+        var id=ids[winner];
+        async Task Step(int revision,string action)=>
+            Assert.Equal(HttpStatusCode.OK,await f.Post(path,new OrderDecision(id,revision,action,true)));
+        await Step(1,"reserve");
+        await Step(2,"pay");
+        await Step(3,"pack");
+        var ship=new OrderDecision(id,4,"ship",true,Tracking:"TEST-RACE");
+        using(var services=f.Factory.Services.CreateScope())
+        {
+            var db=services.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var studio=services.ServiceProvider.GetRequiredService<IPreviewOrders>();
+            db.SavedChanges+=(_,_)=>throw new IOException("Injected after SQL before commit");
+            await Assert.ThrowsAsync<IOException>(()=>studio.Decide(new("test-issuer","member"),
+                ApiFactory.Tenant,ApiFactory.Store,ship,default));
+        }
+        var rollback=(await f.View()).Variants.Single();
+        Assert.Equal(3,rollback.VerifiedQuantity);
+        Assert.Equal(2,rollback.Allocated);
+        Assert.Equal(0,rollback.Stock!.Dispatched);
+        var owner=buyers[winner];
+        var order=(await owner.GetFromJsonAsync<JsonElement>(route)).GetProperty("orders")[0];
+        Assert.Equal("Packing",order.GetProperty("status").GetString());
+        var shipped=await Task.WhenAll(f.Post(path,ship),f.Post(path,ship));
+        Assert.Single(shipped,c=>c==HttpStatusCode.OK);
+        Assert.Single(shipped,c=>c==HttpStatusCode.Conflict);
+        await Step(5,"deliver");
+        var final=(await f.View()).Variants.Single();
+        Assert.Equal(1,final.VerifiedQuantity);
+        Assert.Equal(1,final.Available);
+        Assert.Equal(0,final.Allocated);
+        Assert.Equal(2,final.Stock!.Dispatched);
+        Assert.Equal(1,(await Option(owner)).GetProperty("stock").GetInt32());
     }
 }
