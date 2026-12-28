@@ -7,7 +7,7 @@ using Merchora.Infrastructure;
 
 namespace Merchora.Api;
 
-internal static class CustomerShopping
+internal static partial class CustomerShopping
 {
     public static void Map(WebApplication app,bool enabled)
     {
@@ -31,6 +31,7 @@ internal static class CustomerShopping
             http.Items[typeof(CustomerStore)]=id;
             return await next(context);
         });
+        MapSplit(group,section,binding,app.Configuration["CustomerIdentity:Issuer"]!);
         group.MapGet("/catalog",async (HttpContext http,IPreviewOrders orders,CancellationToken ct)=>{
             var result=await Browse((Studio)orders,binding,Buyer(http),ct);
             return result==null?Results.StatusCode(403):Results.Ok(result);
@@ -108,14 +109,14 @@ internal static class CustomerShopping
     sealed record Catalog(string Name,bool More,List<Product> Products);
 
     static async Task<Catalog?> Browse(Studio studio,CustomerStore store,IdentityKey buyer,CancellationToken ct,
-        Dictionary<string,RequestedLine>? offers=null)
+        Dictionary<string,RequestedLine>? offers=null,bool readyOnly=false)
     {
         var shop=await studio.PreviewShop(store.Sponsor,store.Tenant,store.Store,new(1),ct);
         if(shop==null)return null;
         var products=new List<Product>();
         foreach(var item in shop.Items)
         {
-            if(item.Options.Any(v=>v.Currency!="THB"))continue;
+            if((readyOnly && item.Mode!="ready-stock") || item.Options.Any(v=>v.Currency!="THB"))continue;
             var image=await studio.VersionThumbnail(store.Sponsor,store.Tenant,store.Store,item.DraftId,item.Photo,ct);
             if(image==null)continue;
             var options=item.Options.Select(v=>{

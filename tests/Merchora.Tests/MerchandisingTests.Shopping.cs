@@ -13,7 +13,14 @@ namespace Merchora.Tests;
 
 public sealed partial class MerchandisingTests
 {
-    private static Fixture Shopping(RSA key,string? path=null,Live.LiveStack? stack=null)=>new(b=>{
+    private static Fixture Shopping(RSA key,string? path=null,Live.LiveStack? stack=null,bool split=false)=>new(b=>{
+        if(split)
+        {
+            b.UseSetting("CustomerShopping:Partners:0:Tenant",SecondShop.Tenant.ToString());
+            b.UseSetting("CustomerShopping:Partners:0:Store",SecondShop.Store.ToString());
+            b.UseSetting("CustomerShopping:Partners:0:SellerIssuer",SecondShop.Sponsor.Issuer);
+            b.UseSetting("CustomerShopping:Partners:0:SellerSubject",SecondShop.Sponsor.Subject);
+        }
         b.UseSetting("CustomerIdentity:Issuer",CustomerAuthenticationTests.Issuer);
         b.UseSetting("CustomerShopping:Mode","Isolated");
         b.UseSetting("CustomerShopping:Tenant",ApiFactory.Tenant.ToString());

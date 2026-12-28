@@ -57,6 +57,29 @@ public sealed partial class Studio
         }
     }
 
+    public async Task<PreviewReceipt[]?> RecoverCheckout(IdentityKey buyer,Guid id,CustomerStore[] shops,CancellationToken ct)
+    {
+        if(id==Guid.Empty || shops.Length is <2 or >5)return null;
+        await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
+        var receipts=new List<PreviewReceipt>();
+        string? group=null;
+        var now=InventoryNow();
+        foreach(var shop in shops)
+        {
+            if(!await Editors(shop.Sponsor,shop.Tenant,shop.Store).AnyAsync(ct))return null;
+            var child=ChildId(id,shop,buyer);
+            var owner=shop.Owner(buyer);
+            var row=await Orders(shop.Tenant,shop.Store).AsNoTracking()
+                .SingleOrDefaultAsync(o=>o.Id==child && o.Creator==owner,ct);
+            if(row==null || ReadInput(row.RequestJson).Group is not {} binding ||
+                (group!=null && binding!=group))return null;
+            group=binding;
+            receipts.Add(Effective(row.Read(),now));
+        }
+        await tx.CommitAsync(ct);
+        return receipts.ToArray();
+    }
+
     public static Guid ChildId(Guid id,CustomerStore shop,IdentityKey buyer)=>
         new(Digest(new {domain="split-child-v1",id,shop.Tenant,shop.Store,buyer}).AsSpan(0,16));
 }
