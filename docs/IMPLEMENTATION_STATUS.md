@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 12 · Slice 5 — Isolated checkout acceptance
+
+Owner-approved in-memory scope closed after 20 focused tests, Chromium rehearsal and 34 release-policy checks passed. Platform regression passed 725 with 514 skipped. See docs/PHASE_12_ACCEPTANCE.md for rerun details and exclusions. Phase 9 launch stays on HOLD. See [module notes](modules/multi-store-checkout.md).
+
 ## Phase 12 · Slice 4 — Local multi-store checkout simulator
 
 Build tools/commerce-simulator in Release, run `dotnet tools/commerce-simulator/bin/Release/net10.0/CommerceSimulator.dll` and open http://127.0.0.1:4180/checkout.html. One shared generated cart per process, with manual time and reset. Chromium passed review, oversell rejection, stale tab conflict, split orders, cancellations, mock payment, quote, shipping, expiry and mobile layout. Next is isolated acceptance. See [module notes](modules/multi-store-checkout.md).
