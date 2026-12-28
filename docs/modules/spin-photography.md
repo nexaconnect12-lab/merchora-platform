@@ -13,3 +13,7 @@ Select 12 or 24 angles and keep the camera fixed. Capture a single angle or impo
 ## Phase 14 · Slice 3 — Interactive rotation and explicit manual export
 
 Review a complete sequence with drag, arrow keys or play and pause. Saved sequences require separate unencrypted download consent and a current workspace revision. ZIP contains numbered rendered previews and turn.json only. Chromium verified controls and the 24-frame download.
+
+## Phase 14 · Slice 4 — Private photography acceptance
+
+Owner-approved isolated scope closed with 5 Studio, 124 Seller and 34 release-policy tests passing. See docs/PHASE_14_ACCEPTANCE.md for local operation, limits and device exclusions. Phase 9 launch remains on HOLD.

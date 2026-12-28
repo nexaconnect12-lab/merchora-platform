@@ -127,6 +127,22 @@ test('offline mobile-width save and encrypted recovery in a restarted browser',a
       assert.ok(files[path].length>0);
       assert.match(path,/^views\/\d\d\.(webp|png)$/);
     });
+    await context.close();
+    const third=await open();
+    await third.fill('#pass',pass);
+    await third.click('#enter');
+    await third.getByText('24 / 24 views · 0° selected').waitFor();
+    await third.click('#watch');
+    await third.click('#prev');
+    await third.getByText('345° · 24 / 24').waitFor();
+    assert.ok(await third.isDisabled('#spinZip'));
+    await third.click('#done');
+    third.once('dialog',d=>d.dismiss());
+    await third.click('#clearView');
+    assert.ok(await third.isEnabled('#watch'));
+    third.once('dialog',d=>d.accept());
+    await third.click('#clearView');
+    assert.ok(await third.isDisabled('#watch'));
     assert.deepEqual(unexpected,[]);
   }finally{
     await context?.close();
