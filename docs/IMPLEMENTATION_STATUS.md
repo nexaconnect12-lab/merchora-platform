@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 11 · Slice 3 — Stock counts and reconciliation
+
+Seller-confirmed absolute physical counts use exact stock revisions, atomic batches and immutable history. Counts below reserved quantities expose a shortage, preserve commitments and block new holds and fulfillment until corrected. Release and mock refunds remain possible. Reconciliation compares opening stock plus adjustments less shipped units with physical stock, and held units with active orders. Tests covered failed batches and simultaneous counts and checkout. Next validate the combined scenario. See [module notes](modules/advanced-commerce.md).
+
 ## Phase 11 · Slice 2 — Order lifecycle and fulfillment
 
 Seller confirmation keeps the initial unpaid deadline. Only the buyer may accept a pre-order quote, cancel or record mock payment. Seller decline, pre-shipment mock refund and expiry release held units. Shipping consumes once with TEST tracking. Delivery preserves the tracking and history. In the isolated lifecycle, payment and refund are status simulations without ledger or provider effects. Race and replay tests passed. Next reconcile stock. See [module notes](modules/advanced-commerce.md).

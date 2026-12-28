@@ -27,6 +27,8 @@ public sealed partial class OrderSandbox
                 _=>null
             };
             if(status==null)return false;
+            if(ready&&status is ("Accepted" or "Paid (mock)" or "Packing" or "Shipped")&&
+                r.Lines.Any(l=>stock[l.Input.Variant].Shortage>0))return false;
             var quote=r.Quote;
             if(status=="Quoted")
             {
