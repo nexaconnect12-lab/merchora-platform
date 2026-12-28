@@ -6,7 +6,7 @@ import {once} from 'node:events';
 import {serve} from './server.mjs';
 
 const {chromium}=createRequire(new URL('../seller-web/package.json',import.meta.url))('@playwright/test');
-test('local turntable images yield a non-flat mesh without changing previews',async t=>{
+test('private mesh reconstruction, marker AR, camera cleanup and scoped export',async t=>{
   const server=serve(0);
   t.after(()=>server.close());
   await once(server,'listening');
@@ -124,6 +124,18 @@ test('local turntable images yield a non-flat mesh without changing previews',as
   await page.click('#closeAR');
   await page.waitForFunction(()=>window.feed.getTracks()[0].readyState==='ended');
   await page.click('#openAR');
+  assert.ok(await page.evaluate(()=>{
+    const dialog=document.querySelector('#ar');
+    return dialog.scrollWidth<=dialog.clientWidth&&document.documentElement.scrollWidth<=innerWidth;
+  }));
+  await page.click('#videoAR');
+  await page.getByText(/Camera active/).waitFor();
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+    delete document.hidden;
+  });
+  assert.ok(await stopped());
   await page.evaluate(()=>{window.delay=true;});
   await page.click('#videoAR');
   await page.getByText('Cancel camera').waitFor();
