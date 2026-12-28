@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 14 · Slice 1 — Turntable sequence foundation
+
+12 or 24 evenly spaced angles, explicit single replacements and atomic batch checks for overlapping slots, duplicate previews, dimensions and bounds. Five Studio tests passed. See [module notes](modules/spin-photography.md).
+
 ## Phase 13 · Slice 4 — Advanced analytics acceptance
 
 Owner-approved isolated development closed after 24 focused tests, Chromium and 34 release checks passed. Platform regression passed 729 with 514 skipped. See docs/PHASE_13_ACCEPTANCE.md for the generated totals and private test boundary. See [module notes](modules/advanced-analytics.md).
