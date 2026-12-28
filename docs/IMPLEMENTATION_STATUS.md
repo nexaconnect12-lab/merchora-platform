@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 16 · Slice 1 — Marker tracking foundation
+
+A magenta and cyan square pair gives normalized midpoint, in-plane roll and apparent separation. Reject clipped, sparse, mismatched and implausibly spaced detections. Ten Studio tests passed. See [module notes](modules/augmented-reality.md).
+
 ## Phase 15 · Slice 4 — Isolated visual hull acceptance
 
 Owner-approved visual hull scope closed with 8 Studio, 124 Seller and 34 release checks passing. See docs/PHASE_15_ACCEPTANCE.md for geometry evidence and exclusions. Phase 9 launch stays on HOLD. See [module notes](modules/reconstruction.md).
