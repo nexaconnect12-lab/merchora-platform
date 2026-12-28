@@ -41,17 +41,21 @@ export function prepare({packet,internal,audit,current,inventory,images},read){
   };
 }
 
-if(process.argv[1]===fileURLToPath(import.meta.url)){
-  const [pin,mode]=process.argv.slice(2);
-  if(!hex(pin)||(mode&&mode!=='--check'))throw Error('Supply trusted P9-C1 manifest SHA-256 and optional --check');
+export function prepareFrozen(verified){
   const options={windowsHide:true,maxBuffer:16777216,env:{...process.env,GIT_NO_LAZY_FETCH:'1'}};
-  const verified=frozenInputs(pin);
   const packet=verified(revision+'.json');
   const audit=JSON.parse(verified('dependencies.json'));
   const current=JSON.parse(execFileSync('pwsh',['-NoProfile','-NonInteractive','-File','scripts/audit-dependencies.ps1','-AsJson'],options));
   const report=prepare({packet,audit,current,internal:JSON.parse(verified('internal.json')),
     inventory:JSON.parse(verified('coverage.json')).inventory,
     images:JSON.parse(verified('infrastructure.json')).staging.images},readFileSync);
+  return {packet,audit,report};
+}
+
+if(process.argv[1]===fileURLToPath(import.meta.url)){
+  const [pin,mode]=process.argv.slice(2);
+  if(!hex(pin)||(mode&&mode!=='--check'))throw Error('Supply trusted P9-C1 manifest SHA-256 and optional --check');
+  const {packet,audit,report}=prepareFrozen(frozenInputs(pin));
   const dir='.artifacts/qualification/'+revision;
   mkdirSync(dir,{recursive:true});
   const tmp=dir+'/preparation-'+process.pid+'.tmp';

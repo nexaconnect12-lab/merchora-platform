@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 9 · P9-C7 — Launch readiness and decision preparation
+
+The local assessment reconciles frozen acceptance and six generated preparation records across P9-C2 through P9-C6. See docs/PHASE_9_CLOSEOUT.md for the eleven open requirements, proposed owners and decision procedure. P9-C1 assignments and signed builds remain the first blocker. The local HOLD does not confer approval. External data transfers, paid AI, managed scopes and publication stay disabled. See [module notes](modules/operations.md).
+
 ## Phase 9 · P9-C6 — Seller beta and Customer feedback preparation
 
 The private local packet covers Seller setup on mobile, draft review on Seller web and debug-only Customer shopping. Both synthetic journeys exercise consent, withdrawal, incident stops and retest routing. See docs/testing/private-beta.md. No participants were contacted and no trial observations were retained. Human acceptance and launch remain pending. See [module notes](modules/operations.md).

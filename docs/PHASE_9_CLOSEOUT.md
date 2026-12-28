@@ -46,4 +46,32 @@ Run `node scripts/release/freeze.mjs --verify <trusted-manifest-sha256>` with th
 
 ## P9-C7 · Decide and verify launch
 
-**Release owner.** Reconcile every preceding record against the unchanged signed candidate. Require independent signoff, incident coverage, rollback thresholds and explicit owner authorization changing the publication and transfer restrictions before rollout. The current tools always return HOLD. A separately reviewed release change must reconcile actual evidence before allowing deployment. Verify rollout health, customer access and rollback readiness, record the owner closeout and only then mark Phase 9 complete. Paid AI and managed scopes remain disabled unless separately approved.
+**Release owner.** Offline decision preparation is complete. All eleven commercial requirements remain open. Reconcile every preceding record against the unchanged signed candidate. Require independent signoff, incident coverage, rollback thresholds and explicit owner authorization changing the publication and transfer restrictions before rollout. The current tools always return HOLD. A separately reviewed release change must reconcile actual evidence before allowing deployment. Verify rollout health, customer access and rollback readiness, record the owner closeout and only then mark Phase 9 complete. Paid AI and managed scopes remain disabled unless separately approved.
+
+### Final gap review
+
+| Checkpoint | Local evidence available | Action before owner closeout |
+| --- | --- | --- |
+| C1 | Tested source 554d08f, approved private scope, budgets and unsigned manifest | Assign release, support, incident, rollback and signing owners. Bind signed Seller, Customer and backend builds and resolved inventories to the candidate. |
+| C2 | Four deferred app and platform worksheets | Authorize devices and collect signed results for both apps on physical iPhone and Android. |
+| C3 | Nine controls, six internal observations, 797 package entries across three ecosystems | Assess independently, resolve findings and obtain six current advisory reports including native and image inventories. |
+| C4 | Local staging, recovery and 48 smoke requests in the freeze | Qualify all nine checks on approved infrastructure. Measure at least 90,000 mixed requests at C1 targets plus physical timings. |
+| C5 | Six local draft packets | Review shared icons, disclosures, permissions, support and artifacts. Obtain separate distribution authority and installation evidence. |
+| C6 | Two synthetic rehearsal guides | Qualify Customer shopping beyond debug fixtures before trials. Obtain consent and accepted Seller and Customer reports with blocker retests. |
+| C7 | Local HOLD report and decision worksheet | Independently reconcile candidate evidence and secure explicit permission changes, a dated decision and rollout verification. |
+
+A changed Customer build, branding or configuration requires renewed acceptance of affected evidence. No release date is inferred. The first unresolved dependency is C1 ownership and signing. The owner has deferred these and device access.
+
+### Reproduce the decision packet
+
+From a clean trusted Windows checkout, use the separately retained P9-C1 digest with `node scripts/release/launch.mjs <trusted-manifest-sha256> --report`. Keep the original Git objects, local freeze, restored dependency assets, NuGet cache and preparation files available. This runs a local cache check and recomputes the C2 through C6 preparation files in memory. It compares them to the saved worksheets and packets. It does not rerun the historical acceptance suite, read private participant records, contact stores or change any authorization.
+
+Review `decision.md` and `readiness.json` in `.artifacts/launch/<frozen-revision>/`. The JSON binds the source, tooling revision, packet hashes and decision worksheet digest. Report mode exits zero for successful reconciliation. Omitting `--report` returns 2 for HOLD. Missing or changed records are errors. Disregard earlier outputs if a run fails. Investigate mismatches before regenerating any packet, especially changed dependency inputs or cache metadata.
+
+This report describes the frozen preparation boundary only. It cannot ingest an approval or promote a candidate. Future signed records require separate verification and a reviewed release change. Do not treat a checked box as evidence.
+
+### Decision meeting and rollback record
+
+Record the proposed window, explicit scope, candidate digest, evidence references and validity, incident status, reviewer independence, dissent, unresolved risks and dated owner disposition in approved private storage. Leave the decision pending while permission or evidence is absent. No upload, activation, enrollment, payment, publication or external transfer is authorized here.
+
+For a separately authorized future rollout, name the on-call and rollback owners, previous compatible build, data reconciliation method and observation window. Stop on private exposure, incorrect identity, payment or order inconsistency, missing monitoring, revoked permission or a breached approved budget. Contain affected traffic, preserve sanitized evidence, invoke the approved rollback procedure and reconcile acknowledged writes before requesting a new decision. Require post-rollout health, access and owner closeout records.

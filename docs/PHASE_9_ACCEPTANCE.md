@@ -16,6 +16,10 @@ Run `node scripts/release/assessment.mjs --report` to identify the checkout and 
 
 Never treat a local rehearsal as physical, store, production or customer evidence. Keep external distribution, paid AI, managed scopes and publication off.
 
+## P9-C7 launch decision preparation
+
+**HOLD.** All seven preparation checkpoints have local materials. All eleven commercial gates remain open. Start with deferred C1 assignments and signed build custody. The [final gap review and decision procedure](PHASE_9_CLOSEOUT.md#final-gap-review) separates local evidence from outstanding approvals. The source snapshot remains 554d08f. Later tooling revisions do not change that candidate.
+
 ## Consolidated acceptance and gaps
 
 Follow the [fixed seven-checkpoint plan](PHASE_9_CLOSEOUT.md). P9-C1 has frozen the accepted source and local evidence. The owner approved private scope and qualification targets while deferring role assignments and signing. All eleven commercial gates remain pending. Owner closeout is P9-C7.
