@@ -9,6 +9,9 @@ internal static partial class CustomerShopping
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     sealed record Basket(Guid Id,string Address,Pick[][] Stores,bool Confirmed);
 
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    sealed record Cancellation(Guid Child,int Revision,bool Confirmed);
+
     static void MapSplit(RouteGroupBuilder group,IConfigurationSection section,CustomerStore first,string issuer)
     {
         var directory=new List<CustomerStore>{first};
@@ -38,6 +41,24 @@ internal static partial class CustomerShopping
             var receipts=await ((Studio)orders).RecoverCheckout(Buyer(http),id,shops,ct);
             return receipts==null?Results.NotFound():Summary(id,receipts);
         });
+        group.MapPost("/split/{id:guid}/cancel",async Task<IResult> (Guid id,Cancellation command,HttpContext http,
+            IPreviewOrders orders,CancellationToken ct)=>{
+            if(!command.Confirmed || command.Child==Guid.Empty || command.Revision<=0)return Results.BadRequest();
+            var studio=(Studio)orders;
+            var buyer=Buyer(http);
+            var before=await studio.RecoverCheckout(buyer,id,shops,ct);
+            if(before==null)return Results.NotFound();
+            var index=Array.FindIndex(before,r=>r.Id==command.Child);
+            if(index<0)return Results.NotFound();
+            // The child revision is the operation key. A lost response or concurrent retry
+            // succeeds only for the same terminal transition from that exact revision.
+            if(before[index].Revision==command.Revision && before[index].Status is "Requested" or "Accepted")
+                await shops[index].Change(studio,buyer,new(command.Child,command.Revision,"cancel",true),ct);
+            var after=await studio.RecoverCheckout(buyer,id,shops,ct);
+            if(after==null)return Results.NotFound();
+            return after[index].Status=="Cancelled" && after[index].Revision-1==command.Revision
+                ?Summary(id,after):Results.Conflict();
+        }).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(2048));
         group.MapPost("/split",(Basket basket,HttpContext http,IPreviewOrders orders,CancellationToken ct)=>
             SubmitSplit((Studio)orders,shops,Buyer(http),basket,ct))
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(16384));

@@ -81,5 +81,32 @@ public sealed partial class MerchandisingTests
         Assert.DoesNotContain(SecondShop.Tenant.ToString(),receipt.ToString());
         Assert.Equal(HttpStatusCode.OK,(await alice.PostAsJsonAsync(route,basket)).StatusCode);
         Assert.Equal(1,(await g.View()).Variants.Single().Available);
+        var child=children[1].GetProperty("id").GetGuid();
+        var cancel=new {child,revision=1,confirmed=true};
+        var endpoint=path+"/cancel";
+        Assert.Equal(HttpStatusCode.NotFound,(await bob.PostAsJsonAsync(endpoint,cancel)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,(await alice.PostAsJsonAsync(endpoint,cancel with {child=Guid.NewGuid()})).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,(await alice.PostAsJsonAsync(endpoint,cancel with {confirmed=false})).StatusCode);
+        var first=children[0].GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK,await f.Post(f.Root+"/catalog/rehearsals/decision",new OrderDecision(first,1,"reserve",true)));
+        Assert.Equal(HttpStatusCode.Conflict,(await alice.PostAsJsonAsync(endpoint,cancel with {child=first})).StatusCode);
+        if(stack!=null)
+        {
+            var attempts=await Task.WhenAll(alice.PostAsJsonAsync(endpoint,cancel),alice.PostAsJsonAsync(endpoint,cancel));
+            Assert.All(attempts,r=>Assert.Equal(HttpStatusCode.OK,r.StatusCode));
+        }
+        using var fresh=Shopper(f,key,"alice");
+        Assert.Equal(HttpStatusCode.OK,(await fresh.PostAsJsonAsync(endpoint,cancel)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict,(await fresh.PostAsJsonAsync(endpoint,cancel with {revision=2})).StatusCode);
+        var replay=await fresh.PostAsJsonAsync(route,basket);
+        replay.EnsureSuccessStatusCode();
+        var recovered=await replay.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(recovered.GetProperty("partialCancellation").GetBoolean());
+        var rows=recovered.GetProperty("orders");
+        Assert.Equal("Accepted",rows[0].GetProperty("status").GetString());
+        Assert.Equal("Cancelled",rows[1].GetProperty("status").GetString());
+        Assert.Equal(2,rows[1].GetProperty("revision").GetInt32());
+        Assert.Equal(1,(await f.View()).Variants.Single().Available);
+        Assert.Equal(3,(await g.View()).Variants.Single().Available);
     }
 }

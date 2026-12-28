@@ -27,7 +27,7 @@ public sealed partial class Studio
             parts.Any(p=>!p.Request.Valid() || p.Request.Id!=id || p.Request.Address!=parts[0].Request.Address ||
                 p.Request.Lines.Any(l=>l.Currency!="THB")))return SourceResult.Missing;
         var sorted=parts.OrderBy(p=>p.Shop.Tenant).ThenBy(p=>p.Shop.Store).ToArray();
-        var group=Convert.ToHexString(Digest(new {domain="split-v1",buyer,id,
+        var group=parts.Length+"-"+Convert.ToHexString(Digest(new {domain="split-v1",buyer,id,
             orders=sorted.Select(p=>new {p.Shop.Tenant,p.Shop.Store,p.Request})}));
         await using var tx=await db.Database.BeginTransactionAsync(ct);
         var pending=new List<PreviewOrder>();
@@ -72,7 +72,7 @@ public sealed partial class Studio
             var row=await Orders(shop.Tenant,shop.Store).AsNoTracking()
                 .SingleOrDefaultAsync(o=>o.Id==child && o.Creator==owner,ct);
             if(row==null || ReadInput(row.RequestJson).Group is not {} binding ||
-                (group!=null && binding!=group))return null;
+                !binding.StartsWith(shops.Length+"-",StringComparison.Ordinal) || (group!=null && binding!=group))return null;
             group=binding;
             receipts.Add(Effective(row.Read(),now));
         }
