@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 1 · Slice 6 — Cross-client API contract acceptance
+
+Run ./scripts/test-customer-shopping.ps1 with the local test-live prerequisites, restored live artifacts and Flutter packages. The PostgreSQL test emits temporary synthetic account, catalog, order and cancellation JSON without tokens. Flutter consumed the exact responses and matched both commands. One live database test and 14 Flutter tests passed. Transport is replayed, not a device or deployed TLS run. See [integration notes](modules/customer-catalog.md).
+
 ## Production Integration · Stage 1 · Slice 5 — PostgreSQL restart and replay acceptance
 
 The opt-in CustomerShoppingTests fixture provisions an owned migrated PostgreSQL schema and exercises the signed API using generated Customer tokens and a test Seller identity. Four concurrent exact retries, host restart, Seller readback and revocation passed. No shared migration or real user data. See [integration notes](modules/customer-catalog.md).

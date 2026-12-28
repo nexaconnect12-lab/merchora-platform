@@ -81,6 +81,7 @@ public sealed partial class MerchandisingTests
         using var key=RSA.Create(2048);
         const string route="/api/customer/orders",change="/api/customer/transition";
         var id=Guid.NewGuid();
+        JsonElement catalog;
         string handle;
         long cents;
         object Buy(string pin,long cost,bool confirmed=true)=>new {id,address="Demo home",confirmed,
@@ -92,7 +93,8 @@ public sealed partial class MerchandisingTests
                 await PrepareRequest(f);
                 using var alice=Shopper(f,key,"alice");
                 using var bob=Shopper(f,key,"bob");
-                var item=(await alice.GetFromJsonAsync<JsonElement>(CatalogRoute)).GetProperty("products")[0].GetProperty("options")[0];
+                catalog=await alice.GetFromJsonAsync<JsonElement>(CatalogRoute);
+                var item=catalog.GetProperty("products")[0].GetProperty("options")[0];
                 handle=item.GetProperty("id").GetString()!;
                 cents=item.GetProperty("cents").GetInt64();
                 Assert.Equal(HttpStatusCode.Conflict,(await bob.PostAsJsonAsync(route,Buy(handle,cents))).StatusCode);
@@ -114,14 +116,25 @@ public sealed partial class MerchandisingTests
             Assert.Empty((await stranger.GetFromJsonAsync<JsonElement>(route)).GetProperty("orders").EnumerateArray());
             var replay=await owner.PostAsJsonAsync(route,Buy(handle,cents));
             replay.EnsureSuccessStatusCode();
-            var receipt=Assert.Single((await replay.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("orders").EnumerateArray());
+            var accepted=await replay.Content.ReadFromJsonAsync<JsonElement>();
+            var receipt=Assert.Single(accepted.GetProperty("orders").EnumerateArray());
             Assert.Equal(id,receipt.GetProperty("id").GetGuid());
             Assert.Equal("Accepted",receipt.GetProperty("status").GetString());
             object Move(string action,int revision)=>new {id,action,revision,confirmed=true};
             Assert.Equal(HttpStatusCode.Conflict,(await stranger.PostAsJsonAsync(change,Move("cancel",2))).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest,(await owner.PostAsJsonAsync(change,Move("pay",2))).StatusCode);
             Assert.Equal(HttpStatusCode.Conflict,(await owner.PostAsJsonAsync(change,Move("cancel",1))).StatusCode);
-            (await owner.PostAsJsonAsync(change,Move("cancel",2))).EnsureSuccessStatusCode();
+            var result=await owner.PostAsJsonAsync(change,Move("cancel",2));
+            result.EnsureSuccessStatusCode();
+            if(stack!=null&&Guid.TryParseExact(Environment.GetEnvironmentVariable("MERCHORA_SHOPPING_CONTRACT"),"N",out var run))
+            {
+                var file=Path.Combine(Path.GetTempPath(),"merchora-shopping-"+run.ToString("N")+".json");
+                var account=await owner.GetFromJsonAsync<JsonElement>("/api/customer/account");
+                var cancelled=await result.Content.ReadFromJsonAsync<JsonElement>();
+                await using var output=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None);
+                await JsonSerializer.SerializeAsync(output,new {account,catalog,accepted,cancelled,
+                    buy=Buy(handle,cents),move=Move("cancel",2)});
+            }
             reopened.Client.DefaultRequestHeaders.Add("X-Test-Identity","member");
             var desk=await reopened.Client.GetFromJsonAsync<OrderDesk>(reopened.Root+"/catalog/rehearsals");
             Assert.Equal("Cancelled",Assert.Single(desk!.Orders).Status);
