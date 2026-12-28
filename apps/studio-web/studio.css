@@ -20,3 +20,10 @@ textarea{resize:vertical}#warning,footer{font-size:14px}footer{margin:36px auto;
 #list{max-height:50vh;overflow:auto}#list button{width:100%;margin:4px 0;text-align:left;overflow-wrap:anywhere}
 #status{color:#873b20;font-weight:600;max-width:none}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
 @media(max-width:700px){section,#workspace{grid-template-columns:1fr;padding-top:25px}#list{max-height:150px}header button{font-size:13px;padding:9px}}
+fieldset{min-width:0;border:0;border-top:1px solid #ced6cc;padding:0;margin:24px 0}
+legend{font:24px Georgia;padding-right:16px}fieldset p{font-size:14px;margin:6px 0}
+.picker input{border:1px dashed #568171;background:#f3f6ee;padding:16px}
+input::file-selector-button{border:none;background:#dce9d4;padding:9px;border-radius:6px;color:#19382f}
+#strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(156px,100%),1fr));gap:12px}
+figure{margin:0;min-width:0}figure img{width:100%;object-fit:contain;aspect-ratio:1;max-height:300px;border-radius:12px;background:#f1efe6}
+figcaption{font-size:13px}figure button{font-size:13px;padding:8px;margin:3px 4px 3px 0}

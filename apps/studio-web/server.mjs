@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
-const files=new Map(['index.html','studio.css','app.mjs','vault.mjs'].map(name=>[
+const files=new Map(['index.html','studio.css','app.mjs','vault.mjs','photos.mjs'].map(name=>[
   name==='index.html'?'/':'/'+name,readFileSync(new URL(name,import.meta.url))
 ]));
 export function serve(port=4179){

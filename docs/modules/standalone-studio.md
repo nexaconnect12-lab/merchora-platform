@@ -9,3 +9,7 @@ Project data stays in IndexedDB and is decrypted in memory. Keep the passphrase 
 ## Phase 10 · Slice 1 — Encrypted local projects
 
 The separate loopback app supports multiple product projects, search, explicit saves and manual locking. AES-GCM protects one workspace with a passphrase-derived key. A revision check prevents stale tabs overwriting newer edits. The encoded workspace limit is 32 MiB. Encryption and Chromium tests passed. Next add private original photos and selection.
+
+## Phase 10 · Slice 2 — Private project photos
+
+Import up to six PNG, JPEG or WebP photos per project, at most 4 MB and 25 megapixels per image within the shared workspace limit. Originals and previews stay in the encrypted workspace after explicit save. Local Chromium covered invalid batches, duplicates, reordering, primary selection and unsaved removals. Next prepare manual exports without original file metadata.

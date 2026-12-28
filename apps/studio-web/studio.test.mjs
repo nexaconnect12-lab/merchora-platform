@@ -65,6 +65,35 @@ test('loopback workspace, explicit saves, restart, stale tab rejection and lock'
   assert.equal(await page.locator('#list button').count(),1);
   await page.click('#list button');
   assert.equal(await page.inputValue('#name'),'Private flask');
+  const picture=async width=>({
+    name:'private.png',mimeType:'image/png',
+    buffer:Buffer.from(await page.evaluate(w=>{
+      const c=document.createElement('canvas');c.width=w;c.height=50;
+      c.getContext('2d').fillRect(0,0,10,10);
+      return c.toDataURL().split(',')[1];
+    },width),'base64')
+  });
+  const first=await picture(80),second=await picture(60);
+  const input=page.locator('#photos');
+  await input.setInputFiles([first,{...second,buffer:Buffer.from('invalid')}]);
+  await page.getByText(/Choose a valid PNG/).waitFor();
+  assert.equal(await page.locator('figure').count(),0);
+  await input.setInputFiles([first,second]);
+  await page.getByText('Make primary').click();
+  await input.setInputFiles(first);
+  await page.getByText(/already in the project/).waitFor();
+  await page.click('#save');
+  await page.getByText('Saved on this device.').waitFor();
+  await page.reload();
+  await login(page);
+  assert.deepEqual(await page.locator('figcaption').allTextContents(),['Primary · 60 × 50','Photo 2 · 80 × 50']);
+  await page.getByText('Move later').click();
+  page.once('dialog',d=>d.accept());
+  await page.getByRole('button',{name:'Remove',exact:true}).first().click();
+  assert.equal(await page.locator('figure').count(),1);
+  await page.reload();
+  await login(page);
+  assert.equal(await page.locator('figure').count(),2);
   await page.click('#lock');
   await page.waitForSelector('#pass');
   assert.equal(await page.inputValue('#name'),'');

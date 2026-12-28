@@ -1,3 +1,4 @@
+import {importBatch} from './photos.mjs';
 import {openVault,derive,unlock,seal,transact} from './vault.mjs';
 const $=id=>document.getElementById(id);
 const note=text=>$('status').textContent=text;
@@ -21,6 +22,7 @@ function switchProject(item){
   $('name').value=active.name;
   $('description').value=active.description;
   $('state').textContent=item?'SAVED PROJECT':'NEW PROJECT';
+  drawPhotos();
   dirty=false;
   note('');
   showList();
@@ -87,3 +89,48 @@ try{
   $('repeat').hidden=$('warning').hidden=!!record;
   $('welcome').hidden=false;
 }catch{note('Local storage unavailable. Use a supported browser with site data enabled.');}
+
+function drawPhotos(){
+  const strip=$('strip');
+  strip.replaceChildren();
+  active.photos.forEach((photo,i)=>{
+    const figure=document.createElement('figure');
+    const image=document.createElement('img');
+    image.alt='Product photo '+(i+1);
+    image.src=photo.preview;
+    const caption=document.createElement('figcaption');
+    caption.textContent=(i===0?'Primary':'Photo '+(i+1))+' · '+photo.width+' × '+photo.height;
+    figure.append(image,caption);
+    function action(text,fn){
+      const button=document.createElement('button');
+      button.type='button';button.className='quiet';button.textContent=text;
+      button.onclick=()=>{if(!busy&&fn()!==false){changed();drawPhotos();}};
+      figure.append(button);
+    }
+    function move(to){
+      active.photos.splice(i,1);
+      active.photos.splice(to,0,photo);
+    }
+    if(i)action('Make primary',()=>move(0));
+    if(i>1)action('Move earlier',()=>move(i-1));
+    if(i<active.photos.length-1)action('Move later',()=>move(i+1));
+    action('Remove',()=>{
+      if(!confirm('Remove this photo from the project on the next save?'))return false;
+      active.photos.splice(i,1);
+    });
+    strip.append(figure);
+  });
+}
+$('photos').oninput=e=>e.stopPropagation();
+$('photos').onchange=async()=>{
+  const files=Array.from($('photos').files);
+  $('photos').value='';
+  if(!files.length||busy)return;
+  busy=true;$('editor').inert=true;
+  try{
+    active.photos=await importBatch(active.photos,files);
+    drawPhotos();changed();
+    note('Photos added. Save the project to keep them.');
+  }catch(error){note(error.message);}
+  finally{busy=false;$('editor').inert=false;}
+};

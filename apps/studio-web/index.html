@@ -16,6 +16,10 @@
 <form autocomplete="off" class="card" id="editor"><small id="state">NEW PROJECT</small><h2>Product details</h2>
 <label>Product name<input required maxlength="140" id="name"></label>
 <label>Description<textarea rows="4" maxlength="3000" id="description"></textarea></label>
+<fieldset><legend>Project photos</legend>
+<p>First photo is primary. Add up to six JPEG, PNG or WebP files, 4 MB each.</p>
+<label class="picker">Add photos<input id="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+<div id="strip"></div></fieldset>
 <div class="actions"><button id="save">Save project</button></div></form></section>
 <p role="status" id="status"></p>
 </main><footer>Encrypted local storage · Private development preview</footer></body></html>
