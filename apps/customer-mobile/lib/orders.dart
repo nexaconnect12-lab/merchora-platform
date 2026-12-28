@@ -46,6 +46,10 @@ class Orders extends StatelessWidget {
             Text(money(r['total'], r['currency'] ?? 'USD')),
             if ((r['tracking'] ?? '') != '')
               Text("Tracking · ${r['tracking']}"),
+            if (r['holdUntil'] is String)
+              Text(
+                "Stock held until ${DateTime.parse(r['holdUntil']).toLocal()} · refresh for current status",
+              ),
             Text(r['updated']),
             for (final action in actions.entries)
               TextButton(

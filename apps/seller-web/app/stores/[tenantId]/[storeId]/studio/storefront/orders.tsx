@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import type {Line} from '../../../../../../lib/cart.ts';
 export type Receipt={id:string;status:string;revision:number;address:string;mode:string;mine:boolean;total:number;currency:string;
-  quote:number|null;tracking:string;history:{status:string;at:string}[];
+  quote:number|null;holdUntil?:string;tracking:string;history:{status:string;at:string}[];
   lines:{title:string;size:string;color:string;input:{quantity:number;price:string}}[]};
 export type Desk={orders:Receipt[];canConfirm:boolean};
 export type Send=(input:object,decision?:boolean)=>Promise<number>;
@@ -54,6 +54,7 @@ export function Orders({desk,send}:{desk:Desk;send:Send}){
       <h3>{r.status} · {r.id.slice(0,8)}</h3>
       <p>{r.mode} · {r.address}</p>
       {r.lines.map((l,i)=><p key={i}>{l.title} {l.size} {l.color} · {l.input.quantity} × {l.input.price}</p>)}
+      {r.holdUntil && <p>Stock held until <time dateTime={r.holdUntil}>{r.holdUntil}</time> · refresh to check expiry</p>}
       <p>Subtotal · {r.currency} {r.total}</p>
       {r.quote!==null && <p>Final quote · {r.currency} {r.quote}</p>}
       <p>Payment · {r.status==='Refunded (mock)'?'Refunded (mock)':r.history.some(h=>h.status==='Paid (mock)')?'Paid (mock)':'Unpaid'}</p>

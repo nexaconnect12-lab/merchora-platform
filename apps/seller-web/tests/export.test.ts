@@ -5,11 +5,12 @@ import {project,selection} from '../lib/export.ts';
 const pick={id:'00000000-0000-4000-8000-000000000001',draftId:'00000000-0000-4000-8000-000000000002',revision:1};
 const view={draftRevision:1,cost:{cost:'SECRET'},conversion:{ready:true,approvedPhoto:2,variantRevision:1,
   product:{...pick,snapshot:{draftRevision:1,variantRevision:1,approvedPhoto:2,attributes:{brand:'Sky',supplier:'SECRET'}}}},
-  variants:[{sku:'Blue',color:'Blue',size:'M',profit:'SECRET'}],
+  variants:[{sku:'Blue',verifiedQuantity:5,allocated:3,available:2,color:'Blue',size:'M',profit:'SECRET'}],
   listings:{channels:[{channel:'store',status:'Approved privately',revision:1,preview:{title:'Bag',description:'Canvas',mode:'ready-stock',photo:2,
     options:[{color:'Blue',size:'M',currency:'USD',price:'10.00',cost:'SECRET'}]}}]}};
 const read=()=>project(view as unknown as Parameters<typeof project>[0],pick,'store');
 test('manual export limits selection and projects only selling data',()=>{
+  assert.equal(read().variants[0].stock,2);
   assert.ok(selection([pick],'store'));
   assert.ok(!selection([pick,pick],'store'));
   assert.ok(!selection([],'store'));

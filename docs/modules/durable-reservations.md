@@ -13,3 +13,7 @@ Under the same store lock, recheck all allocations against verified stock before
 ## Slice 3 · Expiry history and reconciliation balances
 
 Read-only projections release due holds immediately. The next successful order write under the store lock persists the expired revision and deadline event once. Seller workspace exposes allocated, available and shortage totals per draft variant. 30 focused tests passed with persisted history and post-recount balance checks.
+
+## Slice 4 · Seller reconciliation and Customer deadlines
+
+Seller product screens show allocation, available stock, shortages and units dispatched since count. Both clients display active deadlines. Manual ready-stock exports require consistent inventory arithmetic and use only available units. Seller type checking, 124 Seller tests and 14 Flutter tests passed using generated SQLite exchange data.

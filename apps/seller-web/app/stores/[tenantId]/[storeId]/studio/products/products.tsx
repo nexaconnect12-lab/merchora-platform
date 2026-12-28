@@ -7,7 +7,8 @@ type Listing={channel:string;revision:number;status:string;binding:string;blocke
 type StockPin={shopId:string;linkRevision:number;availabilityRevision:number};
 type Quote={channel:string;currency:string;priceRevision:number;revision:number;rate:string;override:string;converted:string;selling:string;profit:string};
 export type Variant={id:string;revision:number;size:string;color:string;sku:string;archived:boolean;quotes:Quote[];
-  stock:{revision:number;quantity:number;countedAt:number}|null;verifiedQuantity:number;
+  stock:{revision:number;quantity:number;countedAt:number;dispatched?:number}|null;verifiedQuantity:number;
+  allocated:number;available:number;shortage:number;
   priceCurrent:boolean;price:{revision:number;inputs:Record<string,string>;result:Record<string,string>}|null};
 export type Workspace={name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;currencies:string[];
   listings:{canApprove:boolean;channels:Listing[]}|null;
@@ -75,7 +76,9 @@ export default function Products({view,save}:{view:Workspace;save:Save}){
       <h3>{v.sku} · {[v.size,v.color].filter(Boolean).join(' / ')||'Standard'}{v.archived?' · Archived':''}</h3>
       <details><summary>Edit variant</summary><VariantEditor item={v} save={save}/></details>
       <p>Verified stock · {verified?v.verifiedQuantity:0} units</p>
-      {v.stock && <p className="help">Last count · {v.stock.quantity} units · {new Date(v.stock.countedAt*1000).toISOString()}
+      <p>Allocated · {v.allocated} · Available · {verified?v.available:0}</p>
+      {(verified?v.shortage:v.allocated)>0 && <p role="alert">Shortage · {verified?v.shortage:v.allocated} units. Verify stock before fulfilment.</p>}
+      {v.stock && <p className="help">Last count · {v.stock.quantity+(v.stock.dispatched??0)} units · Dispatched since count · {v.stock.dispatched??0} · {new Date(v.stock.countedAt*1000).toISOString()}
         {v.stock.quantity>0 && (!verified||!v.verifiedQuantity)?' · Recheck and recount required':''}</p>}
       {!v.archived && <details><summary>Record physical count</summary>
         <Editor action="stock" label="Save stock count" save={save} build={f=>({id:v.id,variantRevision:v.revision,

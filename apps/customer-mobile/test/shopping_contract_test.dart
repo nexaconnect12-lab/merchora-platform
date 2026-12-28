@@ -66,6 +66,7 @@ void main() {
     await tap(find.text('Submit request'));
     expect(calls.single, fixture['buy']);
     await tap(find.text('Orders'));
+    expect(find.textContaining('Stock held until'), findsOneWidget);
     expect(find.text('Simulate seller quote'), findsNothing);
     await tap(find.text('Cancel order'));
     await tap(find.text('Confirm'));

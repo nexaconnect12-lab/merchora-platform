@@ -24,10 +24,12 @@ export function project(view:Workspace,pick:Picked,channel:Channel){
   const active=view.variants.filter(v=>!v.archived);
   if(!photo || photo!==view.conversion.approvedPhoto || photo!==p.snapshot.approvedPhoto ||
     !active.length || active.length!==options.length) throw Error('Refresh photos and variants.');
-  const variants=active.map(({sku,size,color,verifiedQuantity},i)=>{
+  const variants=active.map(({sku,size,color,verifiedQuantity,available,allocated},i)=>{
     const o=options[i];
     if(size!==o.size || color!==o.color || !o.price || !o.currency) throw Error('Review destination prices.');
-    return {sku,size,color,stock:mode==='ready-stock'?verifiedQuantity:null,price:o.price,currency:o.currency};
+    if(mode==='ready-stock' && (![available,verifiedQuantity,allocated].every(v=>Number.isSafeInteger(v)&&v>=0) ||
+      available!==Math.max(0,verifiedQuantity-allocated))) throw Error('Refresh inventory balances.');
+    return {sku,size,color,stock:mode==='ready-stock'?available:null,price:o.price,currency:o.currency};
   });
   const attributes=Object.fromEntries(['brand','category','model','gtin','manufacturerSku','sellerSku']
     .flatMap(k=>p.snapshot.attributes[k]?[[k,p.snapshot.attributes[k]]]:[]));
