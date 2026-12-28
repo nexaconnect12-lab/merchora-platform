@@ -12,7 +12,8 @@ test('local turntable images yield a non-flat mesh without changing previews',as
   await once(server,'listening');
   const browser=await chromium.launch();
   t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:{width:360,height:780}});
+  const context=await browser.newContext({viewport:{width:360,height:780}});
+  const page=await context.newPage();
   page.setDefaultTimeout(6000);
   await page.goto('http://127.0.0.1:'+server.address().port);
   const frames=await page.evaluate(()=>Array.from({length:12},(_,i)=>{
@@ -71,6 +72,20 @@ test('local turntable images yield a non-flat mesh without changing previews',as
     assert.equal(new Set(ids).size,4);
     assert.ok(ids.every(i=>Number.isInteger(i)&&i>=1&&i<=vertices.length));
   }
+  await page.click('#buildMesh');
+  await page.waitForSelector('#model[open]');
+  assert.ok(await page.isDisabled('#saveModel'));
+  const second=await page.context().newPage();
+  await second.goto(page.url());
+  await second.fill('#pass',pass);
+  await second.click('#enter');
+  await second.fill('#description','New revision');
+  await second.click('#save');
+  await second.getByText('Saved on this device.').waitFor();
+  await page.check('#agreeModel');
+  await page.click('#saveModel');
+  await page.getByText('Workspace changed. Lock and reopen.').waitFor();
+  await page.click('#closeModel');
   await page.fill('#description','Unsaved');
   assert.ok(await page.isDisabled('#buildMesh'));
 });

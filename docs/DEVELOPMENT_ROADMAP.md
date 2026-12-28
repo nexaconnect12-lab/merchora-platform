@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**Phase 15 · Slice 3 implemented.** [Interactive mesh review and local OBJ](modules/reconstruction.md). Phase 9 launch remains on HOLD. Paid AI, publication and managed scopes remain disabled.
+**Phase 15 · Slice 4 closed for isolated development.** [Isolated visual hull acceptance](modules/reconstruction.md). Phase 9 launch remains on HOLD. Paid AI, publication and managed scopes remain disabled.
 
 **Phase 2 delivery summary.** [Private Seller draft capture](modules/product-studio.md) is delivered. [Private original storage and retrieval](modules/product-studio.md#phase-2--private-originals) are delivered. The [private Studio Gallery](modules/product-studio.md#phase-2--private-studio-gallery) supports paging, combined name search and filters, name ordering and authorized previews. [Multi-selection and read-only batch review](modules/product-studio.md#phase-2--read-only-batch-review) are delivered. [Structured draft facts](modules/product-studio.md#phase-2--structured-draft-facts) include brand, category, model, description and individual seller confirmation. [Seller and manufacturer SKU management](modules/product-studio.md#phase-2--product-identification) supports separate confirmation and store-scoped duplicate detection. [Manual barcode entry](modules/product-studio.md#phase-2--manual-barcode-entry) validates GTINs and detects equivalent codes within a store. [Local barcode scanning](modules/product-studio.md#phase-2---local-barcode-scanning) adds camera and photo review. [Phone acceptance](modules/product-studio.md#phone-acceptance) has Android emulator evidence. Both physical browsers remain pending. [Local English label OCR](modules/product-studio.md#local-label-ocr) supports individual approval of product name, brand, model and SKU suggestions. [Unified identification review](modules/product-studio.md#unified-identification-review) combines local readings with draft edits and explicit conflict choices. [Identification readiness](modules/product-studio.md#identification-readiness) provides advisory checks in the private editor. [Gallery readiness](modules/product-studio.md#gallery-readiness) includes saved status filters, missing facts and read-only batch summaries. [Phase 1](PHASE_1_ACCEPTANCE.md) remains complete. [Admin approvals](deployment/admin-s6-operations.md) remain open and managed scopes stay disabled.
 
@@ -284,7 +284,7 @@ Subject to explicit approval:
 - Multi-store checkout. [Phase 12 isolated development closed](PHASE_12_ACCEPTANCE.md).
 - Advanced analytics. [Phase 13 isolated development closed](PHASE_13_ACCEPTANCE.md).
 - 360-degree photography. [Phase 14 isolated development closed](PHASE_14_ACCEPTANCE.md).
-- True 3D reconstruction.
+- True 3D reconstruction. [Phase 15 isolated visual hull closed](PHASE_15_ACCEPTANCE.md).
 - AR.
 - Virtual try-on.
 

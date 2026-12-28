@@ -13,3 +13,7 @@ Decode matching 48–720 px Studio previews over white, pad to a square without 
 ## Phase 15 · Slice 3 — Interactive mesh review and local OBJ
 
 Save a complete turn, choose background removal strength and build the model. Rotate and tilt the in-memory geometry. Download requires unencrypted export consent and the same saved workspace revision. Eight Studio tests passed including generated image import, 360 px review, changed canvas pixels and OBJ index validation.
+
+## Phase 15 · Slice 4 — Isolated visual hull acceptance
+
+Owner-approved visual hull scope closed with 8 Studio, 124 Seller and 34 release checks passing. See docs/PHASE_15_ACCEPTANCE.md for geometry evidence and exclusions. Phase 9 launch stays on HOLD.
