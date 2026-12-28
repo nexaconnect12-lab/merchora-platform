@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 11 · Slice 6 — Advanced Commerce acceptance
+
+The approved interactive simulator boundary passed 13 targeted cases, Chromium acceptance and 34 release tests. Platform regression passed 718 with 514 skipped. See docs/PHASE_11_ACCEPTANCE.md for local startup, scenario steps and limits. No production persistence or live payment is activated. Next proposed scope is isolated multi-store checkout. See [module notes](modules/advanced-commerce.md).
+
 ## Phase 11 · Slice 5 — Interactive local order desk
 
 Build tools/commerce-simulator in Release with .NET 10 and start its DLL. Open http://127.0.0.1:4180 to simulate both roles on generated data. One shared in-memory fixture per process resets on exit. Only use on a trusted computer. No authentication service, real stores, credentials or external calls. The Chromium workflow passed including conflict rejection, expiry, count corrections, fulfillment and pre-order refund. Next run consolidated regression and close isolated development. See [module notes](modules/advanced-commerce.md).
