@@ -372,4 +372,4 @@ $('saveModel').onclick=async()=>{
   finally{busy=$('model').inert=false;}
 };
 setupAR(()=>mesh);
-setupTryOn();
+setupTryOn(()=>active.photos);

@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 17 · Slice 3 — Active project product overlays
+
+Choose an active project preview. Transparent padding is cropped for placement and optional near-white removal can also remove white product details. A single earring appears on both ears. Empty cutouts disable comparison. Thirteen Studio tests passed, including product pixels at all anchors and unchanged source previews. See [module notes](modules/virtual-try-on.md).
+
 ## Phase 17 · Slice 2 — Interactive illustrated try-on
 
 Open Virtual try-on in standalone Studio. Compare sample eyewear, earrings and necklaces on three illustrated portraits. Adjust size, offset and rotation or reset. Thirteen Studio tests passed including 360 px browser comparison and reset. See [module notes](modules/virtual-try-on.md).

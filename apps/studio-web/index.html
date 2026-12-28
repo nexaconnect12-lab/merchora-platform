@@ -90,6 +90,11 @@
 <div>
 <label>Portrait<select id="person"><option value="oval">Oval</option><option value="broad">Broad</option><option value="narrow">Narrow</option></select></label>
 <label>Accessory<select id="kind"><option value="glasses">Eyewear</option><option value="earrings">Earrings</option><option value="necklace">Necklace</option></select></label>
+<label>Product<select id="fitPhoto"></select></label>
+<div id="fitOptions" hidden>
+<label class="consent"><input type="checkbox" id="fitWhite"> Remove near-white pixels</label>
+<p id="fitHelp"></p></div>
+<p id="fitStatus" role="status"></p>
 <label>Size<input id="fitScale" type="range" min="60" max="150" value="100"></label>
 <label>Horizontal<input id="fitX" type="range" min="-40" max="40" value="0"></label>
 <label>Vertical<input id="fitY" type="range" min="-40" max="40" value="0"></label>

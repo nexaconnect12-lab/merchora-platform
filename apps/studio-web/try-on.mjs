@@ -64,15 +64,63 @@ function sample(g,kind){
   }
 }
 
-export function setupTryOn(){
+async function cutout(preview,white){
+  if(!/^data:image\/(webp|png);base64,/.test(preview))throw Error('Use a local Studio preview.');
+  const image=new Image();
+  image.src=preview;
+  await image.decode();
+  const w=image.naturalWidth,h=image.naturalHeight;
+  if(Math.max(w,h)>720)throw Error('Preview too large.');
+  const canvas=document.createElement('canvas');
+  canvas.width=w;
+  canvas.height=h;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(image,0,0);
+  const pixels=ctx.getImageData(0,0,w,h),data=pixels.data;
+  let left=w,top=h,right=-1,bottom=-1;
+  for(let i=0;i<data.length;i+=4){
+    if(white&&Math.min(data[i],data[i+1],data[i+2])>=238)data[i+3]=0;
+    if(data[i+3]<32)continue;
+    const x=i/4%w,y=Math.floor(i/4/w);
+    left=Math.min(left,x);right=Math.max(right,x);
+    top=Math.min(top,y);bottom=Math.max(bottom,y);
+  }
+  if(right<=left||bottom<=top)throw Error('No visible product. Check the background option or choose another photo.');
+  ctx.putImageData(pixels,0,0);
+  return {canvas,left,top,w:right-left+1,h:bottom-top+1};
+}
+
+export function setupTryOn(getPhotos){
   const $=id=>document.getElementById(id);
   const dialog=$('fitting'),g=$('portrait').getContext('2d');
-  let visible=true;
+  let visible=true,product=null,request=0;
+  const source=$('fitPhoto');
+  async function loadPhoto(){
+    const token=++request;
+    product=null;
+    visible=true;
+    const photo=getPhotos().find(item=>item.id===source.value);
+    $('fitOptions').hidden=!photo;
+    $('fitStatus').textContent=photo?'Preparing preview…':'';
+    draw();
+    if(!photo)return;
+    try{
+      const result=await cutout(photo.preview,$('fitWhite').checked);
+      if(token!==request||!dialog.open)return;
+      product=result;
+      $('fitStatus').textContent='Product ready';
+      draw();
+    }catch{
+      if(token===request&&dialog.open)$('fitStatus').textContent='No usable product. Check the background option or choose another photo.';
+    }
+  }
   function draw(){
     const id=$('person').value,kind=$('kind').value;
     illustrate(g,id);
     $('compareFit').textContent=visible?'Show without':'Show with';
-    if(!visible)return;
+    $('fitHelp').textContent=kind==='earrings'?'Use one earring. It appears on both ears.':'Use a front view with a transparent or plain white background.';
+    $('compareFit').disabled=!!source.value&&!product;
+    if(!visible||$('compareFit').disabled)return;
     const points=anchors(id,kind,{scale:+$('fitScale').value,dx:+$('fitX').value,
       dy:+$('fitY').value,rotation:+$('fitAngle').value});
     for(const p of points){
@@ -80,7 +128,12 @@ export function setupTryOn(){
       g.translate(p.x,p.y);
       g.rotate(p.radians);
       g.scale(p.width,p.width);
-      sample(g,kind);
+      if(product){
+        const {canvas,left,top,w,h}=product;
+        const limit=kind==='earrings'?2.8:kind==='glasses'?0.65:0.95;
+        const width=Math.min(1,limit*w/h),height=width*h/w;
+        g.drawImage(canvas,left,top,w,h,-width/2,-height*p.pivot,width,height);
+      }else sample(g,kind);
       g.restore();
     }
   }
@@ -91,15 +144,28 @@ export function setupTryOn(){
     draw();
   }
   $('tryOn').onclick=()=>{
+    source.replaceChildren(new Option('Sample accessory',''));
+    getPhotos().forEach((photo,i)=>source.add(new Option('Project photo '+(i+1),photo.id)));
+    $('fitWhite').checked=false;
+    $('fitOptions').hidden=true;
+    $('fitStatus').textContent='';
     $('person').value='oval';
     $('kind').value='glasses';
     reset();
     dialog.showModal();
   };
-  dialog.oninput=()=>{visible=true;draw();};
+  dialog.oninput=e=>{
+    if(e.target!==source&&e.target!==$('fitWhite')){visible=true;draw();}
+  };
+  source.onchange=$('fitWhite').onchange=loadPhoto;
   $('kind').onchange=reset;
   $('fitReset').onclick=reset;
   $('fitClose').onclick=()=>dialog.close();
   $('compareFit').onclick=()=>{visible=!visible;draw();};
-  dialog.onclose=()=>g.clearRect(0,0,480,540);
+  dialog.onclose=()=>{
+    request++;
+    product=null;
+    source.replaceChildren();
+    g.clearRect(0,0,480,540);
+  };
 }

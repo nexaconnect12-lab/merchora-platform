@@ -40,5 +40,45 @@ test('private accessory comparison and alignment at mobile width',async t=>{
   }));
   await page.click('#fitClose');
   assert.equal(await page.textContent('#state'),'NEW PROJECT');
+  const files=await page.evaluate(()=>[true,false].map(draw=>{
+    const c=document.createElement('canvas');
+    c.width=200;c.height=100;
+    const g=c.getContext('2d');
+    g.fillStyle='white';g.fillRect(0,0,200,100);
+    if(draw){
+      g.fillStyle='#ff00ff';g.fillRect(60,30,80,40);
+    }
+    return c.toDataURL().split(',')[1];
+  }));
+  await page.fill('#name','Synthetic accessory');
+  await page.setInputFiles('#photos',files.map((bytes,i)=>({
+    name:i+'.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')
+  })));
+  await page.waitForSelector('#strip figure:nth-child(2)');
+  await page.click('#save');
+  await page.getByText('Saved on this device.').waitFor();
+  const originals=()=>page.locator('#strip img').evaluateAll(imgs=>imgs.map(i=>i.src));
+  const before=await originals();
+  await page.click('#tryOn');
+  await page.selectOption('#fitPhoto',{index:1});
+  await page.getByText('Product ready').waitFor();
+  await page.check('#fitWhite');
+  await page.getByText('Product ready').waitFor();
+  const pink=(x,y)=>page.evaluate(([x,y])=>{
+    const [r,g,b]=document.querySelector('#portrait').getContext('2d').getImageData(x,y,1,1).data;
+    return r>210&&g<50&&b>210;
+  },[x,y]);
+  assert.ok(await pink(145,210));
+  await page.selectOption('#kind','earrings');
+  assert.ok(await pink(121,272)&&await pink(359,272));
+  await page.selectOption('#kind','necklace');
+  assert.ok(await pink(240,411));
+  await page.selectOption('#fitPhoto',{index:2});
+  await page.getByText(/No usable product/).waitFor();
+  assert.ok(await page.isDisabled('#compareFit'));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#fitting',{state:'hidden'});
+  assert.deepEqual(await originals(),before);
+  assert.equal(await page.textContent('#state'),'SAVED PROJECT');
   assert.deepEqual(errors,[]);
 });

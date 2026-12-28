@@ -63,3 +63,5 @@ button:disabled{cursor:not-allowed}
 #fitting button{font-size:14px;padding:10px}
 #compareFit{display:block;margin:auto}
 @media(max-width:600px){.fitGrid{grid-template-columns:1fr;gap:6px}#portrait{max-width:26vh}#fitting h2{font-size:24px;margin-bottom:8px}}
+#fitOptions input{width:auto}
+#fitStatus{color:#8b3d20}
