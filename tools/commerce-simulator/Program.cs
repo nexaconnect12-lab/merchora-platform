@@ -24,7 +24,7 @@ app.Use(async (context,next)=>{
     {context.Response.StatusCode=403;return;}
     await next();
 });
-foreach(var (name,type) in new[]{("index.html","text/html"),("checkout.html","text/html"),("checkout.js","text/javascript"),("app.js","text/javascript"),("style.css","text/css")})
+foreach(var (name,type) in new[]{("index.html","text/html"),("checkout.html","text/html"),("checkout.js","text/javascript"),("app.js","text/javascript"),("analytics.html","text/html"),("analytics.js","text/javascript"),("analytics.css","text/css"),("style.css","text/css")})
 {
     using var file=typeof(Program).Assembly.GetManifestResourceStream("CommerceSimulator."+name)!;
     var content=new StreamReader(file).ReadToEnd();
@@ -43,6 +43,14 @@ app.MapPost("/simulate",(Input input)=>{
     }
 });
 var demo=new MultiDemo();
+var history=new AnalyticsDemo();
+app.MapGet("/analytics/{shop}/{days:int}",(string shop,int days)=>{
+    lock(gate)
+    {
+        var report=shop=="sample"?history.Read(days):demo.Report(shop,days);
+        return report==null?Results.NotFound():Results.Json(report);
+    }
+});
 app.MapGet("/cart",()=>{lock(gate)return demo.View();});
 app.MapPost("/checkout-action",(CartAction input)=>{
     lock(gate)

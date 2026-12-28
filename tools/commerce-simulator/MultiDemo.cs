@@ -28,6 +28,12 @@ sealed class MultiDemo
         box=new(shops,[buyer],clock);
     }
 
+    public SellerDashboard? Report(string name,int days)
+    {
+        var shop=shops.SingleOrDefault(s=>s.Name==name);
+        return shop==null?null:box.Dashboard(shop.Scope,shop.Seller,"SGD",days);
+    }
+
     public IResult View()
     {
         var products=shops.SelectMany(s=>s.Products.Select(p=>new {s.Name,p.Title,p.Mode,p.Options[0].Price,

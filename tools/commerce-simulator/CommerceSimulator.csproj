@@ -5,6 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../services/platform/Merchora.Application/Merchora.Application.csproj" />
-    <EmbeddedResource Include="index.html;app.js;checkout.html;checkout.js;style.css" />
+    <EmbeddedResource Include="index.html;app.js;checkout.html;checkout.js;analytics.html;analytics.js;analytics.css;style.css" />
   </ItemGroup>
 </Project>

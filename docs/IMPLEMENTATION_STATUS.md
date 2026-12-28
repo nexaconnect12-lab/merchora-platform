@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 13 · Slice 3 — Interactive seller analytics
+
+Open http://127.0.0.1:4180/analytics.html in the local commerce simulator. Sage provides a generated month. Harbor and Orchard reflect the current isolated checkout after Refresh. The store selector simulates roles without real authentication. Chromium verified both date ranges, mobile width, stock before and after shipment and store switching. See [module notes](modules/advanced-analytics.md).
+
 ## Phase 13 · Slice 2 — Product performance and inventory insights
 
 Rank products by net mock sales, retaining zero-sale products. Allocate quotes by cumulative list-price share rounded to currency precision. Refunded units reflect the refund date. Current ready-stock variants exclude expired holds and flag shortages, zero availability and low stock at one or two units. Reports never mutate inventory. 24 focused tests passed. See [module notes](modules/advanced-analytics.md).
