@@ -7,3 +7,7 @@ Run `dotnet test tests/Merchora.Tests -c Release --no-restore --filter FullyQual
 ## Phase 11 · Slice 1 — Atomic inventory reservations
 
 Generated single-store checkout verifies every line, price, currency, listing and variant before taking any units. The initial test policy holds ready stock for 15 minutes and expires it on the next scoped interaction. Pre-orders do not reserve. Scoped exact operation replay cannot extend a hold. Sixteen concurrent requests for one unit produced one winner. Next implement the actor-specific lifecycle.
+
+## Phase 11 · Slice 2 — Order lifecycle and fulfillment
+
+Seller confirmation keeps the initial unpaid deadline. Only the buyer may accept a pre-order quote, cancel or record mock payment. Seller decline, pre-shipment mock refund and expiry release held units. Shipping consumes once with TEST tracking. Delivery preserves the tracking and history. In the isolated lifecycle, payment and refund are status simulations without ledger or provider effects. Race and replay tests passed. Next reconcile stock.
