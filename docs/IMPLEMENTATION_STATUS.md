@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 15 · Slice 1 — Calibrated silhouette reconstruction
+
+A 48³ orthographic visual hull intersects clockwise binary silhouettes and emits indexed outward quads in normalized frame units. Require clear borders, at least 64 occupied cells and at least 75% projected foreground coverage in every view. Seven Studio tests passed including box dimensions and closed surface checks. See [module notes](modules/reconstruction.md).
+
 ## Phase 14 · Slice 4 — Private photography acceptance
 
 Owner-approved isolated scope closed with 5 Studio, 124 Seller and 34 release-policy tests passing. See docs/PHASE_14_ACCEPTANCE.md for local operation, limits and device exclusions. Phase 9 launch remains on HOLD. See [module notes](modules/spin-photography.md).
