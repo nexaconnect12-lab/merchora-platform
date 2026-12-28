@@ -53,8 +53,19 @@ public sealed partial class MerchandisingTests
         await using var f=Shopping(key,stack:stack,split:true);
         await SeedSecond(f);
         await using var g=new Fixture(f.Factory,SecondShop);
-        await PrepareRequest(f);
-        await PrepareRequest(g);
+        var left=await PrepareRequest(f);
+        var right=await PrepareRequest(g);
+        if(stack!=null)
+        {
+            using var scope=f.Factory.Services.CreateScope();
+            var db=scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var studio=Assert.IsType<Studio>(scope.ServiceProvider.GetRequiredService<IPreviewOrders>());
+            db.SavedChanges+=(_,_)=>throw new IOException("Both orders written before commit");
+            await Assert.ThrowsAsync<IOException>(()=>studio.Checkout(new("buyers","rollback"),left.Id,
+                [(FirstShop,left),(SecondShop,right with {Id=left.Id})],default));
+            Assert.Equal(3,(await f.View()).Variants.Single().Available);
+            Assert.Equal(3,(await g.View()).Variants.Single().Available);
+        }
         using var alice=Shopper(f,key,"alice");
         using var bob=Shopper(f,key,"bob");
         const string route="/api/customer/split";
@@ -70,6 +81,13 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.BadRequest,(await alice.PostAsJsonAsync(route,basket with {confirmed=false})).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict,(await alice.PostAsJsonAsync(route,basket with {stores=picks.Reverse().ToArray()})).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict,(await bob.PostAsJsonAsync(route,basket)).StatusCode);
+        if(stack!=null)
+        {
+            await using var other=Shopping(key,stack:stack,split:true);
+            using var retry=Shopper(other,key,"alice");
+            var race=await Task.WhenAll(alice.PostAsJsonAsync(route,basket),retry.PostAsJsonAsync(route,basket));
+            Assert.All(race,r=>Assert.Equal(HttpStatusCode.OK,r.StatusCode));
+        }
         var response=await alice.PostAsJsonAsync(route,basket);
         response.EnsureSuccessStatusCode();
         var path=route+"/"+id;
@@ -108,5 +126,20 @@ public sealed partial class MerchandisingTests
         Assert.Equal(2,rows[1].GetProperty("revision").GetInt32());
         Assert.Equal(1,(await f.View()).Variants.Single().Available);
         Assert.Equal(3,(await g.View()).Variants.Single().Available);
+        if(stack!=null)
+        {
+            await using var reopened=Shopping(key,stack:stack,split:true);
+            using var recoveredBuyer=Shopper(reopened,key,"alice");
+            var persisted=await recoveredBuyer.GetFromJsonAsync<JsonElement>(path);
+            Assert.Equal(recovered.GetRawText(),persisted.GetRawText());
+            Assert.Equal(HttpStatusCode.OK,(await recoveredBuyer.PostAsJsonAsync(endpoint,cancel)).StatusCode);
+            using var services=reopened.Factory.Services.CreateScope();
+            var db=services.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            Assert.Equal(2,db.Set<PreviewOrder>().Count());
+            db.StoreMembers.Single(m=>m.StoreId==SecondShop.Store).CanEditProducts=false;
+            await db.SaveChangesAsync();
+            Assert.Equal(HttpStatusCode.NotFound,(await recoveredBuyer.GetAsync(path)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,(await recoveredBuyer.PostAsJsonAsync(endpoint,cancel)).StatusCode);
+        }
     }
 }

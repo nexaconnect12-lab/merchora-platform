@@ -13,3 +13,15 @@ Configure one to four additional CustomerShopping Partners with Tenant, Store, S
 ## Slice 3 · Independent cancellation and recovery
 
 POST /api/customer/split/{id}/cancel requires child, revision and confirmed. A retry succeeds only for cancellation from that revision. Read the group after uncertain responses. A stale request cannot cancel an accepted sibling. Three PostgreSQL suites and 14 existing Flutter checks passed with test hosts serialized after a parallel host returned 503. Buyer and cancellation races still run concurrently within tests.
+
+## Recovery and limits
+
+Keep the configured store set stable. The caller must retain the checkout UUID and exact reviewed picks before sending. The same UUID is scoped to the buyer and participating stores. After a timeout, read the group by UUID. If no receipt is available, retry the original confirmed basket with the same ID. Do not assume an unavailable receipt proves rollback. Use the child ID and reviewed revision for cancellation. A conflict requires a fresh review. Totals are original per-order cents even after cancellation.
+
+The group has no independent mutable state. Each seller reads and changes only their own order through the existing desk. The group requires current access to all stores. Each ready-stock child follows the [Stage 2 lifecycle](durable-reservations.md). Only requested or accepted children can be cancelled. Paid orders remain subject to separate mock refund handling.
+
+Run ./scripts/test-customer-shopping.ps1 with the existing live prerequisites for isolated database and Flutter regression checks. The split flow is API-only. The existing Flutter client remains single-store. The tests exercise two synthetic stores, two hosts sharing PostgreSQL, injected rollback and fresh-host recovery. Separate processes, physical devices, real settlement and live release remain pending.
+
+## Slice 4 · Cross-host recovery acceptance
+
+Two API hosts retried one checkout and produced exactly two orders. Injected failure after SQL rolled back both stores. A fresh host recovered the partial cancellation and denied access following sponsor revocation. Passed 35 focused tests, three PostgreSQL tests, 14 existing Flutter checks and six platform inventory checks. Stage 3 private API acceptance complete. Mobile split UI and Phase 9 launch approvals remain separate.

@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 3 · Slice 4 — Cross-host recovery acceptance
+
+Two API hosts retried one checkout and produced exactly two orders. Injected failure after SQL rolled back both stores. A fresh host recovered the partial cancellation and denied access following sponsor revocation. Passed 35 focused tests, three PostgreSQL tests, 14 existing Flutter checks and six platform inventory checks. Stage 3 private API acceptance complete. Mobile split UI and Phase 9 launch approvals remain separate. See [integration notes](modules/split-checkout.md).
+
 ## Production Integration · Stage 3 · Slice 3 — Independent cancellation and recovery
 
 POST /api/customer/split/{id}/cancel requires child, revision and confirmed. A retry succeeds only for cancellation from that revision. Read the group after uncertain responses. A stale request cannot cancel an accepted sibling. Three PostgreSQL suites and 14 existing Flutter checks passed with test hosts serialized after a parallel host returned 503. Buyer and cancellation races still run concurrently within tests. See [integration notes](modules/split-checkout.md).
