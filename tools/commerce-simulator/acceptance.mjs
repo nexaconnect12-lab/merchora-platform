@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 
 const {chromium}=createRequire(new URL('../../apps/seller-web/package.json',import.meta.url))('@playwright/test');
 const base='http://127.0.0.1:4180';
-test('interactive inventory, expiry, shortage, fulfillment and pre-order rehearsal',async t=>{
+test('isolated inventory, checkout, fulfillment and seller analytics',async t=>{
   const host=spawn('dotnet',['bin/Release/net10.0/CommerceSimulator.dll'],{
     cwd:fileURLToPath(new URL('.',import.meta.url)),windowsHide:true,stdio:['ignore','pipe','inherit']});
   t.after(async()=>{
@@ -114,8 +114,13 @@ test('interactive inventory, expiry, shortage, fulfillment and pre-order rehears
   await dashboard.goto(base+'/analytics.html');
   await dashboard.waitForSelector('#plot div');
   assert.equal(await dashboard.locator('#plot div').count(),7);
+  const totals=async expected=>assert.deepEqual(await dashboard.locator('.metrics b').allTextContents(),expected);
+  await totals(['S$66.00','S$78.00','4','S$12.00']);
   await dashboard.selectOption('#days','30');
   await dashboard.waitForSelector('#plot div:nth-child(30)');
+  await totals(['S$330.00','S$372.00','19','S$42.00']);
+  await dashboard.getByText('Daily breakdown').click();
+  assert.equal(await dashboard.locator('details p').count(),30);
   await dashboard.getByText('Out of stock',{exact:true}).waitFor();
   assert.ok(await dashboard.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await dashboard.selectOption('#shop','Orchard');

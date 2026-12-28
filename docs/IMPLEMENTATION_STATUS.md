@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 13 · Slice 4 — Advanced analytics acceptance
+
+Owner-approved isolated development closed after 24 focused tests, Chromium and 34 release checks passed. Platform regression passed 729 with 514 skipped. See docs/PHASE_13_ACCEPTANCE.md for the generated totals and private test boundary. See [module notes](modules/advanced-analytics.md).
+
 ## Phase 13 · Slice 3 — Interactive seller analytics
 
 Open http://127.0.0.1:4180/analytics.html in the local commerce simulator. Sage provides a generated month. Harbor and Orchard reflect the current isolated checkout after Refresh. The store selector simulates roles without real authentication. Chromium verified both date ranges, mobile width, stock before and after shipment and store switching. See [module notes](modules/advanced-analytics.md).
