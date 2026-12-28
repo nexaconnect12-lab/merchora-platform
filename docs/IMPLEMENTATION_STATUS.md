@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 13 · Slice 1 — Seller dashboard and sales trends
+
+Store and seller scoped 7 or 30 UTC days including today, zero-filled by currency. Gross uses actual mock payment totals including accepted quotes. Refunds count on refund date, so net can be negative. 22 focused tests passed. See [module notes](modules/advanced-analytics.md).
+
 ## Phase 12 · Slice 5 — Isolated checkout acceptance
 
 Owner-approved in-memory scope closed after 20 focused tests, Chromium rehearsal and 34 release-policy checks passed. Platform regression passed 725 with 514 skipped. See docs/PHASE_12_ACCEPTANCE.md for rerun details and exclusions. Phase 9 launch stays on HOLD. See [module notes](modules/multi-store-checkout.md).
