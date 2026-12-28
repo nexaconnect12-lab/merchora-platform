@@ -42,7 +42,12 @@ public sealed partial class Studio : IMerchandising
         await using var snapshot=db.Database.IsNpgsql()
             ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead,ct)
             : await db.Database.BeginTransactionAsync(ct);
-        return await LoadWorkspace(actor,tenant,store,draft,ct);
+        var view=await LoadWorkspace(actor,tenant,store,draft,ct);
+        if(view==null)return null;
+        var allocated=await Allocated(tenant,store,ct,null);
+        return view with {Variants=view.Variants.Select(v=>v with {
+            Allocated=allocated.GetValueOrDefault((draft,v.Id))
+        }).ToArray()};
     }
 
     private async Task<MerchandisingView?> LoadWorkspace(IdentityKey actor,Guid tenant,Guid store,Guid draft,CancellationToken ct)

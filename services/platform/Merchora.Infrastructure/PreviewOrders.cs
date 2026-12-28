@@ -93,11 +93,26 @@ public sealed partial class Studio : IPreviewOrders
             return SourceResult.Conflict;
         if(requester!=null && receipt.Mode=="ready-stock")
             receipt=receipt with {ReservedCheckout=true,HoldUntil=receipt.History[0].At.AddMinutes(15)};
+        await RecordExpiries(tenant,store,InventoryNow(),ct);
         db.Add(new PreviewOrder{TenantId=tenant,StoreId=store,Creator=(requester??editor.UserProfileId),Id=request.Id,
             Revision=1,RequestJson=json,ReceiptJson=JsonSerializer.Serialize(receipt)});
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return SourceResult.Saved;
+    }
+
+    // The store row is already locked. Reads use the same deadline projection
+    // without writing. The next successful order write records each expiry once.
+    private async Task RecordExpiries(Guid tenant,Guid store,DateTimeOffset now,CancellationToken ct)
+    {
+        foreach(var order in await Orders(tenant,store).AsTracking().ToArrayAsync(ct))
+        {
+            var prior=order.Read();
+            var current=Effective(prior,now);
+            if(ReferenceEquals(prior,current))continue;
+            order.Revision=current.Revision;
+            order.ReceiptJson=JsonSerializer.Serialize(current);
+        }
     }
 
     private async Task<Dictionary<(Guid Draft,Guid Variant),int>> Allocated(Guid tenant,Guid store,CancellationToken ct,Guid? exclude)
@@ -185,6 +200,7 @@ public sealed partial class Studio : IPreviewOrders
             return SourceResult.Conflict;
         var now=InventoryNow();
         if(receipt.HoldUntil<=now)return SourceResult.Conflict;
+        await RecordExpiries(tenant,store,now,ct);
         row.Revision++;
         row.ReceiptJson=JsonSerializer.Serialize(receipt with {Revision=row.Revision,Status=status,Quote=quote,
             HoldUntil=status=="Accepted"?receipt.HoldUntil:null,

@@ -12,7 +12,12 @@ public sealed record InventoryItem(int Revision,int Quantity,long CountedAt,int 
     public int Dispatched {get;init;}
 }
 public sealed record VariantInfo(Guid Id,int Revision,string Size,string Color,string Sku,bool Archived,
-    InventoryItem? Stock,int VerifiedQuantity,VariantPrice? Price,bool PriceCurrent,ChannelPrice[] Quotes);
+    InventoryItem? Stock,int VerifiedQuantity,VariantPrice? Price,bool PriceCurrent,ChannelPrice[] Quotes)
+{
+    public int Allocated {get;init;}
+    public int Available=>Math.Max(0,VerifiedQuantity-Allocated);
+    public int Shortage=>Math.Max(0,Allocated-VerifiedQuantity);
+}
 public sealed record MerchandisingView(string Name,int DraftRevision,VariantInfo[] Variants,
     StockPin? Verification,long? ExpiresAt,CostPin? Cost,ConversionView Conversion,ListingPanel? Listings);
 

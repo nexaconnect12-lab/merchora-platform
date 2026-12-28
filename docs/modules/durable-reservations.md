@@ -9,3 +9,7 @@ New Customer ready-stock requests reserve in the existing store-locked transacti
 ## Slice 2 · Transactional fulfilment and physical counts
 
 Under the same store lock, recheck all allocations against verified stock before payment, packing and shipment. Customer shipment updates physical quantity and revision with the order. CountRevision preserves the Seller approval baseline while Dispatched records units since count. New absolute counts reset it. Legacy Seller simulations remain virtual. 30 focused tests passed.
+
+## Slice 3 · Expiry history and reconciliation balances
+
+Read-only projections release due holds immediately. The next successful order write under the store lock persists the expired revision and deadline event once. Seller workspace exposes allocated, available and shortage totals per draft variant. 30 focused tests passed with persisted history and post-recount balance checks.

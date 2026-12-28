@@ -3,7 +3,7 @@ using Merchora.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using System.Net;
-using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 
 namespace Merchora.Tests;
 
@@ -52,6 +52,10 @@ public sealed partial class MerchandisingTests
         Assert.Equal(1,await Free());
         Assert.Equal(SourceResult.Saved,await store.Submit(studio,alice,a,default));
         Assert.Equal("Expired",(await Read()).Status);
+        var persisted=await sp.GetRequiredService<PlatformDbContext>().Set<PreviewOrder>().AsNoTracking()
+            .SingleAsync(o=>o.Id==a.Id);
+        Assert.Equal(accept?3:2,persisted.Revision);
+        Assert.Equal(deadline,Assert.Single(persisted.Read().History,h=>h.Status=="Expired").At);
     }
 
     [Fact]
@@ -69,7 +73,9 @@ public sealed partial class MerchandisingTests
         Task<HttpStatusCode> Count(int rev,int quantity)=>f.Post(f.Path+"/stock",
             new CountStock(f.Variant.Id,1,1,rev,quantity,true,pin));
         Assert.Equal(HttpStatusCode.OK,await Step(1,"reserve"));
+        Assert.Equal(1,(await f.View()).Variants.Single().Available);
         Assert.Equal(HttpStatusCode.OK,await Count(1,1));
+        Assert.Equal(1,(await f.View()).Variants.Single().Shortage);
         Assert.Equal(HttpStatusCode.Conflict,await Step(2,"pay"));
         Assert.Equal(HttpStatusCode.OK,await Count(2,3));
         Assert.Equal(HttpStatusCode.OK,await Step(2,"pay"));
@@ -82,12 +88,15 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.OK,await Step(5,"deliver"));
         var item=(await f.View()).Variants.Single();
         Assert.Equal(1,item.VerifiedQuantity);
+        Assert.Equal(0,item.Allocated);
+        Assert.Equal(1,item.Available);
         Assert.Equal(2,item.Stock!.Dispatched);
         Assert.Equal(6,item.Stock.Revision);
         Assert.Equal(HttpStatusCode.Conflict,await Count(5,3));
         Assert.Equal(HttpStatusCode.OK,await Count(6,4));
         var counted=(await f.View()).Variants.Single();
         Assert.Equal(4,counted.VerifiedQuantity);
+        Assert.Equal(4,counted.Available);
         Assert.Equal(0,counted.Stock!.Dispatched);
     }
 }
