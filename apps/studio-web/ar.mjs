@@ -10,7 +10,61 @@ export function setupAR(getMesh){
   sample.width=160;
   sample.height=120;
   const scan=sample.getContext('2d',{willReadFrequently:true});
-  let manual;
+  const video=document.createElement('video');
+  video.muted=true;
+  video.playsInline=true;
+  let manual,session=0,raf=0,starting=false;
+  function stop(message='Generated tabletop'){
+    session++;
+    starting=false;
+    cancelAnimationFrame(raf);
+    const stream=video.srcObject;
+    video.pause();
+    video.srcObject=null;
+    stream?.getTracks().forEach(track=>track.stop());
+    $('videoAR').textContent='Start camera';
+    $('source').textContent=message;
+    $('demoLabel').hidden=false;
+    if(dialog.open)render();
+  }
+  $('videoAR').onclick=async()=>{
+    if(starting||video.srcObject)return stop();
+    const token=++session;
+    starting=true;
+    $('videoAR').textContent='Cancel camera';
+    $('source').textContent='Waiting for camera permission';
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({
+        audio:false,video:{facingMode:{ideal:'environment'}}
+      });
+      if(token!==session||!dialog.open||document.hidden){
+        stream.getTracks().forEach(track=>track.stop());
+        return;
+      }
+      video.srcObject=stream;
+      const track=stream.getVideoTracks()[0];
+      const lost=()=>{if(token===session)stop('Camera interrupted · Generated tabletop');};
+      track.onended=track.onmute=lost;
+      if(track.readyState!=='live')return lost();
+      await video.play();
+      if(token!==session)return;
+      starting=false;
+      $('videoAR').textContent='Stop camera';
+      $('source').textContent='Camera active · Local preview';
+      $('demoLabel').hidden=true;
+      function tick(){
+        if(token!==session||!dialog.open)return;
+        if(track.readyState!=='live'||video.readyState<2)return lost();
+        render();
+        raf=requestAnimationFrame(tick);
+      }
+      tick();
+    }catch{
+      if(token===session)stop('Camera unavailable or denied · Generated tabletop');
+    }
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+  window.addEventListener('pagehide',()=>stop());
   function demo(){
     const offset=Number($('offset').value);
     ctx.fillStyle='#e0e6dc';
@@ -25,7 +79,11 @@ export function setupAR(getMesh){
     ctx.fillRect(400+offset,276,32,32);
   }
   function render(){
-    demo();
+    if(video.srcObject&&!starting&&video.videoWidth){
+      const scale=Math.max(640/video.videoWidth,480/video.videoHeight);
+      const w=video.videoWidth*scale,h=video.videoHeight*scale;
+      ctx.drawImage(video,(640-w)/2,(480-h)/2,w,h);
+    }else demo();
     const tracking=$('placement').value==='track';
     let pose=manual;
     if(tracking){
@@ -64,6 +122,7 @@ export function setupAR(getMesh){
   $('resetAR').onclick=reset;
   $('closeAR').onclick=()=>dialog.close();
   dialog.onclose=()=>{
+    stop();
     ctx.clearRect(0,0,640,480);
     scan.clearRect(0,0,160,120);
     sprite.getContext('2d').clearRect(0,0,512,512);

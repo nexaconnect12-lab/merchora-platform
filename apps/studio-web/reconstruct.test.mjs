@@ -79,7 +79,60 @@ test('local turntable images yield a non-flat mesh without changing previews',as
   assert.ok(await center()<200);
   await page.click('#resetAR');
   assert.ok(Math.abs(await center()-320)<10);
+  await page.evaluate(()=>{
+    const c=document.createElement('canvas');
+    c.width=640;c.height=480;
+    const g=c.getContext('2d');
+    window.markers=offset=>{
+      g.fillStyle='white';g.fillRect(0,0,640,480);
+      if(offset===null)return;
+      g.fillStyle='#ff00ff';g.fillRect(208+offset,224,32,32);
+      g.fillStyle='#00ffff';g.fillRect(400+offset,224,32,32);
+    };
+    window.markers(-100);
+    window.requests=[];
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async options=>{
+      window.requests.push(options);
+      if(window.requests.length===1)throw Error('denied');
+      window.feed=c.captureStream(15);
+      const track=window.feed.getVideoTracks()[0];
+      const pulse=setInterval(()=>{
+        if(track.readyState==='ended')clearInterval(pulse);
+        else {g.fillStyle='white';g.fillRect(0,0,2,2);track.requestFrame();}
+      },60);
+      if(window.delay)await new Promise(resolve=>{window.release=resolve;});
+      return window.feed;
+    }});
+  });
+  await page.click('#videoAR');
+  await page.getByText(/unavailable or denied/).waitFor();
+  await page.click('#videoAR');
+  await page.getByText(/Camera active/).waitFor();
+  await page.waitForFunction(()=>document.querySelector('#scene').getContext('2d').getImageData(110,226,1,1).data[1]<50);
+  assert.ok(Math.abs(await center()-220)<10);
+  await page.evaluate(()=>window.markers(null));
+  await page.getByText('Find both markers').waitFor();
+  assert.ok(Number.isNaN(await center()));
+  await page.evaluate(()=>window.markers(80));
+  await page.getByText('Markers locked').waitFor();
+  assert.ok(Math.abs(await center()-400)<10);
+  await page.click('#videoAR');
+  const stopped=()=>page.evaluate(()=>window.feed.getTracks().every(t=>t.readyState==='ended'));
+  assert.ok(await stopped());
+  await page.click('#videoAR');
+  await page.getByText(/Camera active/).waitFor();
   await page.click('#closeAR');
+  await page.waitForFunction(()=>window.feed.getTracks()[0].readyState==='ended');
+  await page.click('#openAR');
+  await page.evaluate(()=>{window.delay=true;});
+  await page.click('#videoAR');
+  await page.getByText('Cancel camera').waitFor();
+  await page.click('#videoAR');
+  await page.evaluate(()=>window.release());
+  await page.waitForFunction(()=>window.feed.getTracks()[0].readyState==='ended');
+  await page.getByText('Generated tabletop',{exact:true}).waitFor();
+  await page.click('#closeAR');
+  assert.ok(await page.evaluate(()=>window.requests.every(r=>r.audio===false)));
   await page.check('#agreeModel');
   const [download]=await Promise.all([page.waitForEvent('download'),page.click('#saveModel')]);
   const text=readFileSync(await download.path(),'utf8');
