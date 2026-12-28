@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 14 · Slice 3 — Interactive rotation and explicit manual export
+
+Review a complete sequence with drag, arrow keys or play and pause. Saved sequences require separate unencrypted download consent and a current workspace revision. ZIP contains numbered rendered previews and turn.json only. Chromium verified controls and the 24-frame download. See [module notes](modules/spin-photography.md).
+
 ## Phase 14 · Slice 2 — Guided local capture and encrypted recovery
 
 Select 12 or 24 angles and keep the camera fixed. Capture a single angle or import in file picker order. Explicit saves retain only downscaled previews up to 720 pixels in the existing encrypted workspace. Five tests passed including offline partial recovery at 360 px width. Physical camera behavior remains untested. See [module notes](modules/spin-photography.md).

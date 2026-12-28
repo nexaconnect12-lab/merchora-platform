@@ -29,6 +29,7 @@
 <label class="picker">Import in selection order<input id="batch" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
 <p>Up to 4 MB each. Only previews up to 720 px are saved. Save project to keep your progress.</p>
 <button type="button" class="quiet" id="clearView">Remove angle</button>
+<button id="watch" type="button" disabled>Review full turn</button>
 <p role="alert" id="spinError"></p></fieldset>
 <div class="actions"><button id="save">Save project</button><button class="quiet" id="review" type="button" disabled>Review export</button></div></form></section>
 <p role="status" id="status"></p>
@@ -42,4 +43,14 @@
 <div class="actions"><button id="download" disabled>Download ZIP</button><button class="quiet" id="cancel">Cancel</button></div>
 <p role="alert" id="issue"></p>
 </dialog>
+<dialog id="viewer" aria-labelledby="turnTitle">
+<small>PRIVATE 360° REVIEW</small><h2 id="turnTitle"></h2>
+<img id="spinImage" draggable="false" tabindex="0" alt="Product rotation">
+<p id="degrees"></p>
+<div class="actions"><button id="prev">Previous</button><button id="play">Play</button><button id="next">Next</button></div>
+<p>Drag horizontally or use arrow keys. Check the full turn for missing angles and jumps.</p>
+<p id="saveHint">Save project before export.</p>
+<label class="consent"><input type="checkbox" id="agreeSpin"> Export an unencrypted ZIP of previews and angles.</label>
+<div class="actions"><button id="spinZip" disabled>Download turn</button><button class="quiet" id="done">Close</button></div>
+<p id="spinIssue" role="alert"></p></dialog>
 </main><footer>Encrypted local storage · Private development preview</footer></body></html>

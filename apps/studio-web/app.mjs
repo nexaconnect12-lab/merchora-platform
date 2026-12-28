@@ -1,7 +1,7 @@
 import {sequence,angle,step,complete,place} from './spin.mjs';
 import {spinView} from './photos.mjs';
 let cursor=0;
-import {archive} from './archive.mjs';
+import {archive,turnArchive} from './archive.mjs';
 import {edges} from './format.mjs';
 import {importBatch} from './photos.mjs';
 import {openVault,derive,unlock,seal,transact} from './vault.mjs';
@@ -205,6 +205,7 @@ function drawSpin(){
     $('angles').append(button);
   });
   const view=frames[cursor];
+  $('watch').disabled=!complete(frames);
   $('clearView').disabled=!view;
   $('empty').textContent=view?'':'Add '+angle(frames,cursor)+'° view';
   $('view').hidden=!view;
@@ -245,4 +246,77 @@ for(const input of [$('batch'),$('camera')])input.onchange=async()=>{
     drawSpin();
   }catch(error){$('spinError').textContent=error.message;}
   finally{busy=$('editor').inert=false;}
+};
+
+let position=0,timer,drag;
+function pause(){
+  clearInterval(timer);
+  timer=null;
+  $('play').textContent='Play';
+}
+function rotate(by){
+  position=step(active.spin,position,by);
+  $('spinImage').src=active.spin[position].preview;
+  $('degrees').textContent=angle(active.spin,position)+'° · '+(position+1)+' / '+active.spin.length;
+}
+$('watch').onclick=()=>{
+  if(!complete(active.spin))return;
+  position=0;
+  rotate(0);
+  $('turnTitle').textContent=$('name').value||'Full turn';
+  $('agreeSpin').checked=false;
+  $('saveHint').hidden=!dirty;
+  $('agreeSpin').disabled=dirty;
+  $('spinZip').disabled=true;
+  $('spinIssue').textContent='';
+  $('viewer').showModal();
+};
+$('viewer').onclose=()=>{
+  pause();
+  drag=null;
+  $('spinImage').removeAttribute('src');
+};
+$('done').onclick=()=>$('viewer').close();
+$('prev').onclick=()=>{pause();rotate(-1);};
+$('next').onclick=()=>{pause();rotate(1);};
+$('play').onclick=()=>{
+  if(timer)return pause();
+  timer=setInterval(()=>rotate(1),3600/active.spin.length);
+  $('play').textContent='Pause';
+};
+$('viewer').onkeydown=e=>{
+  if(['ArrowRight','ArrowLeft'].includes(e.key)){
+    e.preventDefault();
+    pause();
+    rotate(e.key==='ArrowRight'?1:-1);
+  }
+};
+$('spinImage').onpointerdown=e=>{
+  pause();
+  e.target.setPointerCapture(e.pointerId);
+  drag=e.clientX;
+};
+$('spinImage').onpointermove=e=>{
+  if(drag===null||!e.target.hasPointerCapture(e.pointerId))return;
+  const n=Math.trunc((e.clientX-drag)/24);
+  if(n){rotate(n);drag+=24*n;}
+};
+$('spinImage').onlostpointercapture=()=>{drag=null;};
+$('agreeSpin').onchange=()=>$('spinZip').disabled=dirty||!$('agreeSpin').checked;
+$('viewer').oncancel=e=>{if(busy)e.preventDefault();};
+$('spinZip').onclick=async()=>{
+  if(busy||dirty||!$('viewer').open||!$('agreeSpin').checked)return;
+  pause();
+  busy=$('viewer').inert=true;
+  try{
+    const blob=turnArchive(active.spin);
+    if((await transact(db))?.revision!==record.revision)throw Error('Workspace changed. Lock and reopen.');
+    const link=document.createElement('a');
+    link.download='merchora-turn.zip';
+    link.href=URL.createObjectURL(blob);
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    $('viewer').close();
+  }catch(error){$('spinIssue').textContent=error.message;}
+  finally{busy=$('viewer').inert=false;}
 };

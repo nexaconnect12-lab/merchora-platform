@@ -1,3 +1,4 @@
+import {angle,complete} from './spin.mjs';
 import {formatPhoto,edges} from './format.mjs';
 import {originalBlob} from './photos.mjs';
 import {zipSync,strToU8} from './fflate.mjs';
@@ -17,4 +18,18 @@ export async function archive(project,channel){
   }
   files['product.json']=strToU8(JSON.stringify(listing,null,2)+'\n');
   return new Blob([zipSync(files,{level:0,mtime:new Date(2000,0,1)})],{type:'application/zip'});
+}
+
+export function turnArchive(frames){
+  if(!complete(frames))throw Error('Complete all angles before export.');
+  const files={};
+  const views=frames.map(({preview},i)=>{
+    const match=/^data:image\/(webp|png);base64,(.+)$/.exec(preview);
+    if(!match)throw Error('Unsupported preview.');
+    const path='views/'+String(i+1).padStart(2,'0')+'.'+match[1];
+    files[path]=Uint8Array.from(atob(match[2]),c=>c.charCodeAt(0));
+    return {path,degrees:angle(frames,i)};
+  });
+  files['turn.json']=strToU8(JSON.stringify({rotation:'clockwise',views},null,2));
+  return new Blob([zipSync(files,{level:0})],{type:'application/zip'});
 }
