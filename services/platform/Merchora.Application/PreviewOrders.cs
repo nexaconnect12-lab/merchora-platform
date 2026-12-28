@@ -19,7 +19,8 @@ public sealed record PreviewRequest(Guid Id,string Address,RequestedLine[] Lines
 public sealed record PreviewLine(RequestedLine Input,string Title,string Size,string Color);
 public sealed record OrderEvent(string Status,DateTimeOffset At);
 public sealed record PreviewReceipt(Guid Id,int Revision,string Address,string Mode,string Status,PreviewLine[] Lines,
-    decimal Total,string Currency,OrderEvent[] History,string Tracking="",decimal? Quote=null,bool Mine=false);
+    decimal Total,string Currency,OrderEvent[] History,string Tracking="",decimal? Quote=null,bool Mine=false,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? HoldUntil=null);
 public sealed record OrderDesk(bool CanConfirm,PreviewReceipt[] Orders);
 public interface IPreviewOrders
 {

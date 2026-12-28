@@ -5,7 +5,7 @@ namespace Merchora.Infrastructure;
 
 public sealed partial class Studio
 {
-    private async Task<ShopItem?> Offer(IdentityKey actor,Guid tenant,Guid store,Guid draft,CancellationToken ct)
+    private async Task<ShopItem?> Offer(IdentityKey actor,Guid tenant,Guid store,Guid draft,CancellationToken ct,Guid? exclude=null)
     {
         var view=await LoadWorkspace(actor,tenant,store,draft,ct);
         if(view?.Conversion.Product is not {Archived:false} p || !view.Conversion.Matches(view.DraftRevision) ||
@@ -14,7 +14,7 @@ public sealed partial class Studio
         var preview=listing.Preview;
         var variants=view.Variants.Where(v=>!v.Archived).ToArray();
         if(preview.Photo<=0 || variants.Length==0 || variants.Length!=preview.Options.Length) return null;
-        var held=preview.Mode=="ready-stock"?await Allocated(tenant,store,ct):new Dictionary<Guid,int>();
+        var held=preview.Mode=="ready-stock"?await Allocated(tenant,store,ct,exclude):new Dictionary<Guid,int>();
         var options=variants.Select((v,index)=>new ShopOption(v.Id,v.Size,v.Color,preview.Options[index].Price,
             preview.Options[index].Currency,preview.Mode=="ready-stock"?Math.Max(0,v.VerifiedQuantity-held.GetValueOrDefault(v.Id)):null)).ToArray();
         string Fact(string key)=>p.Snapshot.Attributes.GetValueOrDefault(key,"");

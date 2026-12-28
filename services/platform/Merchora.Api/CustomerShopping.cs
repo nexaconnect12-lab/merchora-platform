@@ -88,7 +88,7 @@ internal static class CustomerShopping
         if(buy!=null||move!=null)desk=await store.History(studio,buyer,ct);
         if(desk==null)return Results.StatusCode(403);
         return Results.Ok(new {
-            orders=desk.Orders.Select(r=>new {r.Id,store="Seller preview",r.Address,r.Status,r.Revision,r.Tracking,
+            orders=desk.Orders.Select(r=>new {r.Id,store="Seller preview",r.Address,r.Status,r.HoldUntil,r.Revision,r.Tracking,
                 r.Currency,total=checked((long)((r.Quote??r.Total)*100)),updated=r.History.Last().At,
                 items=r.Lines.Select(l=>new {l.Title,label=l.Size+" · "+l.Color,l.Input.Quantity,cents=Cents(l.Input.Price)})}),
             notices=desk.Orders.SelectMany(r=>r.History.Select((h,i)=>new {orderId=r.Id,h.Status,revision=i+1,

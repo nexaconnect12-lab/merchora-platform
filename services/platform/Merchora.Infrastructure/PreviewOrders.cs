@@ -21,6 +21,14 @@ internal sealed class PreviewOrder
 
 public sealed partial class Studio : IPreviewOrders
 {
+    private DateTimeOffset InventoryNow()=>(clock??TimeProvider.System).GetUtcNow();
+
+    internal static PreviewReceipt Effective(PreviewReceipt receipt,DateTimeOffset now)=>
+        receipt.HoldUntil is {} deadline && deadline<=now && receipt.Status is "Requested" or "Accepted"
+            ?receipt with {Status="Expired",Revision=receipt.Revision+1,HoldUntil=null,
+                History=[..receipt.History,new("Expired",deadline)]}
+            :receipt;
+
     private IQueryable<PreviewOrder> Orders(Guid tenant,Guid store)=>
         db.Set<PreviewOrder>().Where(o=>o.TenantId==tenant && o.StoreId==store);
 
@@ -35,17 +43,18 @@ public sealed partial class Studio : IPreviewOrders
         var owner=requester??member.UserProfileId;
         var rows=await Orders(tenant,store).AsNoTracking()
             .Where(o=>canConfirm || o.Creator==owner).ToArrayAsync(ct);
-        return new(canConfirm,rows.Select(o=>o.Read() with {Mine=o.Creator==owner})
+        var now=InventoryNow();
+        return new(canConfirm,rows.Select(o=>Effective(o.Read(),now) with {Mine=o.Creator==owner})
             .OrderByDescending(r=>r.History.Last().At).ToArray());
     }
 
-    private async Task<PreviewReceipt?> CheckRequest(IdentityKey actor,Guid tenant,Guid store,PreviewRequest request,CancellationToken ct)
+    private async Task<PreviewReceipt?> CheckRequest(IdentityKey actor,Guid tenant,Guid store,PreviewRequest request,CancellationToken ct,Guid? exclude=null)
     {
         var offers=new Dictionary<Guid,ShopItem>();
         foreach(var draft in request.Lines.Select(l=>l.Draft).Distinct().Order())
         {
             if(await LockSourcing(actor,tenant,store,draft,ct)==null ||
-                await Offer(actor,tenant,store,draft,ct) is not {} item) return null;
+                await Offer(actor,tenant,store,draft,ct,exclude) is not {} item) return null;
             offers.Add(draft,item);
         }
         if(offers.Values.Select(o=>o.Mode).Distinct().Count()!=1) return null;
@@ -82,6 +91,8 @@ public sealed partial class Studio : IPreviewOrders
             ? SourceResult.Saved : SourceResult.Conflict;
         if(await orders.CountAsync(ct)>=100 || await CheckRequest(actor,tenant,store,request,ct) is not {} receipt)
             return SourceResult.Conflict;
+        if(requester!=null && receipt.Mode=="ready-stock")
+            receipt=receipt with {HoldUntil=receipt.History[0].At.AddMinutes(15)};
         db.Add(new PreviewOrder{TenantId=tenant,StoreId=store,Creator=(requester??editor.UserProfileId),Id=request.Id,
             Revision=1,RequestJson=json,ReceiptJson=JsonSerializer.Serialize(receipt)});
         await db.SaveChangesAsync(ct);
@@ -89,11 +100,13 @@ public sealed partial class Studio : IPreviewOrders
         return SourceResult.Saved;
     }
 
-    private async Task<Dictionary<Guid,int>> Allocated(Guid tenant,Guid store,CancellationToken ct)
+    private async Task<Dictionary<Guid,int>> Allocated(Guid tenant,Guid store,CancellationToken ct,Guid? exclude)
     {
         var all=await Orders(tenant,store).AsNoTracking().ToArrayAsync(ct);
-        return all.Select(o=>o.Read()).Where(r=>r.Mode=="ready-stock" &&
-            r.Status is "Paid (mock)" or "Accepted" or "Packing" or "Shipped" or "Delivered")
+        var now=InventoryNow();
+        return all.Where(o=>o.Id!=exclude).Select(o=>Effective(o.Read(),now)).Where(r=>r.Mode=="ready-stock" &&
+            (r.HoldUntil!=null ||
+            r.Status is "Paid (mock)" or "Accepted" or "Packing" or "Shipped" or "Delivered"))
             .SelectMany(r=>r.Lines).GroupBy(l=>l.Input.Variant).ToDictionary(g=>g.Key,g=>g.Sum(l=>l.Input.Quantity));
     }
 
@@ -110,7 +123,8 @@ public sealed partial class Studio : IPreviewOrders
         if(row==null || (decision.Action is "accept" or "cancel" ? row.Creator!=(requester??member.UserProfileId) : requester!=null || !member.CanApproveProducts))
             return SourceResult.Missing;
         if(row.Revision!=decision.Revision) return SourceResult.Conflict;
-        var receipt=row.Read();
+        var receipt=Effective(row.Read(),InventoryNow());
+        if(receipt.Status=="Expired")return SourceResult.Conflict;
         var ready=receipt.Mode=="ready-stock";
         var quote=receipt.Quote;
         string? status=decision.Action switch
@@ -136,12 +150,15 @@ public sealed partial class Studio : IPreviewOrders
         if(status is "Accepted" or "Quoted")
         {
             var request=JsonSerializer.Deserialize<PreviewRequest>(row.RequestJson)!;
-            if(await CheckRequest(actor,tenant,store,request,ct)==null) return SourceResult.Conflict;
+            if(await CheckRequest(actor,tenant,store,request,ct,row.Id)==null) return SourceResult.Conflict;
         }
+        var now=InventoryNow();
+        if(receipt.HoldUntil<=now)return SourceResult.Conflict;
         row.Revision++;
         row.ReceiptJson=JsonSerializer.Serialize(receipt with {Revision=row.Revision,Status=status,Quote=quote,
+            HoldUntil=status=="Accepted"?receipt.HoldUntil:null,
             Tracking=decision.Action=="ship"?decision.Tracking:receipt.Tracking,
-            History=[..receipt.History,new(status,(clock??TimeProvider.System).GetUtcNow())]});
+            History=[..receipt.History,new(status,now)]});
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return SourceResult.Saved;

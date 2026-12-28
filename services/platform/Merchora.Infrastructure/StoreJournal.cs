@@ -121,7 +121,8 @@ public sealed partial class CommercialJournal
             var source=await db.Set<PreviewOrder>().AsNoTracking().SingleOrDefaultAsync(o=>
                 o.TenantId==key.Tenant && o.StoreId==key.Store && o.Id==id && o.Revision==revision,ct);
             if(source==null)return null;
-            var receipt=source.Read() with {Lines=[],History=[],Tracking="",Address=""};
+            var receipt=Studio.Effective(source.Read(),clock.GetUtcNow()) with {Lines=[],History=[],Tracking="",Address=""};
+            if(receipt.Status=="Expired")return null;
             var data=new Evidence(row.Payload,id,Order:receipt);
             var (box,events)=await StoreState(key,ct);
             return Reduce(box,key,op,kind,data)?JsonSerializer.Serialize(data):null;
