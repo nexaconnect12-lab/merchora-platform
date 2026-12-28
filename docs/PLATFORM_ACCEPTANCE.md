@@ -23,3 +23,26 @@
 | [17 · Virtual try-on](PHASE_17_ACCEPTANCE.md) | Illustrated accessory overlays | Real-user evaluation and physical fit |
 
 Run `node scripts/platform/inventory.mjs` from the repository root. The local report binds each phase record to its content digest and the current Git revision, flags worktree edits and enumerates the commercial blockers. This checks coverage only. No signature, production acceptance or permission to publish is implied.
+
+## Reproduction
+
+Run `./scripts/test-platform-acceptance.ps1` on Windows from a trusted checkout with restored .NET, Flutter and Node dependencies, installed Chromium and free simulator port 4180. The command serializes builds. It stops on a failing suite. A successful run includes an **expected HOLD**. The inventory describes source coverage and never substitutes for test results. Capture the console summary and record skipped tests separately. Keep raw diagnostics private.
+
+Adding `-JointRehearsal` starts local Docker development services and uses a [dedicated Android emulator](modules/customer-seller-integration.md) with a temporary Customer installation and disposable identities. Requires configured ignored local development settings, current Seller production build, cached live build assets, Chrome and free bridge ports. Check the package and ADB mappings before and after. Keep existing development services and unrelated forwards intact. Default runs exclude this step. Neither mode includes physical devices or the full opt-in security suite.
+
+## Consolidated local results
+
+Application baseline `d49d363`. The default runner was exercised after inventory commit `6fb7ac2` with the runner itself under review. The run used cached dependencies and the original application sources. These results are not a signed release manifest.
+
+| Local check | Passed | Skipped or excluded |
+| --- | ---: | --- |
+| Phase inventory | 2 | No runtime acceptance inferred |
+| Flutter Seller | 49 | 1 skipped |
+| Flutter Customer | 12 | No hardware |
+| .NET Release | 729 | 514 opt-in tests skipped |
+| Seller web | 124 | No real provider accuracy |
+| Standalone Studio | 13 | Generated frames, camera and portraits |
+| Commerce browser | 1 | Simulator only |
+| Release policy | 34 | Commercial decision HOLD |
+
+Both Flutter analyzers, Seller web type checks and EF migration drift checks passed. Default regression does not establish that the earlier live security failure is resolved. Joint browser evidence is tracked separately.

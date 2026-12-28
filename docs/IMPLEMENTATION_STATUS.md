@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phases 1–17 · Consolidated acceptance slice 2
+
+The repeatable local runner passed across Flutter, .NET, web, Studio and simulator checks. Opt-in coverage remains separate. See [platform acceptance](PLATFORM_ACCEPTANCE.md). Commercial release remains on HOLD.
+
 ## Phases 1–17 · Consolidated acceptance slice 1
 
 All 17 historical records indexed with scope and exclusions. Inventory and negative tests passed. See [platform acceptance](PLATFORM_ACCEPTANCE.md). Commercial release remains on HOLD.
