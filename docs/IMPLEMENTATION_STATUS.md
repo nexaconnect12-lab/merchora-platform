@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 1 · Slice 7 — Isolated Stage 1 acceptance
+
+27 focused API tests passed including signed quote acceptance, injected owner rejection and conflicting retries. Flutter UI review, abandonment, submission, cancellation and logout passed with SQLite and PostgreSQL response replay. The separate generated Keycloak Android debug bridge and Seller browser passed in 6m52s with cleanup. Consolidated regression at ef91af0 passed with 732 platform tests and 515 skipped, before four additional focused cases. Six integration inventory tests passed. Real HTTPS device qualification, production consent, commercial activation and release remain pending. See [integration notes](modules/customer-catalog.md).
+
 ## Production Integration · Stage 1 · Slice 6 — Cross-client API contract acceptance
 
 Run ./scripts/test-customer-shopping.ps1 with the local test-live prerequisites, restored live artifacts and Flutter packages. The PostgreSQL test emits temporary synthetic account, catalog, order and cancellation JSON without tokens. Flutter consumed the exact responses and matched both commands. One live database test and 14 Flutter tests passed. Transport is replayed, not a device or deployed TLS run. See [integration notes](modules/customer-catalog.md).

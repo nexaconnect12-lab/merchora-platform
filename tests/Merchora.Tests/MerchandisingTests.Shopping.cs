@@ -126,7 +126,7 @@ public sealed partial class MerchandisingTests
             Assert.Equal(HttpStatusCode.Conflict,(await owner.PostAsJsonAsync(change,Move("cancel",1))).StatusCode);
             var result=await owner.PostAsJsonAsync(change,Move("cancel",2));
             result.EnsureSuccessStatusCode();
-            if(stack!=null&&Guid.TryParseExact(Environment.GetEnvironmentVariable("MERCHORA_SHOPPING_CONTRACT"),"N",out var run))
+            if(Guid.TryParseExact(Environment.GetEnvironmentVariable("MERCHORA_SHOPPING_CONTRACT"),"N",out var run))
             {
                 var file=Path.Combine(Path.GetTempPath(),"merchora-shopping-"+run.ToString("N")+".json");
                 var account=await owner.GetFromJsonAsync<JsonElement>("/api/customer/account");
@@ -142,5 +142,54 @@ public sealed partial class MerchandisingTests
             Assert.Equal(HttpStatusCode.Forbidden,(await owner.GetAsync(route)).StatusCode);
         }
         finally{if(path!=null)File.Delete(path);}
+    }
+
+    [Theory]
+    [InlineData("pre-order")]
+    [InlineData("personal-shopper")]
+    public async Task OnlyOwnerMayConfirmCurrentSellerQuote(string mode)
+    {
+        using var key=RSA.Create(2048);
+        await using var f=Shopping(key);
+        var request=await PrepareRequest(f,mode);
+        using var alice=Shopper(f,key,"alice");
+        using var bob=Shopper(f,key,"bob");
+        const string route="/api/customer/orders",transition="/api/customer/transition";
+        var item=(await alice.GetFromJsonAsync<JsonElement>(CatalogRoute)).GetProperty("products")[0].GetProperty("options")[0];
+        var id=request.Id;
+        var lines=new[]{new {id=item.GetProperty("id").GetString(),quantity=1,cents=item.GetProperty("cents").GetInt64()}};
+        var command=new {id,lines,confirmed=true,address="Demo home"};
+        Assert.Equal(HttpStatusCode.Unauthorized,(await f.Client.PostAsJsonAsync(route,command)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,(await alice.PostAsJsonAsync(route,new {
+            id,lines,confirmed=true,address="Demo home",owner="bob"})).StatusCode);
+        (await alice.PostAsJsonAsync(route,command)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict,(await alice.PostAsJsonAsync(route,command with {address="Demo office"})).StatusCode);
+        var accept=new {id,revision=2,action="accept",confirmed=true};
+        Assert.Equal(HttpStatusCode.Conflict,(await alice.PostAsJsonAsync(transition,accept)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,await f.Post(f.Root+"/catalog/rehearsals/decision",
+            new OrderDecision(id,1,"quote",true,"120.50")));
+        Assert.Equal(HttpStatusCode.Conflict,(await bob.PostAsJsonAsync(transition,accept)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,(await alice.PostAsJsonAsync(transition,accept with {confirmed=false})).StatusCode);
+        var result=await alice.PostAsJsonAsync(transition,accept);
+        result.EnsureSuccessStatusCode();
+        var order=(await result.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("orders")[0];
+        Assert.Equal("Accepted",order.GetProperty("status").GetString());
+        Assert.Equal(12050,order.GetProperty("total").GetInt64());
+        Assert.Equal(HttpStatusCode.Conflict,(await alice.PostAsJsonAsync(transition,accept)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("PrivateSimulation")]
+    [InlineData("Isolated")]
+    public async Task ShoppingRejectsUnknownModeOrMissingStoreAndBuyers(string mode)
+    {
+        await using var factory=new ApiFactory{
+            Shopping=b=>{
+                b.UseSetting("CustomerIdentity:Issuer",CustomerAuthenticationTests.Issuer);
+                b.UseSetting("CustomerShopping:Mode",mode);
+            }
+        };
+        var error=Assert.Throws<InvalidOperationException>(()=>factory.CreateClient());
+        Assert.Contains("Invalid isolated customer shopping",error.Message);
     }
 }

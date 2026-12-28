@@ -4,7 +4,7 @@ Run `pwsh -File scripts/test-customer-seller.ps1` from the repository root with 
 
 The driver provisions separate generated identities and removes its Customer package, realm container and reverse mappings on exit. Compare `adb forward --list` before and after testing. Flutter can leave a debug forward behind. Remove only a verified test mapping.
 
-The test uses the existing approved Seller preview and order engine in a disposable database. Customer ownership, preferences and read markers last for this run. No production Customer endpoint, real purchase, public listing, shared identity activation or release approval is included.
+The test uses the existing approved Seller preview and order engine in a disposable database. Customer ownership now uses the [Stage 1 scoped identifier](customer-catalog.md). This debug run discards its database and realm. Preferences and read markers remain temporary. No production Customer endpoint, real purchase, public listing, shared identity activation or release approval is included.
 
 ## Phase 7 · Integration slice 1 — Scoped Customer order ownership
 

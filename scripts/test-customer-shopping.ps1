@@ -1,3 +1,4 @@
+param([switch]$Sqlite)
 # Requires the local test-live prerequisites, cached live artifacts and Flutter packages.
 $ErrorActionPreference='Stop'
 $run=[Guid]::NewGuid().ToString('N')
@@ -8,9 +9,13 @@ try {
     $env:MERCHORA_SHOPPING_CONTRACT=$run
     $env:FLUTTER_SUPPRESS_ANALYTICS='true'
     $env:DOTNET_CLI_TELEMETRY_OPTOUT='1'
-    dotnet build Merchora.slnx --artifacts-path .artifacts/live -c Release --no-restore -m:1 --verbosity quiet
-    if($LASTEXITCODE){throw 'Live build failed'}
-    & "$PSScriptRoot/test-live.ps1" -NoBuild -Filter 'FullyQualifiedName~CustomerShoppingTests'
+    if($Sqlite){
+        dotnet test tests/Merchora.Tests -c Release --no-restore --filter 'FullyQualifiedName~AuthenticatedOrdersPersistAfterHostRestartAndFollowSellerStatus'
+    }else{
+        dotnet build Merchora.slnx --artifacts-path .artifacts/live -c Release --no-restore -m:1 --verbosity quiet
+        if($LASTEXITCODE){throw 'Live build failed'}
+        & "$PSScriptRoot/test-live.ps1" -NoBuild -Filter 'FullyQualifiedName~CustomerShoppingTests'
+    }
     if($LASTEXITCODE -or !(Test-Path -LiteralPath $file)){throw 'Missing generated API contract'}
     Set-Location apps/customer-mobile
     flutter analyze --no-pub
