@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 1 · Slice 5 — PostgreSQL restart and replay acceptance
+
+The opt-in CustomerShoppingTests fixture provisions an owned migrated PostgreSQL schema and exercises the signed API using generated Customer tokens and a test Seller identity. Four concurrent exact retries, host restart, Seller readback and revocation passed. No shared migration or real user data. See [integration notes](modules/customer-catalog.md).
+
 ## Production Integration · Stage 1 · Slice 4 — Private Flutter HTTPS shopping
 
 Debug only with CUSTOMER_ISOLATED_SHOPPING=true, CUSTOMER_ISSUER and CUSTOMER_API_ORIGIN. Leave both legacy fixture flags off. Default HTTPS stays account-only. Separate session binding, explicit confirmed requests, order refresh and read-only timeline. Flutter analysis and 13 Customer tests passed using controlled transport. See [integration notes](modules/customer-catalog.md).

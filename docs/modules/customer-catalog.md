@@ -17,3 +17,7 @@ GET and POST /api/customer/orders and POST /api/customer/transition use the same
 ## Slice 4 · Private Flutter HTTPS shopping
 
 Debug only with CUSTOMER_ISOLATED_SHOPPING=true, CUSTOMER_ISSUER and CUSTOMER_API_ORIGIN. Leave both legacy fixture flags off. Default HTTPS stays account-only. Separate session binding, explicit confirmed requests, order refresh and read-only timeline. Flutter analysis and 13 Customer tests passed using controlled transport.
+
+## Slice 5 · PostgreSQL restart and replay acceptance
+
+The opt-in CustomerShoppingTests fixture provisions an owned migrated PostgreSQL schema and exercises the signed API using generated Customer tokens and a test Seller identity. Four concurrent exact retries, host restart, Seller readback and revocation passed. No shared migration or real user data.

@@ -135,6 +135,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public bool ValidateJwt { get; init; }
     public bool SeedStore { get; init; }
+    internal Live.LiveStack? ShoppingStack {get;set;}
     internal string? ShoppingDatabase {get;set;}
     internal Action<IWebHostBuilder>? Shopping {get;set;}
     public bool RecordMigrations { get; init; } = true;
@@ -146,7 +147,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         if(ShoppingDatabase!=null)connection.ConnectionString=new SqliteConnectionStringBuilder{
             DataSource=ShoppingDatabase,Pooling=false}.ToString();
-        connection.Open();
+        if(ShoppingStack==null)connection.Open();
         Shopping?.Invoke(builder);
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Platform", "unused-in-tests");
@@ -154,7 +155,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<DbContextOptions<PlatformDbContext>>();
             services.RemoveAll<Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptionsConfiguration<PlatformDbContext>>();
-            services.AddDbContext<PlatformDbContext>(options => options.UseSqlite(connection));
+            if(ShoppingStack is {} live)
+            {
+                services.RemoveAll<PlatformDbContext>();
+                services.AddScoped(_=>live.NewDb());
+            }
+            else services.AddDbContext<PlatformDbContext>(options => options.UseSqlite(connection));
             services.AddHttpClient(IdentityReadinessCheck.ClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => IdentityHandler ?? new HealthyIdentityHandler());
             if (ValidateJwt)
@@ -180,6 +186,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         var host = base.CreateHost(builder);
         using var scope = host.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        if(ShoppingStack!=null)
+        {
+            if(!db.StoreMembers.Any())StoreTestData.Seed(db,new("test-issuer","member"),tenantId:Tenant,storeId:Store).GetAwaiter().GetResult();
+            return host;
+        }
         if(!db.Database.EnsureCreated()&&ShoppingDatabase!=null)return host;
         if (RecordMigrations)
         {

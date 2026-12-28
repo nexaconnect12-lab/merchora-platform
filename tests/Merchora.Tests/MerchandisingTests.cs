@@ -19,10 +19,11 @@ public sealed partial class MerchandisingTests
         public string Draft=>Root+"/"+Id;
         public string Path=>Draft+"/merchandising";
         public readonly SaveVariant Variant=new(Guid.NewGuid(),1,0,"M","Navy","NV-M",false);
-        public Fixture(Action<Microsoft.AspNetCore.Hosting.IWebHostBuilder>? shopping=null,string? path=null)
+        public Fixture(Action<Microsoft.AspNetCore.Hosting.IWebHostBuilder>? shopping=null,string? path=null,Live.LiveStack? stack=null)
         {
             Factory.Shopping=shopping;
             Factory.ShoppingDatabase=path;
+            Factory.ShoppingStack=stack;
             Client=Factory.CreateClient();
         }
         public async ValueTask DisposeAsync(){ Client.Dispose();await Factory.DisposeAsync(); }

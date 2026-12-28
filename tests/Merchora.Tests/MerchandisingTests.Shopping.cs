@@ -13,7 +13,7 @@ namespace Merchora.Tests;
 
 public sealed partial class MerchandisingTests
 {
-    private static Fixture Shopping(RSA key,string? path=null)=>new(b=>{
+    private static Fixture Shopping(RSA key,string? path=null,Live.LiveStack? stack=null)=>new(b=>{
         b.UseSetting("CustomerIdentity:Issuer",CustomerAuthenticationTests.Issuer);
         b.UseSetting("CustomerShopping:Mode","Isolated");
         b.UseSetting("CustomerShopping:Tenant",ApiFactory.Tenant.ToString());
@@ -24,7 +24,7 @@ public sealed partial class MerchandisingTests
         b.UseSetting("CustomerShopping:Subjects:1","bob");
         b.ConfigureServices(s=>s.AddHttpClient("customer-metadata")
             .ConfigurePrimaryHttpMessageHandler(()=>new CustomerAuthenticationTests.Documents(key)));
-    },path);
+    },path,stack);
 
     private static HttpClient Shopper(Fixture f,RSA key,string subject)
     {
@@ -73,9 +73,11 @@ public sealed partial class MerchandisingTests
     }
 
     [Fact]
-    public async Task AuthenticatedOrdersPersistAfterHostRestartAndFollowSellerStatus()
+    public Task AuthenticatedOrdersPersistAfterHostRestartAndFollowSellerStatus()=>VerifyRestart(null);
+
+    internal static async Task VerifyRestart(Live.LiveStack? stack)
     {
-        var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".sqlite");
+        var path=stack!=null?null:Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".sqlite");
         using var key=RSA.Create(2048);
         const string route="/api/customer/orders",change="/api/customer/transition";
         var id=Guid.NewGuid();
@@ -85,7 +87,7 @@ public sealed partial class MerchandisingTests
             lines=new[]{new {id=pin,cents=cost,quantity=2}}};
         try
         {
-            await using(var f=Shopping(key,path))
+            await using(var f=Shopping(key,path,stack))
             {
                 await PrepareRequest(f);
                 using var alice=Shopper(f,key,"alice");
@@ -97,10 +99,15 @@ public sealed partial class MerchandisingTests
                 Assert.Equal(HttpStatusCode.BadRequest,(await alice.PostAsJsonAsync(route,Buy(handle,cents,false))).StatusCode);
                 Assert.Equal(HttpStatusCode.Conflict,(await alice.PostAsJsonAsync(route,Buy(handle,cents+1))).StatusCode);
                 (await alice.PostAsJsonAsync(route,Buy(handle,cents))).EnsureSuccessStatusCode();
+                if(stack!=null)
+                {
+                    var retries=await Task.WhenAll(Enumerable.Range(0,4).Select(_=>alice.PostAsJsonAsync(route,Buy(handle,cents))));
+                    Assert.All(retries,r=>Assert.True(r.IsSuccessStatusCode));
+                }
                 (await f.Client.PostAsJsonAsync(f.Root+"/catalog/rehearsals/decision",
                     new OrderDecision(id,1,"reserve",true))).EnsureSuccessStatusCode();
             }
-            await using var reopened=Shopping(key,path);
+            await using var reopened=Shopping(key,path,stack);
             using var owner=Shopper(reopened,key,"alice");
             using var stranger=Shopper(reopened,key,"bob");
             Assert.Equal(HttpStatusCode.Unauthorized,(await reopened.Client.GetAsync(route)).StatusCode);
@@ -121,6 +128,6 @@ public sealed partial class MerchandisingTests
             await reopened.Revoke();
             Assert.Equal(HttpStatusCode.Forbidden,(await owner.GetAsync(route)).StatusCode);
         }
-        finally{File.Delete(path);}
+        finally{if(path!=null)File.Delete(path);}
     }
 }
