@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commerce simulator · Merchora</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body><header><b>✳ merchora</b><span>PRIVATE SIMULATOR</span><button id="reset">Reset demo</button></header>
+<main><div class="bar"><div><small>ADVANCED COMMERCE</small><h1>Orders & inventory</h1></div>
+<div><strong id="time"></strong> <button id="advance">+15 minutes</button> <button id="refresh">Refresh</button></div></div>
+<p>Switch between buyer and seller actions using test data. The clock advances manually. All payments are simulated.</p>
+<section><small>READY STOCK · HARBOR MUG</small><div class="metrics" id="metrics"></div>
+<div class="bar"><strong id="balance"></strong><div><label>Physical count <input id="units" type="number" min="0" max="9999" required></label> <button id="count">Apply count</button></div></div>
+<details><summary>Reconciliation history</summary><div id="history"></div></details></section>
+<div role="status" id="notice"></div>
+<div class="layout"><section><small>BUYER</small><h2>Test checkout</h2><div id="products"></div>
+<p>Ready stock is held for 15 simulated minutes until mock payment. Pre-orders require a seller quote.</p></section>
+<section><small>ORDER DESK</small><h2>Order journeys</h2><div id="orders"></div></section></div>
+</main></body></html>

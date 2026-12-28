@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../services/platform/Merchora.Application/Merchora.Application.csproj" />
+    <EmbeddedResource Include="index.html;app.js;style.css" />
+  </ItemGroup>
+</Project>
