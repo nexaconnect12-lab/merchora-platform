@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merchora Studio</title><link rel="stylesheet" href="/studio.css"><script type="module" src="/app.mjs"></script></head>
+<body><header><strong><i aria-hidden="true">✳</i> merchora <span>STUDIO</span></strong><button class="quiet" id="lock" hidden>Lock workspace</button></header>
+<main>
+<section id="welcome" hidden>
+<div><small>PRIVATE PRODUCT STUDIO</small><h1>Your products,<br><em>your workspace.</em></h1>
+<p>Keep product projects on this device. No store or account required.</p></div>
+<form autocomplete="off" id="login" class="card"><h2 id="heading"></h2>
+<label>Passphrase<input id="pass" type="password" minlength="12" maxlength="256" required autocomplete="off"></label>
+<label id="repeat">Confirm passphrase<input type="password" id="confirm" autocomplete="off"></label>
+<p id="warning">Use at least 12 characters. Losing this passphrase or clearing browser data permanently removes access.</p>
+<button id="enter">Unlock</button></form></section>
+<section id="workspace" hidden><aside><small>ON THIS DEVICE</small><h2>Projects</h2>
+<button id="new">＋ New project</button><label>Find a project<input id="search" type="search"></label><nav id="list" aria-label="Projects"></nav></aside>
+<form autocomplete="off" class="card" id="editor"><small id="state">NEW PROJECT</small><h2>Product details</h2>
+<label>Product name<input required maxlength="140" id="name"></label>
+<label>Description<textarea rows="4" maxlength="3000" id="description"></textarea></label>
+<div class="actions"><button id="save">Save project</button></div></form></section>
+<p role="status" id="status"></p>
+</main><footer>Encrypted local storage · Private development preview</footer></body></html>

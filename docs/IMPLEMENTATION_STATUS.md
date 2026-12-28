@@ -1,5 +1,9 @@
 # Implementation status
 
+## Phase 10 · Slice 1 — Encrypted local projects
+
+The separate loopback app supports multiple product projects, search, explicit saves and manual locking. AES-GCM protects one workspace with a passphrase-derived key. A revision check prevents stale tabs overwriting newer edits. The encoded workspace limit is 32 MiB. Encryption and Chromium tests passed. Next add private original photos and selection. See [module notes](modules/standalone-studio.md).
+
 ## Phase 9 · P9-C7 — Launch readiness and decision preparation
 
 The local assessment reconciles frozen acceptance and six generated preparation records across P9-C2 through P9-C6. See docs/PHASE_9_CLOSEOUT.md for the eleven open requirements, proposed owners and decision procedure. P9-C1 assignments and signed builds remain the first blocker. The local HOLD does not confer approval. External data transfers, paid AI, managed scopes and publication stay disabled. See [module notes](modules/operations.md).

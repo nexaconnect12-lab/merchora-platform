@@ -1,0 +1,22 @@
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{font:16px/1.5 system-ui,sans-serif;color:#19382f;background:#f6f5ed}
+body{margin:0}header,main,footer{width:min(1100px,91%);margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:24px 0;border-bottom:1px solid #ced6cc}
+strong{font-size:22px;letter-spacing:-1px}i{font:30px Georgia;color:#bd5331;vertical-align:middle}
+strong span,small{font:bold 11px system-ui;letter-spacing:2px;color:#975035}
+section{display:grid;gap:5vw;grid-template-columns:1.15fr 1fr;padding-top:9vh;align-items:center}
+h1{font:normal clamp(42px,5.2vw,78px)/1.08 Georgia;letter-spacing:-.05em;margin:18px 0}
+em{color:#a14624}h2{font:normal 32px Georgia;letter-spacing:-1px;margin:10px 0 22px}
+p,footer{color:#506358;max-width:44ch}
+.card{background:#fffefa;padding:clamp(20px,4vw,44px);border:1px solid #dde0d6;border-radius:22px;box-shadow:0 18px 50px #192a2009;min-width:0}
+button,input,textarea,select{font:inherit;border-radius:10px;padding:12px 16px}
+button{cursor:pointer;font-weight:600;background:#154638;color:white;border:0}
+button:hover{background:#256451}button:disabled{opacity:.55;cursor:wait}
+.quiet{background:#e4ebdf;color:#183b30}.quiet:hover{background:#d0dec9}
+label{display:block;margin:18px 0 8px;font-size:14px;font-weight:600}
+input,textarea,select{display:block;margin-top:6px;width:100%;border:1px solid #bac8be;background:white;color:inherit;font-size:16px;font-weight:400}
+textarea{resize:vertical}#warning,footer{font-size:14px}footer{margin:36px auto;max-width:none}
+#workspace{grid-template-columns:minmax(210px,1fr) minmax(0,2.5fr);align-items:start;padding-top:36px}
+#list{max-height:50vh;overflow:auto}#list button{width:100%;margin:4px 0;text-align:left;overflow-wrap:anywhere}
+#status{color:#873b20;font-weight:600;max-width:none}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+@media(max-width:700px){section,#workspace{grid-template-columns:1fr;padding-top:25px}#list{max-height:150px}header button{font-size:13px;padding:9px}}
