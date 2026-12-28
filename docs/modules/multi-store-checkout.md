@@ -15,3 +15,7 @@ Explicit confirmation stages affected order books under one coordinator lock and
 ## Phase 12 · Slice 3 — Independent cancellation and balances
 
 Buyers can cancel an eligible child or reduce ready-stock lines before mock payment. The last unit requires whole-order cancellation. Revisions, exact retries, store binding and original deadlines protect independent holds. Buyer totals exclude inactive children and use current quotes. All 20 focused tests passed. Next is browser rehearsal.
+
+## Phase 12 · Slice 4 — Local multi-store checkout simulator
+
+Build tools/commerce-simulator in Release, run `dotnet tools/commerce-simulator/bin/Release/net10.0/CommerceSimulator.dll` and open http://127.0.0.1:4180/checkout.html. One shared generated cart per process, with manual time and reset. Chromium passed review, oversell rejection, stale tab conflict, split orders, cancellations, mock payment, quote, shipping, expiry and mobile layout. Next is isolated acceptance.

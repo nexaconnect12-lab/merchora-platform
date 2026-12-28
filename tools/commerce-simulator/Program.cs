@@ -24,7 +24,7 @@ app.Use(async (context,next)=>{
     {context.Response.StatusCode=403;return;}
     await next();
 });
-foreach(var (name,type) in new[]{("index.html","text/html"),("app.js","text/javascript"),("style.css","text/css")})
+foreach(var (name,type) in new[]{("index.html","text/html"),("checkout.html","text/html"),("checkout.js","text/javascript"),("app.js","text/javascript"),("style.css","text/css")})
 {
     using var file=typeof(Program).Assembly.GetManifestResourceStream("CommerceSimulator."+name)!;
     var content=new StreamReader(file).ReadToEnd();
@@ -40,6 +40,17 @@ app.MapPost("/simulate",(Input input)=>{
         if(input.Action=="reset")simulation=new();
         else if(!simulation.Run(input))return Results.BadRequest();
         return simulation.View();
+    }
+});
+var demo=new MultiDemo();
+app.MapGet("/cart",()=>{lock(gate)return demo.View();});
+app.MapPost("/checkout-action",(CartAction input)=>{
+    lock(gate)
+    {
+        if(input.Version!=demo.Version)return Results.Conflict();
+        if(input.Action=="reset")demo=new();
+        else if(!demo.Run(input))return Results.BadRequest();
+        return demo.View();
     }
 });
 app.Lifetime.ApplicationStarted.Register(()=>Console.WriteLine("Private commerce simulator "+origin));
