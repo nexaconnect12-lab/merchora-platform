@@ -51,7 +51,7 @@ function Adjustment({row,send}:{row:Line;send:Send}){
       <legend>Review {review.action}</legend>
       <p>{thb(review.cents)} · {review.action==='settle'?'Settlement closes refunds.':
         review.cents===quote.balance&&!quote.deliver?'Full refund releases held stock.':'Stock counts will stay unchanged.'}</p>
-      <button onClick={()=>confirm(review)}>Confirm test {review.action}</button>
+      <button onClick={()=>confirm(review)}>Confirm test {review.action==='settle'?'settlement':'refund'}</button>
       <button className="secondary" onClick={()=>setReview(undefined)}>Go back</button>
     </fieldset>:<>
       <label className="field">Refund amount (THB)<input inputMode="decimal" value={value} placeholder="0.00" onChange={e=>setValue(e.target.value)}/></label>

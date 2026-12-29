@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 6 · Slice 4 — Exercise Seller payment review and conflict handling at phone width
+
+Run node tests/split-payments-browser.mjs from apps/seller-web. The dashboard component passed Chromium with synthetic responses, covering excessive refunds, review cancellation, exact settlement and stale revisions. Seller API and Android integration ran separately. No live provider, physical device, production HTTPS or full Seller browser-to-database payment rehearsal is claimed. Private Stage 6 acceptance complete. Phase 9 remains on HOLD pending owner approvals.
+
 ## Production Integration · Stage 6 · Slice 3 — Verify multi-store payment and refund recovery on Android
 
 Run ./scripts/test-android-split.ps1 on a fresh dedicated emulator. Three cold launches verified cancellation recovery, two THB 100 seller shares in a single confirmed payment, a THB 25 refund, THB 1.50 fee and THB 73.50 net settlement. The test used the Flutter UI, generated signed identities and isolated .NET seller actions over loopback. The test APK, port mapping and temporary emulator were removed.

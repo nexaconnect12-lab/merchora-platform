@@ -20,7 +20,7 @@ The isolated API runs when CustomerShopping is configured with partners in Devel
 
 After a timeout, read the current checkout or seller report before retrying the original operation. Capture operations are scoped to a checkout. Seller adjustment operations are scoped to a child and actor. Compare captured cents against refunded cents plus fees, settled net and pending balance. A mismatch blocks additional adjustments. A delivered full refund does not imply a physical return. The fixture supports up to 100 refund entries per order and no changes after settlement.
 
-The simulated provider is synchronous and local. The journal verifies arithmetic and event consistency within the database. External statements, bank payouts, webhooks, live credentials, post-settlement adjustments and mobile payment controls remain separate.
+The simulated provider is synchronous and local. The journal verifies arithmetic and event consistency within the database. External statements, bank payouts, webhooks, live credentials, and post-settlement adjustments remain separate.
 
 ## Stage 5 · Verify persistent payment recovery and seller statement integrity
 
@@ -37,3 +37,7 @@ Open Test payments and settlements from the Seller storefront preview with appro
 ## Stage 6 · Verify multi-store payment and refund recovery on Android
 
 Run ./scripts/test-android-split.ps1 on a fresh dedicated emulator. Three cold launches verified cancellation recovery, two THB 100 seller shares in a single confirmed payment, a THB 25 refund, THB 1.50 fee and THB 73.50 net settlement. The test used the Flutter UI, generated signed identities and isolated .NET seller actions over loopback. The test APK, port mapping and temporary emulator were removed.
+
+## Stage 6 · Exercise Seller payment review and conflict handling at phone width
+
+Run node tests/split-payments-browser.mjs from apps/seller-web. The dashboard component passed Chromium with synthetic responses, covering excessive refunds, review cancellation, exact settlement and stale revisions. Seller API and Android integration ran separately. No live provider, physical device, production HTTPS or full Seller browser-to-database payment rehearsal is claimed. Private Stage 6 acceptance complete. Phase 9 remains on HOLD pending owner approvals.
