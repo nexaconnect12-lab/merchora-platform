@@ -128,6 +128,67 @@ class SplitCart {
     accept(await user.split('/split', current!['request']));
   }
 
+  List<Data> get payable {
+    final active = (receipt?['orders'] as List? ?? [])
+        .cast<Data>()
+        .where(
+          (o) =>
+              !const {'Cancelled', 'Declined', 'Expired'}.contains(o['status']),
+        )
+        .toList();
+    if (active.any(
+      (o) =>
+          o['status'] != 'Accepted' ||
+          o['currency'] != 'THB' ||
+          o['captured'] != 0 ||
+          o['total'] <= 0,
+    )) {
+      return [];
+    }
+    return active;
+  }
+
+  int get due => payable.fold(0, (sum, o) => sum + (o['total'] as int));
+
+  Future<void> pay() async {
+    check();
+    if (payable.isEmpty) throw StateError('Orders require review');
+    final id = receipt!['id'];
+    final parts = [
+      for (final o in payable)
+        {'child': o['id'], 'revision': o['revision'], 'cents': o['total']},
+    ];
+    final saved = jsonDecode((await journal.read())!) as List;
+    final entry = saved.cast<Data>().singleWhere(
+      (e) => e['owner'] == owner && e['request']['id'] == id,
+    );
+    Data? command = entry['charge'];
+    if (command == null || jsonEncode(command['parts']) != jsonEncode(parts)) {
+      command = {
+        'operation': Cart().request()['id'],
+        'confirmed': true,
+        'parts': parts,
+        'total': due,
+      };
+      entry['charge'] = command;
+      check();
+      await journal.write(jsonEncode(saved));
+    }
+    check();
+    receipt = null;
+    final result = await user.split('/split/$id/charge', command);
+    for (final part in parts) {
+      final row = (result['orders'] as List).singleWhere(
+        (o) => o['id'] == part['child'],
+      );
+      if (row['captureOperation'] != command['operation'] ||
+          row['captured'] != part['cents']) {
+        throw const FormatException();
+      }
+    }
+    accept(result);
+  }
+
   Future<void> cancel(Data order) async {
     check();
     final id = receipt!['id'];

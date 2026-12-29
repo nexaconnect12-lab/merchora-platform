@@ -210,6 +210,45 @@ class _SplitScreen extends State<SplitScreen> {
     ];
   }
 
+  Future<void> confirmPayment() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Review test payment'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Simulated payment only. No money will move.'),
+              for (final row in cart.payable)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    "${row['index'] + 1} · ${cart.current!['names'][row['index']]}  ${money(row['total'], 'THB')}",
+                  ),
+                ),
+              heading('Total  ${money(cart.due, 'THB')}'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Go back'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirm test payment'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && confirmed == true) {
+      await run(cart.pay);
+    }
+  }
+
   List<Widget> orders(Data receipt) => [
     heading(
       receipt['partialCancellation'] == true
@@ -217,6 +256,13 @@ class _SplitScreen extends State<SplitScreen> {
           : 'Seller orders',
     ),
     SelectableText(receipt['id']),
+    if (cart.payable.isNotEmpty)
+      FilledButton(
+        onPressed: confirmPayment,
+        child: Text("Review payment · ${money(cart.due, 'THB')}"),
+      )
+    else if ((receipt['orders'] as List).any((o) => o['status'] == 'Requested'))
+      const Text('Refresh once all participating sellers have accepted.'),
     for (final Data o in receipt['orders'])
       Card(
         child: Padding(
@@ -228,6 +274,13 @@ class _SplitScreen extends State<SplitScreen> {
                 '${o['index'] + 1} · ${cart.current!['names'][o['index']]}',
               ),
               Text(o['status'], style: Theme.of(context).textTheme.titleMedium),
+              if ((o['captured'] ?? 0) > 0) ...[
+                Text("Paid  ${money(o['captured'], 'THB')}"),
+                Text("Refunded  ${money(o['refunded'], 'THB')}"),
+                Text(
+                  "After refunds  ${money(o['captured'] - o['refunded'], 'THB')}",
+                ),
+              ],
               for (final item in o['items'])
                 Text(
                   "${item['quantity']} × ${item['title']} · ${item['size']} ${item['color']}",

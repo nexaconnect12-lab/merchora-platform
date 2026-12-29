@@ -103,7 +103,8 @@ class Customer extends ChangeNotifier {
         (path == '/split/catalog' || RegExp('^/split/$uuid\$').hasMatch(path));
     final splitWrite =
         config.shopping &&
-        (path == '/split' || RegExp('^/split/$uuid/cancel\$').hasMatch(path));
+        (path == '/split' ||
+            RegExp('^/split/$uuid/(cancel|charge)\$').hasMatch(path));
     if (!splitRead && !splitWrite && !RegExp(r'^/[a-z-]+$').hasMatch(path)) {
       throw ArgumentError();
     }

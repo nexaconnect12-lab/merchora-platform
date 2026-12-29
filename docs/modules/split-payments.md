@@ -25,3 +25,7 @@ The simulated provider is synchronous and local. The journal verifies arithmetic
 ## Stage 5 · Verify persistent payment recovery and seller statement integrity
 
 Private Stage 5 backend acceptance passed. PostgreSQL tests covered concurrent retries, both allocations rolling back together, settlement recovery on a fresh host and revocation. 72 commerce checks passed with two opt-in skips, plus four PostgreSQL tests, 16 Flutter compatibility checks and six platform checks. Phase 9 launch remains on HOLD pending owner release approvals.
+
+## Stage 6 · Review and recover simulated payments in Flutter
+
+Refresh seller orders after acceptance. Review the THB breakdown and confirm the test payment. The secure checkout journal reuses the operation for identical approved parts after an uncertain response. The receipt shows captured, refunded and remaining amounts. Flutter analysis and 15 tests passed.

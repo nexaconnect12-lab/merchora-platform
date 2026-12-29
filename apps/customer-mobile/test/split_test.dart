@@ -15,6 +15,7 @@ void main() {
       Data? submitted;
       var posts = 0;
       var cancelled = false;
+      final charges = <Data>[];
       final user = Customer(
         AppConfig.production(
           issuer,
@@ -61,6 +62,10 @@ void main() {
             submitted = body;
             throw Exception();
           }
+          if (path.endsWith('/charge')) {
+            charges.add(body!);
+            throw Exception();
+          }
           if (path.endsWith('/cancel')) {
             cancelled = true;
             throw Exception();
@@ -69,8 +74,19 @@ void main() {
           return {
             'id': submitted!['id'],
             'orders': [
-              {'id': 'first', 'revision': 1},
-              {'id': 'second', 'revision': 1},
+              {
+                'id': 'first',
+                'revision': 1,
+                'status': cancelled ? 'Cancelled' : 'Requested',
+              },
+              {
+                'id': 'second',
+                'revision': 2,
+                'currency': 'THB',
+                'captured': 0,
+                'status': 'Accepted',
+                'total': 240,
+              },
             ],
             'partialCancellation': cancelled,
           };
@@ -93,12 +109,22 @@ void main() {
       final restarted = SplitCart(user, journal);
       await restarted.open();
       expect(posts, 1);
+      expect(restarted.payable, isEmpty);
       await expectLater(
         restarted.cancel(restarted.receipt!['orders'][0]),
         throwsException,
       );
       await restarted.open();
       expect(restarted.receipt!['partialCancellation'], true);
+      await expectLater(restarted.pay(), throwsException);
+      final retry = SplitCart(user, journal);
+      await retry.open();
+      await expectLater(retry.pay(), throwsException);
+      expect(charges.length, 2);
+      expect(charges.last, charges.first);
+      expect(charges.first['parts'], [
+        {'child': 'second', 'revision': 2, 'cents': 240},
+      ]);
       await expectLater(user.split('/split/../account'), throwsArgumentError);
       await expectLater(
         user.split('/split', {'confirmed': false}),
