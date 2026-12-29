@@ -25,3 +25,7 @@ Run ./scripts/test-customer-shopping.ps1 with the existing live prerequisites fo
 ## Slice 4 · Cross-host recovery acceptance
 
 Two API hosts retried one checkout and produced exactly two orders. Injected failure after SQL rolled back both stores. A fresh host recovered the partial cancellation and denied access following sponsor revocation. Passed 35 focused tests, three PostgreSQL tests, 14 existing Flutter checks and six platform inventory checks. Stage 3 private API acceptance complete. Mobile split UI and Phase 9 launch approvals remain separate.
+
+## Stage 4 · Bind Flutter split carts and secure checkout recovery to the signed buyer
+
+The debug HTTPS profile allows confirmed split writes and scoped reads. Save the exact picks and checkout ID before submission. Reopen with a receipt read and require explicit action to resend. Lost responses, buyer isolation and route checks passed.

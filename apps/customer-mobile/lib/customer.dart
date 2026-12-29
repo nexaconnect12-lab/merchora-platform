@@ -96,17 +96,29 @@ class Customer extends ChangeNotifier {
   bool get signedIn =>
       account != null && _session?.validAt(DateTime.now().toUtc()) == true;
   Future<Data> _request(String token, String path, Data? body) async {
-    if (!RegExp(r'^/[a-z-]+$').hasMatch(path)) throw ArgumentError();
+    const uuid =
+        r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+    final splitRead =
+        config.shopping &&
+        (path == '/split/catalog' || RegExp('^/split/$uuid\$').hasMatch(path));
+    final splitWrite =
+        config.shopping &&
+        (path == '/split' || RegExp('^/split/$uuid/cancel\$').hasMatch(path));
+    if (!splitRead && !splitWrite && !RegExp(r'^/[a-z-]+$').hasMatch(path)) {
+      throw ArgumentError();
+    }
     if (!config.localHttp) {
       final read =
           body == null &&
-          (path == '/account' ||
+          (splitRead ||
+              path == '/account' ||
               config.shopping && (path == '/catalog' || path == '/orders'));
       final write =
           config.shopping &&
           body != null &&
           body['confirmed'] == true &&
-          (path == '/orders' ||
+          (splitWrite ||
+              path == '/orders' ||
               path == '/transition' &&
                   const {'accept', 'cancel'}.contains(body['action']));
       if (!read && !write) throw StateError('Unsupported Customer request');
@@ -136,14 +148,34 @@ class Customer extends ChangeNotifier {
       if (response.statusCode != 200) throw const FormatException();
       final bytes = <int>[];
       await for (final block in response.timeout(const Duration(seconds: 6))) {
-        if (bytes.length + block.length > (config.shopping ? 4194304 : 262144)) {
+        if (bytes.length + block.length >
+            (config.shopping ? 4194304 : 262144)) {
           throw const FormatException();
         }
         bytes.addAll(block);
       }
-      return jsonDecode(utf8.decode(bytes)) as Data;
+      final decoded = jsonDecode(utf8.decode(bytes));
+      return path == '/api/customer/split/catalog'
+          ? {'stores': decoded}
+          : decoded as Data;
     } finally {
       client.close(force: true);
+    }
+  }
+
+  Future<Data> split(String path, [Data? body]) async {
+    if (!config.shopping || !path.startsWith('/split')) {
+      throw StateError('Private shopping only');
+    }
+    try {
+      return await authorized(path, body);
+    } on Unauthorized {
+      if (signedIn) {
+        _forget();
+        notifyListeners();
+        await vault.clear();
+      }
+      rethrow;
     }
   }
 
