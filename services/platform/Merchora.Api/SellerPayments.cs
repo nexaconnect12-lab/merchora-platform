@@ -30,11 +30,7 @@ internal static partial class CustomerShopping
             var lines=desk.Orders.Where(r=>r.Payment!=null).Select(r=>{
                 var p=r.Payment!;
                 var pending=p.Captured-p.Refunded-p.Fee-p.Net;
-                var matched=p.Entries.Count(e=>e.Action=="capture")==1 &&
-                    p.Entries.Where(e=>e.Action=="capture").Sum(e=>e.Cents)==p.Captured &&
-                    p.Entries.Where(e=>e.Action=="refund").Sum(e=>e.Cents)==p.Refunded &&
-                    p.Entries.Where(e=>e.Action=="settle").Sum(e=>e.Cents)==p.Net &&
-                    r.Total*100==p.Captured && pending>=0 && (!p.Settled || pending==0);
+                var matched=IsolatedPayments.Matches(p,r.Total);
                 return new {r.Id,r.Revision,r.Status,p.Captured,p.Refunded,p.Fee,p.Net,p.Settled,pending,matched,
                     entries=p.Entries.Select(e=>new {e.Operation,e.Action,e.Cents,e.At})};
             }).ToArray();

@@ -25,3 +25,11 @@ public sealed class SplitCustomerShoppingTests(LiveStack stack):IClassFixture<Li
     [LiveFact]
     public Task SplitCancellationReplayOnOwnedPostgres()=>MerchandisingTests.VerifySplit(stack);
 }
+
+[Collection("Owned shopping hosts")]
+[Trait("Category","Live")]
+public sealed class PaymentCustomerShoppingTests(LiveStack stack):IClassFixture<LiveStack>
+{
+    [LiveFact]
+    public Task SplitPaymentAtomicityAndReconciliation()=>MerchandisingTests.VerifyPayments(stack);
+}

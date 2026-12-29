@@ -47,6 +47,21 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.NotFound,await Pay(bob,charge));
         Assert.Equal(HttpStatusCode.BadRequest,await Pay(alice,charge with {Confirmed=false}));
         Assert.Equal(HttpStatusCode.Conflict,await Pay(alice,charge with {Parts=[new(a,2,10000),new(b,2,20000)]}));
+        if(stack!=null)
+        {
+            using var scope=f.Factory.Services.CreateScope();
+            var db=scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var studio=Assert.IsType<Studio>(scope.ServiceProvider.GetRequiredService<IPreviewOrders>());
+            db.SavedChanges+=(_,_)=>throw new IOException("After both allocations before commit");
+            await Assert.ThrowsAsync<IOException>(()=>studio.ChargeSplit(buyer,left.Id,[SecondShop,FirstShop],charge,default));
+            var unchanged=(await alice.GetFromJsonAsync<JsonElement>(route)).GetProperty("orders");
+            Assert.All(unchanged.EnumerateArray(),row=>{
+                Assert.Equal(0,row.GetProperty("captured").GetInt64());
+                Assert.Equal("Accepted",row.GetProperty("status").GetString());
+            });
+            var race=await Task.WhenAll(Pay(alice,charge),Pay(alice,charge));
+            Assert.All(race,r=>Assert.Equal(HttpStatusCode.OK,r));
+        }
         Assert.Equal(HttpStatusCode.OK,await Pay(alice,charge));
         Assert.Equal(HttpStatusCode.OK,await Pay(alice,charge));
         Assert.Equal(HttpStatusCode.Conflict,await Pay(alice,charge with {Operation=Guid.NewGuid()}));
@@ -63,6 +78,11 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.NotFound,await g.Post(first,partial));
         Assert.Equal(HttpStatusCode.NotFound,await f.Post(first,partial with {Child=b}));
         Assert.Equal(HttpStatusCode.BadRequest,await f.Post(first,partial with {Confirmed=false}));
+        if(stack!=null)
+        {
+            var race=await Task.WhenAll(f.Post(first,partial),f.Post(first,partial));
+            Assert.All(race,r=>Assert.Equal(HttpStatusCode.OK,r));
+        }
         Assert.Equal(HttpStatusCode.OK,await f.Post(first,partial));
         Assert.Equal(HttpStatusCode.OK,await f.Post(first,partial));
         Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,partial with {Cents=3000}));
@@ -91,5 +111,22 @@ public sealed partial class MerchandisingTests
         Assert.Equal(2500,updated[0].GetProperty("refunded").GetInt64());
         Assert.Equal(10000,updated[1].GetProperty("refunded").GetInt64());
         Assert.Equal(HttpStatusCode.OK,await Pay(alice,charge));
+        if(stack!=null)
+        {
+            await using var reopened=Shopping(key,stack:stack,split:true);
+            reopened.Client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+            var persisted=await reopened.Client.GetFromJsonAsync<JsonElement>(first);
+            Assert.Equal(statement.GetRawText(),persisted.GetRawText());
+            Assert.Equal(3,persisted.GetProperty("lines")[0].GetProperty("entries").GetArrayLength());
+            Assert.Equal(HttpStatusCode.OK,await reopened.Post(first,settle));
+            using var owner=Shopper(reopened,key,"alice");
+            Assert.Equal(HttpStatusCode.OK,await Pay(owner,charge));
+            using var scope=reopened.Factory.Services.CreateScope();
+            var db=scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            db.StoreMembers.Single(m=>m.StoreId==FirstShop.Store).CanApproveProducts=false;
+            await db.SaveChangesAsync();
+            Assert.Equal(HttpStatusCode.NotFound,await reopened.Post(first,settle));
+            Assert.Equal(HttpStatusCode.NotFound,(await reopened.Client.GetAsync(first)).StatusCode);
+        }
     }
 }

@@ -13,3 +13,15 @@ POST /api/customer/split/{id}/charge accepts operation, confirmed, total and par
 ## Stage 5 · Apply seller-scoped refunds and reconcile delivery settlements
 
 GET and POST /api/commerce/simulation/{tenant}/stores/{store}/split-payments require a configured store and current seller approval rights. Commands require operation, child, revision, action (refund or settle), cents and confirmed. Retry unchanged per child. Partial refunds keep the reservation. A full refund before shipment releases it. Financial adjustments after delivery never restock goods. Two focused tests passed, including fee mismatches and cross-seller denial.
+
+## Acceptance and recovery
+
+The isolated API runs when CustomerShopping is configured with partners in Development or Staging. Existing single-store simulations remain independent. Use ./scripts/test-customer-shopping.ps1 for disposable PostgreSQL acceptance. The split checkout test uses two generated sellers, a signed buyer and unequal order totals. Payment events live inside each seller order receipt in the same transaction as its revision and stock state. No schema migration or background payment worker is required.
+
+After a timeout, read the current checkout or seller report before retrying the original operation. Capture operations are scoped to a checkout. Seller adjustment operations are scoped to a child and actor. Compare captured cents against refunded cents plus fees, settled net and pending balance. A mismatch blocks additional adjustments. A delivered full refund does not imply a physical return. The fixture supports up to 100 refund entries per order and no changes after settlement.
+
+The simulated provider is synchronous and local. The journal verifies arithmetic and event consistency within the database. External statements, bank payouts, webhooks, live credentials, post-settlement adjustments and mobile payment controls remain separate.
+
+## Stage 5 · Verify persistent payment recovery and seller statement integrity
+
+Private Stage 5 backend acceptance passed. PostgreSQL tests covered concurrent retries, both allocations rolling back together, settlement recovery on a fresh host and revocation. 72 commerce checks passed with two opt-in skips, plus four PostgreSQL tests, 16 Flutter compatibility checks and six platform checks. Phase 9 launch remains on HOLD pending owner release approvals.

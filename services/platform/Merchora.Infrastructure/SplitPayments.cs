@@ -42,7 +42,8 @@ public sealed partial class Studio
         if(active.Count!=charge.Parts.Length)return SourceResult.Conflict;
         var fingerprint=Convert.ToHexString(Digest(new {group,charge}));
         if(active.Any(a=>a.Order.Payment!=null))
-            return active.All(a=>a.Order.Payment?.Entries.FirstOrDefault() is {Action:"capture"} entry &&
+            return active.All(a=>a.Order.Payment is {} prior && IsolatedPayments.Matches(prior,a.Order.Total) &&
+                prior.Entries[0] is {} entry &&
                 entry.Operation==charge.Operation && entry.Binding==fingerprint)?SourceResult.Saved:SourceResult.Conflict;
         foreach(var (shop,_,order,part) in active)
             if(order.Status!="Accepted" || order.Revision!=part.Revision || !order.ReservedCheckout ||
@@ -66,7 +67,7 @@ public sealed partial class Studio
         var row=await Orders(tenant,store).AsTracking().SingleOrDefaultAsync(o=>o.Id==input.Child,ct);
         if(row==null || !IsSplit(row))return SourceResult.Missing;
         var order=row.Read();
-        if(order.Payment is not {} prior)return SourceResult.Conflict;
+        if(order.Payment is not {} prior || !IsolatedPayments.Matches(prior,order.Total))return SourceResult.Conflict;
         var fingerprint=Convert.ToHexString(Digest(new {tenant,store,member.UserProfileId,input}));
         if(prior.Entries.SingleOrDefault(e=>e.Operation==input.Operation) is {} original)
             return original.Binding==fingerprint?SourceResult.Saved:SourceResult.Conflict;

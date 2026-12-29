@@ -37,5 +37,11 @@ public class SplitPaymentTests
         Assert.Null(Apply(settled,"refund",1));
         Assert.Null(Apply(settled,"settle",122));
         Assert.Single(capture.Entries);
+        Assert.True(IsolatedPayments.Matches(settled,2m));
+        Assert.False(IsolatedPayments.Matches(settled,2.01m));
+        Assert.False(IsolatedPayments.Matches(settled with {Fee=2,Net=123},2m));
+        Assert.False(IsolatedPayments.Matches(settled with {Refunded=74},2m));
+        Assert.False(IsolatedPayments.Matches(settled with {Entries=[..settled.Entries,settled.Entries[1]]},2m));
+        Assert.False(IsolatedPayments.Matches(first with {Entries=[first.Entries[0]]},2m));
     }
 }

@@ -21,6 +21,29 @@ public static class IsolatedPayments
         charge.Parts.Select(p=>p.Child).Distinct().Count()==charge.Parts.Length &&
         charge.Total==charge.Parts.Sum(p=>p.Cents);
 
+    public static bool Matches(SellerPayment payment,decimal orderTotal)
+    {
+        var entries=payment.Entries;
+        if(entries is not {Length:>=1 and <=102} || entries[0].Action!="capture" ||
+            entries[0].Cents!=payment.Captured || payment.Captured!=orderTotal*100 ||
+            payment.Captured is <=0 or >99999999999999 ||
+            entries.Any(e=>e.Operation==Guid.Empty || e.Cents<=0 || string.IsNullOrWhiteSpace(e.Binding)) ||
+            entries.Select(e=>e.Operation).Distinct().Count()!=entries.Length)return false;
+        var refund=0L;
+        for(var i=1;i<entries.Length;i++)
+        {
+            var entry=entries[i];
+            if(entry.Action=="settle" && i==entries.Length-1)break;
+            if(entry.Action!="refund" || entry.Cents>payment.Captured-refund)return false;
+            refund+=entry.Cents;
+        }
+        if(refund!=payment.Refunded || payment.Settled!=(entries[^1].Action=="settle"))return false;
+        if(!payment.Settled)return payment.Net==0 && payment.Fee==0;
+        var balance=payment.Captured-refund;
+        return balance>0 && payment.Fee==(balance*2+50)/100 &&
+            payment.Net==balance-payment.Fee && entries[^1].Cents==payment.Net;
+    }
+
     public static SellerPayment Capture(Guid operation,string binding,long cents,DateTimeOffset now)
     {
         if(operation==Guid.Empty || cents is <=0 or >99999999999999)throw new ArgumentException();

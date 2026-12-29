@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 5 · Slice 4 — Verify persistent payment recovery and seller statement integrity
+
+Private Stage 5 backend acceptance passed. PostgreSQL tests covered concurrent retries, both allocations rolling back together, settlement recovery on a fresh host and revocation. 72 commerce checks passed with two opt-in skips, plus four PostgreSQL tests, 16 Flutter compatibility checks and six platform checks. Phase 9 launch remains on HOLD pending owner release approvals.
+
 ## Production Integration · Stage 5 · Slice 3 — Apply seller-scoped refunds and reconcile delivery settlements
 
 GET and POST /api/commerce/simulation/{tenant}/stores/{store}/split-payments require a configured store and current seller approval rights. Commands require operation, child, revision, action (refund or settle), cents and confirmed. Retry unchanged per child. Partial refunds keep the reservation. A full refund before shipment releases it. Financial adjustments after delivery never restock goods. Two focused tests passed, including fee mismatches and cross-seller denial.
