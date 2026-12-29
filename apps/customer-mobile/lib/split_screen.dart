@@ -43,7 +43,12 @@ class _SplitScreen extends State<SplitScreen> {
       review = false;
     } on Conflict {
       error = 'The order or offer changed. Refresh before continuing.';
-    } catch (_) {
+    } catch (exception, stack) {
+      assert(() {
+        debugPrint('Split shopping failed (${exception.runtimeType})');
+        debugPrintStack(stackTrace: stack, maxFrames: 6);
+        return true;
+      }());
       error = 'Could not verify the current state. Check again before placing another order.';
     } finally {
       if (mounted) {

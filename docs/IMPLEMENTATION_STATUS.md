@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 4 · Slice 3 — Verify Flutter split checkout across Android process restarts
+
+Run ./scripts/test-android-split.ps1 -Device emulator-5554 with a booted dedicated emulator and no existing Customer installation. The test-only bridge uses a generated signed Customer against isolated .NET handlers and SQLite on loopback. Two cold launches verified one checkout, one cancellation, secure receipt recovery and independent stock counts of two and three. The APK and reverse mapping were removed. Flutter analysis, 15 tests and six integration inventory checks passed. Private Stage 4 acceptance is complete. Browser sign-in, deployment HTTPS, physical devices and Phase 9 owner release approvals remain separate.
+
 ## Production Integration · Stage 4 · Slice 2 — Review Flutter multi-store totals and cancel individual seller orders
 
 Sign in with the isolated shopping debug profile and choose Shop multiple stores in Discover. Review a combined cart with one or more items per configured store. Confirm each cancellation separately. Reopen saved checkouts to read current seller statuses. Flutter analysis and 15 regression tests passed.

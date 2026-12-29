@@ -1,0 +1,83 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:customer/config.dart';
+import 'package:customer/customer.dart';
+import 'package:customer/main.dart' show CustomerApp;
+import 'package:customer/split.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+
+import '../test/session_test.dart' show Browser, Vault;
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('Android split checkout and process recovery', (tester) async {
+    final client = HttpClient()..findProxy = (_) => 'DIRECT';
+    addTearDown(() => client.close(force: true));
+    Future<Data> send(String token, String path, Data? body) async {
+      final req = await client.openUrl(
+        body == null ? 'GET' : 'POST',
+        Uri.parse('http://127.0.0.1:15884$path'),
+      );
+      req.followRedirects = false;
+      if (body != null) {
+        req.headers.contentType = ContentType.json;
+        req.write(jsonEncode(body));
+      }
+      final res = await req.close();
+      if (res.statusCode != 200) {
+        throw HttpException('Unexpected fixture status ${res.statusCode}');
+      }
+      final decoded = jsonDecode(await utf8.decodeStream(res));
+      return decoded is List ? {'stores': decoded} : decoded as Data;
+    }
+
+    final user = Customer(
+      AppConfig.production(
+        'https://identity.example.invalid/realms/customers',
+        'https://api.example.invalid',
+        shopping: true,
+      ),
+      Browser(),
+      Vault(),
+      transport: send,
+    );
+    addTearDown(user.dispose);
+    final restart = await SecureCheckouts().read() != null;
+    await user.login();
+    expect(user.signedIn, true);
+    await tester.pumpWidget(CustomerApp(customer: user));
+    Future<void> waitFor(Finder f) async {
+      for (var i = 0; i < 100 && f.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(f, findsWidgets);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tap(Finder f) async {
+      await waitFor(f);
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Shop multiple stores'));
+    if (!restart) {
+      await waitFor(find.byTooltip('Add item'));
+      await tap(find.byTooltip('Add item').first);
+      await tap(find.byTooltip('Add item').last);
+      await tap(find.text('Review cart'));
+      await tap(find.text('Confirm seller orders'));
+      await waitFor(find.text('Cancel seller order'));
+      await tap(find.text('Cancel seller order').last);
+      await tap(find.text('Confirm cancellation'));
+    }
+    await waitFor(find.text('Partially cancelled'));
+    expect(find.text('Requested'), findsOneWidget);
+    expect(find.text('Cancelled'), findsOneWidget);
+    await send('', restart ? '/recovered' : '/placed', null);
+  });
+}
