@@ -33,3 +33,7 @@ Refresh seller orders after acceptance. Review the THB breakdown and confirm the
 ## Stage 6 · Add the Seller payment dashboard and confirmed refund and settlement actions
 
 Open Test payments and settlements from the Seller storefront preview with approval access. The dashboard checks the current revision and balance, calculates the expected net in minor units and requires review before adjustments. Refresh the statement after uncertain responses. Type checking, 127 Seller tests and 72 backend tests passed with two opt-in skips.
+
+## Stage 6 · Verify multi-store payment and refund recovery on Android
+
+Run ./scripts/test-android-split.ps1 on a fresh dedicated emulator. Three cold launches verified cancellation recovery, two THB 100 seller shares in a single confirmed payment, a THB 25 refund, THB 1.50 fee and THB 73.50 net settlement. The test used the Flutter UI, generated signed identities and isolated .NET seller actions over loopback. The test APK, port mapping and temporary emulator were removed.

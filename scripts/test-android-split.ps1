@@ -50,6 +50,10 @@ try{
     Write-Output 'Partial cancellation verified. Restarting Customer.'
     Invoke-SplitAdb shell am force-stop $package
     Invoke-SplitAdb shell am start -W -n "$package/.MainActivity"
+    Wait-SplitState paid
+    Write-Output 'Payment and partial refund verified. Restarting Customer.'
+    Invoke-SplitAdb shell am force-stop $package
+    Invoke-SplitAdb shell am start -W -n "$package/.MainActivity"
     if(!(Wait-Job $job -Timeout 75)){throw 'Recovery timeout'}
     Receive-Job $job
     if($job.State -ne 'Completed'){throw 'Android acceptance failed'}

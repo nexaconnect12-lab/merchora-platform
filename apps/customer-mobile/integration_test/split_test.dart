@@ -44,7 +44,7 @@ void main() {
       transport: send,
     );
     addTearDown(user.dispose);
-    final restart = await SecureCheckouts().read() != null;
+    final saved = jsonDecode(await SecureCheckouts().read() ?? '[]') as List;
     await user.login();
     expect(user.signedIn, true);
     await tester.pumpWidget(CustomerApp(customer: user));
@@ -65,19 +65,47 @@ void main() {
     }
 
     await tap(find.text('Shop multiple stores'));
-    if (!restart) {
+    Future<void> checkout() async {
       await waitFor(find.byTooltip('Add item'));
       await tap(find.byTooltip('Add item').first);
       await tap(find.byTooltip('Add item').last);
       await tap(find.text('Review cart'));
       await tap(find.text('Confirm seller orders'));
+    }
+
+    if (saved.isEmpty) {
+      await checkout();
       await waitFor(find.text('Cancel seller order'));
       await tap(find.text('Cancel seller order').last);
       await tap(find.text('Confirm cancellation'));
     }
-    await waitFor(find.text('Partially cancelled'));
-    expect(find.text('Requested'), findsOneWidget);
-    expect(find.text('Cancelled'), findsOneWidget);
-    await send('', restart ? '/recovered' : '/placed', null);
+    if (saved.length < 2) {
+      await waitFor(find.text('Partially cancelled'));
+      expect(find.text('Requested'), findsOneWidget);
+      expect(find.text('Cancelled'), findsOneWidget);
+      if (saved.isEmpty) {
+        await send('', '/placed', null);
+        return;
+      }
+      await tap(find.text('Start a new cart'));
+      await checkout();
+      await waitFor(find.text('Requested'));
+      await send('', '/accept-fixture', null);
+      await tap(find.text('Refresh seller orders'));
+      await tap(find.text('Review payment · THB 200.00'));
+      await tap(find.text('Go back'));
+      await tap(find.text('Review payment · THB 200.00'));
+      await tap(find.text('Confirm test payment'));
+      await waitFor(find.text('Paid  THB 100.00'));
+      expect(find.text('Paid  THB 100.00'), findsNWidgets(2));
+      await send('', '/adjust-fixture', null);
+      await tap(find.text('Refresh seller orders'));
+    }
+    await waitFor(find.text('Refunded  THB 25.00'));
+    expect(find.text('After refunds  THB 75.00'), findsOneWidget);
+    expect(find.text('After refunds  THB 100.00'), findsOneWidget);
+    expect(find.text('Delivered'), findsOneWidget);
+    expect(find.text('Confirm test payment'), findsNothing);
+    await send('', saved.length == 2 ? '/recovered' : '/paid', null);
   });
 }
