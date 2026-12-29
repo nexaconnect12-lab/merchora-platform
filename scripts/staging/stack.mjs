@@ -166,8 +166,9 @@ export async function deploy(realms,sessions=null){
   if(sessions)sql(db,`GRANT SELECT,INSERT,UPDATE ON "PhotoVersions","PhotoApprovals","SourceShops","DraftSources",
     "PurchaseCosts","SourcingAvailability","ProductVariants","CatalogProducts","PreviewOrders" TO staging_api;
     GRANT SELECT ON "SourceDocuments","OrderActivityReads" TO staging_api;`);
+  if(sessions?.web)sql(db,'GRANT INSERT,UPDATE ON "OrderActivityReads" TO staging_api;');
   const online=role=>sessions?{StagingSessions__Mode:'Online',StagingSessions__Purpose:role,
-    StagingSessions__Secret:sessions[role]}:{};
+    StagingSessions__Secret:sessions[role],...(sessions.web&&role==='seller'?{StagingSessions__Web:'Enabled'}:{})}:{};
   const launchApi=(name,host,settings={})=>launch(name,'Merchora.Api',{
     ...online(name==='shopping'?'customer':'seller'),...settings,
     ...storage[name==='recovered'?'copy':'objects'].config,SSL_CERT_FILE:'/tmp/stage.crt',Identity__Authority:issuer+'seller',
@@ -175,6 +176,12 @@ export async function deploy(realms,sessions=null){
     ConnectionStrings__Platform:'Host='+host+';Database=merchora;Username=staging_api;Password='+password+';SSL Mode=Disable'});
   const api=launchApi('api','db');
   const routes=sessions?{
+    ...(sessions.web?{
+      ReverseProxy__Routes__reports__ClusterId:'reports',
+      ReverseProxy__Routes__reports__Match__Path:'/api/commerce/simulation/{**rest}',
+      ReverseProxy__Routes__reports__Order:'-2',
+      ReverseProxy__Clusters__reports__Destinations__local__Address:'http://reports:8080'
+    }:{}),
     ReverseProxy__Routes__customer__ClusterId:'shopping',
     ReverseProxy__Routes__customer__Match__Path:'/api/customer/{**rest}',
     ReverseProxy__Routes__customer__Order:'-1',
@@ -202,13 +209,23 @@ export async function deploy(realms,sessions=null){
       ['--network-alias','identity'],identitySettings('restored-realms'));
     await ready();
   };
-  const shopping=sessions?async(tenant,store,seller,buyer)=>{
-    const id=launchApi('shopping','db',{AllowedHosts:'shopping',CustomerShopping__Mode:'Isolated',CustomerShopping__Tenant:tenant,
+  const shopping=sessions?async(tenant,store,seller,buyer,partner)=>{
+    const bindings={CustomerShopping__Mode:'Isolated',CustomerShopping__Tenant:tenant,
       CustomerShopping__Store:store,CustomerShopping__SellerIssuer:issuer+'seller',
-      CustomerShopping__SellerSubject:seller,CustomerShopping__Subjects__0:buyer});
+      CustomerShopping__SellerSubject:seller,CustomerShopping__Subjects__0:buyer,
+      ...(partner?{CustomerShopping__Partners__0__Tenant:partner.tenant,CustomerShopping__Partners__0__Store:partner.store,
+        CustomerShopping__Partners__0__SellerIssuer:issuer+'seller',CustomerShopping__Partners__0__SellerSubject:partner.subject}:{})};
+    const id=launchApi('shopping','db',{AllowedHosts:'shopping',...bindings});
+    const reports=partner?launchApi('reports','db',{AllowedHosts:'reports',...bindings}):null;
     const wait=()=>until('Shopping process',async()=> (await http('/api/customer/orders')).status===401);
     await wait();
-    return async()=>{docker(['restart',id]);provision(id);await wait();};
+    const reportsReady=()=>until('Seller ledger',async()=>
+      (await http('/api/commerce/simulation/'+tenant+'/stores/'+store+'/split-payments')).status===401);
+    if(reports)await reportsReady();
+    return async(all=false)=>{
+      docker(['restart',id]);provision(id);await wait();
+      if(all&&reports){docker(['restart',reports]);provision(reports);await reportsReady();}
+    };
   }:null;
   return {shopping,ca,stopIdentity,restoreIdentity,restartApi:()=>{docker(["restart",api]);provision(api);},api,gateway,db,storage,http,port,issuer,ready,openReplica:async id=>{
     grant(id);

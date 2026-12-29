@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {deploy,cleanup,secret,sql} from './stack.mjs';
 import {profile,login,verify} from './identity.mjs';
 
-async function product(call,root){
+export async function product(call,root){
   const draft=root+'/'+randomUUID(),path=draft+'/merchandising',source=draft+'/sourcing';
   const post=(suffix,input)=>call(path+suffix,input);
   const base={draftRevision:1,expectedRevision:0};
@@ -109,6 +109,9 @@ async function run(){
   console.log('Provider outage denied both previously active sessions');
 }
 
+import {fileURLToPath} from 'node:url';
+if(process.argv[1]===fileURLToPath(import.meta.url)){
 try{await run();}
 catch(error){process.exitCode=1;console.error(error.message);}
 finally{cleanup();}
+}

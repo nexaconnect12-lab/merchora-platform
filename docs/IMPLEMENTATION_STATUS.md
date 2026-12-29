@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 13 · Slice 1 — Exercise Android AppAuth and Seller web across private multi-store HTTPS staging
+
+The private application run passed Android Keycloak callback, Seller web login, two-store checkout, cancellation, simulated payment, shipping, return, refund, inbox, dashboard and restart checks. Four orders and both ledgers reconciled. The Stage 11 and 12 regressions, 16 Flutter tests, 130 Seller web tests and 13 platform and staging checks passed. The Stage 11 debug emulator rerun reported cold starts of 5.70, 6.44 and 2.67 seconds. Device performance remains unqualified. The disposable AVD and staging resources were removed. Phase 9 launch stays on HOLD pending owner approval.
+
 ## Production Integration · Stage 12 · Slice 1 — Validate Keycloak session revocation and checkout recovery across HTTPS staging services
 
 The private Docker rehearsal passed genuine Seller and Customer browser PKCE, signed access and refresh denial after logout, unrelated-account isolation, independent API restarts, PostgreSQL order replay and stock reconciliation, fresh login and fail-closed provider outage checks. Owned staging resources were removed. Seven staging tests and six inventory checks passed. Targeted .NET regression passed 45 with one skipped. Native callback delivery, signed app acceptance and production qualification remain separate. Phase 9 launch stays on HOLD pending owner approval.

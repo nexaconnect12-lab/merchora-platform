@@ -44,8 +44,10 @@ internal static class StagingSessions
                 options.Events.OnTokenValidated=async context=>{
                     await validate(context);
                     if(context.Result!=null)return;
-                    if(context.SecurityToken is JsonWebToken jwt && jwt.Issuer==issuer &&
-                        context.Principal?.FindFirst("azp")?.Value=="merchora-"+role+"-mobile")
+                    var clients=context.Principal?.FindAll("azp").Select(c=>c.Value).ToArray();
+                    if(context.SecurityToken is JsonWebToken jwt && jwt.Issuer==issuer && clients is [var clientName] &&
+                        (clientName=="merchora-"+role+"-mobile" ||
+                         role=="seller" && config["StagingSessions:Web"]=="Enabled" && clientName=="merchora-seller-web"))
                     {
                         try
                         {

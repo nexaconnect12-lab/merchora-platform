@@ -2,9 +2,9 @@
 
 Read with the [acceptance matrix](PLATFORM_ACCEPTANCE.md). The critical product decision is which surfaces enter the next signed candidate. The existing roadmap permits independent Seller Studio and export delivery. Keep the other surfaces excluded unless the owner selects them. No release scope has been approved by this review.
 
-## Production Integration · Stage 12
+## Production Integration · Stage 13
 
-[Consolidated private acceptance](modules/platform-validation.md) covers the connected development paths through Stage 9. [Unified commerce](modules/unified-commerce.md) connects Android and Seller web to a shared PostgreSQL ledger through separate test hosts with signed fixture credentials. [Keycloak commerce](modules/keycloak-commerce.md) separately proves browser PKCE, online revocation and independent API restarts for a single-store order on local HTTPS staging. The remaining proof combines signed clients, native callbacks, real web sessions and multi-store financial reconciliation on the approved deployment. Phase 9 stays on HOLD.
+[Consolidated private acceptance](modules/platform-validation.md) covers the connected development paths through Stage 9. [Unified commerce](modules/unified-commerce.md) connects Android and Seller web to a shared PostgreSQL ledger through separate test hosts with signed fixture credentials. [Keycloak commerce](modules/keycloak-commerce.md) separately proves browser PKCE, online revocation and independent API restarts for a single-store order on local HTTPS staging. [Application staging](modules/staging-apps.md) combines Android native callback delivery, Seller web sessions and multi-store financial reconciliation on that private deployment. Signed release clients, physical hardware and production provider qualification remain open. Phase 9 stays on HOLD.
 
 ## Candidate boundaries
 
