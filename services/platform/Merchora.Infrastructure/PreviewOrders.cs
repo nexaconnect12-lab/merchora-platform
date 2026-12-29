@@ -44,7 +44,7 @@ public sealed partial class Studio : IPreviewOrders
         var rows=await Orders(tenant,store).AsNoTracking()
             .Where(o=>canConfirm || o.Creator==owner).ToArrayAsync(ct);
         var now=InventoryNow();
-        return new(canConfirm,rows.Select(o=>Effective(o.Read(),now) with {Mine=o.Creator==owner})
+        return new(canConfirm,rows.Select(o=>Effective(o.Read(),now) with {Mine=o.Creator==owner,SplitPayment=IsSplit(o)})
             .OrderByDescending(r=>r.History.Last().At).ToArray());
     }
 

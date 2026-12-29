@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 6 · Slice 2 — Add the Seller payment dashboard and confirmed refund and settlement actions
+
+Open Test payments and settlements from the Seller storefront preview with approval access. The dashboard checks the current revision and balance, calculates the expected net in minor units and requires review before adjustments. Refresh the statement after uncertain responses. Type checking, 127 Seller tests and 72 backend tests passed with two opt-in skips.
+
 ## Production Integration · Stage 6 · Slice 1 — Review and recover simulated payments in Flutter
 
 Refresh seller orders after acceptance. Review the THB breakdown and confirm the test payment. The secure checkout journal reuses the operation for identical approved parts after an uncertain response. The receipt shows captured, refunded and remaining amounts. Flutter analysis and 15 tests passed.

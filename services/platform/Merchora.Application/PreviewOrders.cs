@@ -26,6 +26,8 @@ public sealed record PreviewReceipt(Guid Id,int Revision,string Address,string M
     public bool ReservedCheckout {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SellerPayment? Payment {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SplitPayment {get;init;}
 }
 public sealed record OrderDesk(bool CanConfirm,PreviewReceipt[] Orders);
 public interface IPreviewOrders

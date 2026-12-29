@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
 import type {Line} from '../../../../../../lib/cart.ts';
-export type Receipt={id:string;status:string;revision:number;address:string;mode:string;mine:boolean;total:number;currency:string;
+export type Receipt={splitPayment?:boolean;id:string;status:string;revision:number;address:string;mode:string;mine:boolean;total:number;currency:string;
   quote:number|null;holdUntil?:string;tracking:string;history:{status:string;at:string}[];
   lines:{title:string;size:string;color:string;input:{quantity:number;price:string}}[]};
 export type Desk={orders:Receipt[];canConfirm:boolean};
@@ -62,6 +62,7 @@ export function Orders({desk,send}:{desk:Desk;send:Send}){
       <details><summary>Activity ({r.history.length})</summary>
         <ol>{r.history.map((h,i)=><li key={i}>{h.status} · <time dateTime={h.at}>{h.at}</time></li>)}</ol>
       </details>
+      {r.splitPayment && r.status==='Accepted' && <p>Waiting for Customer test payment.</p>}
       <Actions r={r} seller={desk.canConfirm} send={send}/>
     </article>)}
   </section>;
@@ -76,9 +77,9 @@ function Actions({r,seller,send}:{r:Receipt;seller:boolean;send:Send}){
     else actions.quote='Confirm sourcing and quote final price';
   }
   if(seller && ['Requested','Quoted'].includes(r.status)) actions.decline='Decline request';
-  if(seller && r.status==='Accepted') actions.pay='Record mock payment';
+  if(seller && !r.splitPayment && r.status==='Accepted') actions.pay='Record mock payment';
   if(seller && r.status==='Paid (mock)') actions.pack='Start packing';
-  if(seller && ['Paid (mock)','Packing'].includes(r.status)) actions.refund='Simulate refund and release';
+  if(seller && !r.splitPayment && ['Paid (mock)','Packing'].includes(r.status)) actions.refund='Simulate refund and release';
   if(seller && r.status==='Packing') actions.ship='Simulate shipment';
   if(seller && r.status==='Shipped') actions.deliver='Mark delivered';
   if(r.mine && r.status==='Quoted') actions.accept='Accept final quote';
