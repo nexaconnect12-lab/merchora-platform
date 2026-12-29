@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 9 · Slice 1 — Calculate daily Seller sales and settlement metrics from payment history
+
+The 7-day and 30-day UTC reports use THB minor units and original captured prices. Net sales subtract refunds before settlement fees. Refunds and settlements count on their own event dates. Product rankings report captured units and gross because refunds are recorded against orders. Two focused tests passed, including a refund outside its original sale period.
+
 ## Production Integration · Stage 8 · Slice 4 — Verify independent alerts and inbox recovery across browser and Android restarts
 
 Private Stage 8 in-app acceptance passed. The Seller read nine updates and received three more. Android read all twelve and retained that position after restart without clearing another order. The fixture separates Seller setup from browser activity by one rate window. Six PostgreSQL suites, 17 Flutter checks, 129 Seller web tests and six platform checks passed. Phase 9 launch remains on HOLD pending owner approvals.
