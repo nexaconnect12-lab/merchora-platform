@@ -70,6 +70,7 @@ export default async function Preview({params,searchParams}:{
   return <main><a className="text-link" href={studio+'/catalog'}>← Private catalog</a>
     <p>Private storefront preview · visible to authorized store editors only</p>
     {desk.canConfirm && <p><a className="text-link" href={studio+'/storefront/payments'}>Test payments &amp; settlements →</a></p>}
+    {desk.canConfirm&&<p><a className="text-link" href={`/stores/${tenantId}/${storeId}/analytics`}>Commerce dashboard →</a></p>}
     {feed&&<Alerts items={feed.notices} acknowledge={acknowledge}/>}
     <Window send={send} scope={createHash('sha256').update('shop/'+auth.csrf).digest('hex')} filters={{q,category,mode,sort,product}} shop={shop} studio={studio} page={page}/><Orders send={send} desk={desk}/></main>;
 }

@@ -40,3 +40,11 @@ test('alerts accept only exact store GET and POST routes',()=>{
   for(const method of ['PUT','DELETE'])assert.ok(!allowedApiRequest(method,path));
   for(const suffix of ['/','?all=true','/../alerts'])assert.ok(!allowedApiRequest('POST',path+suffix));
 });
+test('analytics access is read-only and limited to the supported reporting windows',()=>{
+  const path='/api/commerce/simulation/'+id+'/stores/'+id+'/analytics/';
+  for(const days of ['7','30']){
+    assert.ok(allowedApiRequest('GET',path+days));
+    assert.ok(!allowedApiRequest('POST',path+days));
+  }
+  for(const days of ['','0','07','28','30?store=x','7/','../7'])assert.ok(!allowedApiRequest('GET',path+days));
+});

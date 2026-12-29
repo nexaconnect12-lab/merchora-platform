@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 9 · Slice 3 — Consolidate Seller sales trends, product rankings and inventory in a private dashboard
+
+Open Commerce dashboard from the store or private storefront. Switch between seven and thirty UTC dates and expand Daily sales report for exact values. Current fulfillment, settlement and inventory totals stay independent of the date range. The Seller web proxy accepts only GET for the two windows. Type checks and 130 web tests passed.
+
 ## Production Integration · Stage 9 · Slice 2 — Read authorized sales and stock in one persistent store snapshot
 
 GET /api/commerce/simulation/{tenant}/stores/{store}/analytics/{days} requires current edit and approval authority for a configured split store. The report rebuilds from persisted seller receipts and verified inventory on each read, with no separate data copy or migration. Sales cover captured split payments. Stock includes all active variants and current allocations. 77 backend checks passed with two opt-in skips. Six PostgreSQL suites and 17 Flutter compatibility checks passed including fresh-host recovery and revoked access.
