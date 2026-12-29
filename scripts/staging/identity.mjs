@@ -26,7 +26,7 @@ export function profile(role){
   return realm;
 }
 
-export async function login(stack,realm,index=0){
+export async function login(stack,realm,index=0,withSession=false){
   const role=realm.realm;
   console.log('Testing '+role+' browser authorization');
   const user=realm.users[index];
@@ -77,16 +77,16 @@ export async function login(stack,realm,index=0){
     verify(claims.azp===client(role),'Token client');
     verify(claims.typ==='Bearer','Token type');
     verify(claims.aud==='merchora-'+(role==='customer'?'customer-':'')+'api','Token audience');
-    if(role==='customer'){
+    if(role==='customer'||withSession){
       const refresh=JSON.parse(result.text).refresh_token;
       verify(refresh,'Missing generated session');
       const send=(action,fields)=>stack.http(root+action,{method:'POST',type:'application/x-www-form-urlencoded',
         body:new URLSearchParams({client_id:client(role),refresh_token:refresh,...fields}).toString()});
-      return {token,end:async()=>{
-        verify((await send('logout',{})).status===204,'Customer logout');
+      return {token,subject:claims.sub,end:async()=>{
+        verify((await send('logout',{})).status===204,role+' logout');
         const denied=await send('token',{grant_type:'refresh_token'});
         verify(denied.status===400 && JSON.parse(denied.text).error==='invalid_grant','Refresh after logout');
-        console.log('Customer session logout and refresh denial passed');
+        console.log(role+' session logout and refresh denial passed');
       }};
     }
     return token;

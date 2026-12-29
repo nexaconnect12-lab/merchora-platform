@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 12 · Slice 1 — Validate Keycloak session revocation and checkout recovery across HTTPS staging services
+
+The private Docker rehearsal passed genuine Seller and Customer browser PKCE, signed access and refresh denial after logout, unrelated-account isolation, independent API restarts, PostgreSQL order replay and stock reconciliation, fresh login and fail-closed provider outage checks. Owned staging resources were removed. Seven staging tests and six inventory checks passed. Targeted .NET regression passed 45 with one skipped. Native callback delivery, signed app acceptance and production qualification remain separate. Phase 9 launch stays on HOLD pending owner approval.
+
 ## Production Integration · Stage 11 · Slice 1 — Unify signed Flutter and Seller checkout on PostgreSQL with host recovery
 
 The Android and Seller browser run passed with generated signed identities, separate API hosts in one test process and one isolated PostgreSQL ledger. Customer host replacement, Seller reopen, refund and settlement replay, stock, inbox and dashboard checks passed. Seven PostgreSQL regressions, 17 Flutter tests, 130 Seller web tests and six inventory checks passed. The separate 80-request smoke run had zero errors and 119.34 ms p95. Interactive provider login, independent process failure, physical devices and production qualification remain open. Phase 9 launch stays on HOLD pending owner approval.

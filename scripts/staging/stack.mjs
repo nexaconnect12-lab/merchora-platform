@@ -98,7 +98,7 @@ export function transport(port,ca){
   });
  }
 
-export async function deploy(realms){
+export async function deploy(realms,sessions=null){
   networkStart();
   const realmPassword=secret();
   async function identityDb(host){
@@ -163,16 +163,30 @@ export async function deploy(realms){
     storage[name]={mc,config:{StudioStorage__Endpoint:'https://'+(name==='copy'?'copy.':'media.')+domain,
       StudioStorage__Bucket:'originals',StudioStorage__AccessKey:user,StudioStorage__SecretKey:key}};
   }
-  const launchApi=(name,host)=>launch(name,'Merchora.Api',{...storage[name==='api'?'objects':'copy'].config,SSL_CERT_FILE:'/tmp/stage.crt',Identity__Authority:issuer+'seller',
+  if(sessions)sql(db,`GRANT SELECT,INSERT,UPDATE ON "PhotoVersions","PhotoApprovals","SourceShops","DraftSources",
+    "PurchaseCosts","SourcingAvailability","ProductVariants","CatalogProducts","PreviewOrders" TO staging_api;
+    GRANT SELECT ON "SourceDocuments","OrderActivityReads" TO staging_api;`);
+  const online=role=>sessions?{StagingSessions__Mode:'Online',StagingSessions__Purpose:role,
+    StagingSessions__Secret:sessions[role]}:{};
+  const launchApi=(name,host,settings={})=>launch(name,'Merchora.Api',{
+    ...online(name==='shopping'?'customer':'seller'),...settings,
+    ...storage[name==='recovered'?'copy':'objects'].config,SSL_CERT_FILE:'/tmp/stage.crt',Identity__Authority:issuer+'seller',
     CustomerIdentity__Issuer:issuer+'customer',Commerce__Mode:'PrivateSimulation',
     ConnectionStrings__Platform:'Host='+host+';Database=merchora;Username=staging_api;Password='+password+';SSL Mode=Disable'});
   const api=launchApi('api','db');
-  const gateway=launch('gateway','Merchora.Gateway',{ReverseProxy__Clusters__platform__Destinations__local__Address:'http://api:8080'});
+  const routes=sessions?{
+    ReverseProxy__Routes__customer__ClusterId:'shopping',
+    ReverseProxy__Routes__customer__Match__Path:'/api/customer/{**rest}',
+    ReverseProxy__Routes__customer__Order:'-1',
+    ReverseProxy__Clusters__shopping__Destinations__local__Address:'http://shopping:8080'
+  }:{};
+  const gateway=launch('gateway','Merchora.Gateway',{...routes,ReverseProxy__Clusters__platform__Destinations__local__Address:'http://api:8080'});
   const ready=(prefix="")=>until('API readiness',async()=> (await http(prefix+'/health/ready')).status===200);
   await ready();
-  await until('Gateway guest denial',async()=> (await http('/api/customer/account')).status===401);
+  const guest=sessions?'/api/account/profile':'/api/customer/account';
+  await until('Gateway guest denial',async()=> (await http(guest)).status===401);
   console.log('Staging TLS, readiness and guest denial passed');
-  const denied=await http("/api/customer/account");
+  const denied=await http(guest);
   if(denied.headers["x-content-type-options"]!=="nosniff" || denied.headers.server || denied.headers["cache-control"]!=="no-store")throw Error("Ingress privacy headers");
   console.log("Read-only runtimes, capability drops and private ingress passed");
   const stopIdentity=()=>{
@@ -188,7 +202,15 @@ export async function deploy(realms){
       ['--network-alias','identity'],identitySettings('restored-realms'));
     await ready();
   };
-  return {ca,stopIdentity,restoreIdentity,restartApi:()=>{docker(["restart",api]);provision(api);},api,gateway,db,storage,http,port,issuer,ready,openReplica:async id=>{
+  const shopping=sessions?async(tenant,store,seller,buyer)=>{
+    const id=launchApi('shopping','db',{AllowedHosts:'shopping',CustomerShopping__Mode:'Isolated',CustomerShopping__Tenant:tenant,
+      CustomerShopping__Store:store,CustomerShopping__SellerIssuer:issuer+'seller',
+      CustomerShopping__SellerSubject:seller,CustomerShopping__Subjects__0:buyer});
+    const wait=()=>until('Shopping process',async()=> (await http('/api/customer/orders')).status===401);
+    await wait();
+    return async()=>{docker(['restart',id]);provision(id);await wait();};
+  }:null;
+  return {shopping,ca,stopIdentity,restoreIdentity,restartApi:()=>{docker(["restart",api]);provision(api);},api,gateway,db,storage,http,port,issuer,ready,openReplica:async id=>{
     grant(id);
     launchApi('recovered','replica');
     await ready('/recovered');

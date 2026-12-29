@@ -92,6 +92,7 @@ if(simulations && verificationAdmin==null)
     builder.Services.AddScoped<CommercialJournal>();
 }
 var customerEnabled = CustomerAuthentication.Register(builder.Services,builder.Configuration);
+StagingSessions.Register(builder);
 if (verificationAdmin is not null)
 {
     builder.Services.AddAuthentication().AddJwtBearer(VerificationAdminSettings.Scheme, options => VerificationAdminAuthentication.Configure(options, verificationAdmin));
