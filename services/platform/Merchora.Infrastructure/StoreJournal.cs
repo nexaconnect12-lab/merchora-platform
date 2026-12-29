@@ -120,7 +120,7 @@ public sealed partial class CommercialJournal
                 await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Stores\" WHERE \"TenantId\"={key.Tenant} AND \"Id\"={key.Store} FOR NO KEY UPDATE",ct);
             var source=await db.Set<PreviewOrder>().AsNoTracking().SingleOrDefaultAsync(o=>
                 o.TenantId==key.Tenant && o.StoreId==key.Store && o.Id==id && o.Revision==revision,ct);
-            if(source==null)return null;
+            if(source==null || Studio.IsSplit(source))return null;
             var receipt=Studio.Effective(source.Read(),clock.GetUtcNow()) with {Lines=[],History=[],Tracking="",Address=""};
             if(receipt.Status=="Expired")return null;
             var data=new Evidence(row.Payload,id,Order:receipt);

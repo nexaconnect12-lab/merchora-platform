@@ -179,6 +179,8 @@ public sealed partial class Studio : IPreviewOrders
         if(row.Revision!=decision.Revision) return SourceResult.Conflict;
         var receipt=Effective(row.Read(),InventoryNow());
         if(receipt.Status=="Expired")return SourceResult.Conflict;
+        if(decision.Action is ("pay" or "refund") && ReadInput(row.RequestJson).Group!=null)
+            return SourceResult.Conflict;
         var ready=receipt.Mode=="ready-stock";
         var quote=receipt.Quote;
         string? status=decision.Action switch

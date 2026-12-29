@@ -27,6 +27,17 @@ internal static partial class CustomerShopping
         }
         if(directory.Count==1)return;
         var shops=directory.ToArray();
+        group.MapPost("/split/{id:guid}/charge",async Task<IResult> (Guid id,SplitCharge charge,HttpContext http,
+            IPreviewOrders orders,CancellationToken ct)=>{
+            if(!IsolatedPayments.Valid(charge))return Results.BadRequest();
+            var studio=(Studio)orders;
+            var buyer=Buyer(http);
+            var result=await studio.ChargeSplit(buyer,id,shops,charge,ct);
+            if(result==SourceResult.Missing)return Results.NotFound();
+            if(result!=SourceResult.Saved)return Results.Conflict();
+            var receipt=await studio.RecoverCheckout(buyer,id,shops,ct);
+            return receipt==null?Results.NotFound():Summary(id,receipt);
+        }).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(4096));
         group.MapGet("/split/catalog",async Task<IResult> (HttpContext http,IPreviewOrders orders,CancellationToken ct)=>{
             var catalogs=new List<Catalog>();
             foreach(var shop in shops)
@@ -99,6 +110,8 @@ internal static partial class CustomerShopping
         var cancelled=receipts.Count(r=>r.Status=="Cancelled");
         return Results.Ok(new {id,cancelled,partialCancellation=cancelled>0 && cancelled<receipts.Length,
             orders=receipts.Select((r,index)=>new {index,r.Id,r.Status,r.Revision,r.HoldUntil,r.Currency,
+                captured=r.Payment?.Captured??0,refunded=r.Payment?.Refunded??0,
+                captureOperation=r.Payment?.Entries[0].Operation,
                 total=checked((long)(r.Total*100)),r.Tracking,
                 items=r.Lines.Select(l=>new {l.Title,l.Size,l.Color,l.Input.Quantity,cents=Cents(l.Input.Price)})})});
     }
