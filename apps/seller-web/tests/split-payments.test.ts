@@ -26,3 +26,11 @@ test('only reconciled delivered balances can settle at the exact reviewed net',(
     assert.ok(!allowed({...row,...change},command));
   assert.ok(!allowed(row,{...command,cents:123}));
 });
+test('open returns block settlement and received goods require the full outstanding refund',()=>{
+  for(const returnState of ['Requested','Approved','Refunded'])assert.equal(terms({...row,returnState}),null);
+  const received={...row,returnState:'Received'};
+  assert.ok(!allowed(received,command));
+  assert.ok(!allowed(received,{...command,action:'refund',cents:124}));
+  assert.ok(allowed(received,{...command,action:'refund',cents:125}));
+  assert.ok(allowed({...row,returnState:'Declined'},command));
+});

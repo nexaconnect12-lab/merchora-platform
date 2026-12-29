@@ -249,6 +249,32 @@ class _SplitScreen extends State<SplitScreen> {
     }
   }
 
+  Future<void> requestReturn(Data order) async {
+    final name = cart.current!['names'][order['index']];
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Return order from $name?'),
+        content: Text(
+          "Request a return of all items on this shipment. The remaining ${money(order['captured'] - order['refunded'], 'THB')} can be refunded after seller approval and receipt.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Go back'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirm return request'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted && widget.user.signedIn) {
+      await run(() => cart.requestReturn(order));
+    }
+  }
+
   List<Widget> orders(Data receipt) => [
     heading(
       receipt['partialCancellation'] == true
@@ -274,6 +300,31 @@ class _SplitScreen extends State<SplitScreen> {
                 '${o['index'] + 1} · ${cart.current!['names'][o['index']]}',
               ),
               Text(o['status'], style: Theme.of(context).textTheme.titleMedium),
+              if ((o['tracking'] ?? '') != '')
+                SelectableText("Tracking · ${o['tracking']}"),
+              if (o['returnState'] != null)
+                Text("Return · ${o['returnState']}"),
+              if (o['history'] != null)
+                ExpansionTile(
+                  title: const Text('Order timeline'),
+                  children: [
+                    for (final event in o['history'])
+                      ListTile(
+                        title: Text(event['status']),
+                        subtitle: Text(
+                          DateTime.parse(event['at']).toLocal().toString(),
+                        ),
+                      ),
+                  ],
+                ),
+              if (o['status'] == 'Delivered' &&
+                  o['settled'] == false &&
+                  o['returnState'] == null &&
+                  o['captured'] > o['refunded'])
+                OutlinedButton(
+                  onPressed: () => requestReturn(o),
+                  child: const Text('Request return'),
+                ),
               if ((o['captured'] ?? 0) > 0) ...[
                 Text("Paid  ${money(o['captured'], 'THB')}"),
                 Text("Refunded  ${money(o['refunded'], 'THB')}"),

@@ -189,12 +189,14 @@ class SplitCart {
     accept(result);
   }
 
-  Future<void> cancel(Data order) async {
+  Future<void> cancel(Data order) => _change(order, 'cancel');
+  Future<void> requestReturn(Data order) => _change(order, 'return');
+  Future<void> _change(Data order, String action) async {
     check();
     final id = receipt!['id'];
     receipt = null;
     accept(
-      await user.split('/split/$id/cancel', {
+      await user.split('/split/$id/$action', {
         'confirmed': true,
         'child': order['id'],
         'revision': order['revision'],

@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
 import type {Line} from '../../../../../../lib/cart.ts';
-export type Receipt={splitPayment?:boolean;id:string;status:string;revision:number;address:string;mode:string;mine:boolean;total:number;currency:string;
+export type Receipt={splitPayment?:boolean;returnState?:string;id:string;status:string;revision:number;address:string;mode:string;mine:boolean;total:number;currency:string;
   quote:number|null;holdUntil?:string;tracking:string;history:{status:string;at:string}[];
   lines:{title:string;size:string;color:string;input:{quantity:number;price:string}}[]};
 export type Desk={orders:Receipt[];canConfirm:boolean};
@@ -58,6 +58,7 @@ export function Orders({desk,send}:{desk:Desk;send:Send}){
       <p>Subtotal · {r.currency} {r.total}</p>
       {r.quote!==null && <p>Final quote · {r.currency} {r.quote}</p>}
       <p>Payment · {r.status==='Refunded (mock)'?'Refunded (mock)':r.history.some(h=>h.status==='Paid (mock)')?'Paid (mock)':'Unpaid'}</p>
+      {r.returnState && <p>Return · {r.returnState}{r.returnState==='Received'?' · Refund the remaining balance from Test payments and settlements. Keep goods aside for inspection.':''}</p>}
       {r.tracking && <p>Test tracking · {r.tracking}</p>}
       <details><summary>Activity ({r.history.length})</summary>
         <ol>{r.history.map((h,i)=><li key={i}>{h.status} · <time dateTime={h.at}>{h.at}</time></li>)}</ol>
@@ -81,7 +82,13 @@ function Actions({r,seller,send}:{r:Receipt;seller:boolean;send:Send}){
   if(seller && r.status==='Paid (mock)') actions.pack='Start packing';
   if(seller && !r.splitPayment && ['Paid (mock)','Packing'].includes(r.status)) actions.refund='Simulate refund and release';
   if(seller && r.status==='Packing') actions.ship='Simulate shipment';
-  if(seller && r.status==='Shipped') actions.deliver='Mark delivered';
+  if(seller && r.splitPayment && r.status==='Shipped') actions.transit='Mark in transit';
+  if(seller && r.returnState==='Requested'){
+    actions['approve-return']='Approve return';
+    actions['decline-return']='Decline return';
+  }
+  if(seller && r.returnState==='Approved')actions['receive-return']='Confirm returned goods received';
+  if(seller && ['Shipped','In transit'].includes(r.status)) actions.deliver='Mark delivered';
   if(r.mine && r.status==='Quoted') actions.accept='Accept final quote';
   if(r.mine && ['Requested','Quoted','Accepted'].includes(r.status)) actions.cancel='Cancel request';
   return <>

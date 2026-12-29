@@ -17,6 +17,7 @@ export default function Dashboard({report,send}:{report:Report;send:Send}){
     {report.lines.map(row=><article key={row.id} className="form-panel" style={{overflowWrap:'anywhere'}}>
       <h2>{row.status} · {row.id.slice(0,8)}</h2>
       <p>Captured {thb(row.captured)} · Refunded {thb(row.refunded)} · Pending {thb(row.pending)}</p>
+      {row.returnState&&<p>Return · {row.returnState}</p>}
       {row.settled&&<p>Settled {thb(row.net)} after {thb(row.fee)} fee</p>}
       <details><summary>Operation history ({row.entries.length})</summary>
         <p>Order {row.id} · Revision {row.revision}</p>
@@ -50,10 +51,12 @@ function Adjustment({row,send}:{row:Line;send:Send}){
     {review?<fieldset disabled={busy}>
       <legend>Review {review.action}</legend>
       <p>{thb(review.cents)} · {review.action==='settle'?'Settlement closes refunds.':
+        row.returnState==='Received'?'Refund the remaining balance. Returned stock stays aside for inspection.':
         review.cents===quote.balance&&!quote.deliver?'Full refund releases held stock.':'Stock counts will stay unchanged.'}</p>
       <button onClick={()=>confirm(review)}>Confirm test {review.action==='settle'?'settlement':'refund'}</button>
       <button className="secondary" onClick={()=>setReview(undefined)}>Go back</button>
-    </fieldset>:<>
+    </fieldset>:row.returnState==='Received'?
+      <button onClick={()=>prepare('refund',quote.balance)}>Review return refund · {thb(quote.balance)}</button>:<>
       <label className="field">Refund amount (THB)<input inputMode="decimal" value={value} placeholder="0.00" onChange={e=>setValue(e.target.value)}/></label>
       <button onClick={()=>prepare('refund',refundCents(value))}>Review refund</button>
       {quote.deliver&&<><p>2% fee {thb(quote.fee)} · Net {thb(quote.net)}</p>
