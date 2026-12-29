@@ -55,4 +55,29 @@ public sealed partial class Studio
         await tx.CommitAsync(ct);
         return SourceResult.Saved;
     }
+
+    public async Task<SourceResult> AdjustSplit(IdentityKey actor,Guid tenant,Guid store,SellerAdjustment input,CancellationToken ct)
+    {
+        await using var tx=await db.Database.BeginTransactionAsync(ct);
+        if(!input.Confirmed || !await LockEditor(actor,tenant,store,ct))return SourceResult.Missing;
+        await LockSkuDirectory(tenant,store,ct);
+        var member=await Editors(actor,tenant,store).SingleOrDefaultAsync(ct);
+        if(member?.CanApproveProducts!=true)return SourceResult.Missing;
+        var row=await Orders(tenant,store).AsTracking().SingleOrDefaultAsync(o=>o.Id==input.Child,ct);
+        if(row==null || !IsSplit(row))return SourceResult.Missing;
+        var order=row.Read();
+        if(order.Payment is not {} prior)return SourceResult.Conflict;
+        var fingerprint=Convert.ToHexString(Digest(new {tenant,store,member.UserProfileId,input}));
+        if(prior.Entries.SingleOrDefault(e=>e.Operation==input.Operation) is {} original)
+            return original.Binding==fingerprint?SourceResult.Saved:SourceResult.Conflict;
+        if(input.Revision!=row.Revision)return SourceResult.Conflict;
+        var now=InventoryNow();
+        var next=IsolatedPayments.Apply(prior,order.Status,input,fingerprint,now);
+        if(next==null)return SourceResult.Conflict;
+        var status=next.Refunded==next.Captured && order.Status!="Delivered"?"Refunded (mock)":order.Status;
+        RecordPayment(row,order,next,status,now);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return SourceResult.Saved;
+    }
 }

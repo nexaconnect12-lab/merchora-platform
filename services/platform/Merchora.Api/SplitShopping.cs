@@ -12,7 +12,7 @@ internal static partial class CustomerShopping
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     sealed record Cancellation(Guid Child,int Revision,bool Confirmed);
 
-    static void MapSplit(RouteGroupBuilder group,IConfigurationSection section,CustomerStore first,string issuer)
+    static void MapSplit(WebApplication app,RouteGroupBuilder group,IConfigurationSection section,CustomerStore first,string issuer)
     {
         var directory=new List<CustomerStore>{first};
         foreach(var partner in section.GetSection("Partners").GetChildren())
@@ -27,6 +27,7 @@ internal static partial class CustomerShopping
         }
         if(directory.Count==1)return;
         var shops=directory.ToArray();
+        MapSellerPayments(app,shops);
         group.MapPost("/split/{id:guid}/charge",async Task<IResult> (Guid id,SplitCharge charge,HttpContext http,
             IPreviewOrders orders,CancellationToken ct)=>{
             if(!IsolatedPayments.Valid(charge))return Results.BadRequest();

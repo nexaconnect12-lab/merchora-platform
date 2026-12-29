@@ -55,5 +55,41 @@ public sealed partial class MerchandisingTests
         Assert.Equal(20000,rows[0].GetProperty("captured").GetInt64());
         Assert.Equal(10000,rows[1].GetProperty("captured").GetInt64());
         Assert.Equal("Paid (mock)",rows[1].GetProperty("status").GetString());
+
+        static string Ledger(CustomerStore shop)=>$"/api/commerce/simulation/{shop.Tenant}/stores/{shop.Store}/split-payments";
+        var first=Ledger(FirstShop);
+        var second=Ledger(SecondShop);
+        var partial=new SellerAdjustment(Guid.NewGuid(),a,3,"refund",2500,true);
+        Assert.Equal(HttpStatusCode.NotFound,await g.Post(first,partial));
+        Assert.Equal(HttpStatusCode.NotFound,await f.Post(first,partial with {Child=b}));
+        Assert.Equal(HttpStatusCode.BadRequest,await f.Post(first,partial with {Confirmed=false}));
+        Assert.Equal(HttpStatusCode.OK,await f.Post(first,partial));
+        Assert.Equal(HttpStatusCode.OK,await f.Post(first,partial));
+        Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,partial with {Cents=3000}));
+        Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,partial with {Operation=Guid.NewGuid(),Revision=4,Cents=17501}));
+        Assert.Equal(1,(await f.View()).Variants.Single().Available);
+        var full=new SellerAdjustment(Guid.NewGuid(),b,3,"refund",10000,true);
+        Assert.Equal(HttpStatusCode.OK,await g.Post(second,full));
+        Assert.Equal(3,(await g.View()).Variants.Single().Available);
+        Assert.Equal(HttpStatusCode.Conflict,await Step(g,b,4,"pack"));
+        Assert.Equal(HttpStatusCode.OK,await Step(f,a,4,"pack"));
+        Assert.Equal(HttpStatusCode.OK,await Step(f,a,5,"ship"));
+        Assert.Equal(HttpStatusCode.OK,await Step(f,a,6,"deliver"));
+        var settle=new SellerAdjustment(Guid.NewGuid(),a,7,"settle",17150,true);
+        Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,settle with {Cents=17151}));
+        Assert.Equal(HttpStatusCode.OK,await f.Post(first,settle));
+        Assert.Equal(HttpStatusCode.OK,await f.Post(first,settle));
+        Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,partial with {Operation=Guid.NewGuid(),Revision=8}));
+        var statement=await f.Client.GetFromJsonAsync<JsonElement>(first);
+        Assert.True(statement.GetProperty("matched").GetBoolean());
+        Assert.Equal(350,statement.GetProperty("fee").GetInt64());
+        Assert.Equal(17150,statement.GetProperty("net").GetInt64());
+        Assert.Equal(0,statement.GetProperty("pending").GetInt64());
+        Assert.DoesNotContain(b.ToString(),statement.ToString());
+        Assert.Equal(HttpStatusCode.NotFound,(await f.Client.GetAsync(second)).StatusCode);
+        var updated=(await alice.GetFromJsonAsync<JsonElement>(route)).GetProperty("orders");
+        Assert.Equal(2500,updated[0].GetProperty("refunded").GetInt64());
+        Assert.Equal(10000,updated[1].GetProperty("refunded").GetInt64());
+        Assert.Equal(HttpStatusCode.OK,await Pay(alice,charge));
     }
 }

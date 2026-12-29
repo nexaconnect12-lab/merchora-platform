@@ -31,7 +31,7 @@ internal static partial class CustomerShopping
             http.Items[typeof(CustomerStore)]=id;
             return await next(context);
         });
-        MapSplit(group,section,binding,app.Configuration["CustomerIdentity:Issuer"]!);
+        MapSplit(app,group,section,binding,app.Configuration["CustomerIdentity:Issuer"]!);
         group.MapGet("/catalog",async (HttpContext http,IPreviewOrders orders,CancellationToken ct)=>{
             var result=await Browse((Studio)orders,binding,Buyer(http),ct);
             return result==null?Results.StatusCode(403):Results.Ok(result);
