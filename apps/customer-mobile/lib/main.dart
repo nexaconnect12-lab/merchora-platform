@@ -51,15 +51,26 @@ class CustomerHome extends StatefulWidget {
   State<CustomerHome> createState() => _Home();
 }
 
-class _Home extends State<CustomerHome> {
+class _Home extends State<CustomerHome> with WidgetsBindingObserver {
   final cart = Cart();
   int generation = 0;
   int? revision;
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.customer?.addListener(sessionChanged);
     sessionChanged();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final user = widget.customer;
+    if (state == AppLifecycleState.resumed &&
+        user?.signedIn == true &&
+        user!.config.shopping) {
+      user.inbox();
+    }
   }
 
   void sessionChanged() {
@@ -83,6 +94,7 @@ class _Home extends State<CustomerHome> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.customer?.removeListener(sessionChanged);
     cart.dispose();
     super.dispose();
@@ -122,10 +134,15 @@ class _Home extends State<CustomerHome> {
             FilledButton.icon(
               icon: const Icon(Icons.storefront),
               label: const Text('Shop multiple stores'),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => SplitScreen(user)),
-              ),
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => SplitScreen(user)),
+                );
+                if (mounted && user.signedIn) {
+                  await user.inbox();
+                }
+              },
             ),
           Visibility(
             visible: tab == 0,
@@ -171,7 +188,12 @@ class _Home extends State<CustomerHome> {
     ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: tab,
-      onDestinationSelected: (v) => setState(() => tab = v),
+      onDestinationSelected: (v) {
+        setState(() => tab = v);
+        if (v == 3 && user?.signedIn == true && user!.config.shopping) {
+          user.inbox();
+        }
+      },
       destinations: [
         for (int i = 0; i < labels.length; i++)
           NavigationDestination(

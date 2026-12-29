@@ -55,7 +55,31 @@ class Customer extends ChangeNotifier {
   });
   List<Data> orders = [];
   List<Data> notices = [];
-  int get unread => notices.where((n) => n['seen'] == false).length;
+  int get unread => notices.fold<int>(
+    0,
+    (sum, n) => sum + (n['seen'] == true ? 0 : (n['unread'] as int? ?? 1)),
+  );
+  Data? timeline;
+  Future<void> inbox({Data? read}) => _run(() async {
+    timeline = null;
+    if (read != null) {
+      await authorized('/activity/read', {
+        'confirmed': true,
+        for (final k in ['key', 'orderId', 'storeNumber', 'revision'])
+          k: read[k],
+      });
+    }
+    final data = await authorized('/activity', null);
+    notices = (data['notices'] as List).cast<Data>();
+  });
+  Future<void> inspectNotice(Data item) => _run(() async {
+    timeline = null;
+    final data = await authorized("/activity/${item['key']}", null);
+    if (data['key'] != item['key'] || data['orderId'] != item['orderId']) {
+      throw const FormatException();
+    }
+    timeline = data;
+  });
   Future<void> markRead(String order) => sync(
     change: {
       'id': order,
@@ -81,6 +105,7 @@ class Customer extends ChangeNotifier {
           change == null ? '/orders' : '/transition',
           change ?? order,
         );
+        timeline = null;
         notices = ((result['notices'] ?? []) as List).cast<Data>();
         orders = (result['orders'] as List).cast<Data>();
         if (order != null && !orders.any((o) => o['id'] == order['id'])) {
@@ -100,10 +125,14 @@ class Customer extends ChangeNotifier {
         r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
     final splitRead =
         config.shopping &&
-        (path == '/split/catalog' || RegExp('^/split/$uuid\$').hasMatch(path));
+        (path == '/activity' ||
+            RegExp(r'^/activity/[A-F0-9]{64}$').hasMatch(path) ||
+            path == '/split/catalog' ||
+            RegExp('^/split/$uuid\$').hasMatch(path));
     final splitWrite =
         config.shopping &&
-        (path == '/split' ||
+        (path == '/activity/read' ||
+            path == '/split' ||
             RegExp('^/split/$uuid/(cancel|charge|return)\$').hasMatch(path));
     if (!splitRead && !splitWrite && !RegExp(r'^/[a-z-]+$').hasMatch(path)) {
       throw ArgumentError();
@@ -188,6 +217,7 @@ class Customer extends ChangeNotifier {
     shop = null;
     products = [];
     notices = [];
+    timeline = null;
     _session = null;
   }
 

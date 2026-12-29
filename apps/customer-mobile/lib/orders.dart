@@ -104,35 +104,82 @@ class Inbox extends StatelessWidget {
     children: [
       Text(
         user.config.shopping
-            ? 'Private order history'
+            ? '${user.unread} unread · all private stores'
             : '${user.unread} unread · private order updates',
       ),
       OutlinedButton(
-        onPressed: user.busy ? null : () => user.sync(),
+        onPressed: user.busy
+            ? null
+            : () => user.config.shopping ? user.inbox() : user.sync(),
         child: const Text('Refresh inbox'),
       ),
       if (user.notices.isEmpty) const Text('No updates yet.'),
       for (final n in user.notices)
-        Card(
-          child: ListTile(
-            leading: Icon(
-              n['seen']
-                  ? Icons.drafts_outlined
-                  : Icons.mark_email_unread_outlined,
-            ),
-            title: Text("${n['status']} · ${n['orderId'].substring(0, 8)}"),
-            subtitle: Text(n['updated']),
-            trailing: n['seen']
-                ? null
-                : IconButton(
-                    tooltip: 'Mark order read',
-                    icon: const Icon(Icons.done_all),
-                    onPressed: user.busy
-                        ? null
-                        : () => user.markRead(n['orderId']),
+        if (user.config.shopping)
+          Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ListTile(
+                  leading: Icon(
+                    n['seen']
+                        ? Icons.drafts_outlined
+                        : Icons.mark_email_unread_outlined,
                   ),
+                  title: Text("${n['status']} · ${n['unread']} unread"),
+                  subtitle: Text(
+                    "Store ${n['storeNumber']} · ${n['orderId'].substring(0, 8)}\n${DateTime.parse(n['updated']).toLocal()}",
+                  ),
+                  onTap: user.busy ? null : () => user.inspectNotice(n),
+                ),
+                if (user.timeline?['key'] == n['key']) ...[
+                  if ((user.timeline!['tracking'] ?? '') != '')
+                    ListTile(
+                      title: Text("Tracking · ${user.timeline!['tracking']}"),
+                    ),
+                  for (final event in user.timeline!['events'])
+                    ListTile(
+                      title: Text(event['status']),
+                      subtitle: Text(
+                        DateTime.parse(event['at']).toLocal().toString(),
+                      ),
+                    ),
+                  if (!user.timeline!['seen'])
+                    TextButton(
+                      onPressed: user.busy
+                          ? null
+                          : () => user.inbox(read: user.timeline!),
+                      child: const Text('Mark displayed updates read'),
+                    ),
+                ] else
+                  TextButton(
+                    onPressed: user.busy ? null : () => user.inspectNotice(n),
+                    child: const Text('View updates'),
+                  ),
+              ],
+            ),
+          )
+        else
+          Card(
+            child: ListTile(
+              leading: Icon(
+                n['seen']
+                    ? Icons.drafts_outlined
+                    : Icons.mark_email_unread_outlined,
+              ),
+              title: Text("${n['status']} · ${n['orderId'].substring(0, 8)}"),
+              subtitle: Text(n['updated']),
+              trailing: n['seen']
+                  ? null
+                  : IconButton(
+                      tooltip: 'Mark order read',
+                      icon: const Icon(Icons.done_all),
+                      onPressed: user.busy
+                          ? null
+                          : () => user.markRead(n['orderId']),
+                    ),
+            ),
           ),
-        ),
     ],
   );
 }

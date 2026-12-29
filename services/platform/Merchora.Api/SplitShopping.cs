@@ -12,7 +12,7 @@ internal static partial class CustomerShopping
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     sealed record Cancellation(Guid Child,int Revision,bool Confirmed);
 
-    static void MapSplit(WebApplication app,RouteGroupBuilder group,IConfigurationSection section,CustomerStore first,string issuer)
+    static CustomerStore[] MapSplit(WebApplication app,RouteGroupBuilder group,IConfigurationSection section,CustomerStore first,string issuer)
     {
         var directory=new List<CustomerStore>{first};
         foreach(var partner in section.GetSection("Partners").GetChildren())
@@ -26,7 +26,7 @@ internal static partial class CustomerShopping
             directory.Add(new(tenant,store,new(partner["SellerIssuer"]!,partner["SellerSubject"]!)));
         }
         MapActivity(app,group,directory.ToArray());
-        if(directory.Count==1)return;
+        if(directory.Count==1)return directory.ToArray();
         var shops=directory.ToArray();
         MapSellerPayments(app,shops);
         group.MapPost("/split/{id:guid}/charge",async Task<IResult> (Guid id,SplitCharge charge,HttpContext http,
@@ -87,6 +87,7 @@ internal static partial class CustomerShopping
         group.MapPost("/split",(Basket basket,HttpContext http,IPreviewOrders orders,CancellationToken ct)=>
             SubmitSplit((Studio)orders,shops,Buyer(http),basket,ct))
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(16384));
+        return shops;
     }
 
     static async Task<IResult> SubmitSplit(Studio studio,CustomerStore[] shops,IdentityKey buyer,Basket basket,CancellationToken ct)

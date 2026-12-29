@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 8 · Slice 2 — Show multi-store activity and unread delivery updates in Flutter
+
+The signed order response includes all authorized store summaries. Open Inbox for a fresh feed, view an order timeline and explicitly mark displayed updates read. Reopening the app or leaving multi-store checkout refreshes the badge. Lost responses preserve unseen updates. The signed SQLite host restart check and 17 Flutter checks passed.
+
 ## Production Integration · Stage 8 · Slice 1 — Persist independent Customer and Seller order activity checkpoints
 
 Committed order histories provide the in-app event log. A recipient-specific cursor records the highest acknowledged event per order. Scoped GET requests return summaries or an ordered timeline. An explicit POST cannot mark a future update read. Apply OrderActivityReads only in disposable fixtures. 75 backend tests passed with two opt-in skips.

@@ -31,18 +31,18 @@ internal static partial class CustomerShopping
             http.Items[typeof(CustomerStore)]=id;
             return await next(context);
         });
-        MapSplit(app,group,section,binding,app.Configuration["CustomerIdentity:Issuer"]!);
+        var shops=MapSplit(app,group,section,binding,app.Configuration["CustomerIdentity:Issuer"]!);
         group.MapGet("/catalog",async (HttpContext http,IPreviewOrders orders,CancellationToken ct)=>{
             var result=await Browse((Studio)orders,binding,Buyer(http),ct);
             return result==null?Results.StatusCode(403):Results.Ok(result);
         });
         group.MapGet("/orders",(HttpContext http,IPreviewOrders orders,CancellationToken ct)=>
-            Handle(http,(Studio)orders,binding,ct));
+            Handle(http,(Studio)orders,binding,shops,ct));
         group.MapPost("/orders",(HttpContext http,IPreviewOrders orders,Purchase command,CancellationToken ct)=>
-            Handle(http,(Studio)orders,binding,ct,command))
+            Handle(http,(Studio)orders,binding,shops,ct,command))
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(8192));
         group.MapPost("/transition",(HttpContext http,IPreviewOrders orders,Transition command,CancellationToken ct)=>
-            Handle(http,(Studio)orders,binding,ct,move:command))
+            Handle(http,(Studio)orders,binding,shops,ct,move:command))
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(2048));
     }
 
@@ -53,7 +53,7 @@ internal static partial class CustomerShopping
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     sealed record Transition(Guid Id,int Revision,string Action,bool Confirmed);
 
-    static async Task<IResult> Handle(HttpContext http,Studio studio,CustomerStore store,CancellationToken ct,
+    static async Task<IResult> Handle(HttpContext http,Studio studio,CustomerStore store,CustomerStore[] shops,CancellationToken ct,
         Purchase? buy=null,Transition? move=null)
     {
         var buyer=Buyer(http);
@@ -92,8 +92,7 @@ internal static partial class CustomerShopping
             orders=desk.Orders.Select(r=>new {r.Id,store="Seller preview",r.Address,r.Status,r.HoldUntil,r.Revision,r.Tracking,
                 r.Currency,total=checked((long)((r.Quote??r.Total)*100)),updated=r.History.Last().At,
                 items=r.Lines.Select(l=>new {l.Title,label=l.Size+" · "+l.Color,l.Input.Quantity,cents=Cents(l.Input.Price)})}),
-            notices=desk.Orders.SelectMany(r=>r.History.Select((h,i)=>new {orderId=r.Id,h.Status,revision=i+1,
-                updated=h.At,seen=true})).OrderByDescending(n=>n.updated)
+            notices=await Inbox(studio,shops,buyer,null,ct)
         });
     }
 
