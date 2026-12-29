@@ -98,6 +98,12 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         rehearsal.Property(o=>o.Revision).IsConcurrencyToken();
         rehearsal.HasOne<Store>().WithMany().HasForeignKey(o=>new {o.TenantId,o.StoreId})
             .HasPrincipalKey(s=>new {s.TenantId,s.Id}).OnDelete(DeleteBehavior.Restrict);
+        var read=model.Entity<ActivityRead>();
+        read.ToTable("OrderActivityReads");
+        read.HasKey(r=>new {r.TenantId,r.StoreId,r.OrderId,r.Recipient,r.Seller});
+        read.HasOne<PreviewOrder>().WithMany().HasForeignKey(r=>new {r.TenantId,r.StoreId,r.OrderId})
+            .OnDelete(DeleteBehavior.Cascade);
+        read.Property(r=>r.Through).IsConcurrencyToken();
         var master=model.Entity<CatalogProduct>();
         master.HasKey(p=>new {p.TenantId,p.StoreId,p.Id});
         master.HasIndex(p=>new {p.TenantId,p.StoreId,p.DraftId}).IsUnique();

@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 8 · Slice 1 — Persist independent Customer and Seller order activity checkpoints
+
+Committed order histories provide the in-app event log. A recipient-specific cursor records the highest acknowledged event per order. Scoped GET requests return summaries or an ordered timeline. An explicit POST cannot mark a future update read. Apply OrderActivityReads only in disposable fixtures. 75 backend tests passed with two opt-in skips.
+
 ## Production Integration · Stage 7 · Slice 3 — Validate Seller browser fulfillment and Android return recovery together
 
 The isolated three-launch acceptance passed through Flutter, Next.js, .NET and SQLite. Separately, five PostgreSQL checks, 16 Flutter compatibility tests and six platform checks passed. Private Stage 7 acceptance complete. Phase 9 commercial launch remains on HOLD pending owner approvals.

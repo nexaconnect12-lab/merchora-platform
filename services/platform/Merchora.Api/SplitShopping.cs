@@ -25,6 +25,7 @@ internal static partial class CustomerShopping
                 throw new InvalidOperationException("Invalid isolated partner store.");
             directory.Add(new(tenant,store,new(partner["SellerIssuer"]!,partner["SellerSubject"]!)));
         }
+        MapActivity(app,group,directory.ToArray());
         if(directory.Count==1)return;
         var shops=directory.ToArray();
         MapSellerPayments(app,shops);

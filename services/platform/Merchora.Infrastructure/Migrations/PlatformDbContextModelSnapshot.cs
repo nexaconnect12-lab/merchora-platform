@@ -264,6 +264,32 @@ namespace Merchora.Infrastructure.Migrations
                     b.ToTable("UserProfiles");
                 });
 
+            modelBuilder.Entity("Merchora.Infrastructure.ActivityRead", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Recipient")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Seller")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Through")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "StoreId", "OrderId", "Recipient", "Seller");
+
+                    b.ToTable("OrderActivityReads", (string)null);
+                });
+
             modelBuilder.Entity("Merchora.Infrastructure.CatalogProduct", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -3331,6 +3357,15 @@ namespace Merchora.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("UserProfileId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Merchora.Infrastructure.ActivityRead", b =>
+                {
+                    b.HasOne("Merchora.Infrastructure.PreviewOrder", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StoreId", "OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
