@@ -38,14 +38,20 @@ public sealed partial class MerchandisingTests
         var paid=false;
         Guid first=default,second=default;
         var recovered=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        int checkouts=0,cancellations=0,charges=0;
-        app.MapGet("/status",()=>paid?"paid":placed?"placed":"ready");
+        int checkouts=0,cancellations=0,charges=0,returns=0;
+        var secret=Environment.GetEnvironmentVariable("MERCHORA_SELLER_FIXTURE");
+        Assert.True(Guid.TryParse(secret,out _));
+        var shipping=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var delivered=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var refunded=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool Seller(HttpContext c)=>c.Request.Headers.Authorization=="Bearer "+secret;
+        app.MapGet("/status",()=>paid?"paid":shipping.Task.IsCompleted?"shipping":placed?"placed":"ready");
         app.MapGet("/placed",()=>{placed=true;return Results.Ok(new {ok=true});});
         app.MapGet("/paid",()=>{paid=true;return Results.Ok(new {ok=true});});
         async Task Step(Fixture shop,Guid id,int revision,string action)
         {
             var result=await shop.Post(shop.Root+"/catalog/rehearsals/decision",
-                new OrderDecision(id,revision,action,true,Tracking:action=="ship"?"TEST-ANDROID":""));
+                new OrderDecision(id,revision,action,true,Tracking:action=="ship"?"TEST-SIBLING":""));
             Assert.Equal(HttpStatusCode.OK,result);
         }
         app.MapGet("/accept-fixture",async ()=>{
@@ -55,13 +61,42 @@ public sealed partial class MerchandisingTests
             return Results.Ok(new {ok=true});
         });
         var ledger=$"/api/commerce/simulation/{FirstShop.Tenant}/stores/{FirstShop.Store}/split-payments";
+        app.MapGet("/seller-fixture",(HttpContext c)=>Seller(c)?Results.Ok(new {
+            tenant=FirstShop.Tenant,store=FirstShop.Store,child=first,returns
+        }):Results.NotFound());
+        app.MapPost("/seller-fixture/{phase}",(HttpContext c,string phase)=>{
+            if(!Seller(c))return Results.NotFound();
+            if(phase=="delivered")delivered.TrySetResult();
+            else if(phase=="refunded")refunded.TrySetResult();
+            else return Results.BadRequest();
+            return Results.Ok();
+        });
+        async Task<IResult> SellerApi(HttpContext c)
+        {
+            if(!Seller(c))return Results.NotFound();
+            using var message=new HttpRequestMessage(new HttpMethod(c.Request.Method),c.Request.Path.Value!);
+            if(c.Request.Method=="POST")
+                message.Content=new StringContent(await new StreamReader(c.Request.Body).ReadToEndAsync(),
+                    System.Text.Encoding.UTF8,"application/json");
+            using var response=await f.Client.SendAsync(message);
+            return Results.Text(await response.Content.ReadAsStringAsync(),"application/json",statusCode:(int)response.StatusCode);
+        }
+        var catalog=f.Root+"/catalog/";
+        foreach(var path in new[]{ledger,catalog+"rehearsals"})app.MapGet(path,(Delegate)SellerApi);
+        foreach(var path in new[]{ledger,catalog+"preview",catalog+"rehearsals/decision"})app.MapPost(path,(Delegate)SellerApi);
         app.MapGet("/adjust-fixture",async ()=>{
             Assert.Equal(1,charges);
-            Assert.Equal(HttpStatusCode.OK,await f.Post(ledger,new SellerAdjustment(Guid.NewGuid(),first,3,"refund",2500,true)));
-            await Step(f,first,4,"pack");
-            await Step(f,first,5,"ship");
-            await Step(f,first,6,"deliver");
-            Assert.Equal(HttpStatusCode.OK,await f.Post(ledger,new SellerAdjustment(Guid.NewGuid(),first,7,"settle",7350,true)));
+            await Step(g,second,3,"pack");
+            await Step(g,second,4,"ship");
+            await Step(g,second,5,"deliver");
+            var sibling=$"/api/commerce/simulation/{SecondShop.Tenant}/stores/{SecondShop.Store}/split-payments";
+            Assert.Equal(HttpStatusCode.OK,await g.Post(sibling,new SellerAdjustment(Guid.NewGuid(),second,6,"settle",9800,true)));
+            shipping.TrySetResult();
+            await delivered.Task.WaitAsync(TimeSpan.FromSeconds(90));
+            return Results.Ok(new {ok=true});
+        });
+        app.MapGet("/return-fixture",async ()=>{
+            await refunded.Task.WaitAsync(TimeSpan.FromSeconds(60));
             return Results.Ok(new {ok=true});
         });
         app.MapGet("/recovered",()=>{
@@ -76,6 +111,7 @@ public sealed partial class MerchandisingTests
             {
                 if(path.EndsWith("/cancel",StringComparison.Ordinal))Interlocked.Increment(ref cancellations);
                 else if(path.EndsWith("/charge",StringComparison.Ordinal))Interlocked.Increment(ref charges);
+                else if(path.EndsWith("/return",StringComparison.Ordinal))Interlocked.Increment(ref returns);
                 else Interlocked.Increment(ref checkouts);
                 request.Content=new StreamContent(http.Request.Body);
                 request.Content.Headers.ContentType=new("application/json");
@@ -92,6 +128,7 @@ public sealed partial class MerchandisingTests
         foreach(var route in new[]{"account","orders","split/catalog","split/{id:guid}"})
             app.MapGet("/api/customer/"+route,(Delegate)Forward);
         app.MapPost("/api/customer/split",(Delegate)Forward);
+        app.MapPost("/api/customer/split/{id:guid}/return",(Delegate)Forward);
         app.MapPost("/api/customer/split/{id:guid}/charge",(Delegate)Forward);
         app.MapPost("/api/customer/split/{id:guid}/cancel",(Delegate)Forward);
         app.Urls.Add("http://127.0.0.1:15884");await app.StartAsync();
@@ -100,8 +137,10 @@ public sealed partial class MerchandisingTests
         Assert.Equal(1,charges);
         var report=await f.Client.GetFromJsonAsync<JsonElement>(ledger);
         Assert.True(report.GetProperty("matched").GetBoolean());
-        Assert.Equal(7350,report.GetProperty("net").GetInt64());
-        Assert.Equal(150,report.GetProperty("fee").GetInt64());
+        Assert.Equal(1,returns);
+        Assert.Equal(10000,report.GetProperty("refunded").GetInt64());
+        Assert.Equal(0,report.GetProperty("net").GetInt64());
+        Assert.Equal(0,report.GetProperty("fee").GetInt64());
         Assert.Equal(1,cancellations);
         Assert.Equal(1,(await f.View()).Variants.Single().Available);
         Assert.Equal(2,(await g.View()).Variants.Single().Available);

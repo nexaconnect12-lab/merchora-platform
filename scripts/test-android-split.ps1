@@ -16,7 +16,13 @@ Push-Location $root
 $installed=$false
 $mapped=$false
 try{
+    if(Get-NetTCPConnection -LocalPort 15885 -State Listen -ErrorAction SilentlyContinue){throw 'Seller port busy'}
     if(!$NoBuild){
+        Push-Location apps/seller-web
+        try{
+            npm run build
+            if($LASTEXITCODE){throw 'Seller build failed'}
+        }finally{Pop-Location}
         Push-Location apps/customer-mobile
         try{
             flutter build apk --debug --no-pub -t integration_test/split_test.dart
@@ -27,8 +33,10 @@ try{
     }
     Invoke-SplitAdb install -t apps/customer-mobile/build/app/outputs/flutter-apk/app-debug.apk
     $installed=$true
-    $job=Start-Job -ArgumentList $root -ScriptBlock {
-        param($root)
+    $token=[guid]::NewGuid().ToString()
+    $job=Start-Job -ArgumentList $root,$token -ScriptBlock {
+        param($root,$token)
+        $env:MERCHORA_SELLER_FIXTURE=$token
         Set-Location $root
         $env:MERCHORA_SPLIT_ANDROID='1'
         dotnet test tests/Merchora.Tests -c Release --no-build --filter FullyQualifiedName~AndroidSplitFixture --verbosity quiet
@@ -50,8 +58,19 @@ try{
     Write-Output 'Partial cancellation verified. Restarting Customer.'
     Invoke-SplitAdb shell am force-stop $package
     Invoke-SplitAdb shell am start -W -n "$package/.MainActivity"
+    Wait-SplitState shipping
+    Push-Location apps/seller-web
+    $prior=$env:MERCHORA_SELLER_FIXTURE
+    try{
+        $env:MERCHORA_SELLER_FIXTURE=$token
+        node tests/fulfillment-live.mjs
+        if($LASTEXITCODE){throw 'Seller browser acceptance failed'}
+    }finally{
+        $env:MERCHORA_SELLER_FIXTURE=$prior
+        Pop-Location
+    }
     Wait-SplitState paid
-    Write-Output 'Payment and partial refund verified. Restarting Customer.'
+    Write-Output 'Payment, shipment and return verified. Restarting Customer.'
     Invoke-SplitAdb shell am force-stop $package
     Invoke-SplitAdb shell am start -W -n "$package/.MainActivity"
     if(!(Wait-Job $job -Timeout 75)){throw 'Recovery timeout'}

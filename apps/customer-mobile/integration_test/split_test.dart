@@ -100,11 +100,20 @@ void main() {
       expect(find.text('Paid  THB 100.00'), findsNWidgets(2));
       await send('', '/adjust-fixture', null);
       await tap(find.text('Refresh seller orders'));
+      await waitFor(find.text('Refunded  THB 25.00'));
+      expect(find.text('After refunds  THB 75.00'), findsOneWidget);
+      await tap(find.text('Request return'));
+      await tap(find.text('Confirm return request'));
+      await waitFor(find.text('Return · Requested'));
+      await send('', '/return-fixture', null);
+      await tap(find.text('Refresh seller orders'));
     }
-    await waitFor(find.text('Refunded  THB 25.00'));
-    expect(find.text('After refunds  THB 75.00'), findsOneWidget);
+    await waitFor(find.text('Return · Refunded'));
+    expect(find.text('Tracking · TEST-ANDROID'), findsOneWidget);
+    expect(find.text('After refunds  THB 0.00'), findsOneWidget);
+    expect(find.text('Request return'), findsNothing);
     expect(find.text('After refunds  THB 100.00'), findsOneWidget);
-    expect(find.text('Delivered'), findsOneWidget);
+    expect(find.text('Delivered'), findsNWidgets(2));
     expect(find.text('Confirm test payment'), findsNothing);
     await send('', saved.length == 2 ? '/recovered' : '/paid', null);
   });
