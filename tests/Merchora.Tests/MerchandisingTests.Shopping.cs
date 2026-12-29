@@ -13,7 +13,7 @@ namespace Merchora.Tests;
 
 public sealed partial class MerchandisingTests
 {
-    private static Fixture Shopping(RSA key,string? path=null,Live.LiveStack? stack=null,bool split=false)=>new(b=>{
+    private static Fixture Shopping(RSA key,string? path=null,Live.LiveStack? stack=null,bool split=false,SecurityKey? signer=null)=>new(b=>{
         if(split)
         {
             b.UseSetting("CustomerShopping:Partners:0:Tenant",SecondShop.Tenant.ToString());
@@ -31,7 +31,7 @@ public sealed partial class MerchandisingTests
         b.UseSetting("CustomerShopping:Subjects:1","bob");
         b.ConfigureServices(s=>s.AddHttpClient("customer-metadata")
             .ConfigurePrimaryHttpMessageHandler(()=>new CustomerAuthenticationTests.Documents(key)));
-    },path,stack);
+    },path,stack,signer);
 
     private static HttpClient Shopper(Fixture f,RSA key,string subject)
     {

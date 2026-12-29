@@ -133,6 +133,7 @@ public sealed class FoundationTests
 
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
+    internal SecurityKey? ShoppingSigner {get;init;}
     public bool ValidateJwt { get; init; }
     public bool SeedStore { get; init; }
     internal Live.LiveStack? ShoppingStack {get;set;}
@@ -172,7 +173,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                     options.TokenValidationParameters = new()
                     {
                         ValidIssuer = "test-issuer", ValidAudience = "merchora-api",
-                        IssuerSigningKey = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(new string('a', 64))),
+                        IssuerSigningKey = ShoppingSigner ?? new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(new string('a', 64))),
                         ValidateIssuer = true, ValidateAudience = true, ValidateLifetime = true,
                         ValidateIssuerSigningKey = true, ClockSkew = TimeSpan.Zero
                     };

@@ -8,16 +8,16 @@ import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 import {SessionStore} from '../lib/session-store.ts';
 
-const accessToken=process.env.MERCHORA_SELLER_FIXTURE;
-if(!accessToken)throw Error('Run scripts/test-android-split.ps1');
+const bootstrap=process.env.MERCHORA_SELLER_FIXTURE;
+if(!bootstrap)throw Error('Run scripts/test-android-split.ps1');
 const api='http://127.0.0.1:15884',origin='http://127.0.0.1:15885';
 async function fixture(phase=''){
   const res=await fetch(api+'/seller-fixture'+phase,{method:phase?'POST':'GET',
-    headers:{authorization:'Bearer '+accessToken},redirect:'error',signal:AbortSignal.timeout(5000)});
+    headers:{authorization:'Bearer '+bootstrap},redirect:'error',signal:AbortSignal.timeout(5000)});
   if(!res.ok)throw Error('Fixture signal failed');
   if(!phase)return res.json();
 }
-const {tenant,store,child}=await fixture();
+const {tenant,store,child,accessToken}=await fixture();
 const directory=mkdtempSync(join(tmpdir(),'merchora-fulfillment-'));
 const key=randomBytes(32).toString('hex'),database=join(directory,'session.sqlite');
 const sessions=new SessionStore(database,key);

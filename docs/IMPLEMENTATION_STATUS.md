@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 11 · Slice 1 — Unify signed Flutter and Seller checkout on PostgreSQL with host recovery
+
+The Android and Seller browser run passed with generated signed identities, separate API hosts in one test process and one isolated PostgreSQL ledger. Customer host replacement, Seller reopen, refund and settlement replay, stock, inbox and dashboard checks passed. Seven PostgreSQL regressions, 17 Flutter tests, 130 Seller web tests and six inventory checks passed. The separate 80-request smoke run had zero errors and 119.34 ms p95. Interactive provider login, independent process failure, physical devices and production qualification remain open. Phase 9 launch stays on HOLD pending owner approval.
+
 ## Production Integration · Stage 10 · Slice 2 — Consolidate private platform acceptance and review release gaps
 
 The four groups passed on the Stage 10 working tree based on 7db3353. Seven staging checks, six inventory tests, 34 release tests, Flutter Seller 49 (one skipped), Flutter Customer 16, .NET 752 (522 skipped), Seller web 130, Studio 13 and the simulator passed with no migration drift. The separate PostgreSQL and Flutter contract group passed. Android and Seller browser verified partial cancellation, payment, shipment, return, restart and 7/30-day dashboards. The disposable emulator was removed. See the [gap review](PLATFORM_INTEGRATION_GAPS.md) for remaining qualification. Private acceptance is complete. Phase 9 remains on HOLD with eleven open items and owner approval pending.

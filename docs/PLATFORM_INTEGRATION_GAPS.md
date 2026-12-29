@@ -2,9 +2,9 @@
 
 Read with the [acceptance matrix](PLATFORM_ACCEPTANCE.md). The critical product decision is which surfaces enter the next signed candidate. The existing roadmap permits independent Seller Studio and export delivery. Keep the other surfaces excluded unless the owner selects them. No release scope has been approved by this review.
 
-## Production Integration · Stage 10
+## Production Integration · Stage 11
 
-[Consolidated private acceptance](modules/platform-validation.md) covers the connected development paths through Stage 9. The Android and browser flow shares SQLite. PostgreSQL tests exercise the API separately. The missing end-to-end proof is a signed client pair with real authentication against the same deployed ledger, including credential revocation, process loss, retry and reconciliation. Phase 9 stays on HOLD.
+[Consolidated private acceptance](modules/platform-validation.md) covers the connected development paths through Stage 9. [Unified commerce](modules/unified-commerce.md) connects Android and Seller web to a shared PostgreSQL ledger through separate test hosts with signed fixture credentials. The missing end-to-end proof is a signed client pair with real authentication against the same deployed ledger, including credential revocation, process loss, retry and reconciliation. Phase 9 stays on HOLD.
 
 ## Candidate boundaries
 

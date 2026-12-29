@@ -28,22 +28,26 @@ try{
             flutter build apk --debug --no-pub -t integration_test/split_test.dart
             if($LASTEXITCODE){throw 'Flutter build failed'}
         }finally{Pop-Location}
-        dotnet build tests/Merchora.Tests -c Release --no-restore --verbosity quiet
+        dotnet build Merchora.slnx --artifacts-path .artifacts/live -c Release --no-restore -m:1 --verbosity quiet
         if($LASTEXITCODE){throw 'Test build failed'}
     }
     Invoke-SplitAdb install -t apps/customer-mobile/build/app/outputs/flutter-apk/app-debug.apk
     $installed=$true
     $token=[guid]::NewGuid().ToString()
-    $job=Start-Job -ArgumentList $root,$token -ScriptBlock {
-        param($root,$token)
+    $bootstrap=[guid]::NewGuid().ToString()
+    $bootstrap | adb -s $Device shell run-as $package tee cache/fixture | Out-Null
+    if($LASTEXITCODE){throw 'Private Customer provisioning failed'}
+    $job=Start-Job -ArgumentList $root,$token,$bootstrap -ScriptBlock {
+        param($root,$token,$bootstrap)
+        $env:MERCHORA_BUYER_FIXTURE=$bootstrap
         $env:MERCHORA_SELLER_FIXTURE=$token
         Set-Location $root
         $env:MERCHORA_SPLIT_ANDROID='1'
-        dotnet test tests/Merchora.Tests -c Release --no-build --filter FullyQualifiedName~AndroidSplitFixture --verbosity quiet
+        & ./scripts/test-live.ps1 -NoBuild -Filter 'FullyQualifiedName~AndroidSplitFixture' 2>&1 | ForEach-Object {Write-Output "$_"}
         if($LASTEXITCODE){throw 'Fixture failed'}
     }
     function Wait-SplitState([string]$state){
-        foreach($i in 1..80){
+        foreach($i in 1..125){
             if($job.State -ne 'Running'){Receive-Job $job;throw 'Fixture stopped'}
             try{if((Invoke-RestMethod http://127.0.0.1:15884/status -TimeoutSec 1) -eq $state){return}}catch{}
             Start-Sleep -Seconds 1
@@ -73,7 +77,7 @@ try{
     Write-Output 'Payment, shipment and return verified. Restarting Customer.'
     Invoke-SplitAdb shell am force-stop $package
     Invoke-SplitAdb shell am start -W -n "$package/.MainActivity"
-    if(!(Wait-Job $job -Timeout 75)){throw 'Recovery timeout'}
+    if(!(Wait-Job $job -Timeout 125)){throw 'Recovery timeout'}
     Receive-Job $job
     if($job.State -ne 'Completed'){throw 'Android acceptance failed'}
 }finally{

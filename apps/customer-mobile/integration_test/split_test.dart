@@ -8,7 +8,21 @@ import 'package:customer/split.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
-import '../test/session_test.dart' show Browser, Vault;
+import 'package:customer/session.dart';
+
+import '../test/session_test.dart' show Vault;
+
+class FixtureIdentity implements IdentityProvider {
+  FixtureIdentity(this.token);
+  final String token;
+
+  @override
+  Future<Session> signIn() async =>
+      Session(token, DateTime.now().toUtc().add(const Duration(minutes: 3)));
+
+  @override
+  Future<void> signOut() async {}
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +35,7 @@ void main() {
         Uri.parse('http://127.0.0.1:15884$path'),
       );
       req.followRedirects = false;
+      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
       if (body != null) {
         req.headers.contentType = ContentType.json;
         req.write(jsonEncode(body));
@@ -33,13 +48,18 @@ void main() {
       return decoded is List ? {'stores': decoded} : decoded as Data;
     }
 
+    final bootstrap = await File(
+      '/data/data/dev.merchora.customer/cache/fixture',
+    ).readAsString();
+    final credentials = await send(bootstrap.trim(), '/customer-session', null);
+    final access = credentials['token'] as String;
     final user = Customer(
       AppConfig.production(
         'https://identity.example.invalid/realms/customers',
         'https://api.example.invalid',
         shopping: true,
       ),
-      Browser(),
+      FixtureIdentity(access),
       Vault(),
       transport: send,
     );
@@ -84,13 +104,13 @@ void main() {
       expect(find.text('Requested'), findsOneWidget);
       expect(find.text('Cancelled'), findsOneWidget);
       if (saved.isEmpty) {
-        await send('', '/placed', null);
+        await send(access, '/placed', null);
         return;
       }
       await tap(find.text('Start a new cart'));
       await checkout();
       await waitFor(find.text('Requested'));
-      await send('', '/accept-fixture', null);
+      await send(access, '/accept-fixture', null);
       await tap(find.text('Refresh seller orders'));
       await tap(find.text('Review payment · THB 200.00'));
       await tap(find.text('Go back'));
@@ -98,14 +118,14 @@ void main() {
       await tap(find.text('Confirm test payment'));
       await waitFor(find.text('Paid  THB 100.00'));
       expect(find.text('Paid  THB 100.00'), findsNWidgets(2));
-      await send('', '/adjust-fixture', null);
+      await send(access, '/adjust-fixture', null);
       await tap(find.text('Refresh seller orders'));
       await waitFor(find.text('Refunded  THB 25.00'));
       expect(find.text('After refunds  THB 75.00'), findsOneWidget);
       await tap(find.text('Request return'));
       await tap(find.text('Confirm return request'));
       await waitFor(find.text('Return · Requested'));
-      await send('', '/return-fixture', null);
+      await send(access, '/return-fixture', null);
       await tap(find.text('Refresh seller orders'));
     }
     await waitFor(find.text('Return · Refunded'));
@@ -126,6 +146,6 @@ void main() {
     }
     await waitFor(find.text('Refund issued · 0 unread'));
     expect(user.unread, greaterThan(0));
-    await send('', saved.length == 2 ? '/recovered' : '/paid', null);
+    await send(access, saved.length == 2 ? '/recovered' : '/paid', null);
   });
 }

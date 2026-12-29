@@ -7,7 +7,7 @@ Run `./scripts/test-integrated-platform.ps1 -Device emulator-5560` from a privat
 | Recovery | Local encrypted generation rotation, replica and monitoring behavior, workload thresholds | No external copy, real custodian or timed infrastructure restore |
 | Regression | Phases 1–17 inventory, release safeguards, both Flutter clients, .NET, migration drift, Seller web, standalone Studio and simulator | Inventory checks coverage records. Skipped tests remain unverified. |
 | PostgreSQL | Signed fixture buyers, isolated store grants, transaction failure, replay, activity, payment and return tests, Flutter contract exchange | In-process HTTP with owned database resources. No deployed identity or provider traffic. |
-| AndroidSeller | Flutter process restarts and Seller browser review across checkout, cancellation, payment, shipment, returns, inbox and reporting | Shared SQLite fixture and test sessions. No device or deployed PostgreSQL client claim. |
+| AndroidSeller | Flutter process restarts and Seller browser review across checkout, cancellation, payment, shipment, returns, inbox and reporting | Stage 10 used SQLite. The current [Stage 11 runner](unified-commerce.md) uses owned PostgreSQL and generated signed sessions. |
 
 ## Measurement contract
 
