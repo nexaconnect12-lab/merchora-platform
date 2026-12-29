@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 7 · Slice 1 — Persist shipment milestones and reconcile delivered returns
+
+An authenticated buyer can POST a confirmed child and revision to /api/customer/split/{id}/return after delivery, before settlement. One full child return is supported. Seller approval and receipt are separate steps. Open returns block settlement. Received returns require refund of exactly the remaining capture. Returned stock stays outside verified inventory pending a physical recount. 74 checks passed with two opt-in skips.
+
 ## Production Integration · Stage 6 · Slice 4 — Exercise Seller payment review and conflict handling at phone width
 
 Run node tests/split-payments-browser.mjs from apps/seller-web. The dashboard component passed Chromium with synthetic responses, covering excessive refunds, review cancellation, exact settlement and stale revisions. Seller API and Android integration ran separately. No live provider, physical device, production HTTPS or full Seller browser-to-database payment rehearsal is claimed. Private Stage 6 acceptance complete. Phase 9 remains on HOLD pending owner approvals.

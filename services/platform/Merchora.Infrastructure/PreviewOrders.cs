@@ -174,8 +174,10 @@ public sealed partial class Studio : IPreviewOrders
         await LockSkuDirectory(tenant,store,ct);
         var member=await Editors(actor,tenant,store).SingleAsync(ct);
         var row=await Orders(tenant,store).AsTracking().SingleOrDefaultAsync(o=>o.Id==decision.Id,ct);
-        if(row==null || (decision.Action is "accept" or "cancel" ? row.Creator!=(requester??member.UserProfileId) : requester!=null || !member.CanApproveProducts))
+        if(row==null || (decision.Action is "accept" or "cancel" or "return" ? row.Creator!=(requester??member.UserProfileId) : requester!=null || !member.CanApproveProducts))
             return SourceResult.Missing;
+        if(decision.Action=="return" && (requester==null || !IsSplit(row)))return SourceResult.Missing;
+        if(decision.Action=="return" && row.Read().ReturnRevision==decision.Revision)return SourceResult.Saved;
         if(row.Revision!=decision.Revision) return SourceResult.Conflict;
         var receipt=Effective(row.Read(),InventoryNow());
         if(receipt.Status=="Expired")return SourceResult.Conflict;
@@ -194,9 +196,27 @@ public sealed partial class Studio : IPreviewOrders
             "refund" when receipt.Status is "Paid (mock)" or "Packing"=>"Refunded (mock)",
             "pack" when receipt.Status=="Paid (mock)"=>"Packing",
             "ship" when receipt.Status=="Packing"=>"Shipped",
-            "deliver" when receipt.Status=="Shipped"=>"Delivered",
+            "transit" when receipt.Status=="Shipped" && receipt.Payment!=null=>"In transit",
+            "deliver" when receipt.Status is "Shipped" or "In transit"=>"Delivered",
             _=>null
         };
+        if(decision.Action is "return" or "approve-return" or "decline-return" or "receive-return")
+        {
+            if(receipt.Status!="Delivered" || receipt.Payment is not {Settled:false} payment ||
+                payment.Refunded>=payment.Captured || !IsolatedPayments.Matches(payment,receipt.Total))
+                return SourceResult.Conflict;
+            var next=(decision.Action,receipt.ReturnState) switch
+            {
+                ("return",null)=>"Requested",
+                ("approve-return","Requested")=>"Approved",
+                ("decline-return","Requested")=>"Declined",
+                ("receive-return","Approved")=>"Received",
+                _=>null
+            };
+            if(next==null)return SourceResult.Conflict;
+            receipt=receipt with {ReturnState=next,ReturnRevision=receipt.ReturnRevision??decision.Revision};
+            status=receipt.Status;
+        }
         if(status==null) return SourceResult.Conflict;
         if(decision.Action=="quote")
         {
@@ -218,7 +238,7 @@ public sealed partial class Studio : IPreviewOrders
         row.ReceiptJson=JsonSerializer.Serialize(receipt with {Revision=row.Revision,Status=status,Quote=quote,
             HoldUntil=status=="Accepted"?receipt.HoldUntil:null,
             Tracking=decision.Action=="ship"?decision.Tracking:receipt.Tracking,
-            History=[..receipt.History,new(status,now)]});
+            History=[..receipt.History,new(receipt.ReturnState==null?status:"Return "+receipt.ReturnState,now)]});
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return SourceResult.Saved;

@@ -31,7 +31,7 @@ internal static partial class CustomerShopping
                 var p=r.Payment!;
                 var pending=p.Captured-p.Refunded-p.Fee-p.Net;
                 var matched=IsolatedPayments.Matches(p,r.Total);
-                return new {r.Id,r.Revision,r.Status,p.Captured,p.Refunded,p.Fee,p.Net,p.Settled,pending,matched,
+                return new {r.Id,r.Revision,r.Status,r.ReturnState,p.Captured,p.Refunded,p.Fee,p.Net,p.Settled,pending,matched,
                     entries=p.Entries.Select(e=>new {e.Operation,e.Action,e.Cents,e.At})};
             }).ToArray();
             return Results.Ok(new {currency="THB",captured=lines.Sum(l=>l.Captured),refunded=lines.Sum(l=>l.Refunded),

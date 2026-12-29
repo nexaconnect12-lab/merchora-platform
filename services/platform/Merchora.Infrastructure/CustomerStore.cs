@@ -28,7 +28,7 @@ public sealed record CustomerStore(Guid Tenant,Guid Store,IdentityKey Sponsor)
         studio.RequestCore(Sponsor,Tenant,Store,request,Owner(customer),ct);
 
     public Task<SourceResult> Change(Studio studio,IdentityKey customer,OrderDecision decision,CancellationToken ct)=>
-        decision.Action is "accept" or "cancel"
+        decision.Action is "accept" or "cancel" or "return"
             ?studio.DecideCore(Sponsor,Tenant,Store,decision,Owner(customer),ct)
             :Task.FromResult(SourceResult.Missing);
 }

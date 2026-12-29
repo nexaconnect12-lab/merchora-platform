@@ -53,6 +53,18 @@ internal static partial class CustomerShopping
             var receipts=await ((Studio)orders).RecoverCheckout(Buyer(http),id,shops,ct);
             return receipts==null?Results.NotFound():Summary(id,receipts);
         });
+        group.MapPost("/split/{id:guid}/return",async Task<IResult> (Guid id,Cancellation command,HttpContext http,
+            IPreviewOrders orders,CancellationToken ct)=>{
+            if(!command.Confirmed || command.Child==Guid.Empty || command.Revision<=0)return Results.BadRequest();
+            var studio=(Studio)orders;
+            var buyer=Buyer(http);
+            var shop=shops.SingleOrDefault(s=>Studio.ChildId(id,s,buyer)==command.Child);
+            if(shop==null || await studio.RecoverCheckout(buyer,id,shops,ct)==null)return Results.NotFound();
+            var result=await shop.Change(studio,buyer,new(command.Child,command.Revision,"return",true),ct);
+            if(result!=SourceResult.Saved)return Results.Conflict();
+            var after=await studio.RecoverCheckout(buyer,id,shops,ct);
+            return after==null?Results.NotFound():Summary(id,after);
+        }).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(2048));
         group.MapPost("/split/{id:guid}/cancel",async Task<IResult> (Guid id,Cancellation command,HttpContext http,
             IPreviewOrders orders,CancellationToken ct)=>{
             if(!command.Confirmed || command.Child==Guid.Empty || command.Revision<=0)return Results.BadRequest();
@@ -111,6 +123,7 @@ internal static partial class CustomerShopping
         var cancelled=receipts.Count(r=>r.Status=="Cancelled");
         return Results.Ok(new {id,cancelled,partialCancellation=cancelled>0 && cancelled<receipts.Length,
             orders=receipts.Select((r,index)=>new {index,r.Id,r.Status,r.Revision,r.HoldUntil,r.Currency,
+                r.ReturnState,r.History,settled=r.Payment?.Settled??false,
                 captured=r.Payment?.Captured??0,refunded=r.Payment?.Refunded??0,
                 captureOperation=r.Payment?.Entries[0].Operation,
                 total=checked((long)(r.Total*100)),r.Tracking,

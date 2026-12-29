@@ -12,7 +12,7 @@ public sealed partial class Studio
     {
         row.Revision++;
         row.ReceiptJson=JsonSerializer.Serialize(order with {Payment=payment,Revision=row.Revision,
-            Status=status,HoldUntil=null,History=[..order.History,new(status,now)]});
+            Status=status,HoldUntil=null,History=[..order.History,new(payment.Entries[^1].Action switch {"refund"=>"Refund issued","settle"=>"Settled",_=>status},now)]});
     }
 
     public async Task<SourceResult> ChargeSplit(IdentityKey buyer,Guid id,CustomerStore[] shops,SplitCharge charge,CancellationToken ct)
@@ -71,11 +71,14 @@ public sealed partial class Studio
         var fingerprint=Convert.ToHexString(Digest(new {tenant,store,member.UserProfileId,input}));
         if(prior.Entries.SingleOrDefault(e=>e.Operation==input.Operation) is {} original)
             return original.Binding==fingerprint?SourceResult.Saved:SourceResult.Conflict;
-        if(input.Revision!=row.Revision)return SourceResult.Conflict;
+        if(input.Revision!=row.Revision || order.ReturnState is "Requested" or "Approved" ||
+            (order.ReturnState=="Received" && (input.Action!="refund" || input.Cents!=prior.Captured-prior.Refunded)))
+            return SourceResult.Conflict;
         var now=InventoryNow();
         var next=IsolatedPayments.Apply(prior,order.Status,input,fingerprint,now);
         if(next==null)return SourceResult.Conflict;
         var status=next.Refunded==next.Captured && order.Status!="Delivered"?"Refunded (mock)":order.Status;
+        if(order.ReturnState=="Received")order=order with {ReturnState="Refunded"};
         RecordPayment(row,order,next,status,now);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

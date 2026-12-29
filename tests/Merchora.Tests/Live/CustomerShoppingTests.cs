@@ -33,3 +33,11 @@ public sealed class PaymentCustomerShoppingTests(LiveStack stack):IClassFixture<
     [LiveFact]
     public Task SplitPaymentAtomicityAndReconciliation()=>MerchandisingTests.VerifyPayments(stack);
 }
+
+[Collection("Owned shopping hosts")]
+[Trait("Category","Live")]
+public sealed class ReturnCustomerShoppingTests(LiveStack stack):IClassFixture<LiveStack>
+{
+    [LiveFact]
+    public Task ShipmentAndRefundRecoverOnOwnedPostgres()=>MerchandisingTests.VerifyPayments(stack,true);
+}

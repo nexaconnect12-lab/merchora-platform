@@ -14,7 +14,12 @@ public sealed partial class MerchandisingTests
     [Fact]
     public Task CapturePersistsExactSellerShares()=>VerifyPayments(null);
 
-    internal static async Task VerifyPayments(Live.LiveStack? stack)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task DeliveredReturnReconcilesRemainingBalance(bool approve)=>VerifyPayments(null,approve);
+
+    internal static async Task VerifyPayments(Live.LiveStack? stack,bool? approve=null)
     {
         using var key=RSA.Create(2048);
         await using var f=Shopping(key,stack:stack,split:true);
@@ -94,6 +99,50 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.Conflict,await Step(g,b,4,"pack"));
         Assert.Equal(HttpStatusCode.OK,await Step(f,a,4,"pack"));
         Assert.Equal(HttpStatusCode.OK,await Step(f,a,5,"ship"));
+        if(approve!=null)
+        {
+            var request=new {child=a,revision=8,confirmed=true};
+            async Task<HttpStatusCode> Return(HttpClient user)=> (await user.PostAsJsonAsync(route+"/return",request)).StatusCode;
+            Assert.Equal(HttpStatusCode.Conflict,await Return(alice));
+            Assert.Equal(HttpStatusCode.OK,await Step(f,a,6,"transit"));
+            Assert.Equal(HttpStatusCode.OK,await Step(f,a,7,"deliver"));
+            Assert.Equal(HttpStatusCode.NotFound,await Return(bob));
+            Assert.Equal(HttpStatusCode.OK,await Return(alice));
+            Assert.Equal(HttpStatusCode.OK,await Return(alice));
+            Assert.Equal(HttpStatusCode.Conflict,await Step(f,a,9,"receive-return"));
+            var refund=new SellerAdjustment(Guid.NewGuid(),a,9,"refund",17500,true);
+            Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,refund));
+            Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,refund with {Action="settle",Cents=17150}));
+            Assert.Equal(HttpStatusCode.OK,await Step(f,a,9,approve.Value?"approve-return":"decline-return"));
+            if(approve.Value)
+            {
+                Assert.Equal(HttpStatusCode.OK,await Step(f,a,10,"receive-return"));
+                refund=refund with {Revision=11};
+                Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,refund with {Cents=17501}));
+                Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,refund with {Cents=1}));
+                Assert.Equal(HttpStatusCode.OK,await f.Post(first,refund));
+                Assert.Equal(HttpStatusCode.OK,await f.Post(first,refund));
+            }
+            else Assert.Equal(HttpStatusCode.OK,await f.Post(first,refund with {Revision=10,Action="settle",Cents=17150}));
+            Assert.Equal(HttpStatusCode.OK,await Return(alice));
+            var shipment=(await alice.GetFromJsonAsync<JsonElement>(route)).GetProperty("orders")[0];
+            Assert.Equal(approve.Value?"Refunded":"Declined",shipment.GetProperty("returnState").GetString());
+            Assert.Equal("TEST-5",shipment.GetProperty("tracking").GetString());
+            Assert.Contains(shipment.GetProperty("history").EnumerateArray(),e=>e.GetProperty("status").GetString()=="In transit");
+            Assert.Equal(1,(await f.View()).Variants.Single().Available);
+            var ledger=await f.Client.GetFromJsonAsync<JsonElement>(first);
+            Assert.True(ledger.GetProperty("matched").GetBoolean());
+            Assert.Equal(0,ledger.GetProperty("pending").GetInt64());
+            Assert.Equal(approve.Value?20000:2500,ledger.GetProperty("refunded").GetInt64());
+            if(stack!=null)
+            {
+                await using var restarted=Shopping(key,stack:stack,split:true);
+                using var owner=Shopper(restarted,key,"alice");
+                var recovered=(await owner.GetFromJsonAsync<JsonElement>(route)).GetProperty("orders")[0];
+                Assert.Equal(shipment.GetRawText(),recovered.GetRawText());
+            }
+            return;
+        }
         Assert.Equal(HttpStatusCode.OK,await Step(f,a,6,"deliver"));
         var settle=new SellerAdjustment(Guid.NewGuid(),a,7,"settle",17150,true);
         Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,settle with {Cents=17151}));
