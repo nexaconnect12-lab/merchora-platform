@@ -34,3 +34,9 @@ test('open returns block settlement and received goods require the full outstand
   assert.ok(allowed(received,{...command,action:'refund',cents:125}));
   assert.ok(allowed({...row,returnState:'Declined'},command));
 });
+test('alerts accept only exact store GET and POST routes',()=>{
+  const path='/api/commerce/simulation/'+id+'/stores/'+id+'/alerts';
+  for(const method of ['GET','POST'])assert.ok(allowedApiRequest(method,path));
+  for(const method of ['PUT','DELETE'])assert.ok(!allowedApiRequest(method,path));
+  for(const suffix of ['/','?all=true','/../alerts'])assert.ok(!allowedApiRequest('POST',path+suffix));
+});

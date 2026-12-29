@@ -50,7 +50,7 @@ export function Orders({desk,send}:{desk:Desk;send:Send}){
     <p>{desk.canConfirm?'Seller and requester':'Requester'} inbox · refresh for updates. Only simulated payments and shipments.</p>
     <button className="secondary" onClick={()=>location.reload()}>Refresh updates</button>
     {!desk.orders.length && <p>No test requests yet.</p>}
-    {desk.orders.map(r=><article key={r.id}>
+    {desk.orders.map(r=><article id={'order-'+r.id} key={r.id}>
       <h3>{r.status} · {r.id.slice(0,8)}</h3>
       <p>{r.mode} · {r.address}</p>
       {r.lines.map((l,i)=><p key={i}>{l.title} {l.size} {l.color} · {l.input.quantity} × {l.input.price}</p>)}

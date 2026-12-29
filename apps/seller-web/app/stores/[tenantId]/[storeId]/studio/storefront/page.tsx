@@ -1,3 +1,4 @@
+import {Alerts,type Alert,type Ack} from './alerts';
 import {headers} from 'next/headers';
 import {Orders,type Desk} from './orders';
 import {createHash} from 'node:crypto';
@@ -45,9 +46,30 @@ export default async function Preview({params,searchParams}:{
     if(e instanceof ApiFailure && [403,404].includes(e.status)) notFound();
     return <main>Preview unavailable. Reload to try again.</main>;
   }
+  const alertPath=`/api/commerce/simulation/${tenantId}/stores/${storeId}/alerts`;
+  const csrf=desk.canConfirm?(await formContext(alertPath))?.csrf:null;
+  let feed:{notices:Alert[]}|undefined;
+  if(csrf){
+    try{feed=await sellerApi<{notices:Alert[]}>(alertPath,auth.session);}
+    catch(e){if(e instanceof ApiFailure&&e.status===401)redirect('/');}
+  }
+  async function acknowledge(input:Ack){
+    'use server';
+    const active=await formContext(alertPath);
+    const h=await headers();
+    if(!active||!csrf||!matchesToken(active.csrf,csrf)||h.get('origin')!==settings().origin||
+      h.get('sec-fetch-site')==='cross-site'||!input||!isId(input.orderId)||
+      !/^[A-F0-9]{64}$/.test(input.key)||!Number.isSafeInteger(input.revision)||input.revision<1)return 403;
+    try{
+      await sellerCommand(alertPath,active.session,'POST',{key:input.key,orderId:input.orderId,
+        revision:input.revision,storeNumber:1,confirmed:true});
+      return 200;
+    }catch(e){return e instanceof ApiFailure?e.status:503;}
+  }
   const studio=`/stores/${tenantId}/${storeId}/studio`;
   return <main><a className="text-link" href={studio+'/catalog'}>← Private catalog</a>
     <p>Private storefront preview · visible to authorized store editors only</p>
     {desk.canConfirm && <p><a className="text-link" href={studio+'/storefront/payments'}>Test payments &amp; settlements →</a></p>}
+    {feed&&<Alerts items={feed.notices} acknowledge={acknowledge}/>}
     <Window send={send} scope={createHash('sha256').update('shop/'+auth.csrf).digest('hex')} filters={{q,category,mode,sort,product}} shop={shop} studio={studio} page={page}/><Orders send={send} desk={desk}/></main>;
 }
