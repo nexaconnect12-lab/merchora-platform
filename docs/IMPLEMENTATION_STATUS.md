@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 8 · Slice 4 — Verify independent alerts and inbox recovery across browser and Android restarts
+
+Private Stage 8 in-app acceptance passed. The Seller read nine updates and received three more. Android read all twelve and retained that position after restart without clearing another order. The fixture separates Seller setup from browser activity by one rate window. Six PostgreSQL suites, 17 Flutter checks, 129 Seller web tests and six platform checks passed. Phase 9 launch remains on HOLD pending owner approvals.
+
 ## Production Integration · Stage 8 · Slice 3 — Add seller alerts with scoped acknowledgement and order history links
 
 Open the private storefront as a current approver to see per-order alerts, tracking and unread counts. Expand an alert to acknowledge only through its displayed revision. Seller actions revalidate session, origin, CSRF and store authority. Type checking and 129 Seller tests passed.

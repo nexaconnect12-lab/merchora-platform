@@ -65,6 +65,11 @@ try{
   await fixture('/delivered');
   for(let n=0;n<60 && !(await fixture()).returns;n++)await delay(300);
   await go(shop);
+  const alerts=page.getByRole('region',{name:'Seller alerts'});
+  const reference=child.slice(0,8);
+  await alerts.getByText('Return Requested · '+reference+' · 9 unread',{exact:true}).click();
+  await submit('Mark through update 9 read');
+  await expect(alerts).not.toContainText(reference);
   await step('Approve return');
   await step('Confirm returned goods received');
   await go(shop+'/payments');
@@ -73,6 +78,8 @@ try{
   await expect(order).toContainText('Refunded THB 100.00');
   await expect(order).toContainText('Pending THB 0.00');
   await expect(page.getByText('Ledger balanced')).toBeVisible();
+  await go(shop);
+  await expect(alerts).toContainText('Refund issued · '+reference+' · 3 unread');
   await fixture('/refunded');
   console.log('Seller browser confirmed full return reconciliation.');
 }finally{

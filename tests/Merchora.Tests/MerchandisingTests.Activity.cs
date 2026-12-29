@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using Merchora.Application;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -49,6 +51,16 @@ public sealed partial class MerchandisingTests
         Assert.All(await Read(buyer),n=>Assert.False(n.Seen));
         Assert.Equal(HttpStatusCode.OK,await f.Post(f.Root+"/catalog/rehearsals/decision",
             new Merchora.Application.OrderDecision(item.OrderId,1,"reserve",true)));
+        if(stack!=null)
+        {
+            using var scope=f.Factory.Services.CreateScope();
+            var db=scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var studio=Assert.IsType<Studio>(scope.ServiceProvider.GetRequiredService<IPreviewOrders>());
+            db.SavedChanges+=(_,_)=>throw new IOException("Read position uncommitted");
+            await Assert.ThrowsAsync<IOException>(()=>studio.Acknowledge(FirstShop,
+                new(CustomerAuthenticationTests.Issuer,"alice"),item.OrderId,item.Key,2,default));
+            Assert.Equal(2,(await Read(buyer)).Single(n=>n.Key==item.Key).Unread);
+        }
         (await buyer.PostAsJsonAsync(activity+"/read",ack)).EnsureSuccessStatusCode();
         var detail=await buyer.GetFromJsonAsync<OrderActivity>(activity+"/"+item.Key);
         Assert.Equal(1,detail!.Unread);
@@ -59,6 +71,30 @@ public sealed partial class MerchandisingTests
         (await buyer.PostAsJsonAsync(activity+"/read",ack)).EnsureSuccessStatusCode();
         Assert.True((await Read(buyer)).Single(n=>n.Key==item.Key).Seen);
         Assert.Equal(1,Assert.Single(await Read(f.Client,alerts)).Unread);
+        if(stack!=null)
+        {
+            await using var reopened=Shopping(key,stack:stack,split:true);
+            using var owner=Shopper(reopened,key,"alice");
+            Assert.True((await Read(owner)).Single(n=>n.Key==item.Key).Seen);
+            Assert.Equal(HttpStatusCode.Conflict,await f.Post(f.Root+"/catalog/rehearsals/decision",
+                new OrderDecision(item.OrderId,2,"decline",true)));
+            (await owner.PostAsJsonAsync(root+"/split/"+purchase.id+"/cancel",
+                new {child=item.OrderId,revision=2,confirmed=true})).EnsureSuccessStatusCode();
+            var race=await Task.WhenAll(owner.PostAsJsonAsync(activity+"/read",ack with {Revision=3}),
+                buyer.PostAsJsonAsync(activity+"/read",ack with {Revision=2}));
+            Assert.All(race,r=>r.EnsureSuccessStatusCode());
+            var after=await Read(owner);
+            Assert.True(after.Single(n=>n.Key==item.Key).Seen);
+            Assert.Equal(1,after.Single(n=>n.StoreNumber==2).Unread);
+            Assert.Equal(2,Assert.Single(await Read(f.Client,alerts)).Unread);
+            using var scope=f.Factory.Services.CreateScope();
+            var db=scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            db.StoreMembers.Single(m=>m.StoreId==FirstShop.Store).CanEditProducts=false;
+            await db.SaveChangesAsync();
+            Assert.Equal(HttpStatusCode.NotFound,(await owner.GetAsync(activity+"/"+item.Key)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,(await owner.PostAsJsonAsync(activity+"/read",ack)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,(await f.Client.GetAsync(alerts)).StatusCode);
+        }
     }
 
     private sealed record Feed(OrderActivity[] Notices);

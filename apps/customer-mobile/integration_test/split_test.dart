@@ -115,6 +115,17 @@ void main() {
     expect(find.text('After refunds  THB 100.00'), findsOneWidget);
     expect(find.text('Delivered'), findsNWidgets(2));
     expect(find.text('Confirm test payment'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tap(find.text('Inbox'));
+    if (saved.length < 2) {
+      await tap(find.text('Refund issued · 12 unread'));
+      await waitFor(find.text('Tracking · TEST-ANDROID'));
+      expect(find.text('In transit'), findsOneWidget);
+      await tap(find.text('Mark displayed updates read'));
+    }
+    await waitFor(find.text('Refund issued · 0 unread'));
+    expect(user.unread, greaterThan(0));
     await send('', saved.length == 2 ? '/recovered' : '/paid', null);
   });
 }
