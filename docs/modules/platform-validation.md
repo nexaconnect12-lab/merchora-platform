@@ -1,0 +1,22 @@
+# Production Integration · Stage 10
+
+Run `./scripts/test-integrated-platform.ps1 -Device emulator-5560` from a private Windows development checkout. Supply the serial of a fresh, booted, dedicated Android emulator without Customer installed. Use the cached dependencies and Docker prerequisites of [platform acceptance](../PLATFORM_ACCEPTANCE.md) and [joint fulfillment](fulfillment.md). Reserve ports 15884 and 15885. The script stops on failure and prints the base revision, workspace change flag and elapsed time per group. Keep logs private. A dirty run requires review of the changes before attributing it to a commit.
+
+| Group | Evidence | Limit |
+| --- | --- | --- |
+| Recovery | Local encrypted generation rotation, replica and monitoring behavior, workload thresholds | No external copy, real custodian or timed infrastructure restore |
+| Regression | Phases 1–17 inventory, release safeguards, both Flutter clients, .NET, migration drift, Seller web, standalone Studio and simulator | Inventory checks coverage records. Skipped tests remain unverified. |
+| PostgreSQL | Signed fixture buyers, isolated store grants, transaction failure, replay, activity, payment and return tests, Flutter contract exchange | In-process HTTP with owned database resources. No deployed identity or provider traffic. |
+| AndroidSeller | Flutter process restarts and Seller browser review across checkout, cancellation, payment, shipment, returns, inbox and reporting | Shared SQLite fixture and test sessions. No device or deployed PostgreSQL client claim. |
+
+## Measurement contract
+
+Two concurrent signed buyers each place four two-store orders and cancel the second child. Each cycle reads the receipt, inbox, order history and catalog before and after cancellation. The test requires 64 successful reads and 16 successful writes. A failed request aborts the run without a passing report. Request times include JSON decoding. Throughput includes two initial catalog lookups in elapsed time only. Percentiles use nearest rank. The private smoke test applies the 500 ms p95 budget to this short sample.
+
+A separate timer covers opening a fresh host and replaying the first checkout with its original ID. The surviving order must remain requested and its sibling cancelled. Starting with 12 units per store, exactly four and twelve must be available after recovery. Reopen latency excludes shutdown and database recovery. Rerun the PostgreSQL group alone with `./scripts/test-customer-shopping.ps1`. Metrics contain aggregate timings and counts only.
+
+The [release gates](../PHASE_9_CLOSEOUT.md) remain independent. Private acceptance never enables paid AI, managed scopes, provider dispatch, publication or launch.
+
+## Stage 10 · Measure split checkout and verify stock after host recovery
+
+Seven isolated PostgreSQL tests and 17 Flutter Customer checks passed. The two-buyer smoke run recorded 64 reads, 16 writes and zero errors at 60.55 requests/s. Latencies were 9.95 ms median, 133.35 ms p95 and 234.98 ms maximum. Host reopen and checkout replay took 448.12 ms. Both stock counts reconciled. Sustained capacity and disaster recovery remain unqualified. Phase 9 launch stays on HOLD.

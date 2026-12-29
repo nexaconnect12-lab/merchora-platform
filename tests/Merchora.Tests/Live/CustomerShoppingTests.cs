@@ -49,3 +49,11 @@ public sealed class ActivityCustomerShoppingTests(LiveStack stack):IClassFixture
     [LiveFact]
     public Task ActivityAcknowledgementSurvivesRollbackRestartAndRace()=>MerchandisingTests.VerifyActivity(stack);
 }
+
+[Collection("Owned shopping hosts")]
+[Trait("Category","Live")]
+public sealed class LoadCustomerShoppingTests(LiveStack stack):IClassFixture<LiveStack>
+{
+    [LiveFact]
+    public Task ConcurrentCheckoutAndCancellationRecoverAfterRestart()=>MerchandisingTests.VerifyLoad(stack);
+}

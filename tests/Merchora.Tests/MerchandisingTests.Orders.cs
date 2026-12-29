@@ -9,7 +9,7 @@ namespace Merchora.Tests;
 
 public sealed partial class MerchandisingTests
 {
-    private static async Task<PreviewRequest> PrepareRequest(Fixture f,string mode="ready-stock")
+    private static async Task<PreviewRequest> PrepareRequest(Fixture f,string mode="ready-stock",int units=3)
     {
         await f.Start();
         var price=await PriceDraft(f);
@@ -18,7 +18,7 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.OK,await f.Post(f.Draft+"/photo-approvals",new ApprovePhoto(Guid.NewGuid(),1,1,1,true)));
         Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/convert",Convert(await f.View())));
         Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/quote",new SaveQuote(price.Id,1,1,0,"store","THB","1","")));
-        Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/stock",new CountStock(price.Id,1,1,0,3,true,(await f.View()).Verification)));
+        Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/stock",new CountStock(price.Id,1,1,0,units,true,(await f.View()).Verification)));
         if(mode!="ready-stock") Assert.Equal(HttpStatusCode.OK,await f.Post(f.Draft+"/sourcing/availability",
             new SaveAvailability(price.Pin.ShopId,1,1,1,1,mode,"not-purchased","available",false,true)));
         foreach(var action in new[]{"save","submit","approve"})

@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 10 · Slice 1 — Measure split checkout and verify stock after host recovery
+
+Seven isolated PostgreSQL tests and 17 Flutter Customer checks passed. The two-buyer smoke run recorded 64 reads, 16 writes and zero errors at 60.55 requests/s. Latencies were 9.95 ms median, 133.35 ms p95 and 234.98 ms maximum. Host reopen and checkout replay took 448.12 ms. Both stock counts reconciled. Sustained capacity and disaster recovery remain unqualified. Phase 9 launch stays on HOLD.
+
 ## Production Integration · Stage 9 · Slice 4 — Reconcile the Seller dashboard against Android checkout and return activity
 
 Run ./scripts/test-android-split.ps1 on a fresh dedicated emulator with the local prerequisites. The joined Next.js, Flutter and SQLite test verified 7 and 30 daily rows at 390 px. The seller share stayed THB 100 gross as refunds rose from zero to THB 100. Net sales and pending settlement fell to zero. Reserved units fell from two to one with one still available. Use ./scripts/test-customer-shopping.ps1 for the separate PostgreSQL recovery checks. Six platform inventory checks passed. Private Stage 9 acceptance complete. Phase 9 commercial launch remains on HOLD pending owner approvals.
