@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 9 · Slice 4 — Reconcile the Seller dashboard against Android checkout and return activity
+
+Run ./scripts/test-android-split.ps1 on a fresh dedicated emulator with the local prerequisites. The joined Next.js, Flutter and SQLite test verified 7 and 30 daily rows at 390 px. The seller share stayed THB 100 gross as refunds rose from zero to THB 100. Net sales and pending settlement fell to zero. Reserved units fell from two to one with one still available. Use ./scripts/test-customer-shopping.ps1 for the separate PostgreSQL recovery checks. Six platform inventory checks passed. Private Stage 9 acceptance complete. Phase 9 commercial launch remains on HOLD pending owner approvals.
+
 ## Production Integration · Stage 9 · Slice 3 — Consolidate Seller sales trends, product rankings and inventory in a private dashboard
 
 Open Commerce dashboard from the store or private storefront. Switch between seven and thirty UTC dates and expand Daily sales report for exact values. Current fulfillment, settlement and inventory totals stay independent of the date range. The Seller web proxy accepts only GET for the two windows. Type checks and 130 web tests passed.

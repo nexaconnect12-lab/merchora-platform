@@ -85,6 +85,8 @@ public sealed partial class MerchandisingTests
             return Results.Text(await response.Content.ReadAsStringAsync(),"application/json",statusCode:(int)response.StatusCode);
         }
         var alerts=ledger.Replace("/split-payments","/alerts");
+        foreach(var days in new[]{7,30})
+            app.MapGet(ledger.Replace("split-payments","analytics/"+days),(Delegate)SellerApi);
         app.MapGet(alerts,(Delegate)SellerApi);
         app.MapPost(alerts,(Delegate)SellerApi);
         var catalog=f.Root+"/catalog/";

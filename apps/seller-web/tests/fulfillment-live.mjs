@@ -54,6 +54,29 @@ try{
     await order.locator('input[name=confirm]:visible').check();
     await submit('Confirm · '+action);
   }
+  const analytics=origin+'/stores/'+tenant+'/'+store+'/analytics';
+  async function checkDashboard(days,refund,pending,held){
+    await go(analytics+'?days='+days);
+    async function value(label,amount){
+      const term=page.locator('dt').filter({hasText:new RegExp('^'+label+'$')}).first();
+      await expect(term.locator('..').locator('dd')).toHaveText(amount);
+    }
+    await expect(page.getByRole('heading',{name:'Commerce dashboard'})).toBeVisible();
+    await value('Gross sales','THB 100.00');
+    await value('Refunds',refund);
+    await value('Net sales',pending);
+    await value('Pending settlement',pending);
+    await value('Reserved',held);
+    await value('Available','1');
+    await expect(page.getByText('Low',{exact:true})).toBeVisible();
+    await page.getByText('Daily sales report',{exact:true}).click();
+    await expect(page.locator('tbody tr')).toHaveCount(days);
+    await expect(page.locator('tbody tr').first()).toContainText(refund);
+    await expect(page.locator('body')).not.toContainText(/Demo home|TEST-ANDROID/);
+    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Dashboard overflows phone');
+    console.log('Verified '+days+' days of seller sales, refunds, pending funds and stock.');
+  }
+  await checkDashboard(7,'THB 0.00','THB 100.00','2');
   await go(shop+'/payments');
   await page.getByLabel('Refund amount (THB)').fill('25.00');
   await button('Review refund').click();
@@ -80,6 +103,7 @@ try{
   await expect(page.getByText('Ledger balanced')).toBeVisible();
   await go(shop);
   await expect(alerts).toContainText('Refund issued · '+reference+' · 3 unread');
+  await checkDashboard(30,'THB 100.00','THB 0.00','1');
   await fixture('/refunded');
   console.log('Seller browser confirmed full return reconciliation.');
 }finally{
