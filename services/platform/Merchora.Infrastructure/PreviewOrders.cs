@@ -130,7 +130,12 @@ public sealed partial class Studio : IPreviewOrders
     {
         var all=await Orders(tenant,store).AsNoTracking().ToArrayAsync(ct);
         var now=InventoryNow();
-        return all.Where(o=>o.Id!=exclude).Select(o=>Effective(o.Read(),now)).Where(r=>r.Mode=="ready-stock" &&
+        return AllocationTotals(all.Where(o=>o.Id!=exclude).Select(o=>Effective(o.Read(),now)));
+    }
+
+    private static Dictionary<(Guid Draft,Guid Variant),int> AllocationTotals(IEnumerable<PreviewReceipt> orders)
+    {
+        return orders.Where(r=>r.Mode=="ready-stock" &&
             (r.HoldUntil!=null ||
             r.Status is "Paid (mock)" or "Accepted" or "Packing" ||
              (!r.ReservedCheckout && r.Status is "Shipped" or "Delivered")))

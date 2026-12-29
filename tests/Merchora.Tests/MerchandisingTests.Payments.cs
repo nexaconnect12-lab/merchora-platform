@@ -79,6 +79,15 @@ public sealed partial class MerchandisingTests
         static string Ledger(CustomerStore shop)=>$"/api/commerce/simulation/{shop.Tenant}/stores/{shop.Store}/split-payments";
         var first=Ledger(FirstShop);
         var second=Ledger(SecondShop);
+        var analytics=first.Replace("split-payments","analytics/");
+        Assert.Equal(HttpStatusCode.NotFound,(await g.Client.GetAsync(analytics+"7")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,(await f.Client.GetAsync(analytics+"14")).StatusCode);
+        var pending=await f.Client.GetFromJsonAsync<StoreAnalytics>(analytics+"7");
+        Assert.Equal(20000,pending!.Sales.Balance.Pending);
+        Assert.Equal(2,Assert.Single(pending.Inventory).Held);
+        Assert.Equal(1,pending.Inventory.Single().Available);
+        Assert.Equal("Low",pending.Inventory.Single().Status);
+        Assert.Equal(1,pending.AwaitingDispatch);
         var partial=new SellerAdjustment(Guid.NewGuid(),a,3,"refund",2500,true);
         Assert.Equal(HttpStatusCode.NotFound,await g.Post(first,partial));
         Assert.Equal(HttpStatusCode.NotFound,await f.Post(first,partial with {Child=b}));
@@ -149,6 +158,15 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.OK,await f.Post(first,settle));
         Assert.Equal(HttpStatusCode.OK,await f.Post(first,settle));
         Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,partial with {Operation=Guid.NewGuid(),Revision=8}));
+        var report=await f.Client.GetFromJsonAsync<StoreAnalytics>(analytics+"30");
+        Assert.Equal(17500,report!.Sales.Net);
+        Assert.Equal(17150,report.Sales.Settled);
+        Assert.Equal(350,report.Sales.Fees);
+        Assert.Equal(0,report.Sales.Balance.Pending);
+        Assert.Equal(2,Assert.Single(report.Sales.Products).Units);
+        Assert.Equal(1,report.Inventory.Single().Verified);
+        Assert.Equal(0,report.Inventory.Single().Held);
+        Assert.Equal(0,report.Unsettled);
         var statement=await f.Client.GetFromJsonAsync<JsonElement>(first);
         Assert.True(statement.GetProperty("matched").GetBoolean());
         Assert.Equal(350,statement.GetProperty("fee").GetInt64());
@@ -164,6 +182,9 @@ public sealed partial class MerchandisingTests
         {
             await using var reopened=Shopping(key,stack:stack,split:true);
             reopened.Client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+            var restored=await reopened.Client.GetFromJsonAsync<StoreAnalytics>(analytics+"30");
+            Assert.Equal(report.Sales.Balance,restored!.Sales.Balance);
+            Assert.Equal(report.Inventory,restored.Inventory);
             var persisted=await reopened.Client.GetFromJsonAsync<JsonElement>(first);
             Assert.Equal(statement.GetRawText(),persisted.GetRawText());
             Assert.Equal(3,persisted.GetProperty("lines")[0].GetProperty("entries").GetArrayLength());
@@ -174,6 +195,7 @@ public sealed partial class MerchandisingTests
             var db=scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
             db.StoreMembers.Single(m=>m.StoreId==FirstShop.Store).CanApproveProducts=false;
             await db.SaveChangesAsync();
+            Assert.Equal(HttpStatusCode.NotFound,(await reopened.Client.GetAsync(analytics+"30")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound,await reopened.Post(first,settle));
             Assert.Equal(HttpStatusCode.NotFound,(await reopened.Client.GetAsync(first)).StatusCode);
         }

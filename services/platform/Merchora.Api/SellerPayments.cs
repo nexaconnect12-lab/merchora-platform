@@ -11,6 +11,14 @@ internal static partial class CustomerShopping
             .RequireAuthorization().RequireRateLimiting("api");
         bool Configured(Guid tenant,Guid store)=>shops.Any(s=>s.Tenant==tenant && s.Store==store);
 
+        app.MapGet("/api/commerce/simulation/{tenant:guid}/stores/{store:guid}/analytics/{days:int}",
+            async Task<IResult> (Guid tenant,Guid store,int days,HttpContext http,IPreviewOrders orders,CancellationToken ct)=>{
+                http.Response.Headers.CacheControl="private, no-store";
+                if(!Configured(tenant,store)||!IdentityClaims.TryRead(http.User,out var actor))return Results.NotFound();
+                var report=await ((Studio)orders).Analytics(actor,tenant,store,days,ct);
+                return report==null?Results.NotFound():Results.Ok(report);
+            }).RequireAuthorization().RequireRateLimiting("api");
+
         seller.MapPost("",async Task<IResult> (Guid tenant,Guid store,SellerAdjustment input,HttpContext http,
             IPreviewOrders orders,CancellationToken ct)=>{
             if(!Configured(tenant,store)||!IdentityClaims.TryRead(http.User,out var actor))return Results.NotFound();
