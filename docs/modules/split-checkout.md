@@ -29,3 +29,7 @@ Two API hosts retried one checkout and produced exactly two orders. Injected fai
 ## Stage 4 · Bind Flutter split carts and secure checkout recovery to the signed buyer
 
 The debug HTTPS profile allows confirmed split writes and scoped reads. Save the exact picks and checkout ID before submission. Reopen with a receipt read and require explicit action to resend. Lost responses, buyer isolation and route checks passed.
+
+## Stage 4 · Review Flutter multi-store totals and cancel individual seller orders
+
+Sign in with the isolated shopping debug profile and choose Shop multiple stores in Discover. Review a combined cart with one or more items per configured store. Confirm each cancellation separately. Reopen saved checkouts to read current seller statuses. Flutter analysis and 15 regression tests passed.

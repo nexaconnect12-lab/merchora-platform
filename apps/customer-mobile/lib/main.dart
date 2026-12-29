@@ -1,3 +1,4 @@
+import 'split_screen.dart';
 import 'profile.dart';
 import 'orders.dart';
 import 'cart.dart';
@@ -117,6 +118,15 @@ class _Home extends State<CustomerHome> {
         children: [
           Text(labels[tab], style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 16),
+          if (tab == 0 && user?.signedIn == true && user!.config.shopping)
+            FilledButton.icon(
+              icon: const Icon(Icons.storefront),
+              label: const Text('Shop multiple stores'),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => SplitScreen(user)),
+              ),
+            ),
           Visibility(
             visible: tab == 0,
             maintainState: true,
