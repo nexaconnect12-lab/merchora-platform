@@ -6,8 +6,11 @@ type Listing={channel:string;revision:number;status:string;binding:string;blocke
   preview:{title:string;description:string;photo:number;mode:string;options:{size:string;color:string;currency:string;price:string}[]}};
 type StockPin={shopId:string;linkRevision:number;availabilityRevision:number};
 type Quote={channel:string;currency:string;priceRevision:number;revision:number;rate:string;override:string;converted:string;selling:string;profit:string};
+type Movement={revision:number;at:string;actor:string;sku:string;order:string|null;action:string;
+  units:number;before:number;after:number;damageDelta:number;grade:string;note:string};
+type Lot={order:string;quantity:number;uninspected:number;pending:number;damaged:number;sameCount:boolean;canApprove:boolean};
 export type Variant={id:string;revision:number;size:string;color:string;sku:string;archived:boolean;quotes:Quote[];
-  stock:{revision:number;quantity:number;countedAt:number;dispatched?:number}|null;verifiedQuantity:number;
+  returns?:Lot[];stock:{movements?:Movement[];damaged?:number;revision:number;quantity:number;countedAt:number;dispatched?:number}|null;verifiedQuantity:number;
   allocated:number;available:number;shortage:number;
   priceCurrent:boolean;price:{revision:number;inputs:Record<string,string>;result:Record<string,string>}|null};
 export type Workspace={name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;currencies:string[];
@@ -15,7 +18,7 @@ export type Workspace={name:string;draftRevision:number;variants:Variant[];verif
   conversion:{ready:boolean;variantRevision:number;approvedPhoto:number;product:null|{id:string;name:string;revision:number;archived:boolean;
     snapshot:{draftRevision:number;variantRevision:number;approvedPhoto:number;attributes:Record<string,string>;variants:Variant[]}}};
   cost:{currency:string;cost:string;shopId:string;shopRevision:number;linkRevision:number;purchaseRevision:number}|null};
-export type Save=(action:'variant'|'stock'|'price'|'quote'|'convert'|'listing',input:object)=>Promise<number>;
+export type Save=(action:'variant'|'stock'|'returns'|'price'|'quote'|'convert'|'listing',input:object)=>Promise<number>;
 
 export function Editor({save,action,build,children,label,conflict}:{
   save:Save;action:Parameters<Save>[0];build:(data:FormData)=>object;children:ReactNode;label:string;conflict?:string;
@@ -78,13 +81,14 @@ export default function Products({view,save}:{view:Workspace;save:Save}){
       <p>Verified stock · {verified?v.verifiedQuantity:0} units</p>
       <p>Allocated · {v.allocated} · Available · {verified?v.available:0}</p>
       {(verified?v.shortage:v.allocated)>0 && <p role="alert">Shortage · {verified?v.shortage:v.allocated} units. Verify stock before fulfilment.</p>}
-      {v.stock && <p className="help">Last count · {v.stock.quantity+(v.stock.dispatched??0)} units · Dispatched since count · {v.stock.dispatched??0} · {new Date(v.stock.countedAt*1000).toISOString()}
+      {v.stock && <p className="help">Last count · {v.stock.quantity+(v.stock.dispatched??0)} units · Net dispatched since count · {v.stock.dispatched??0} · {new Date(v.stock.countedAt*1000).toISOString()}
         {v.stock.quantity>0 && (!verified||!v.verifiedQuantity)?' · Recheck and recount required':''}</p>}
+      {v.stock && <Inventory item={v} save={save} verified={verified}/>}
       {!v.archived && <details><summary>Record physical count</summary>
         <Editor action="stock" label="Save stock count" save={save} build={f=>({id:v.id,variantRevision:v.revision,
           expectedRevision:v.stock?.revision??0,pin:view.verification,quantity:Number(f.get('units')),counted:f.has('counted')})}>
           <label className="field">Units on hand<input type="number" min="0" max={verified?1000000:0} step="1" required name="units"/></label>
-          <label><input type="checkbox" required name="counted"/> I counted this exact variant. Replace its previous count.</label>
+          <label><input type="checkbox" required name="counted"/> I counted this exact variant. Only sellable units are included. Exclude damaged goods and returns awaiting restock. Replace its previous count.</label>
         </Editor>
       </details>}
       {!v.archived && <Price variant={v} view={view} save={save}/>}
@@ -221,4 +225,52 @@ function Listings({view,save}:{view:Workspace;save:Save}){
       </details>)}
     </div>
   </section>;
+}
+
+export function Inventory({item,save,verified}:{item:Variant;save:Save;verified:boolean}){
+  const stock=item.stock!;
+  return <>
+    <p>Damaged · {stock.damaged??0} units held outside sellable stock</p>
+    {item.returns?.map(lot=>{
+      function form(action:string,label:string,max:number){
+        return <details><summary>{label}</summary>
+          <Editor save={save} action="returns" label={label}
+            conflict="Check the latest count, return balance and source verification before retrying."
+            build={f=>({id:item.id,order:lot.order,variantRevision:item.revision,expectedRevision:stock.revision,
+              action,units:Number(f.get('units')),grade:f.get('grade')??'',note:String(f.get('note')).trim(),confirmed:f.has('confirmed')})}>
+            {action==='inspect' && <label className="field">Condition<select name="grade" required defaultValue="">
+              <option value="" disabled>Select grade</option><option value="like-new">Like new</option>
+              <option value="good">Good</option><option value="damaged">Damaged · quarantine</option>
+            </select></label>}
+            <label className="field">Units (up to {max})<input name="units" type="number" min={1} max={max} defaultValue={1} required/></label>
+            <label className="field">Inspection notes or reason<input name="note" maxLength={240} required/></label>
+            <label><input type="checkbox" required name="confirmed"/> {action==='reconcile'?
+              'I verified these units are already included in the sellable count. No units will be added.':
+              action==='write-off'?'I confirm permanent removal from damaged stock.':
+              action==='restock'?'I approve adding these inspected units to sellable stock.':
+              'I inspected these units and verified the grade. This does not restock them.'}</label>
+          </Editor>
+        </details>;
+      }
+      return <section key={lot.order} id={'return-'+lot.order+'-'+item.id} style={{overflowWrap:'anywhere'}}>
+        <h4>Return · {lot.order}</h4>
+        <p>{lot.quantity} received · {lot.uninspected} awaiting inspection · {lot.pending} awaiting approval · {lot.damaged} damaged</p>
+        {lot.uninspected>0 && form('inspect','Record inspection',lot.uninspected)}
+        {!lot.canApprove && (lot.pending+lot.damaged)>0 && <p>A product approver must resolve these units.</p>}
+        {lot.canApprove && lot.pending>0 && (lot.sameCount?
+          verified && !item.archived?form('restock','Approve restock',lot.pending):<p>Restore the variant and verify availability first.</p>:
+          <><p>Shipment predates the current count or movement history. Verify the physical count and correct it if needed before reconciling.</p>
+            {form('reconcile','Confirm already counted',lot.pending)}</>)}
+        {lot.canApprove && lot.damaged>0 && form('write-off','Write off damaged units',lot.damaged)}
+      </section>;
+    })}
+    <details><summary>Inventory movement history ({stock.movements?.length??0})</summary>
+      <ol style={{overflowWrap:'anywhere'}}>{stock.movements?.slice().reverse().map(m=><li key={m.revision}>
+        <strong>#{m.revision} · {m.sku} · {m.action} {m.grade} × {m.units}</strong>
+        <p>Stock {m.before} → {m.after} · Damaged change {m.damageDelta}</p>
+        {m.order && <p>Order {m.order}</p>}{m.note && <p>{m.note}</p>}
+        <small>{m.at} · Seller {m.actor}</small>
+      </li>)}</ol>
+    </details>
+  </>;
 }

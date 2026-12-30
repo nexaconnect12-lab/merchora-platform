@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 15 · Slice 1 — Inspect returns and reconcile inventory
+
+[Return inspection](modules/return-inspection.md) adds grading by quantity, approval, quarantine, write-off, recount safeguards and per-variant movement history. Passed 39 merchandising checks, 7 live PostgreSQL checks including recovery, Flutter analysis and 17 tests, Seller type checking and 130 tests, and a mobile-width Chromium component rehearsal. The opt-in Android fixture was skipped. Existing manual staging remains on its prior build. Phase 9 launch remains on HOLD pending owner approval.
+
 ## Production Integration · Stage 14 · Slice 1 — Keep private test accounts and stores across one-command local development sessions
 
 Windows manual testing now reopens dedicated Keycloak, commerce and media volumes with a Windows user-protected profile. The dedicated Android emulator and two isolated Seller web sessions verified three account bindings, two unpublished stores and four available tote drafts after restart. Web-only startup, credential lookup, Flutter analysis, 16 Flutter tests and 15 staging and platform checks passed. Verification stopped temporary services and left the local data in place. Use ./scripts/start-manual.ps1 for interactive testing. Phase 9 remains on HOLD pending owner approval.

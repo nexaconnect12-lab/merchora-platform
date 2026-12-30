@@ -5,6 +5,7 @@ namespace Merchora.Infrastructure;
 
 public sealed record InventoryMetric(string Title,string Sku,string Size,string Color,int Verified,int Held,bool Current)
 {
+    public int Damaged {get;init;}
     public int Available=>Math.Max(0,Verified-Held);
     public int Shortage=>Math.Max(0,Held-Verified);
     public string Status=>Shortage>0?"Shortage":!Current?"Verify stock":Available==0?"Out of stock":
@@ -52,7 +53,7 @@ public sealed partial class Studio
             var current=!v.Archived && v.Stock is {} count && count.VariantRevision==v.Revision &&
                 checks.TryGetValue(v.DraftId,out var c) && count.Pin==new StockPin(c.ShopId,c.Link,c.Check.Revision) &&
                 c.Check.Describe(c.Revision,c.Shop,c.Link,now.ToUnixTimeSeconds()).EligibleForInventoryReview;
-            stock.Add(new(v.Name,v.Sku,v.Size,v.Color,current?v.Stock!.Quantity:0,allocated,current));
+            stock.Add(new(v.Name,v.Sku,v.Size,v.Color,current?v.Stock!.Quantity:0,allocated,current){Damaged=v.Stock?.Damaged??0});
         }
         return new(now,sales,stock.OrderByDescending(s=>s.Shortage).ThenBy(s=>s.Available).ToArray(),
             orders.Count(o=>o.ReturnState is "Requested" or "Approved" or "Received"),

@@ -45,7 +45,13 @@ public sealed partial class Studio : IMerchandising
         var view=await LoadWorkspace(actor,tenant,store,draft,ct);
         if(view==null)return null;
         var allocated=await Allocated(tenant,store,ct,null);
+        var returns=(await Orders(tenant,store).AsNoTracking().ToArrayAsync(ct))
+            .Where(IsSplit).Select(o=>o.Read()).Where(IsReceived).ToArray();
+        var approve=await Editors(actor,tenant,store).AnyAsync(m=>m.CanApproveProducts,ct);
         return view with {Variants=view.Variants.Select(v=>v with {
+            Returns=v.Stock is {} stock ? returns.SelectMany(o=>o.Lines
+                .Where(l=>l.Input.Draft==draft && l.Input.Variant==v.Id)
+                .Select(l=>Lot(stock,o.Id,l.Input.Quantity,v.Revision,approve))).ToArray() : [],
             Allocated=allocated.GetValueOrDefault((draft,v.Id))
         }).ToArray()};
     }
@@ -79,7 +85,13 @@ public sealed partial class Studio : IMerchandising
             (row.Stock?.Revision??0)!=input.ExpectedRevision) return SourceResult.Conflict;
         var pin=Verification(await ReadAvailability(actor,tenant,store,draft,ct));
         if(input.Quantity>0 && (pin==null || input.Pin!=pin)) return SourceResult.Conflict;
-        row.Stock=new(input.ExpectedRevision+1,input.Quantity,AvailabilityTime(),row.Revision,pin);
+        var member=await Editors(actor,tenant,store).SingleAsync(ct);
+        var prior=row.Stock;
+        row.Stock=new(input.ExpectedRevision+1,input.Quantity,AvailabilityTime(),row.Revision,pin)
+        {
+            Movements=[..prior?.Movements??[],new(input.ExpectedRevision+1,InventoryNow(),member.UserProfileId,
+                row.Sku,null,"count",input.Quantity,prior?.Quantity??0,input.Quantity,0)]
+        };
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return SourceResult.Saved;

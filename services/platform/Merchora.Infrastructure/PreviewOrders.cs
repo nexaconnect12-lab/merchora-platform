@@ -159,10 +159,13 @@ public sealed partial class Studio : IPreviewOrders
                 if(!dispatch)continue;
                 if(stock.Revision==int.MaxValue)return false;
                 var row=await Options(tenant,store,group.Key).AsTracking().SingleAsync(v=>v.Id==line.Variant,ct);
-                if(row.Stock!=stock)return false;
+                if(row.Stock?.Revision!=stock.Revision)return false;
+                var member=await Editors(actor,tenant,store).SingleAsync(ct);
                 changes.Add((row,stock with {CountRevision=stock.CountRevision??stock.Revision,
                     Revision=stock.Revision+1,Quantity=stock.Quantity-line.Quantity,
-                    Dispatched=stock.Dispatched+line.Quantity}));
+                    Dispatched=stock.Dispatched+line.Quantity,
+                    Movements=[..stock.Movements,new(stock.Revision+1,InventoryNow(),member.UserProfileId,row.Sku,
+                        receipt.Id,"dispatch",line.Quantity,stock.Quantity,stock.Quantity-line.Quantity,0)]}));
             }
         }
         foreach(var (row,next) in changes)row.Stock=next;

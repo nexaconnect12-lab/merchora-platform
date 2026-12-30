@@ -7,7 +7,7 @@ export function allowedApiRequest(method: string, path: string) {
   if (method==='POST' && new RegExp(`^${drafts}/catalog/rehearsals/decision$`).test(path)) return true;
   if (method==='POST' && new RegExp(`^${drafts}/catalog/(search|batch|preview)$`).test(path)) return true;
   if (method==='GET' && new RegExp(`^${drafts}/${id}/merchandising$`).test(path)) return true;
-  if (method==='POST' && new RegExp(`^${drafts}/${id}/merchandising/(variant|stock|price|quote|convert|listing)$`).test(path)) return true;
+  if (method==='POST' && new RegExp(`^${drafts}/${id}/merchandising/(variant|stock|returns|price|quote|convert|listing)$`).test(path)) return true;
   if (method==='GET' && new RegExp(`^${drafts}/${id}/sourcing/documents$`).test(path)) return true;
   if (method==='POST' && new RegExp(`^${drafts}/${id}/sourcing/documents/archive$`).test(path)) return true;
   if ((method === 'GET' || method === 'POST') && new RegExp(`^${drafts}/${id}/sourcing(/purchase|/availability)?$`).test(path)) return true;

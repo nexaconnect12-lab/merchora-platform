@@ -72,5 +72,5 @@ export default async function Preview({params,searchParams}:{
     {desk.canConfirm && <p><a className="text-link" href={studio+'/storefront/payments'}>Test payments &amp; settlements →</a></p>}
     {desk.canConfirm&&<p><a className="text-link" href={`/stores/${tenantId}/${storeId}/analytics`}>Commerce dashboard →</a></p>}
     {feed&&<Alerts items={feed.notices} acknowledge={acknowledge}/>}
-    <Window send={send} scope={createHash('sha256').update('shop/'+auth.csrf).digest('hex')} filters={{q,category,mode,sort,product}} shop={shop} studio={studio} page={page}/><Orders send={send} desk={desk}/></main>;
+    <Window send={send} scope={createHash('sha256').update('shop/'+auth.csrf).digest('hex')} filters={{q,category,mode,sort,product}} shop={shop} studio={studio} page={page}/><Orders studio={studio} send={send} desk={desk}/></main>;
 }

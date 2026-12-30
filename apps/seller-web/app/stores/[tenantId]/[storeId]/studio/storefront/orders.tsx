@@ -3,7 +3,7 @@ import {useState} from 'react';
 import type {Line} from '../../../../../../lib/cart.ts';
 export type Receipt={splitPayment?:boolean;returnState?:string;id:string;status:string;revision:number;address:string;mode:string;mine:boolean;total:number;currency:string;
   quote:number|null;holdUntil?:string;tracking:string;history:{status:string;at:string}[];
-  lines:{title:string;size:string;color:string;input:{quantity:number;price:string}}[]};
+  lines:{title:string;size:string;color:string;input:{draft:string;variant:string;quantity:number;price:string}}[]};
 export type Desk={orders:Receipt[];canConfirm:boolean};
 export type Send=(input:object,decision?:boolean)=>Promise<number>;
 
@@ -44,7 +44,7 @@ export function Checkout({lines,send,storage,clear}:{lines:Line[];send:Send;stor
   </form>;
 }
 
-export function Orders({desk,send}:{desk:Desk;send:Send}){
+export function Orders({studio,desk,send}:{studio:string;desk:Desk;send:Send}){
   return <section className="form-panel" style={{overflowWrap:'anywhere'}}>
     <h2>Test order history</h2>
     <p>{desk.canConfirm?'Seller and requester':'Requester'} inbox · refresh for updates. Only simulated payments and shipments.</p>
@@ -58,6 +58,9 @@ export function Orders({desk,send}:{desk:Desk;send:Send}){
       <p>Subtotal · {r.currency} {r.total}</p>
       {r.quote!==null && <p>Final quote · {r.currency} {r.quote}</p>}
       <p>Payment · {r.status==='Refunded (mock)'?'Refunded (mock)':r.history.some(h=>h.status==='Paid (mock)')?'Paid (mock)':'Unpaid'}</p>
+      {['Received','Refunded'].includes(r.returnState??'') && r.lines.map(l=>
+        <p key={l.input.variant}><a className="text-link" href={studio+'/products?draft='+l.input.draft+'#return-'+r.id+'-'+l.input.variant}>
+          Inspect return · {l.title} {l.size} {l.color} →</a></p>)}
       {r.returnState && <p>Return · {r.returnState}{r.returnState==='Received'?' · Refund the remaining balance from Test payments and settlements. Keep goods aside for inspection.':''}</p>}
       {r.tracking && <p>Test tracking · {r.tracking}</p>}
       <details><summary>Activity ({r.history.length})</summary>

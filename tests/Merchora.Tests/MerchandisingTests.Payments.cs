@@ -19,7 +19,10 @@ public sealed partial class MerchandisingTests
     [InlineData(false)]
     public Task DeliveredReturnReconcilesRemainingBalance(bool approve)=>VerifyPayments(null,approve);
 
-    internal static async Task VerifyPayments(Live.LiveStack? stack,bool? approve=null)
+    [Fact]
+    public Task RecountBlocksAutomaticRestock()=>VerifyPayments(null,true,true);
+
+    internal static async Task VerifyPayments(Live.LiveStack? stack,bool? approve=null,bool recount=false)
     {
         using var key=RSA.Create(2048);
         await using var f=Shopping(key,stack:stack,split:true);
@@ -125,12 +128,25 @@ public sealed partial class MerchandisingTests
             Assert.Equal(HttpStatusCode.OK,await Step(f,a,9,approve.Value?"approve-return":"decline-return"));
             if(approve.Value)
             {
+                var inspect=new ReturnAction(left.Lines[0].Variant,a,1,1,2,"inspect",1,"good","Checked seams",true);
+                Assert.Equal(HttpStatusCode.Conflict,await f.Post(f.Path+"/returns",inspect));
                 Assert.Equal(HttpStatusCode.OK,await Step(f,a,10,"receive-return"));
                 refund=refund with {Revision=11};
                 Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,refund with {Cents=17501}));
                 Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,refund with {Cents=1}));
                 Assert.Equal(HttpStatusCode.OK,await f.Post(first,refund));
                 Assert.Equal(HttpStatusCode.OK,await f.Post(first,refund));
+                if(recount)
+                {
+                    var pin=(await f.View()).Verification;
+                    Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/returns",inspect with {Units=2}));
+                    Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/stock",new CountStock(inspect.Id,1,1,3,3,true,pin)));
+                    var approveCount=inspect with {Action="restock",Grade="",Units=2,ExpectedRevision=4};
+                    Assert.Equal(HttpStatusCode.Conflict,await f.Post(f.Path+"/returns",approveCount));
+                    Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/returns",approveCount with {Action="reconcile",Note="Included in physical count"}));
+                    Assert.Equal(0,(await f.View()).Variants.Single().Returns.Single().Pending);
+                }
+                else await CheckInspection(f,g,inspect);
             }
             else Assert.Equal(HttpStatusCode.OK,await f.Post(first,refund with {Revision=10,Action="settle",Cents=17150}));
             Assert.Equal(HttpStatusCode.OK,await Return(alice));
@@ -138,7 +154,7 @@ public sealed partial class MerchandisingTests
             Assert.Equal(approve.Value?"Refunded":"Declined",shipment.GetProperty("returnState").GetString());
             Assert.Equal("TEST-5",shipment.GetProperty("tracking").GetString());
             Assert.Contains(shipment.GetProperty("history").EnumerateArray(),e=>e.GetProperty("status").GetString()=="In transit");
-            Assert.Equal(1,(await f.View()).Variants.Single().Available);
+            Assert.Equal(recount?3:approve.Value?2:1,(await f.View()).Variants.Single().Available);
             var ledger=await f.Client.GetFromJsonAsync<JsonElement>(first);
             Assert.True(ledger.GetProperty("matched").GetBoolean());
             Assert.Equal(0,ledger.GetProperty("pending").GetInt64());
@@ -148,6 +164,12 @@ public sealed partial class MerchandisingTests
                 await using var restarted=Shopping(key,stack:stack,split:true);
                 using var owner=Shopper(restarted,key,"alice");
                 var recovered=(await owner.GetFromJsonAsync<JsonElement>(route)).GetProperty("orders")[0];
+                if(approve.Value)
+                {
+                    restarted.Client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+                    var persisted=await restarted.Client.GetFromJsonAsync<MerchandisingView>(f.Path);
+                    Assert.Equal(7,persisted!.Variants.Single().Stock!.Movements.Length);
+                }
                 Assert.Equal(shipment.GetRawText(),recovered.GetRawText());
             }
             return;
@@ -199,5 +221,53 @@ public sealed partial class MerchandisingTests
             Assert.Equal(HttpStatusCode.NotFound,await reopened.Post(first,settle));
             Assert.Equal(HttpStatusCode.NotFound,(await reopened.Client.GetAsync(first)).StatusCode);
         }
+    }
+
+    private static async Task CheckInspection(Fixture f,Fixture other,ReturnAction inspect)
+    {
+        Task<HttpStatusCode> Save(ReturnAction action)=>f.Post(f.Path+"/returns",action);
+        async Task<SourceResult> Execute(ReturnAction action)
+        {
+            using var scope=f.Factory.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<IMerchandising>().InspectReturn(
+                FirstShop.Sponsor,FirstShop.Tenant,FirstShop.Store,f.Id,action,default);
+        }
+        async Task<VariantInfo> ReadVariant()
+        {
+            using var scope=f.Factory.Services.CreateScope();
+            var view=await scope.ServiceProvider.GetRequiredService<IMerchandising>().Workspace(
+                FirstShop.Sponsor,FirstShop.Tenant,FirstShop.Store,f.Id,default);
+            return view!.Variants.Single();
+        }
+        async Task<InventoryItem> Stock()=>(await ReadVariant()).Stock!;
+        var approve=inspect with {Action="restock",Grade="",Note="Approved for sale"};
+        Assert.Equal(HttpStatusCode.NotFound,await other.Post(other.Path+"/returns",inspect));
+        Assert.Equal(HttpStatusCode.BadRequest,await Save(inspect with {Confirmed=false}));
+        Assert.False((inspect with {Grade="unknown"}).Valid());
+        Assert.Equal(SourceResult.Conflict,await Execute(approve));
+        Assert.Equal(HttpStatusCode.OK,await Save(inspect));
+        Assert.Equal(SourceResult.Conflict,await Execute(inspect));
+        Assert.Equal(HttpStatusCode.OK,await Save(inspect with {ExpectedRevision=3,Grade="damaged",Note="Torn"}));
+        var lot=Assert.Single((await ReadVariant()).Returns);
+        Assert.Equal((0,1,1,true),(lot.Uninspected,lot.Pending,lot.Damaged,lot.SameCount));
+        Assert.Equal(1,(await Stock()).Quantity);
+        Assert.Equal(SourceResult.Conflict,await Execute(approve with {ExpectedRevision=4,Units=2}));
+        approve=approve with {ExpectedRevision=4};
+        Assert.Equal(HttpStatusCode.OK,await Save(approve));
+        Assert.Equal(SourceResult.Conflict,await Execute(approve));
+        Assert.Equal(SourceResult.Conflict,await Execute(approve with {ExpectedRevision=5}));
+        var stock=await Stock();
+        Assert.Equal((2,1,1),(stock.Quantity,stock.Damaged,stock.Dispatched));
+        Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/stock",new CountStock(inspect.Id,1,1,5,2,true,stock.Pin)));
+        var counted=await ReadVariant();
+        Assert.False(counted.Returns.Single().SameCount);
+        Assert.Equal(1,counted.Stock!.Damaged);
+        var dispose=approve with {ExpectedRevision=6,Action="write-off",Note="Disposed"};
+        Assert.Equal(SourceResult.Saved,await Execute(dispose));
+        Assert.Equal(SourceResult.Conflict,await Execute(dispose with {ExpectedRevision=7}));
+        stock=await Stock();
+        Assert.Equal((2,0),(stock.Quantity,stock.Damaged));
+        Assert.Equal(["count","dispatch","inspect","inspect","restock","count","write-off"],stock.Movements.Select(m=>m.Action));
+        Assert.All(stock.Movements,m=>Assert.NotEqual(Guid.Empty,m.Actor));
     }
 }
