@@ -15,7 +15,7 @@ export const {chromium}=createRequire(resolve('apps/seller-web/package.json'))('
 export const origin='https://127.0.0.1:15886';
 export const pin=cert=>createHash('sha256').update(new X509Certificate(cert).publicKey.export({type:'spki',format:'der'})).digest('base64');
 
-export async function sellerWeb(stack,clientSecret,user,edgePin,action){
+export async function sellerWeb(stack,clientSecret,user,edgePin,action,manual=false){
   const dir=mkdtempSync(join(tmpdir(),'merchora-web-'));
   const key=join(dir,'key.pem'),cert=join(dir,'cert.pem'),ca=join(dir,'ca.pem');
   let web,browser,front;
@@ -51,21 +51,29 @@ export async function sellerWeb(stack,clientSecret,user,edgePin,action){
         SELLER_OIDC_CLIENT_ID:'merchora-seller-web',SELLER_OIDC_CLIENT_SECRET:clientSecret,
         SELLER_SESSION_DATABASE:join(dir,'session.sqlite'),SELLER_SESSION_KEY:randomBytes(32).toString('hex')}});
     await until('Seller web',async()=>web.exitCode===null && (await fetch('http://127.0.0.1:15885/health')).ok);
-    browser=await chromium.launch({args:['--host-resolver-rules=MAP '+domain+' 127.0.0.1',
+    browser=await chromium.launch({headless:!manual,args:['--host-resolver-rules=MAP '+domain+' 127.0.0.1',
       '--ignore-certificate-errors-spki-list='+edgePin+','+pin(readFileSync(cert)),'--no-proxy-server']});
-    const page=await browser.newPage({viewport:{width:390,height:844}});
-    page.setDefaultTimeout(15000);
-    await page.goto(origin);
-    await page.getByRole('button',{name:/Sign in to your workspace/}).click();
-    await page.locator('#username').waitFor();
-    verify(page.url().startsWith(stack.issuer+'seller/'),'Unexpected Seller issuer');
-    await page.locator('#username').fill(user.username);
-    await page.locator('#password').fill(user.credentials[0].value);
-    await page.locator('#kc-login').click();
-    await page.waitForURL(origin+'/dashboard');
-    verify((await page.context().cookies(origin)).some(c=>c.name==='__Host-merchora-seller'&&c.secure&&c.httpOnly),'Missing secure session');
-    console.log('Seller web Keycloak callback and HTTPS session passed');
-    await action(page);
+    const userList=user;
+    async function signIn(user){
+      const page=await browser.newPage({viewport:Array.isArray(userList)?null:{width:390,height:844}});
+      page.setDefaultTimeout(15000);
+      await page.goto(origin);
+      await page.getByRole('button',{name:/Sign in to your workspace/}).click();
+      await page.locator('#username').waitFor();
+      verify(page.url().startsWith(stack.issuer+'seller/'),'Unexpected Seller issuer');
+      await page.locator('#username').fill(user.username);
+      await page.locator('#password').fill(user.credentials[0].value);
+      await page.locator('#kc-login').click();
+      await page.waitForURL(origin+'/dashboard');
+      verify((await page.context().cookies(origin)).some(c=>c.name==='__Host-merchora-seller'&&c.secure&&c.httpOnly),'Missing secure session');
+      console.log('Seller web Keycloak callback and HTTPS session passed');
+      return page;
+    }
+    if(Array.isArray(userList)){
+      const pages=[];
+      for(const account of userList)pages.push(await signIn(account));
+      await action(pages,browser);
+    }else await action(await signIn(user));
   }finally{
     await browser?.close();
     front?.closeAllConnections();

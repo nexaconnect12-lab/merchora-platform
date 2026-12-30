@@ -20,11 +20,20 @@ async function wait(name){
   }
   throw Error('Android timeout '+name);
 }
-async function login(user,issuer,port){
+async function login(user,issuer,port,manual=false){
   await until('Chrome CDP',async()=> (await fetch('http://127.0.0.1:'+port+'/json/version')).ok);
-  const browser=await chromium.connectOverCDP('http://127.0.0.1:'+port);
+  let browser;
+  for(let i=0;i<6;i++){
+    if(manual && state()==='catalog')return;
+    try{
+      browser=await chromium.connectOverCDP('http://127.0.0.1:'+port,{timeout:5000});
+      break;
+    }catch{await delay(500);}
+  }
+  verify(browser,'Android Chrome debugging connection unavailable');
   try{
     for(let i=0;i<90;i++){
+      if(manual && state()==='catalog')return;
       for(const page of browser.contexts().flatMap(c=>c.pages())){
         if(!page.url().startsWith(issuer+'/')||!await page.locator('#username').isVisible())continue;
         const query=new URL(page.url()).searchParams;
@@ -42,20 +51,25 @@ async function login(user,issuer,port){
   }finally{await browser.close();}
 }
 
-export async function android(stack,user,edgePin,action){
-  verify(/^emulator-\d+$/.test(device)&&/^MerchoraFull[A-Za-z0-9]+$/.test(adb('emu','avd','name').split(/\s/)[0])
+export async function android(stack,user,edgePin,action,manual=null){
+  const expected=manual?/^MerchoraManual14$/:/^MerchoraFull[A-Za-z0-9]+$/;
+  verify(/^emulator-\d+$/.test(device)&&expected.test(adb('emu','avd','name').split(/\s/)[0])
     && shell('getprop','ro.kernel.qemu')==='1'&&shell('getprop','sys.boot_completed')==='1','Dedicated MerchoraFull AVD required');
-  verify(!shell('pm','list','packages',pkg)&&!adb('reverse','--list').includes('tcp:18443'),'Use an empty staging emulator');
+  verify((manual||!shell('pm','list','packages',pkg))&&!adb('reverse','--list').includes('tcp:18443'),'Use an empty staging emulator');
   verify(!shell('if [ -e /data/local/tmp/chrome-command-line ]; then echo present; fi') &&
     ['null',''].includes(shell('settings','get','global','debug_app')),'Existing Chrome debug state');
   let installed=false,mapped=false,debug=false,port;
   try{
-    verify(adb('install','-t','apps/customer-mobile/build/app/outputs/flutter-apk/app-debug.apk').includes('Success'),'APK installation');
+    verify(adb('install','-t',...(manual?['-r']:[]),manual?'.artifacts/manual/customer.apk':'apps/customer-mobile/build/app/outputs/flutter-apk/app-debug.apk').includes('Success'),'APK installation');
     installed=true;
+    if(manual){
+      shell('run-as',pkg,'rm','-f','cache/state','cache/manual-verify');
+      if(manual.verify)write('manual-verify','1');
+    }
     write('stage.crt',stack.ca+'\n');
     adb('reverse','tcp:18443','tcp:'+stack.port);
     mapped=true;
-    port=adb('forward','tcp:0','localabstract:chrome_devtools_remote');
+    if(!manual||manual.verify)port=adb('forward','tcp:0','localabstract:chrome_devtools_remote');
     shell('am','force-stop',chrome);
     shell('am','set-debug-app','--persistent',chrome);
     debug=true;
@@ -63,12 +77,14 @@ export async function android(stack,user,edgePin,action){
     shell('am','start','-a','android.intent.action.VIEW','-d','about:blank',chrome);
     await delay(3000);
     start();
-    await login(user,stack.issuer+'customer',port);
+    if(manual?.verify)await delay(5000);
+    if(!manual||manual.verify&&state()!=='catalog')await login(user,stack.issuer+'customer',port,!!manual);
+    if(manual?.verify)await wait('catalog');
     await action({wait,start,pause,done:name=>write(name+'.done','ok')});
   }finally{
     const errors=[];
     for(const clean of [()=>port&&adb('forward','--remove','tcp:'+port),()=>mapped&&adb('reverse','--remove','tcp:18443'),
-      ()=>installed&&adb('uninstall',pkg),()=>debug&&shell('am','force-stop',chrome),()=>debug&&shell('am','clear-debug-app'),
+      ()=>installed&&(manual?pause():adb('uninstall',pkg)),()=>installed&&manual&&shell('run-as',pkg,'rm','-f','cache/manual-verify'),()=>debug&&shell('am','force-stop',chrome),()=>debug&&shell('am','clear-debug-app'),
       ()=>debug&&shell('rm','-f','/data/local/tmp/chrome-command-line')]){
       try{clean();}catch{errors.push('cleanup');}
     }

@@ -91,8 +91,19 @@ class StageIdentity extends HttpOverrides implements IdentityProvider {
   }
 
   @override
-  Future<void> signOut() async =>
-      throw UnsupportedError('Use Keycloak logout rehearsal');
+  Future<void> signOut() async {
+    await const FlutterAppAuth().endSession(
+      EndSessionRequest(
+        serviceConfiguration: const AuthorizationServiceConfiguration(
+          authorizationEndpoint: '$oidc/auth',
+          tokenEndpoint: '$oidc/token',
+          endSessionEndpoint: '$oidc/logout',
+        ),
+        postLogoutRedirectUrl: AppConfig.logoutRedirect,
+        additionalParameters: {'client_id': AppConfig.clientId},
+      ),
+    );
+  }
 
   Future<void> signal(String phase) async {
     final name = phase.substring(1);

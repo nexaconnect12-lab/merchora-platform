@@ -2,17 +2,17 @@ import {randomUUID} from 'node:crypto';
 import {deploy,cleanup,secret,sql} from './stack.mjs';
 import {profile,login,verify} from './identity.mjs';
 
-export async function product(call,root){
+export async function product(call,root,sample={}){
   const draft=root+'/'+randomUUID(),path=draft+'/merchandising',source=draft+'/sourcing';
   const post=(suffix,input)=>call(path+suffix,input);
   const base={draftRevision:1,expectedRevision:0};
   const id=randomUUID(),shopId=randomUUID();
-  await call(draft,{expectedRevision:0,name:'Canvas bag',confirmName:true,
-    capture:Buffer.alloc(256*256*3).toString('base64'),
-    changes:Object.entries({sellerSku:'BAG',category:'Bag',brand:'Demo',model:'M1',description:'Cotton'})
+  await call(draft,{expectedRevision:0,name:sample.name??'Canvas bag',confirmName:true,
+    capture:(sample.capture??Buffer.alloc(256*256*3)).toString('base64'),
+    changes:Object.entries({sellerSku:sample.sku??'BAG',category:'Bag',brand:sample.brand??'Demo',model:'M1',description:'Cotton'})
       .map(([field,value])=>({field,value,confirm:true}))},'PUT');
-  await post('/variant',{...base,id,size:'M',color:'Navy',sku:'NV-M',archived:false});
-  await call(source+'/shops',{id:shopId,expectedRevision:0,name:'Shop',branch:'',country:'TH',currency:'THB'});
+  await post('/variant',{...base,id,size:'M',color:sample.color??'Navy',sku:sample.sku?sample.sku+'-M':'NV-M',archived:false});
+  await call(source+'/shops',{id:shopId,expectedRevision:0,name:sample.sku??'Shop',branch:'',country:'TH',currency:'THB'});
   const shop={...base,shopId,shopRevision:1};
   await call(source,{...shop,supplierReference:'',notes:''});
   await call(source+'/availability',{...shop,sourceRevision:1,mode:'ready-stock',purchaseStatus:'purchased',
@@ -26,11 +26,11 @@ export async function product(call,root){
   const {variantRevision,approvedPhoto}=(await call(path)).conversion;
   await post('/convert',{...base,variantRevision,approvedPhoto,confirmed:true});
   await post('/quote',{...base,id,priceRevision:1,channel:'store',currency:'THB',rate:'1',override:''});
-  await post('/stock',{...base,id,variantRevision:1,quantity:3,counted:true,pin:(await call(path)).verification});
+  await post('/stock',{...base,id,variantRevision:1,quantity:sample.quantity??3,counted:true,pin:(await call(path)).verification});
   for(const action of ['save','submit','approve']){
     const {revision,binding}=(await call(path)).listings.channels.find(c=>c.channel==='store');
     await post('/listing',{draftRevision:1,productRevision:1,channel:'store',expectedRevision:revision,
-      binding,action,title:'Bag',description:'Cotton',confirmed:true});
+      binding,action,title:sample.name??'Bag',description:'Cotton',confirmed:true});
   }
   return path;
 }

@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 const root=resolve('.artifacts/operations/backups');
 const pattern=/^stage-\d{13}-[0-9a-f-]{36}\.mcb$/;
 const limit=192*1024*1024;
-function wrap(bytes,opening=false){
+export function wrap(bytes,opening=false){
   if(process.platform!=='win32')throw Error('Windows user protection required');
   const op=opening?'Unprotect':'Protect';
   const result=spawnSync('pwsh',['-NoProfile','-NonInteractive','-Command',`

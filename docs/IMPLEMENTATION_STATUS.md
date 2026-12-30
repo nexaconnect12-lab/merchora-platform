@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 14 · Slice 1 — Keep private test accounts and stores across one-command local development sessions
+
+Windows manual testing now reopens dedicated Keycloak, commerce and media volumes with a Windows user-protected profile. The dedicated Android emulator and two isolated Seller web sessions verified three account bindings, two unpublished stores and four available tote drafts after restart. Web-only startup, credential lookup, Flutter analysis, 16 Flutter tests and 15 staging and platform checks passed. Verification stopped temporary services and left the local data in place. Use ./scripts/start-manual.ps1 for interactive testing. Phase 9 remains on HOLD pending owner approval.
+
 ## Production Integration · Stage 13 · Slice 1 — Exercise Android AppAuth and Seller web across private multi-store HTTPS staging
 
 The private application run passed Android Keycloak callback, Seller web login, two-store checkout, cancellation, simulated payment, shipping, return, refund, inbox, dashboard and restart checks. Four orders and both ledgers reconciled. The Stage 11 and 12 regressions, 16 Flutter tests, 130 Seller web tests and 13 platform and staging checks passed. The Stage 11 debug emulator rerun reported cold starts of 5.70, 6.44 and 2.67 seconds. Device performance remains unqualified. The disposable AVD and staging resources were removed. Phase 9 launch stays on HOLD pending owner approval.

@@ -1,23 +1,16 @@
 import {randomUUID} from 'node:crypto';
 import {deploy,cleanup,secret,sql} from './stack.mjs';
-import {profile,login,verify} from './identity.mjs';
+import {login,verify} from './identity.mjs';
 import {product} from './unified.mjs';
 import {sellerWeb,origin,pin} from './apps-web.mjs';
 import {android} from './apps-android.mjs';
 import {fulfillment} from '../../apps/seller-web/tests/fulfillment-steps.mjs';
 
+import {appRealms} from './app-realms.mjs';
+
 async function run(){
   const sessions={seller:secret(),customer:secret(),web:secret()};
-  const [seller,customer]=['seller','customer'].map(role=>{
-    const realm=profile(role);
-    realm.accessTokenLifespan=600;
-    realm.clients.push({clientId:role==='seller'?'merchora-api':'merchora-customer-api',
-      protocol:'openid-connect',secret:sessions[role],publicClient:false,standardFlowEnabled:false,
-      implicitFlowEnabled:false,directAccessGrantsEnabled:false,serviceAccountsEnabled:false});
-    return realm;
-  });
-  seller.clients.push({...seller.clients[0],clientId:'merchora-seller-web',publicClient:false,
-    secret:sessions.web,redirectUris:[origin+'/auth/callback'],attributes:{'pkce.code.challenge.method':'S256'}});
+  const [seller,customer]=appRealms(sessions);
   const stack=await deploy([seller,customer],sessions);
   const edgePin=pin((await stack.http('/health/ready')).cert.raw);
   async function setup(index){

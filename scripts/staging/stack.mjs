@@ -11,6 +11,7 @@ const runtime='mcr.microsoft.com/dotnet/aspnet:10.0';
 const owner='merchora-stage-'+secret().slice(0,12);
 const label='merchora.stage';
 const containers=[];
+const durable=new Set();
 const network=owner+'-internal';
 let created=false;
 
@@ -26,6 +27,7 @@ export function start(name,image,args=[],options=[],environment={}){
     '--security-opt','no-new-privileges','--pids-limit','512','--network',network,'--network-alias',name,...options,...Object.keys(environment).flatMap(k=>['-e',k]),image,...args],undefined,environment);
   if(!/^[0-9a-f]{64}$/.test(id))throw Error('Container ID unavailable');
   containers.push(id);
+  if(options.some(value=>value.startsWith('type=volume,source=merchora-manual-')))durable.add(id);
   return id;
 }
 export async function until(name,probe){
@@ -40,8 +42,8 @@ export function sql(id,statement,database='merchora'){
   return docker(['exec','-i',id,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d',database],statement);
 }
 
-export async function database(name){
-  const id=start(name,'postgres:17-alpine',[],[],{POSTGRES_DB:'merchora',POSTGRES_PASSWORD:secret()});
+export async function database(name,mount=[]){
+  const id=start(name,'postgres:17-alpine',[],mount,{POSTGRES_DB:'merchora',POSTGRES_PASSWORD:secret()});
   await until(name,()=>docker(['exec',id,'pg_isready','-h','127.0.0.1','-U','postgres']).includes('accepting'));
   return id;
 }
@@ -98,11 +100,13 @@ export function transport(port,ca){
   });
  }
 
-export async function deploy(realms,sessions=null){
+export async function deploy(realms,sessions=null,local=null){
   networkStart();
-  const realmPassword=secret();
+  const mount=name=>local?local.mount(name):[];
+  const realmPassword=local?.realmPassword??secret();
   async function identityDb(host){
-    const id=await database(host);
+    const id=await database(host,mount(host));
+    if(local?.ready)return id;
     sql(id,`CREATE ROLE realm_service LOGIN PASSWORD '${realmPassword}';
       ALTER DATABASE merchora OWNER TO realm_service;`);
     return id;
@@ -114,7 +118,7 @@ export async function deploy(realms,sessions=null){
   const kc=start('identity',image,
     ['-c','mkdir -p /opt/keycloak/data/import; until test -f /tmp/ready; do sleep 1; done; exec /opt/keycloak/bin/kc.sh start-dev --import-realm --proxy-headers=xforwarded --hostname=https://'+domain],
     ['--entrypoint','/bin/bash'],identitySettings('realm-db'));
-  for(const realm of realms)docker(['exec','-i',kc,'/bin/bash','-c',
+  if(!local?.ready)for(const realm of realms)docker(['exec','-i',kc,'/bin/bash','-c',
     'cat > /opt/keycloak/data/import/'+realm.realm+'-realm.json'],JSON.stringify(realm));
   docker(['exec',kc,'touch','/tmp/ready']);
   const proxy=start('edge','caddy:2.11.9-alpine',['-c','until test -f /tmp/config; do sleep 1; done; exec caddy run --config /tmp/config --adapter caddyfile'],
@@ -125,9 +129,9 @@ export async function deploy(realms,sessions=null){
   if(!port)throw Error('Expected loopback HTTPS');
   let ca;
   await until('Private CA',()=>ca=docker(['exec',proxy,'cat','/data/caddy/pki/authorities/local/root.crt']));
-  const db=await database('db');
-  sql(db,readFileSync('.artifacts/staging/schema.sql'));
-  console.log('Isolated schema migrated');
+  const db=await database('db',mount('db'));
+  if(!local?.ready)sql(db,readFileSync('.artifacts/staging/schema.sql'));
+  console.log(local?.ready?'Retained schema reopened':'Isolated schema migrated');
   const http=transport(port,ca);
   const issuer='https://'+domain+'/realms/';
   const provision=id=>docker(['exec','-i',id,'sh','-c','cat >/tmp/stage.crt && touch /tmp/ready'],ca+'\n');
@@ -143,18 +147,18 @@ export async function deploy(realms,sessions=null){
     provision(id);
     return id;
   };
-  const password=secret();
+  const password=local?.apiPassword??secret();
   const grant=id=>sql(id,`CREATE ROLE staging_api LOGIN PASSWORD '${password}';
     GRANT SELECT ON "__EFMigrationsHistory","UserProfiles","SellerProfiles","Tenants","TenantMembers","Stores",
       "StoreMembers","StoreMemberships","StoreConfigurations","StudioDrafts","StudioFacts","StudioEvidence",
       "StudioBlocks","StudioAngles","StudioReceipts","StudioOriginals","CommercialEvents" TO staging_api;
     GRANT INSERT,UPDATE ON "UserProfiles","SellerProfiles","Tenants","TenantMembers","Stores","StoreMembers","StudioDrafts","StudioFacts","StudioOriginals" TO staging_api;
     GRANT INSERT ON "StudioEvidence","CommercialEvents" TO staging_api;`);
-  grant(db);
+  if(!local?.ready)grant(db);
   const storage={};
   for(const name of ['objects','copy']){
-    const user=secret().slice(0,18),key=secret();
-    start(name,'minio/minio:RELEASE.2025-07-23T15-54-02Z',['server','/data'],['--tmpfs','/data:rw,size=96m'],
+    const user=local?.mediaUser??secret().slice(0,18),key=local?.mediaKey??secret();
+    start(name,'minio/minio:RELEASE.2025-07-23T15-54-02Z',['server','/data'],local&&name==='objects'?mount(name):['--tmpfs','/data:rw,size=96m'],
       {MINIO_ROOT_USER:user,MINIO_ROOT_PASSWORD:key});
     const mc=(args,input)=>docker(['run','--rm','-i','--pull=never','--network',network,'-e','MC_HOST_private',
       'minio/mc:RELEASE.2025-07-21T05-28-08Z',...args],input,
@@ -163,10 +167,11 @@ export async function deploy(realms,sessions=null){
     storage[name]={mc,config:{StudioStorage__Endpoint:'https://'+(name==='copy'?'copy.':'media.')+domain,
       StudioStorage__Bucket:'originals',StudioStorage__AccessKey:user,StudioStorage__SecretKey:key}};
   }
-  if(sessions)sql(db,`GRANT SELECT,INSERT,UPDATE ON "PhotoVersions","PhotoApprovals","SourceShops","DraftSources",
+  if(sessions&&!local?.ready)sql(db,`GRANT SELECT,INSERT,UPDATE ON "PhotoVersions","PhotoApprovals","SourceShops","DraftSources",
     "PurchaseCosts","SourcingAvailability","ProductVariants","CatalogProducts","PreviewOrders" TO staging_api;
     GRANT SELECT ON "SourceDocuments","OrderActivityReads" TO staging_api;`);
-  if(sessions?.web)sql(db,'GRANT INSERT,UPDATE ON "OrderActivityReads" TO staging_api;');
+  if(sessions?.web&&!local?.ready)sql(db,'GRANT INSERT,UPDATE ON "OrderActivityReads" TO staging_api;');
+  if(local&&!local.ready)sql(db,'GRANT INSERT,UPDATE ON "StudioBlocks","StudioAngles","SourceDocuments" TO staging_api;');
   const online=role=>sessions?{StagingSessions__Mode:'Online',StagingSessions__Purpose:role,
     StagingSessions__Secret:sessions[role],...(sessions.web&&role==='seller'?{StagingSessions__Web:'Enabled'}:{})}:{};
   const launchApi=(name,host,settings={})=>launch(name,'Merchora.Api',{
@@ -246,6 +251,7 @@ export function cleanup(){
   for(const id of containers.reverse()){
     try{
       if(docker(['inspect','--format','{{index .Config.Labels "merchora.stage"}}',id])!==owner)throw Error();
+      if(durable.has(id))docker(['stop','--time','30',id]);
       docker(['rm','-fv',id]);
     }catch{failed.push(id.slice(0,12));}
   }
