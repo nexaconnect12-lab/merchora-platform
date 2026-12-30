@@ -22,13 +22,16 @@ public sealed partial class MerchandisingTests
     [Fact]
     public Task RecountBlocksAutomaticRestock()=>VerifyPayments(null,true,true);
 
-    internal static async Task VerifyPayments(Live.LiveStack? stack,bool? approve=null,bool recount=false)
+    [Fact]
+    public Task ApprovedRestockReopensSoldOutCustomerOffer()=>VerifyPayments(null,true,sellOut:true);
+
+    internal static async Task VerifyPayments(Live.LiveStack? stack,bool? approve=null,bool recount=false,bool sellOut=false)
     {
         using var key=RSA.Create(2048);
         await using var f=Shopping(key,stack:stack,split:true);
         await SeedSecond(f);
         await using var g=new Fixture(f.Factory,SecondShop);
-        var left=await PrepareRequest(f);
+        var left=await PrepareRequest(f,units:sellOut?2:3);
         var right=(await PrepareRequest(g)) with {Id=left.Id};
         right=right with {Lines=[right.Lines[0] with {Quantity=1}]};
         IdentityKey buyer=new(CustomerAuthenticationTests.Issuer,"alice");
@@ -88,8 +91,8 @@ public sealed partial class MerchandisingTests
         var pending=await f.Client.GetFromJsonAsync<StoreAnalytics>(analytics+"7");
         Assert.Equal(20000,pending!.Sales.Balance.Pending);
         Assert.Equal(2,Assert.Single(pending.Inventory).Held);
-        Assert.Equal(1,pending.Inventory.Single().Available);
-        Assert.Equal("Low",pending.Inventory.Single().Status);
+        Assert.Equal(sellOut?0:1,pending.Inventory.Single().Available);
+        Assert.Equal(sellOut?"Out of stock":"Low",pending.Inventory.Single().Status);
         Assert.Equal(1,pending.AwaitingDispatch);
         var partial=new SellerAdjustment(Guid.NewGuid(),a,3,"refund",2500,true);
         Assert.Equal(HttpStatusCode.NotFound,await g.Post(first,partial));
@@ -104,7 +107,7 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.OK,await f.Post(first,partial));
         Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,partial with {Cents=3000}));
         Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,partial with {Operation=Guid.NewGuid(),Revision=4,Cents=17501}));
-        Assert.Equal(1,(await f.View()).Variants.Single().Available);
+        Assert.Equal(sellOut?0:1,(await f.View()).Variants.Single().Available);
         var full=new SellerAdjustment(Guid.NewGuid(),b,3,"refund",10000,true);
         Assert.Equal(HttpStatusCode.OK,await g.Post(second,full));
         Assert.Equal(3,(await g.View()).Variants.Single().Available);
@@ -136,7 +139,15 @@ public sealed partial class MerchandisingTests
                 Assert.Equal(HttpStatusCode.Conflict,await f.Post(first,refund with {Cents=1}));
                 Assert.Equal(HttpStatusCode.OK,await f.Post(first,refund));
                 Assert.Equal(HttpStatusCode.OK,await f.Post(first,refund));
-                if(recount)
+                if(sellOut)
+                {
+                    var empty=await alice.GetFromJsonAsync<JsonElement>("/api/customer/split/catalog");
+                    Assert.Empty(empty[0].GetProperty("products").EnumerateArray());
+                    Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/returns",inspect with {Units=2}));
+                    Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/returns",
+                        inspect with {ExpectedRevision=3,Units=2,Action="restock",Grade="",Note="Approved for sale"}));
+                }
+                else if(recount)
                 {
                     var pin=(await f.View()).Verification;
                     Assert.Equal(HttpStatusCode.OK,await f.Post(f.Path+"/returns",inspect with {Units=2}));
@@ -155,6 +166,8 @@ public sealed partial class MerchandisingTests
             Assert.Equal("TEST-5",shipment.GetProperty("tracking").GetString());
             Assert.Contains(shipment.GetProperty("history").EnumerateArray(),e=>e.GetProperty("status").GetString()=="In transit");
             Assert.Equal(recount?3:approve.Value?2:1,(await f.View()).Variants.Single().Available);
+            var shops=await alice.GetFromJsonAsync<JsonElement>("/api/customer/split/catalog");
+            Assert.Equal(recount?3:approve.Value?2:1,shops[0].GetProperty("products")[0].GetProperty("options")[0].GetProperty("stock").GetInt32());
             var ledger=await f.Client.GetFromJsonAsync<JsonElement>(first);
             Assert.True(ledger.GetProperty("matched").GetBoolean());
             Assert.Equal(0,ledger.GetProperty("pending").GetInt64());

@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 15 · Slice 2 — Preserve private approvals across inventory changes
+
+[Store listing approval](modules/return-inspection.md) now survives recounts and approved restocks while current availability still gates checkout. Existing matching approvals upgrade on recount. Previously stale listings require review. Passed 41 merchandising tests and seven disposable PostgreSQL checks. The opt-in Android fixture was skipped. Phase 9 launch remains on HOLD pending owner approval.
+
 ## Production Integration · Stage 15 · Slice 1 — Inspect returns and reconcile inventory
 
 [Return inspection](modules/return-inspection.md) adds grading by quantity, approval, quarantine, write-off, recount safeguards and per-variant movement history. Passed 39 merchandising checks, 7 live PostgreSQL checks including recovery, Flutter analysis and 17 tests, Seller type checking and 130 tests, and a mobile-width Chromium component rehearsal. The opt-in Android fixture was skipped. Existing manual staging remains on its prior build. Phase 9 launch remains on HOLD pending owner approval.

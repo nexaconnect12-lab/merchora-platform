@@ -20,14 +20,20 @@ public sealed partial class Studio
             var prior=listings?.SingleOrDefault(l=>l.Channel==channel);
             var prices=active.Select(v=>v.Quotes.SingleOrDefault(q=>q.Channel==channel && v.PriceCurrent &&
                 q.PriceRevision==v.Price!.Revision)).ToArray();
-            var binding=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
+            // The private storefront checks live availability on every offer and checkout.
+            // Keep the old wire shape for marketplace channels and pre-upgrade approvals.
+            string Binding(bool includeStock)=>Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
                 tenant,store,draft,DraftRevision=revision,product.Id,ProductRevision=product.Revision,conversion.VariantRevision,conversion.ApprovedPhoto,
                 channel,source?.SourceRevision,Shop=source?.Shop.Id,ShopRevision=source?.Shop.Revision,check,
-                Items=active.Select((v,index)=>new {v.Id,v.Revision,
-                    VerifiedQuantity=v.VerifiedQuantity>0?v.VerifiedQuantity+(v.Stock?.Dispatched??0):0,
+                Items=active.Select((v,index)=>includeStock ? (object)new {v.Id,v.Revision,
+                    VerifiedQuantity=v.VerifiedQuantity>0 || (channel=="store" && v.Stock is {Dispatched:>0} shipped &&
+                        shipped.VariantRevision==v.Revision && shipped.Pin!=null && shipped.Pin==Verification(source))
+                        ? v.VerifiedQuantity+(v.Stock?.Dispatched??0) : 0,
                     Stock=v.Stock?.CountRevision??v.Stock?.Revision,
-                    Price=v.Price?.Revision,Quote=prices[index]?.Revision})
+                    Price=v.Price?.Revision,Quote=prices[index]?.Revision} :
+                    new {v.Id,v.Revision,Price=v.Price?.Revision,Quote=prices[index]?.Revision})
             })));
+            var binding=Binding(channel!="store");
             string? blocker=product.Archived?"Restore the product first.":
                 !conversion.Matches(revision)?"Refresh the private product first.":
                 product.Snapshot.ApprovedPhoto==0?"Approve a photo and refresh the product.":
@@ -39,7 +45,8 @@ public sealed partial class Studio
                 prior?.Preview.Description??product.Snapshot.Attributes.GetValueOrDefault("description","").Replace("\r",""),
                 product.Snapshot.ApprovedPhoto,check?.Mode??"unconfigured",
                 active.Select((v,index)=>new ListingOption(v.Size,v.Color,prices[index]?.Currency??"",prices[index]?.Selling??"")).ToArray());
-            var stale=prior!=null && prior.Binding!=binding;
+            var stale=prior!=null && prior.Binding!=binding &&
+                (channel!="store" || prior.Binding!=Binding(true));
             return new(channel,prior?.Revision??0,stale?"Needs review":prior?.Status??"Not prepared",stale,binding,blocker,preview);
         }
         return new(canApprove,new[]{"store","shopee","lazada","tiktok"}.Select(Channel).ToArray());

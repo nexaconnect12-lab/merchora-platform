@@ -1,5 +1,13 @@
 # Production Integration · Stage 15 — Return inspection
 
+## Private storefront approval
+
+Recounting an unchanged variant or approving a restock preserves private store approval and listing revision. The Customer catalog checks verified inventory separately and deducts reservations. A zero physical count blocks the ready-stock offer until verified stock returns. A damaged unit cannot replenish it. Changes to product, variant, photo, price or source details still require review. Marketplace approval rules are unchanged.
+
+Existing approvals that match their original stock and product details remain usable. The first recount upgrades the matching store binding in the inventory transaction. If a previous recount already left the listing in **Needs review**, check its preview, save the current draft, submit it and approve privately. The upgrade never assumes why a previously stale listing lost approval.
+
+## Inspect a return
+
 In Seller web, open a received or refunded split order and select **Inspect return** beside the item. The link opens that variant in the product workspace.
 
 1. Inspect one or more units of the same grade. Record like new, good or damaged with a reason. Split a mixed return into separate entries.

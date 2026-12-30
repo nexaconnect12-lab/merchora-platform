@@ -86,6 +86,16 @@ public sealed partial class Studio : IMerchandising
         var pin=Verification(await ReadAvailability(actor,tenant,store,draft,ct));
         if(input.Quantity>0 && (pin==null || input.Pin!=pin)) return SourceResult.Conflict;
         var member=await Editors(actor,tenant,store).SingleAsync(ct);
+        // A legacy approval can only be verified against the count it was issued for.
+        // Upgrade it under the same lock before replacing that count. Never refresh stale content.
+        var master=await Masters(tenant,store).AsTracking().SingleOrDefaultAsync(p=>p.DraftId==draft,ct);
+        if(master?.Listings?.SingleOrDefault(l=>l.Channel=="store") is {} saved)
+        {
+            var workspace=await LoadWorkspace(actor,tenant,store,draft,ct);
+            var listing=workspace?.Listings?.Channels.Single(c=>c.Channel=="store");
+            if(listing is {Stale:false} && listing.Binding!=saved.Binding)
+                master.Listings=master.Listings.Select(l=>l.Channel=="store" ? l with {Binding=listing.Binding} : l).ToArray();
+        }
         var prior=row.Stock;
         row.Stock=new(input.ExpectedRevision+1,input.Quantity,AvailabilityTime(),row.Revision,pin)
         {
