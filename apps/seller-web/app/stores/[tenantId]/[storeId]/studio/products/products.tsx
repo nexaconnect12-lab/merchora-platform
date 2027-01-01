@@ -57,6 +57,19 @@ function VariantEditor({save,item}:{save:Save;item?:Variant}){
   </Editor>;
 }
 
+export function AvailabilityNotice({expiresAt}:{expiresAt:number}){
+  const [now,setNow]=useState(()=>Date.now());
+  useEffect(()=>{
+    const refresh=()=>setNow(Date.now());
+    const timer=setInterval(refresh,15000);
+    window.addEventListener('focus',refresh);
+    return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh)};
+  },[]);
+  const remaining=expiresAt*1000-now;
+  return <p role="status">{remaining<=0?'Availability expired':remaining<=3600000?'Availability expires within an hour':'Availability check expires'} · {new Date(expiresAt*1000).toISOString()}
+    {remaining<=3600000 && ' · Verify the source again, then recount each variant before selling.'}</p>;
+}
+
 export default function Products({view,save}:{view:Workspace;save:Save}){
   const [expired,setExpired]=useState(false);
   useEffect(()=>{
@@ -66,6 +79,7 @@ export default function Products({view,save}:{view:Workspace;save:Save}){
   },[view]);
   const verified=!!view.verification && !expired;
   return <section className="form-panel">
+    {view.expiresAt!=null && <AvailabilityNotice expiresAt={view.expiresAt}/>}
     <Master view={view} save={save}/>
     {view.listings && !view.conversion.product?.archived && <Listings view={view} save={save}/>}
     <h2>Variants ({view.variants.length})</h2>

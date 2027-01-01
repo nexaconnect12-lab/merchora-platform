@@ -52,6 +52,7 @@ export default async function ProductPage({params,searchParams}:{
       <p>Changes here never publish products or change confirmed draft facts.</p>
       <a className="text-link" href={store+'/studio/sourcing?draft='+draft}>Manage sourcing</a>
     </div>
+    {view.expiresAt!=null && <a className="text-link" href={store+'/studio/sourcing/availability?draft='+draft}>Review and renew availability</a>}
     <Products view={{...view,currencies}} save={save}/>
   </main>;
 }
