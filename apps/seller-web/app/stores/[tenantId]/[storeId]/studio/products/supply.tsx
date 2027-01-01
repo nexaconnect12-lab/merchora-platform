@@ -25,6 +25,13 @@ export function Supply({item,save,verified,view}:{view:Workspace;item:Variant;sa
       {stock.purchases?.map(lot=><section key={lot.reference}>
         <h4>{lot.reference} · {lot.name}</h4>
         <p>{lot.ordered} ordered · {lot.received} received · {lot.closed?'Cancelled balance':lot.outstanding+' incoming'}</p>
+        {lot.receipts?.map(receipt=><p key={receipt.reference}>Receipt {receipt.reference} · {receipt.units} units</p>)}
+        {lot.outstanding>0 && verified && view.listings?.canApprove && <Editor action="supply" save={save} label="Receive stock"
+          build={f=>({...base,action:'receive',reference:lot.reference,delivery:f.get('delivery'),units:Number(f.get('units')),confirmed:f.has('confirm')})}>
+          <label>Delivery reference<input name="delivery" required pattern="[A-Za-z0-9_\-]{1,40}"/></label>
+          <label>Received units<input name="units" type="number" min={1} max={lot.outstanding} required/></label>
+          <label><input type="checkbox" name="confirm" required/> I inspected these sellable units and excluded them from previous counts</label>
+        </Editor>}
         {lot.outstanding>0 && <Editor action="supply" save={save} label="Close balance"
           build={f=>({...base,action:'cancel',reference:lot.reference,units:0,confirmed:f.has('confirm')})}>
           <label><input type="checkbox" name="confirm" required/> Cancel remaining units</label>

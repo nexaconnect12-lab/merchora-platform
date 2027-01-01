@@ -262,6 +262,16 @@ public sealed partial class MerchandisingTests
         Assert.Equal(4,current.Stock!.Purchases.Single().Outstanding);
         Assert.Equal(HttpStatusCode.Conflict,await Send(order with {ExpectedRevision=current.Stock.Revision}));
         Assert.Equal(3,(await Read()).Available);
+        var receipt=order with {Action="receive",Pin=null,Delivery="BOX1",ExpectedRevision=current.Stock.Revision,Units=2};
+        Assert.Equal(HttpStatusCode.Conflict,await Send(receipt with {Units=5}));
+        Assert.Equal(HttpStatusCode.OK,await Send(receipt));
+        current=await Read();
+        Assert.Equal(5,current.Available);
+        Assert.Equal(2,current.Stock!.Purchases.Single().Outstanding);
+        receipt=receipt with {ExpectedRevision=current.Stock.Revision};
+        Assert.Equal(HttpStatusCode.Conflict,await Send(receipt));
+        Assert.Equal(HttpStatusCode.OK,await Send(receipt with {Action="cancel",Delivery="",Units=0}));
+        Assert.Equal(0,(await Read()).Stock!.Purchases.Single().Outstanding);
     }
 
     private static async Task CheckInspection(Fixture f,Fixture other,ReturnAction inspect)

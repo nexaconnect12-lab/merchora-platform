@@ -29,13 +29,23 @@ public sealed partial class Studio
                 if(source==null || Verification(source)!=input.Pin)return SourceResult.Conflict;
                 next=next with {Purchases=[..stock.Purchases,new(input.Reference,source.Shop.Id,source.Shop.Name,input.Units)]};
                 break;
+            case "receive" when lot!=null && lot.Outstanding>=input.Units && member.CanApproveProducts:
+                if(stock.Pin==null || stock.Pin.ShopId!=lot.Supplier || stock.Quantity>1000000-input.Units ||
+                    Verification(await ReadAvailability(actor,tenant,store,draft,ct))!=stock.Pin ||
+                    lot.Receipts.Any(x=>string.Equals(x.Reference,input.Delivery,StringComparison.OrdinalIgnoreCase)))
+                    return SourceResult.Conflict;
+                var received=lot with {Received=lot.Received+input.Units,
+                    Receipts=[..lot.Receipts,new(input.Delivery,input.Units)]};
+                next=next with {Quantity=stock.Quantity+input.Units,
+                    Purchases=stock.Purchases.Select(p=>p==lot?received:p).ToArray()};
+                break;
             case "cancel" when lot is {Outstanding:>0}:
                 next=next with {Purchases=stock.Purchases.Select(p=>p==lot?p with {Closed=true}:p).ToArray()};
                 break;
             default:return SourceResult.Conflict;
         }
         row.Stock=next with {Movements=[..stock.Movements,new(next.Revision,InventoryNow(),member.UserProfileId,
-            row.Sku,null,input.Action,input.Units,stock.Quantity,next.Quantity,0,Note:input.Reference)]};
+            row.Sku,null,input.Action,input.Units,stock.Quantity,next.Quantity,0,Note:input.Action=="receive"?input.Reference+" / "+input.Delivery:input.Reference)]};
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return SourceResult.Saved;

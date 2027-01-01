@@ -12,7 +12,7 @@ type Movement={revision:number;at:string;actor:string;sku:string;order:string|nu
   units:number;before:number;after:number;damageDelta:number;grade:string;note:string};
 type Lot={order:string;quantity:number;uninspected:number;pending:number;damaged:number;sameCount:boolean;canApprove:boolean};
 export type Variant={id:string;revision:number;size:string;color:string;sku:string;archived:boolean;quotes:Quote[];
-  returns?:Lot[];stock:{purchases?:{name:string;reference:string;ordered:number;received:number;outstanding:number;closed:boolean}[];reorderAt?:number|null;movements?:Movement[];damaged?:number;revision:number;quantity:number;countedAt:number;dispatched?:number}|null;verifiedQuantity:number;
+  returns?:Lot[];stock:{purchases?:{receipts?:{reference:string;units:number}[];name:string;reference:string;ordered:number;received:number;outstanding:number;closed:boolean}[];reorderAt?:number|null;movements?:Movement[];damaged?:number;revision:number;quantity:number;countedAt:number;dispatched?:number}|null;verifiedQuantity:number;
   allocated:number;available:number;shortage:number;
   priceCurrent:boolean;price:{revision:number;inputs:Record<string,string>;result:Record<string,string>}|null};
 export type Workspace={supplier?:{name:string}|null;name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;currencies:string[];
@@ -97,7 +97,7 @@ export default function Products({view,save}:{view:Workspace;save:Save}){
       <p>Verified stock · {verified?v.verifiedQuantity:0} units</p>
       <p>Allocated · {v.allocated} · Available · {verified?v.available:0}</p>
       {(verified?v.shortage:v.allocated)>0 && <p role="alert">Shortage · {verified?v.shortage:v.allocated} units. Verify stock before fulfilment.</p>}
-      {v.stock && <p className="help">Last count · {v.stock.quantity+(v.stock.dispatched??0)} units · Net dispatched since count · {v.stock.dispatched??0} · {new Date(v.stock.countedAt*1000).toISOString()}
+      {v.stock && <p className="help">On hand · {v.stock.quantity} units · Net dispatched since count · {v.stock.dispatched??0} · {new Date(v.stock.countedAt*1000).toISOString()}
         {v.stock.quantity>0 && (!verified||!v.verifiedQuantity)?' · Recheck and recount required':''}</p>}
       {v.stock && !v.archived && <Supply view={view} item={v} save={save} verified={verified}/>}
       {v.stock && <Inventory item={v} save={save} verified={verified}/>}
