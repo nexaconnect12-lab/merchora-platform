@@ -18,15 +18,24 @@ public sealed partial class Studio
             return SourceResult.Conflict;
 
         var next=stock with {Revision=stock.Revision+1,CountRevision=stock.CountRevision??stock.Revision};
+        var lot=stock.Purchases.SingleOrDefault(p=>string.Equals(p.Reference,input.Reference,StringComparison.OrdinalIgnoreCase));
         switch(input.Action)
         {
             case "threshold":
                 next=next with {ReorderAt=input.Units};
                 break;
+            case "order" when lot==null:
+                var source=await ReadAvailability(actor,tenant,store,draft,ct);
+                if(source==null || Verification(source)!=input.Pin)return SourceResult.Conflict;
+                next=next with {Purchases=[..stock.Purchases,new(input.Reference,source.Shop.Id,source.Shop.Name,input.Units)]};
+                break;
+            case "cancel" when lot is {Outstanding:>0}:
+                next=next with {Purchases=stock.Purchases.Select(p=>p==lot?p with {Closed=true}:p).ToArray()};
+                break;
             default:return SourceResult.Conflict;
         }
         row.Stock=next with {Movements=[..stock.Movements,new(next.Revision,InventoryNow(),member.UserProfileId,
-            row.Sku,null,input.Action,input.Units,stock.Quantity,next.Quantity,0)]};
+            row.Sku,null,input.Action,input.Units,stock.Quantity,next.Quantity,0,Note:input.Reference)]};
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return SourceResult.Saved;

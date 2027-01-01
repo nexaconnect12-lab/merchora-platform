@@ -8,7 +8,7 @@ const bundle=await build({bundle:true,write:false,jsx:'automatic',stdin:{
     import {AvailabilityNotice} from './app/stores/[tenantId]/[storeId]/studio/products/products';
     const root=createRoot(document.querySelector('main'));
     window.show=seconds=>root.render(<AvailabilityNotice expiresAt={Date.now()/1000+seconds}/>);
-    window.stock=(available)=>root.render(<Supply verified item={{id:'x',revision:1,available,stock:{revision:2,reorderAt:3}}}
+    window.stock=(available)=>root.render(<Supply view={{verification:{},supplier:{name:"Mill"}}} verified item={{id:'x',revision:1,available,stock:{revision:2,reorderAt:3}}}
       save={async (_,input)=>{window.sent=input;return 409}}/>);
     window.show(120);
   `
@@ -30,4 +30,10 @@ try{
   await page.getByRole('checkbox').check();
   await page.getByText('Save threshold').click();
   expect(await page.evaluate(()=>window.sent.action)).toBe('threshold');
+  await page.getByText('Supplier purchase orders').click();
+  await page.getByLabel('PO reference').fill('PO-1');
+  await page.getByLabel('Ordered units').fill('6');
+  await page.getByLabel('I ordered',{exact:false}).check();
+  await page.getByText('Record purchase order').click();
+  expect(await page.evaluate(()=>window.sent.reference)).toBe('PO-1');
 }finally{await browser.close()}

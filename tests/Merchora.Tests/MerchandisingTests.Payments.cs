@@ -256,6 +256,11 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.OK,await Send(command));
         Assert.Equal(HttpStatusCode.Conflict,await Send(command));
         Assert.Equal(4,(await Read()).Stock!.ReorderAt);
+        var order=command with {Action="order",Reference="PO-1",ExpectedRevision=command.ExpectedRevision+1,Pin=v.Stock.Pin};
+        Assert.Equal(HttpStatusCode.OK,await Send(order));
+        var current=await Read();
+        Assert.Equal(4,current.Stock!.Purchases.Single().Outstanding);
+        Assert.Equal(HttpStatusCode.Conflict,await Send(order with {ExpectedRevision=current.Stock.Revision}));
         Assert.Equal(3,(await Read()).Available);
     }
 

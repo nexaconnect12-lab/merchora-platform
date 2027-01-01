@@ -71,7 +71,7 @@ public sealed partial class Studio : IMerchandising
                 price.VariantRevision==v.Revision && price.DraftRevision==product.Revision,v.Quotes??[])).ToArray();
         var conversion=await Conversion(actor,tenant,store,draft,variants,ct);
         var listings=await ListingOptions(actor,tenant,store,draft,product.Revision,conversion,source,variants,ct);
-        return new(product.Name,product.Revision,variants,pin,source?.Configuration?.ExpiresAt,cost,conversion,listings);
+        return new(product.Name,product.Revision,variants,pin,source?.Configuration?.ExpiresAt,cost,conversion,listings){Supplier=source?.Shop};
     }
 
     public async Task<SourceResult> RecordStock(IdentityKey actor,Guid tenant,Guid store,Guid draft,CountStock input,CancellationToken ct)
@@ -99,6 +99,7 @@ public sealed partial class Studio : IMerchandising
         var prior=row.Stock;
         row.Stock=new(input.ExpectedRevision+1,input.Quantity,AvailabilityTime(),row.Revision,pin)
         {
+            Purchases=prior?.Purchases??[],
             ReorderAt=prior?.ReorderAt,
             Movements=[..prior?.Movements??[],new(input.ExpectedRevision+1,InventoryNow(),member.UserProfileId,
                 row.Sku,null,"count",input.Quantity,prior?.Quantity??0,input.Quantity,0)]
@@ -132,6 +133,7 @@ public sealed partial class Studio : IMerchandising
             row = new ProductVariant { TenantId=tenant,StoreId=store,DraftId=draft,Id=input.Id };
             db.Add(row);
         }
+        if(row.Stock?.Purchases.Any(p=>p.Outstanding>0)==true)return SourceResult.Conflict;
         row.Size=input.Size;
         row.Color=input.Color;
         row.Sku=input.Sku;

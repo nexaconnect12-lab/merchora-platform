@@ -5,6 +5,7 @@ namespace Merchora.Application;
 public sealed record StockPin(Guid ShopId,int LinkRevision,int AvailabilityRevision);
 public sealed record InventoryItem(int Revision,int Quantity,long CountedAt,int VariantRevision,StockPin? Pin)
 {
+    public PurchaseLot[] Purchases {get;init;}=[];
     public int? ReorderAt {get;init;}
     public InventoryMovement[] Movements {get;init;}=[];
     public int Damaged=>Movements.Sum(m=>m.DamageDelta);
@@ -23,7 +24,10 @@ public sealed record VariantInfo(Guid Id,int Revision,string Size,string Color,s
     public int Shortage=>Math.Max(0,Allocated-VerifiedQuantity);
 }
 public sealed record MerchandisingView(string Name,int DraftRevision,VariantInfo[] Variants,
-    StockPin? Verification,long? ExpiresAt,CostPin? Cost,ConversionView Conversion,ListingPanel? Listings);
+    StockPin? Verification,long? ExpiresAt,CostPin? Cost,ConversionView Conversion,ListingPanel? Listings)
+{
+    public ShopInfo? Supplier {get;init;}
+}
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CountStock(Guid Id,int DraftRevision,int VariantRevision,[property: JsonRequired]int ExpectedRevision,
