@@ -1,10 +1,11 @@
 import {execFileSync} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {chromium} from './apps-web.mjs';
-import {domain,until} from './stack.mjs';
+import {chrome,prepareChrome,installChrome} from './android-chrome.mjs';
+import {until} from './stack.mjs';
 import {verify} from './identity.mjs';
 
-const device=process.argv[2],pkg='dev.merchora.customer',chrome='com.android.chrome';
+const device=process.argv[2],pkg='dev.merchora.customer';
 const adb=(...args)=>execFileSync('adb',['-s',device,...args],{encoding:'utf8',windowsHide:true,timeout:45000,stdio:['ignore','pipe','pipe']}).trim();
 const shell=(...args)=>adb('shell',...args);
 function write(path,data){
@@ -53,12 +54,13 @@ async function login(user,issuer,port,manual=false){
 
 export async function android(stack,user,edgePin,action,manual=null){
   const expected=manual?/^MerchoraManual14$/:/^MerchoraFull[A-Za-z0-9]+$/;
-  verify(/^emulator-\d+$/.test(device)&&expected.test(adb('emu','avd','name').split(/\s/)[0])
+  verify(/^emulator-\d+$/.test(device),'Emulator required');
+  const avd=adb('emu','avd','name').split(/\s/)[0];
+  verify(expected.test(avd)
     && shell('getprop','ro.kernel.qemu')==='1'&&shell('getprop','sys.boot_completed')==='1','Dedicated MerchoraFull AVD required');
   verify((manual||!shell('pm','list','packages',pkg))&&!adb('reverse','--list').includes('tcp:18443'),'Use an empty staging emulator');
-  verify(!shell('if [ -e /data/local/tmp/chrome-command-line ]; then echo present; fi') &&
-    ['null',''].includes(shell('settings','get','global','debug_app')),'Existing Chrome debug state');
-  let installed=false,mapped=false,debug=false,port;
+  prepareChrome(shell,device,avd,manual);
+  let installed=false,mapped=false,releaseChrome,port;
   try{
     verify(adb('install','-t',...(manual?['-r']:[]),manual?'.artifacts/manual/customer.apk':'apps/customer-mobile/build/app/outputs/flutter-apk/app-debug.apk').includes('Success'),'APK installation');
     installed=true;
@@ -70,10 +72,7 @@ export async function android(stack,user,edgePin,action,manual=null){
     adb('reverse','tcp:18443','tcp:'+stack.port);
     mapped=true;
     if(!manual||manual.verify)port=adb('forward','tcp:0','localabstract:chrome_devtools_remote');
-    shell('am','force-stop',chrome);
-    shell('am','set-debug-app','--persistent',chrome);
-    debug=true;
-    shell("echo 'chrome --no-first-run --disable-fre --no-default-browser-check --remote-debugging-socket-name=chrome_devtools_remote --host-resolver-rules=\"MAP "+domain+" 127.0.0.1:18443\" --ignore-certificate-errors-spki-list="+edgePin+"' > /data/local/tmp/chrome-command-line");
+    releaseChrome=installChrome(shell,edgePin);
     shell('am','start','-a','android.intent.action.VIEW','-d','about:blank',chrome);
     await delay(3000);
     start();
@@ -84,8 +83,8 @@ export async function android(stack,user,edgePin,action,manual=null){
   }finally{
     const errors=[];
     for(const clean of [()=>port&&adb('forward','--remove','tcp:'+port),()=>mapped&&adb('reverse','--remove','tcp:18443'),
-      ()=>installed&&(manual?pause():adb('uninstall',pkg)),()=>installed&&manual&&shell('run-as',pkg,'rm','-f','cache/manual-verify'),()=>debug&&shell('am','force-stop',chrome),()=>debug&&shell('am','clear-debug-app'),
-      ()=>debug&&shell('rm','-f','/data/local/tmp/chrome-command-line')]){
+      ()=>installed&&(manual?pause():adb('uninstall',pkg)),()=>installed&&manual&&shell('run-as',pkg,'rm','-f','cache/manual-verify'),
+      ()=>releaseChrome?.()]){
       try{clean();}catch{errors.push('cleanup');}
     }
     if(errors.length)throw Error('Check Android cleanup');

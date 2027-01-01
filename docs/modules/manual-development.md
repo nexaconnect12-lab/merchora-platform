@@ -39,6 +39,14 @@ Each tote starts with 30 counted units and a THB 100 price. Each store has its o
 - Use the same Windows account and Docker context. Keep the encrypted profile and volumes together. Avoid Docker volume pruning, deleting the profile or changing the generated account passwords. Local retention is not a backup. A missing, busy or incorrectly labelled volume stops startup. After an interrupted shutdown check for the previous runner and its containers before retrying. Do not remove volumes to resolve a lock.
 - This profile is for private development only. Managed scopes, paid AI, public storefronts, live payments, external notifications and publication remain disabled. Physical-device, signing and launch approvals remain separate.
 
+## Stage 15 · Recover interrupted Chrome setup
+
+After the previous launcher has stopped, restart normally with `./scripts/start-manual.ps1`. On the booted MerchoraManual14 emulator at port 5562 the launcher checks for an existing staging reverse tunnel first. With no active tunnel it can recover the exact Merchora Chrome command file, including a pin from an earlier run. It removes the old configuration before installing the current staging pin. Normal shutdown checks the current pin again before clearing the debug app and file.
+
+The launcher stops for an unknown file, a symbolic link, a different debug target, an active debugger wait or a debug target without its identifying file. Inspect conflicting settings on the dedicated emulator before retrying. Do not wipe emulator data, reset system trust or delete persistent volumes. Other AVDs never receive automatic startup cleanup.
+
+Run `node --test scripts/staging/android-chrome.test.mjs` for the recovery and refusal cases. Use `./scripts/start-manual.ps1 -Verify` with the previous launcher stopped for a local authentication and catalog check.
+
 ## Stage 14 · Keep private test accounts and stores across one-command local development sessions
 
 Windows manual testing now reopens dedicated Keycloak, commerce and media volumes with a Windows user-protected profile. The dedicated Android emulator and two isolated Seller web sessions verified three account bindings, two unpublished stores and four available tote drafts after restart. Web-only startup, credential lookup, Flutter analysis, 16 Flutter tests and 15 staging and platform checks passed. Verification stopped temporary services and left the local data in place. Use ./scripts/start-manual.ps1 for interactive testing. Phase 9 remains on HOLD pending owner approval.

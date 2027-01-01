@@ -1,5 +1,9 @@
 # Implementation status
 
+## Production Integration · Stage 15 · Slice 3 — Recover interrupted Android Chrome setup
+
+[Manual startup](modules/manual-development.md) now recognizes the previous launcher configuration on MerchoraManual14 and preserves unrelated debug settings. All 19 staging and platform tests passed. A real interrupted setup fixture on emulator 5562 recovered automatically during headless verification. Customer catalog access, both Seller HTTPS sessions, four stored drafts and cleanup passed. Phase 9 launch remains on HOLD pending owner approval.
+
 ## Production Integration · Stage 15 · Slice 2 — Preserve private approvals across inventory changes
 
 [Store listing approval](modules/return-inspection.md) now survives recounts and approved restocks while current availability still gates checkout. Existing matching approvals upgrade on recount. Previously stale listings require review. Passed 41 merchandising tests and seven disposable PostgreSQL checks. The opt-in Android fixture was skipped. Phase 9 launch remains on HOLD pending owner approval.
