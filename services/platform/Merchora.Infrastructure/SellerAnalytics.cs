@@ -5,11 +5,17 @@ namespace Merchora.Infrastructure;
 
 public sealed record InventoryMetric(string Title,string Sku,string Size,string Color,int Verified,int Held,bool Current)
 {
+    public int ReorderAt {get;init;}=2;
+    public long Incoming {get;init;}
+    public long Dispatched {get;init;}
+    public int WindowDays {get;init;}=30;
+    public long? DaysOfCover=>Current && Dispatched>0?(long)Available*WindowDays/Dispatched:null;
+    public long? Suggested=>Current?Math.Max(0L,ReorderAt+1L+Held-Verified-Incoming):null;
     public int Damaged {get;init;}
     public int Available=>Math.Max(0,Verified-Held);
     public int Shortage=>Math.Max(0,Held-Verified);
     public string Status=>Shortage>0?"Shortage":!Current?"Verify stock":Available==0?"Out of stock":
-        Available<=2?"Low":"In stock";
+        Available<=ReorderAt?"Low":"In stock";
 }
 
 public sealed record StoreAnalytics(DateTimeOffset AsOf,CommerceReport Sales,InventoryMetric[] Inventory,
@@ -53,7 +59,13 @@ public sealed partial class Studio
             var current=!v.Archived && v.Stock is {} count && count.VariantRevision==v.Revision &&
                 checks.TryGetValue(v.DraftId,out var c) && count.Pin==new StockPin(c.ShopId,c.Link,c.Check.Revision) &&
                 c.Check.Describe(c.Revision,c.Shop,c.Link,now.ToUnixTimeSeconds()).EligibleForInventoryReview;
-            stock.Add(new(v.Name,v.Sku,v.Size,v.Color,current?v.Stock!.Quantity:0,allocated,current){Damaged=v.Stock?.Damaged??0});
+            stock.Add(new(v.Name,v.Sku,v.Size,v.Color,current?v.Stock!.Quantity:0,allocated,current)
+            {
+                Damaged=v.Stock?.Damaged??0,ReorderAt=v.Stock?.ReorderAt??2,WindowDays=days,
+                Incoming=v.Stock?.Purchases.Sum(p=>(long)p.Outstanding)??0,
+                Dispatched=v.Stock?.Movements.Where(m=>m.Action=="dispatch" && m.At>now.AddDays(-days) && m.At<=now)
+                    .Sum(m=>(long)m.Units)??0
+            });
         }
         return new(now,sales,stock.OrderByDescending(s=>s.Shortage).ThenBy(s=>s.Available).ToArray(),
             orders.Count(o=>o.ReturnState is "Requested" or "Approved" or "Received"),

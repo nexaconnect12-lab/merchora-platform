@@ -12,6 +12,7 @@ type Snapshot={
   sales:Sales&{days:(Sales&{date:string})[];products:{product:string;title:string;units:number;gross:number}[];
     balance:{captured:number;refunded:number;fees:number;settled:number;pending:number}};
   inventory:{title:string;sku:string;size:string;color:string;verified:number;held:number;
+    reorderAt:number;incoming:number;daysOfCover:number|null;suggested:number|null;dispatched:number;
     damaged:number;available:number;status:string;shortage:number}[];
 };
 const money=(n:number)=>n<0?'−'+thb(-n):thb(n);
@@ -83,11 +84,14 @@ export default async function Analytics({params,searchParams}:{
     <section><h2>Inventory</h2>
       <Metrics items={[[ 'Verified units',sum('verified')],['Reserved',sum('held')],['Available',sum('available')],['Shortage',sum('shortage')],['Damaged',sum('damaged')]]}/>
       <p>Low stock means one or two units available. Unverified counts do not add to availability.</p>
+      <p>Days of cover use dispatches during this reporting period. Suggested units restore availability above the alert threshold after incoming orders. Default threshold is two units.</p>
       {!inventory.length&&<p>No active variants.</p>}
       {inventory.map((v,i)=><div className={styles.row} key={i}>
         <div><strong>{v.title}</strong><br/>{v.sku} · {v.size} · {v.color}</div>
         <div><b className={v.status==='In stock'?styles.green:styles.orange}>{v.status}</b>
-        <br/>{v.available} available · {v.held} reserved · {v.damaged} damaged{v.shortage>0?' · '+v.shortage+' short':''}</div>
+        <br/>{v.available} available · {v.held} reserved · {v.damaged} damaged{v.shortage>0?' · '+v.shortage+' short':''}
+        <br/>Reorder at {v.reorderAt} · {v.incoming} incoming · {v.dispatched} dispatched
+        <br/>Cover {v.daysOfCover==null?'unknown':v.daysOfCover+' days'} · Suggested {v.suggested??'verify first'}</div>
       </div>)}
     </section>
   </main>;

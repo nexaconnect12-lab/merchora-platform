@@ -237,6 +237,18 @@ public sealed partial class MerchandisingTests
     }
 
     [Fact]
+    public void ReplenishmentForecastSeparatesIncomingFromAvailable()
+    {
+        var metric=new InventoryMetric("Tote","SKU","","",6,3,true){Incoming=2,Dispatched=7,WindowDays=7,ReorderAt=6};
+        Assert.Equal("Low",metric.Status);
+        Assert.Equal(3,metric.Available);
+        Assert.Equal(3L,metric.DaysOfCover);
+        Assert.Equal(2L,metric.Suggested);
+        Assert.Null((metric with {Current=false}).Suggested);
+        Assert.Null((metric with {Dispatched=0}).DaysOfCover);
+    }
+
+    [Fact]
     public async Task SupplyChangesRequireCurrentStock()
     {
         using var key=RSA.Create(2048);
