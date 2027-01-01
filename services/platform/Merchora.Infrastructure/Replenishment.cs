@@ -21,6 +21,15 @@ public sealed partial class Studio
         var lot=stock.Purchases.SingleOrDefault(p=>string.Equals(p.Reference,input.Reference,StringComparison.OrdinalIgnoreCase));
         switch(input.Action)
         {
+            case "increase" or "decrease" when member.CanApproveProducts:
+                if(stock.Pin==null || Verification(await ReadAvailability(actor,tenant,store,draft,ct))!=stock.Pin)
+                    return SourceResult.Conflict;
+                var quantity=stock.Quantity+(input.Action=="increase"?input.Units:-input.Units);
+                if(quantity is <0 or >1000000 || (input.Action=="decrease" &&
+                    quantity<(await Allocated(tenant,store,ct,null)).GetValueOrDefault((draft,row.Id))))
+                    return SourceResult.Conflict;
+                next=next with {Quantity=quantity};
+                break;
             case "threshold":
                 next=next with {ReorderAt=input.Units};
                 break;

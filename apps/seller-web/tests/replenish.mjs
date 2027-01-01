@@ -41,4 +41,10 @@ try{
   await page.getByLabel('I inspected').check();
   await page.getByText('Receive stock').click();
   expect(await page.evaluate(()=>window.sent.delivery)).toBe('BOX1');
+  await page.getByText('Adjust sellable inventory').click();
+  await page.getByLabel('Adjustment units').fill('1');
+  await page.getByLabel('Adjustment reason').fill('Shelf breakage');
+  await page.getByLabel('I verified').check();
+  await page.getByText('Save adjustment').click();
+  expect(await page.evaluate(()=>window.sent.action)).toBe('decrease');
 }finally{await browser.close()}

@@ -15,6 +15,7 @@ public sealed record SupplyCommand(Guid Id,int DraftRevision,int VariantRevision
 {
     public bool Valid()=>Confirmed && Id!=Guid.Empty && DraftRevision>0 && VariantRevision>0 &&
         ExpectedRevision>0 && (Action=="receive" || Delivery=="") && Units is >=0 and <=1000000 && (Action switch {
+            "increase" or "decrease"=>Reference is {Length:>0 and <=160} && !string.IsNullOrWhiteSpace(Reference) && !Reference.Any(char.IsControl) && Units>0 && Pin==null,
             "threshold"=>Reference=="" && Pin==null,
             "order"=>ValidReference && Units>0 && Pin!=null,
             "receive"=>ValidReference && Code(Delivery) && Units>0,

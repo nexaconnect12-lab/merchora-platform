@@ -13,6 +13,15 @@ export function Supply({item,save,verified,view}:{view:Workspace;item:Variant;sa
         <label><input type="checkbox" name="confirm" required/> Apply to this SKU</label>
       </Editor>
     </details>
+    {verified && view.listings?.canApprove && <details><summary>Adjust sellable inventory</summary>
+      <Editor action="supply" save={save} label="Save adjustment"
+        build={f=>({...base,action:f.get('direction'),reference:f.get('reason'),units:Number(f.get('units')),confirmed:f.has('confirm')})}>
+        <label>Direction<select name="direction"><option value="decrease">Decrease</option><option value="increase">Increase</option></select></label>
+        <label>Adjustment units<input name="units" type="number" min={1} max={1000000} required/></label>
+        <label>Adjustment reason<input name="reason" maxLength={160} required/></label>
+        <label><input type="checkbox" name="confirm" required/> I verified the correction. Returns and deliveries are recorded separately.</label>
+      </Editor>
+    </details>}
     <details><summary>Supplier purchase orders</summary>
       <p>Linked supplier · {view.supplier?.name??'Manage sourcing to link a shop'}</p>
       <p>Private records only. No supplier messages or stock changes on order.</p>

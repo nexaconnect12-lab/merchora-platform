@@ -272,6 +272,14 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.Conflict,await Send(receipt));
         Assert.Equal(HttpStatusCode.OK,await Send(receipt with {Action="cancel",Delivery="",Units=0}));
         Assert.Equal(0,(await Read()).Stock!.Purchases.Single().Outstanding);
+        var correction=command with {Action="decrease",ExpectedRevision=(await Read()).Stock!.Revision,
+            Reference="Shelf breakage",Units=6};
+        Assert.Equal(HttpStatusCode.Conflict,await Send(correction));
+        Assert.Equal(HttpStatusCode.OK,await Send(correction with {Units=1}));
+        current=await Read();
+        Assert.Equal(4,current.Available);
+        var last=current.Stock!.Movements.Last();
+        Assert.Equal((5,4,"Shelf breakage"),(last.Before,last.After,last.Note));
     }
 
     private static async Task CheckInspection(Fixture f,Fixture other,ReturnAction inspect)
