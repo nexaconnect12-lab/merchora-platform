@@ -6,7 +6,7 @@ test('The private catalog has no route for publishing, dispatching or ordering',
   const key='00000000-0000-4000-8000-000000000001';
   const root=`/api/tenants/${key}/stores/${key}/studio/drafts`;
   const workspace=root+'/'+key+'/merchandising';
-  const commands=['variant','stock','returns','price','quote','convert','listing'].map(a=>workspace+'/'+a);
+  const commands=['variant','stock','supply','returns','price','quote','convert','listing'].map(a=>workspace+'/'+a);
   commands.push(root+'/catalog/preview',root+'/catalog/search',root+'/catalog/batch');
   for(const method of ['GET','POST','PUT','DELETE','PATCH']){
     assert.equal(allowedApiRequest(method,workspace),method==='GET');

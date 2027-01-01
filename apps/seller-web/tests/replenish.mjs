@@ -4,9 +4,12 @@ import {chromium,expect} from '@playwright/test';
 const bundle=await build({bundle:true,write:false,jsx:'automatic',stdin:{
   resolveDir:process.cwd(),loader:'tsx',contents:`
     import {createRoot} from 'react-dom/client';
+    import {Supply} from './app/stores/[tenantId]/[storeId]/studio/products/supply';
     import {AvailabilityNotice} from './app/stores/[tenantId]/[storeId]/studio/products/products';
     const root=createRoot(document.querySelector('main'));
     window.show=seconds=>root.render(<AvailabilityNotice expiresAt={Date.now()/1000+seconds}/>);
+    window.stock=(available)=>root.render(<Supply verified item={{id:'x',revision:1,available,stock:{revision:2,reorderAt:3}}}
+      save={async (_,input)=>{window.sent=input;return 409}}/>);
     window.show(120);
   `
 }});
@@ -18,4 +21,13 @@ try{
   await expect(page.getByRole('status')).toContainText('within an hour');
   await page.evaluate(()=>window.show(-1));
   await expect(page.getByRole('status')).toContainText('expired');
+  await page.evaluate(()=>window.stock(4));
+  await expect(page.getByText('Low stock alert')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.evaluate(()=>window.stock(3));
+  await expect(page.getByRole('alert')).toContainText('3 available');
+  await page.getByText('Low stock alert').click();
+  await page.getByRole('checkbox').check();
+  await page.getByText('Save threshold').click();
+  expect(await page.evaluate(()=>window.sent.action)).toBe('threshold');
 }finally{await browser.close()}

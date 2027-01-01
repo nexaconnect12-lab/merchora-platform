@@ -99,6 +99,7 @@ public sealed partial class Studio : IMerchandising
         var prior=row.Stock;
         row.Stock=new(input.ExpectedRevision+1,input.Quantity,AvailabilityTime(),row.Revision,pin)
         {
+            ReorderAt=prior?.ReorderAt,
             Movements=[..prior?.Movements??[],new(input.ExpectedRevision+1,InventoryNow(),member.UserProfileId,
                 row.Sku,null,"count",input.Quantity,prior?.Quantity??0,input.Quantity,0)]
         };

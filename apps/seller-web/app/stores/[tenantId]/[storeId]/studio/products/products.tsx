@@ -2,6 +2,8 @@
 
 import {useEffect,useState,type ReactNode} from 'react';
 
+import {Supply} from './supply';
+
 type Listing={channel:string;revision:number;status:string;binding:string;blocker:string|null;stale:boolean;
   preview:{title:string;description:string;photo:number;mode:string;options:{size:string;color:string;currency:string;price:string}[]}};
 type StockPin={shopId:string;linkRevision:number;availabilityRevision:number};
@@ -10,7 +12,7 @@ type Movement={revision:number;at:string;actor:string;sku:string;order:string|nu
   units:number;before:number;after:number;damageDelta:number;grade:string;note:string};
 type Lot={order:string;quantity:number;uninspected:number;pending:number;damaged:number;sameCount:boolean;canApprove:boolean};
 export type Variant={id:string;revision:number;size:string;color:string;sku:string;archived:boolean;quotes:Quote[];
-  returns?:Lot[];stock:{movements?:Movement[];damaged?:number;revision:number;quantity:number;countedAt:number;dispatched?:number}|null;verifiedQuantity:number;
+  returns?:Lot[];stock:{reorderAt?:number|null;movements?:Movement[];damaged?:number;revision:number;quantity:number;countedAt:number;dispatched?:number}|null;verifiedQuantity:number;
   allocated:number;available:number;shortage:number;
   priceCurrent:boolean;price:{revision:number;inputs:Record<string,string>;result:Record<string,string>}|null};
 export type Workspace={name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;currencies:string[];
@@ -18,7 +20,7 @@ export type Workspace={name:string;draftRevision:number;variants:Variant[];verif
   conversion:{ready:boolean;variantRevision:number;approvedPhoto:number;product:null|{id:string;name:string;revision:number;archived:boolean;
     snapshot:{draftRevision:number;variantRevision:number;approvedPhoto:number;attributes:Record<string,string>;variants:Variant[]}}};
   cost:{currency:string;cost:string;shopId:string;shopRevision:number;linkRevision:number;purchaseRevision:number}|null};
-export type Save=(action:'variant'|'stock'|'returns'|'price'|'quote'|'convert'|'listing',input:object)=>Promise<number>;
+export type Save=(action:'variant'|'stock'|'supply'|'returns'|'price'|'quote'|'convert'|'listing',input:object)=>Promise<number>;
 
 export function Editor({save,action,build,children,label,conflict}:{
   save:Save;action:Parameters<Save>[0];build:(data:FormData)=>object;children:ReactNode;label:string;conflict?:string;
@@ -97,6 +99,7 @@ export default function Products({view,save}:{view:Workspace;save:Save}){
       {(verified?v.shortage:v.allocated)>0 && <p role="alert">Shortage · {verified?v.shortage:v.allocated} units. Verify stock before fulfilment.</p>}
       {v.stock && <p className="help">Last count · {v.stock.quantity+(v.stock.dispatched??0)} units · Net dispatched since count · {v.stock.dispatched??0} · {new Date(v.stock.countedAt*1000).toISOString()}
         {v.stock.quantity>0 && (!verified||!v.verifiedQuantity)?' · Recheck and recount required':''}</p>}
+      {v.stock && !v.archived && <Supply item={v} save={save} verified={verified}/>}
       {v.stock && <Inventory item={v} save={save} verified={verified}/>}
       {!v.archived && <details><summary>Record physical count</summary>
         <Editor action="stock" label="Save stock count" save={save} build={f=>({id:v.id,variantRevision:v.revision,

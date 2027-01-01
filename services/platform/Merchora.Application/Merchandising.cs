@@ -5,6 +5,7 @@ namespace Merchora.Application;
 public sealed record StockPin(Guid ShopId,int LinkRevision,int AvailabilityRevision);
 public sealed record InventoryItem(int Revision,int Quantity,long CountedAt,int VariantRevision,StockPin? Pin)
 {
+    public int? ReorderAt {get;init;}
     public InventoryMovement[] Movements {get;init;}=[];
     public int Damaged=>Movements.Sum(m=>m.DamageDelta);
     // Keep the verified count pin separate from physical shipment revisions.
@@ -48,6 +49,7 @@ public interface IMerchandising
     Task<SourceResult> ConvertDraft(IdentityKey actor,Guid tenant,Guid store,Guid draft,ConvertProduct input,CancellationToken ct);
     Task<SourceResult> RecordQuote(IdentityKey actor,Guid tenant,Guid store,Guid draft,SaveQuote input,CancellationToken ct);
     Task<SourceResult> RecordPrice(IdentityKey actor,Guid tenant,Guid store,Guid draft,SavePrice input,CancellationToken ct);
+    Task<SourceResult> Supply(IdentityKey actor,Guid tenant,Guid store,Guid draft,SupplyCommand input,CancellationToken ct);
     Task<SourceResult> InspectReturn(IdentityKey actor,Guid tenant,Guid store,Guid draft,ReturnAction input,CancellationToken ct);
     Task<SourceResult> RecordStock(IdentityKey actor,Guid tenant,Guid store,Guid draft,CountStock input,CancellationToken ct);
     Task<SourceResult> ChangeVariant(IdentityKey actor,Guid tenant,Guid store,Guid draft,SaveVariant input,CancellationToken ct);

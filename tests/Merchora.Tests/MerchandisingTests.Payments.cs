@@ -236,6 +236,29 @@ public sealed partial class MerchandisingTests
         }
     }
 
+    [Fact]
+    public async Task SupplyChangesRequireCurrentStock()
+    {
+        using var key=RSA.Create(2048);
+        await using var f=Shopping(key,split:true);
+        await PrepareRequest(f,units:3);
+        async Task<VariantInfo> Read()
+        {
+            using var scope=f.Factory.Services.CreateScope();
+            var view=await scope.ServiceProvider.GetRequiredService<IMerchandising>().Workspace(
+                FirstShop.Sponsor,FirstShop.Tenant,FirstShop.Store,f.Id,default);
+            return view!.Variants.Single();
+        }
+        var v=await Read();
+        var command=new SupplyCommand(v.Id,1,v.Revision,v.Stock!.Revision,"threshold",4,true);
+        Task<HttpStatusCode> Send(SupplyCommand change)=>f.Post(f.Path+"/supply",change);
+        Assert.Equal(HttpStatusCode.BadRequest,await Send(command with {Confirmed=false}));
+        Assert.Equal(HttpStatusCode.OK,await Send(command));
+        Assert.Equal(HttpStatusCode.Conflict,await Send(command));
+        Assert.Equal(4,(await Read()).Stock!.ReorderAt);
+        Assert.Equal(3,(await Read()).Available);
+    }
+
     private static async Task CheckInspection(Fixture f,Fixture other,ReturnAction inspect)
     {
         Task<HttpStatusCode> Save(ReturnAction action)=>f.Post(f.Path+"/returns",action);
