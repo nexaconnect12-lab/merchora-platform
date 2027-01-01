@@ -249,11 +249,16 @@ public sealed partial class MerchandisingTests
     }
 
     [Fact]
-    public async Task SupplyChangesRequireCurrentStock()
+    public Task SupplyChangesRequireCurrentStock()=>VerifySupply(null);
+
+    internal static async Task VerifySupply(Live.LiveStack? stack)
     {
         using var key=RSA.Create(2048);
-        await using var f=Shopping(key,split:true);
-        await PrepareRequest(f,units:3);
+        await using var f=Shopping(key,stack:stack,split:true);
+        await SeedSecond(f);
+        await using var g=new Fixture(f.Factory,SecondShop);
+        var left=await PrepareRequest(f,units:3);
+        var right=(await PrepareRequest(g,units:3)) with {Id=left.Id};
         async Task<VariantInfo> Read()
         {
             using var scope=f.Factory.Services.CreateScope();
@@ -292,6 +297,34 @@ public sealed partial class MerchandisingTests
         Assert.Equal(4,current.Available);
         var last=current.Stock!.Movements.Last();
         Assert.Equal((5,4,"Shelf breakage"),(last.Before,last.After,last.Note));
+        async Task Catalog(Fixture host)
+        {
+            using var buyer=Shopper(host,key,"alice");
+            var shops=await buyer.GetFromJsonAsync<JsonElement>("/api/customer/split/catalog");
+            Assert.Equal(4,shops[0].GetProperty("products")[0].GetProperty("options")[0].GetProperty("stock").GetInt32());
+            Assert.Equal(3,shops[1].GetProperty("products")[0].GetProperty("options")[0].GetProperty("stock").GetInt32());
+            Assert.DoesNotContain("PO-1",shops.GetRawText());
+            Assert.DoesNotContain("Shelf breakage",shops.GetRawText());
+        }
+        await Catalog(f);
+        if(stack!=null)
+        {
+            await using var reopened=Shopping(key,stack:stack,split:true);
+            await Catalog(reopened);
+            using var scope=reopened.Factory.Services.CreateScope();
+            var restored=await scope.ServiceProvider.GetRequiredService<IMerchandising>().Workspace(
+                FirstShop.Sponsor,FirstShop.Tenant,FirstShop.Store,f.Id,default);
+            var saved=restored!.Variants.Single().Stock!;
+            Assert.Equal(4,saved.ReorderAt);
+            Assert.Equal("BOX1",saved.Purchases.Single().Receipts.Single().Reference);
+            Assert.Equal(last,saved.Movements.Last());
+        }
+        using var session=f.Factory.Services.CreateScope();
+        var studio=Assert.IsType<Studio>(session.ServiceProvider.GetRequiredService<IPreviewOrders>());
+        Assert.Equal(SourceResult.Saved,await studio.Checkout(new IdentityKey(CustomerAuthenticationTests.Issuer,"alice"),
+            left.Id,[(FirstShop,left),(SecondShop,right)],default));
+        Assert.Equal(2,(await Read()).Available);
+        Assert.Equal(HttpStatusCode.Conflict,await Send(correction with {ExpectedRevision=current.Stock.Revision,Units=3}));
     }
 
     private static async Task CheckInspection(Fixture f,Fixture other,ReturnAction inspect)

@@ -48,7 +48,7 @@ public sealed partial class Studio : IMerchandising
         var returns=(await Orders(tenant,store).AsNoTracking().ToArrayAsync(ct))
             .Where(IsSplit).Select(o=>o.Read()).Where(IsReceived).ToArray();
         var approve=await Editors(actor,tenant,store).AnyAsync(m=>m.CanApproveProducts,ct);
-        return view with {Variants=view.Variants.Select(v=>v with {
+        return view with {CanApproveStock=approve,Variants=view.Variants.Select(v=>v with {
             Returns=v.Stock is {} stock ? returns.SelectMany(o=>o.Lines
                 .Where(l=>l.Input.Draft==draft && l.Input.Variant==v.Id)
                 .Select(l=>Lot(stock,o.Id,l.Input.Quantity,v.Revision,approve))).ToArray() : [],

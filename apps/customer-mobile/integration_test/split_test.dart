@@ -104,6 +104,7 @@ Future<void> journey(
     await waitFor(find.byTooltip('Add item'));
     await tap(find.byTooltip('Add item').first);
     await tap(find.byTooltip('Add item').last);
+    await tap(find.text('Refresh availability'));
     await tap(find.text('Review cart'));
     await tap(find.text('Confirm seller orders'));
   }

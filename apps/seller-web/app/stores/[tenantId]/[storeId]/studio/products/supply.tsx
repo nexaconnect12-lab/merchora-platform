@@ -2,18 +2,19 @@ import {Editor,type Save,type Variant,type Workspace} from './products';
 
 export function Supply({item,save,verified,view}:{view:Workspace;item:Variant;save:Save;verified:boolean}){
   const stock=item.stock!;
+  const threshold=stock.reorderAt??2;
   const base={id:item.id,variantRevision:item.revision,expectedRevision:stock.revision};
   return <>
-    {stock.reorderAt!=null && verified && item.available<=stock.reorderAt &&
-      <p role="alert">Low stock · {item.available} available · Reorder at {stock.reorderAt}</p>}
+    {verified && item.available<=threshold &&
+      <p role="alert">Low stock · {item.available} available · Reorder at {threshold}</p>}
     <details><summary>Low stock alert</summary>
       <Editor action="supply" save={save} label="Save threshold"
         build={f=>({...base,action:'threshold',units:Number(f.get('units')),confirmed:f.has('confirm')})}>
-        <label>Alert at or below<input name="units" type="number" required min={0} max={1000000} defaultValue={stock.reorderAt??0}/></label>
+        <label>Alert at or below<input name="units" type="number" required min={0} max={1000000} defaultValue={threshold}/></label>
         <label><input type="checkbox" name="confirm" required/> Apply to this SKU</label>
       </Editor>
     </details>
-    {verified && view.listings?.canApprove && <details><summary>Adjust sellable inventory</summary>
+    {verified && view.canApproveStock && <details><summary>Adjust sellable inventory</summary>
       <Editor action="supply" save={save} label="Save adjustment"
         build={f=>({...base,action:f.get('direction'),reference:f.get('reason'),units:Number(f.get('units')),confirmed:f.has('confirm')})}>
         <label>Direction<select name="direction"><option value="decrease">Decrease</option><option value="increase">Increase</option></select></label>
@@ -35,7 +36,7 @@ export function Supply({item,save,verified,view}:{view:Workspace;item:Variant;sa
         <h4>{lot.reference} · {lot.name}</h4>
         <p>{lot.ordered} ordered · {lot.received} received · {lot.closed?'Cancelled balance':lot.outstanding+' incoming'}</p>
         {lot.receipts?.map(receipt=><p key={receipt.reference}>Receipt {receipt.reference} · {receipt.units} units</p>)}
-        {lot.outstanding>0 && verified && view.listings?.canApprove && <Editor action="supply" save={save} label="Receive stock"
+        {lot.outstanding>0 && verified && view.canApproveStock && <Editor action="supply" save={save} label="Receive stock"
           build={f=>({...base,action:'receive',reference:lot.reference,delivery:f.get('delivery'),units:Number(f.get('units')),confirmed:f.has('confirm')})}>
           <label>Delivery reference<input name="delivery" required pattern="[A-Za-z0-9_\-]{1,40}"/></label>
           <label>Received units<input name="units" type="number" min={1} max={lot.outstanding} required/></label>

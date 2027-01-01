@@ -117,6 +117,9 @@ void scenario(SessionVault journal) {
       isNull,
     );
     await tap(find.byTooltip('Add item').last);
+    await tap(find.text('Refresh availability'));
+    expect(find.text('Availability updated.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     await tap(find.text('Review cart'));
     expect(find.text('Total  THB 2.40'), findsOneWidget);
     expect(posts, 0);

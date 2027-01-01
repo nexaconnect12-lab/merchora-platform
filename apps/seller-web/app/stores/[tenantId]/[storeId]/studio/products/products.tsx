@@ -15,7 +15,7 @@ export type Variant={id:string;revision:number;size:string;color:string;sku:stri
   returns?:Lot[];stock:{purchases?:{receipts?:{reference:string;units:number}[];name:string;reference:string;ordered:number;received:number;outstanding:number;closed:boolean}[];reorderAt?:number|null;movements?:Movement[];damaged?:number;revision:number;quantity:number;countedAt:number;dispatched?:number}|null;verifiedQuantity:number;
   allocated:number;available:number;shortage:number;
   priceCurrent:boolean;price:{revision:number;inputs:Record<string,string>;result:Record<string,string>}|null};
-export type Workspace={supplier?:{name:string}|null;name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;currencies:string[];
+export type Workspace={canApproveStock?:boolean;supplier?:{name:string}|null;name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;currencies:string[];
   listings:{canApprove:boolean;channels:Listing[]}|null;
   conversion:{ready:boolean;variantRevision:number;approvedPhoto:number;product:null|{id:string;name:string;revision:number;archived:boolean;
     snapshot:{draftRevision:number;variantRevision:number;approvedPhoto:number;attributes:Record<string,string>;variants:Variant[]}}};

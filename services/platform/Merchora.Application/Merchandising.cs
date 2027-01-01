@@ -26,6 +26,7 @@ public sealed record VariantInfo(Guid Id,int Revision,string Size,string Color,s
 public sealed record MerchandisingView(string Name,int DraftRevision,VariantInfo[] Variants,
     StockPin? Verification,long? ExpiresAt,CostPin? Cost,ConversionView Conversion,ListingPanel? Listings)
 {
+    public bool CanApproveStock {get;init;}
     public ShopInfo? Supplier {get;init;}
 }
 

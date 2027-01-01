@@ -11,7 +11,7 @@ import {SessionStore} from '../lib/session-store.ts';
 
 const bootstrap=process.env.MERCHORA_SELLER_FIXTURE;
 if(!bootstrap)throw Error('Run scripts/test-android-split.ps1');
-const api='http://127.0.0.1:15884',origin='http://127.0.0.1:15885';
+const api='http://127.0.0.1:15884',origin='http://127.0.0.1:15921';
 async function fixture(phase=''){
   const res=await fetch(api+'/seller-fixture'+phase,{method:phase?'POST':'GET',
     headers:{authorization:'Bearer '+bootstrap},redirect:'error',signal:AbortSignal.timeout(5000)});
@@ -24,7 +24,7 @@ const key=randomBytes(32).toString('hex'),database=join(directory,'session.sqlit
 const sessions=new SessionStore(database,key);
 const handle=sessions.create('session',{subject:'member',accessToken},Date.now()+180000);
 sessions.close();
-const web=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','15885'],{
+const web=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','15921'],{
   windowsHide:true,stdio:'ignore',env:{...process.env,MERCHORA_SELLER_FIXTURE:'',NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1',
   SELLER_WEB_ORIGIN:origin,SELLER_API_ORIGIN:api,SELLER_OIDC_ISSUER:api,SELLER_OIDC_CLIENT_ID:'fixture-seller',
   SELLER_OIDC_CLIENT_SECRET:randomBytes(32).toString('hex'),SELLER_SESSION_DATABASE:database,SELLER_SESSION_KEY:key}});

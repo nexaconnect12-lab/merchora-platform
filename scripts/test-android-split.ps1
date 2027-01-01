@@ -16,9 +16,22 @@ Push-Location $root
 $installed=$false
 $mapped=$false
 try{
-    if(Get-NetTCPConnection -LocalPort 15885 -State Listen -ErrorAction SilentlyContinue){throw 'Seller port busy'}
+    if(Get-NetTCPConnection -LocalPort 15921 -State Listen -ErrorAction SilentlyContinue){throw 'Seller port busy'}
+    # Avoid replacing the running manual Seller server's .next files or loading its .env.local.
+    $seller=Join-Path $root '.artifacts/split-seller'
     if(!$NoBuild){
-        Push-Location apps/seller-web
+        $null=New-Item -ItemType Directory -Path $seller -Force
+        foreach($name in 'app','lib','tests','public'){
+            Copy-Item -LiteralPath "apps/seller-web/$name" -Destination $seller -Recurse -Force
+        }
+        foreach($name in 'package.json','next.config.ts','tsconfig.json','proxy.ts','prepare-ocr.mjs'){
+            Copy-Item -LiteralPath "apps/seller-web/$name" -Destination $seller -Force
+        }
+        $dependencies=Join-Path $seller 'node_modules'
+        if(!(Test-Path -LiteralPath $dependencies)){
+            $null=New-Item -ItemType Junction -Path $dependencies -Target (Resolve-Path apps/seller-web/node_modules).Path
+        }
+        Push-Location $seller
         try{
             npm run build
             if($LASTEXITCODE){throw 'Seller build failed'}
@@ -63,7 +76,7 @@ try{
     Invoke-SplitAdb shell am force-stop $package
     Invoke-SplitAdb shell am start -W -n "$package/.MainActivity"
     Wait-SplitState shipping
-    Push-Location apps/seller-web
+    Push-Location $seller
     $prior=$env:MERCHORA_SELLER_FIXTURE
     try{
         $env:MERCHORA_SELLER_FIXTURE=$token

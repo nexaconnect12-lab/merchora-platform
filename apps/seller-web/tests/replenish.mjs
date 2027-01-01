@@ -8,7 +8,7 @@ const bundle=await build({bundle:true,write:false,jsx:'automatic',stdin:{
     import {AvailabilityNotice} from './app/stores/[tenantId]/[storeId]/studio/products/products';
     const root=createRoot(document.querySelector('main'));
     window.show=seconds=>root.render(<AvailabilityNotice expiresAt={Date.now()/1000+seconds}/>);
-    window.stock=(available)=>root.render(<Supply view={{listings:{canApprove:true},verification:{},supplier:{name:"Mill"}}} verified item={{id:'x',revision:1,available,stock:{purchases:[{reference:"PO-2",outstanding:4}],revision:2,reorderAt:3}}}
+    window.stock=(available)=>root.render(<Supply view={{canApproveStock:true,verification:{},supplier:{name:"Mill"}}} verified item={{id:'x',revision:1,available,stock:{purchases:[{reference:"PO-2",outstanding:4}],revision:2,reorderAt:3}}}
       save={async (_,input)=>{window.sent=input;return 409}}/>);
     window.show(120);
   `

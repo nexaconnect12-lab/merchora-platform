@@ -18,6 +18,7 @@ class _SplitScreen extends State<SplitScreen> {
   late final SplitCart cart =
       widget.cart ?? SplitCart(widget.user, SecureCheckouts());
   bool busy = false, review = false;
+  String availabilityNotice = '';
   String address = 'Demo home', error = '';
   final scroll = ScrollController();
   @override
@@ -36,6 +37,7 @@ class _SplitScreen extends State<SplitScreen> {
     if (busy) return;
     setState(() {
       busy = true;
+      availabilityNotice = '';
       error = '';
     });
     try {
@@ -106,19 +108,15 @@ class _SplitScreen extends State<SplitScreen> {
             : () => run(() async {
                 final removed = await cart.refreshAvailability();
                 if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      removed == 0
-                          ? 'Availability updated.'
-                          : 'Removed $removed changed or unavailable selections. Review your cart.',
-                    ),
-                  ),
-                );
+                availabilityNotice = removed == 0
+                    ? 'Availability updated.'
+                    : 'Removed $removed changed or unavailable selections. Review your cart.';
               }),
         icon: const Icon(Icons.refresh),
         label: const Text('Refresh availability'),
       ),
+      if (availabilityNotice.isNotEmpty)
+        Semantics(liveRegion: true, child: Text(availabilityNotice)),
       for (final (i, s) in cart.shops.indexed)
         Card(
           child: Padding(

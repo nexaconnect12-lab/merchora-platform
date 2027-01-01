@@ -57,3 +57,11 @@ public sealed class LoadCustomerShoppingTests(LiveStack stack):IClassFixture<Liv
     [LiveFact]
     public Task ConcurrentCheckoutAndCancellationRecoverAfterRestart()=>MerchandisingTests.VerifyLoad(stack);
 }
+
+[Collection("Owned shopping hosts")]
+[Trait("Category","Live")]
+public sealed class SupplyCustomerShoppingTests(LiveStack stack):IClassFixture<LiveStack>
+{
+    [LiveFact]
+    public Task ReplenishmentReopensInBothApps()=>MerchandisingTests.VerifySupply(stack);
+}

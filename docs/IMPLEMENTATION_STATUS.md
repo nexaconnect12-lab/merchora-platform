@@ -1,5 +1,11 @@
 # Implementation status
 
+## Production Integration · Stage 16 · Slice 8 — Replenishment acceptance
+
+[Seller inventory and Customer availability](modules/replenishment.md) cover renewal reminders, per-SKU alerts, linked shop purchase orders, approved receipts, audited corrections, analytics and explicit cart refresh. Supplier orders are internal records. No external dispatch or automatic availability renewal.
+
+Passed 130 Seller tests, two Chromium form checks, type checking, 43 merchandising tests, eight disposable PostgreSQL checks and 17 Flutter tests including the API contract. The final reservation guard also passed a targeted PostgreSQL rerun. After moving refresh feedback inline, Flutter analysis and all 16 standalone tests passed. The separate Android 37 and Seller browser rehearsal passed refresh, partial cancellation, payment, delivery, return, refund and process recovery. Supplier data and adjustment notes stayed private in the tested Customer catalog. The manual environment requires a rebuild before using these changes. Phase 9 launch stays on HOLD pending owner approval. Paid AI, managed scopes and publication remain disabled.
+
 ## Production Integration · Stage 15 · Slice 3 — Recover interrupted Android Chrome setup
 
 [Manual startup](modules/manual-development.md) now recognizes the previous launcher configuration on MerchoraManual14 and preserves unrelated debug settings. All 19 staging and platform tests passed. A real interrupted setup fixture on emulator 5562 recovered automatically during headless verification. Customer catalog access, both Seller HTTPS sessions, four stored drafts and cleanup passed. Phase 9 launch remains on HOLD pending owner approval.
