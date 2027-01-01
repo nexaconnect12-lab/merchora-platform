@@ -100,6 +100,25 @@ class _SplitScreen extends State<SplitScreen> {
             ? 'One private order per seller. No payment will be taken.'
             : 'Choose at least one available item from each store.',
       ),
+      OutlinedButton.icon(
+        onPressed: busy
+            ? null
+            : () => run(() async {
+                final removed = await cart.refreshAvailability();
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      removed == 0
+                          ? 'Availability updated.'
+                          : 'Removed $removed changed or unavailable selections. Review your cart.',
+                    ),
+                  ),
+                );
+              }),
+        icon: const Icon(Icons.refresh),
+        label: const Text('Refresh availability'),
+      ),
       for (final (i, s) in cart.shops.indexed)
         Card(
           child: Padding(

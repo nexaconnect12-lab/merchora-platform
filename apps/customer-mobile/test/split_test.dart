@@ -14,6 +14,7 @@ void main() {
       var subject = 'one';
       Data? submitted;
       var posts = 0;
+      var stockA = 2;
       var cancelled = false;
       final charges = <Data>[];
       final user = Customer(
@@ -48,7 +49,7 @@ void main() {
                             'id': name,
                             'label': 'Blue',
                             'cents': 120,
-                            'stock': 2,
+                            'stock': name == 'A' ? stockA : 2,
                           },
                         ],
                       },
@@ -105,6 +106,16 @@ void main() {
         expect(cart.subtotal(s), 240);
       }
       expect(cart.ready, true);
+      stockA = 1;
+      expect(await cart.refreshAvailability(), 1);
+      expect(cart.ready, false);
+      expect(cart.subtotal(cart.shops.last), 240);
+      stockA = 5;
+      expect(await cart.refreshAvailability(), 0);
+      final first = cart.shops.first;
+      expect(cart.lines(first).single.variant.stock, 5);
+      expect(cart.subtotal(first), 0);
+      cart.adjust(first, cart.lines(first).single.variant, 2);
       await expectLater(cart.submit('Demo home'), throwsException);
       final restarted = SplitCart(user, journal);
       await restarted.open();

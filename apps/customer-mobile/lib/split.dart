@@ -50,10 +50,45 @@ class SplitCart {
         }
       }
     }
+    check();
     shops = stores;
     counts.clear();
     current = null;
     receipt = null;
+  }
+
+  // Preserve only unchanged offers. Never silently reduce a requested quantity.
+  Future<int> refreshAvailability() async {
+    if (current != null) throw StateError('Checkout in progress');
+    final selected = {
+      for (final shop in shops)
+        for (final l in lines(shop))
+          if (l.quantity > 0)
+            (
+              l.product.store,
+              l.variant.id,
+              l.variant.cents,
+              l.variant.label,
+              l.product.title,
+            ): l.quantity,
+    };
+    await browse();
+    for (final shop in shops) {
+      for (final l in lines(shop)) {
+        final quantity =
+            selected[(
+              l.product.store,
+              l.variant.id,
+              l.variant.cents,
+              l.variant.label,
+              l.product.title,
+            )];
+        if (quantity != null && quantity <= l.variant.stock!) {
+          counts[l.variant.id] = quantity;
+        }
+      }
+    }
+    return selected.length - counts.length;
   }
 
   Iterable<Line> lines(Data shop) sync* {
