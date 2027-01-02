@@ -87,5 +87,31 @@ public sealed partial class MerchandisingTests
         Assert.Equal(HttpStatusCode.Conflict,(await Send(Guid.NewGuid(),left,right)).StatusCode);
         Assert.Equal(HttpStatusCode.OK,(await Send(id,left,right)).StatusCode);
         Assert.Equal(1,(await g.View()).Variants.Single().Available);
+        var first=rows[0].GetProperty("id").GetGuid();
+        var second=rows[1].GetProperty("id").GetGuid();
+        Task<HttpStatusCode> Reserve(Fixture seller,Guid child)=>
+            seller.Post(seller.Root+"/catalog/rehearsals/decision",new OrderDecision(child,1,"reserve",true));
+        Assert.Equal(HttpStatusCode.OK,await Reserve(f,first));
+        Assert.Equal(HttpStatusCode.OK,await Reserve(g,second));
+        var charge=new SplitCharge(Guid.NewGuid(),[new(first,2,18000),new(second,2,15000)],33000,true);
+        var path=route+"/"+id;
+        var paid=await buyer.PostAsJsonAsync(path+"/charge",charge);
+        paid.EnsureSuccessStatusCode();
+        async Task CheckPayment(HttpClient client)
+        {
+            var orders=(await client.GetFromJsonAsync<JsonElement>(path)).GetProperty("orders");
+            Assert.Equal(18000,orders[0].GetProperty("captured").GetInt32());
+            Assert.Equal(15000,orders[1].GetProperty("captured").GetInt32());
+        }
+        await CheckPayment(buyer);
+        if(stack!=null)
+        {
+            await using var restarted=Shopping(key,stack:stack,split:true);
+            using var session=Shopper(restarted,key,"alice");
+            await CheckPayment(session);
+            Assert.Equal(HttpStatusCode.OK,(await session.PostAsJsonAsync(path+"/charge",charge)).StatusCode);
+            var saved=await session.GetFromJsonAsync<JsonElement>(route+"/catalog");
+            Assert.Equal(9000,saved[0].GetProperty("products")[0].GetProperty("options")[0].GetProperty("cents").GetInt32());
+        }
     }
 }

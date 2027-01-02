@@ -65,3 +65,11 @@ public sealed class SupplyCustomerShoppingTests(LiveStack stack):IClassFixture<L
     [LiveFact]
     public Task ReplenishmentReopensInBothApps()=>MerchandisingTests.VerifySupply(stack);
 }
+
+[Collection("Owned shopping hosts")]
+[Trait("Category","Live")]
+public sealed class PromotionCustomerShoppingTests(LiveStack stack):IClassFixture<LiveStack>
+{
+    [LiveFact]
+    public Task DiscountedSellerAllocationsSurviveRestart()=>MerchandisingTests.VerifyPromotion(stack);
+}

@@ -2,9 +2,11 @@
 
 ## Current stage
 
-**Production Integration · Stage 16 · Slice 8.** [Replenishment and supplier management](modules/replenishment.md). Phase 9 launch remains on HOLD pending owner approval. Paid AI, managed scopes and publication remain disabled.
+**Production Integration · Stage 17 · Slice 5.** [Private promotions and multi-store checkout pricing](modules/promotions.md). Phase 9 launch remains on HOLD pending owner approval. Paid AI, publication and managed scopes remain disabled.
 
-## Previous stage
+## Earlier stages
+
+**Production Integration · Stage 16 · Slice 8.** [Replenishment and supplier management](modules/replenishment.md). Phase 9 launch remains on HOLD pending owner approval. Paid AI, managed scopes and publication remain disabled.
 
 **Production Integration · Stage 15 · Slice 3.** [Recover interrupted Android Chrome setup on the dedicated manual emulator](modules/manual-development.md). Phase 9 remains on HOLD. Paid AI, publication and managed scopes remain disabled.
 

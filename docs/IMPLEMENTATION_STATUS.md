@@ -1,5 +1,11 @@
 # Implementation status
 
+## Production Integration · Stage 17 · Slice 5 — Multi-store discount acceptance
+
+[Private SKU promotions](modules/promotions.md) cover seller approval and storage, checkout price validation, Seller controls, Flutter coupon review and PostgreSQL recovery. Two units at THB 100 in each store produced THB 180 after an automatic 10% discount and THB 150 after a 25% coupon. Isolated payment allocations persisted across service restart. Stale prices, changed cents and cross-store offers were rejected.
+
+Passed 45 merchandising tests, nine live PostgreSQL checks, 130 Seller tests, Seller Chromium form and TypeScript checks, Flutter analysis and 17 Flutter tests. The separate Android fixture was skipped. The running manual environment still needs rebuilding to use these features. Phase 9 launch remains on HOLD pending owner approval. Paid AI, publication and managed scopes remain disabled.
+
 ## Production Integration · Stage 16 · Slice 8 — Replenishment acceptance
 
 [Seller inventory and Customer availability](modules/replenishment.md) cover renewal reminders, per-SKU alerts, linked shop purchase orders, approved receipts, audited corrections, analytics and explicit cart refresh. Supplier orders are internal records. No external dispatch or automatic availability renewal.
