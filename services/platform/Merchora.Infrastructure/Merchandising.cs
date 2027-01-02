@@ -99,6 +99,7 @@ public sealed partial class Studio : IMerchandising
         var prior=row.Stock;
         row.Stock=new(input.ExpectedRevision+1,input.Quantity,AvailabilityTime(),row.Revision,pin)
         {
+            Campaign=prior?.VariantRevision==row.Revision?prior.Campaign:null,
             Purchases=prior?.Purchases??[],
             ReorderAt=prior?.ReorderAt,
             Movements=[..prior?.Movements??[],new(input.ExpectedRevision+1,InventoryNow(),member.UserProfileId,
