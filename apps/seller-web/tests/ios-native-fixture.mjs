@@ -201,6 +201,9 @@ export async function createIOSFixture({ backend = 'http://127.0.0.1:8080', admi
       });
       incoming.pipe(outgoing);
     });
+    // Keep WebKit's TLS connection alive while XCTest finds and taps the
+    // Keycloak confirmation. An idle close can lose a non-replayable form POST.
+    proxy.keepAliveTimeout = 360_000;
     apiServer = https.createServer(tls, (incoming, response) => {
       response.setHeader('content-type', 'application/json'); response.setHeader('cache-control', 'no-store');
       if (incoming.headers.host !== `localhost:${apiPort}` || !incoming.url?.startsWith('/') || incoming.url.startsWith('//') || incoming.url.length > 4096) {

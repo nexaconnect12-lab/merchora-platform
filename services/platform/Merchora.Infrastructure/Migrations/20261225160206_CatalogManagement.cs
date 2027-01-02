@@ -43,6 +43,7 @@ namespace Merchora.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            SourceDowngradeGuard.Check(migrationBuilder);
             migrationBuilder.DropColumn(
                 name: "Archived",
                 table: "CatalogProducts");
