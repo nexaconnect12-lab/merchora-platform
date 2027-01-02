@@ -48,7 +48,7 @@ public sealed partial class Studio : IPreviewOrders
             .OrderByDescending(r=>r.History.Last().At).ToArray());
     }
 
-    private async Task<PreviewReceipt?> CheckRequest(IdentityKey actor,Guid tenant,Guid store,PreviewRequest request,CancellationToken ct,Guid? exclude=null)
+    private async Task<PreviewReceipt?> CheckRequest(IdentityKey actor,Guid tenant,Guid store,PreviewRequest request,CancellationToken ct,Guid? exclude=null,bool split=false)
     {
         var offers=new Dictionary<Guid,ShopItem>();
         foreach(var draft in request.Lines.Select(l=>l.Draft).Distinct().Order())
@@ -65,9 +65,16 @@ public sealed partial class Studio : IPreviewOrders
             var item=offers[line.Draft];
             var v=item.Options.SingleOrDefault(o=>o.Id==line.Variant);
             if(item.Id!=line.Product || item.Revision!=line.Revision || item.ListingRevision!=line.Listing ||
-                v==null || v.Price!=line.Price || v.Currency!=line.Currency || v.Available<line.Quantity ||
-                !decimal.TryParse(v.Price,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var price) || price<=0)
+                v==null || v.Price!=(line.RegularPrice??line.Price) || v.Currency!=line.Currency || v.Available<line.Quantity ||
+                !decimal.TryParse(line.Price,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var price) || price<=0)
                 return null;
+            // A held order keeps its reviewed price. Only new checkouts use current campaigns.
+            var regular=line with {Price=v.Price,Discount=null,RegularPrice=null};
+            var expected=regular;
+            if(exclude!=null && line.Discount!=null)expected=regular.Discounted(line.Discount);
+            else if(split && v.Campaign is {} deal && (deal.Coupon=="" || line.Discount!=null))
+                expected=regular.Discounted(deal);
+            if(line!=expected)return null;
             total+=price*line.Quantity;
             lines.Add(new(line,item.Title,v.Size,v.Color));
         }
@@ -101,7 +108,7 @@ public sealed partial class Studio : IPreviewOrders
         var previous=await orders.AsTracking().SingleOrDefaultAsync(o=>o.Id==request.Id,ct);
         if(previous!=null) return previous.Creator==(requester??editor.UserProfileId) && previous.RequestJson==json
             ? SourceResult.Saved : SourceResult.Conflict;
-        if(await orders.CountAsync(ct)>=100 || await CheckRequest(actor,tenant,store,request,ct) is not {} receipt)
+        if(await orders.CountAsync(ct)>=100 || await CheckRequest(actor,tenant,store,request,ct,split:group!=null) is not {} receipt)
             return SourceResult.Conflict;
         if(group!=null && receipt.Mode!="ready-stock")return SourceResult.Conflict;
         if(requester!=null && receipt.Mode=="ready-stock")

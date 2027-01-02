@@ -33,7 +33,11 @@ public sealed record ShopQuery(int Page,string Search="",string Category="",stri
         && Mode is "" or "ready-stock" or "pre-order" or "personal-shopper" && Sort is "asc" or "desc"
         && Product!=Guid.Empty;
 }
-public sealed record ShopOption(Guid Id,string Size,string Color,string Price,string Currency,int? Available);
+public sealed record ShopOption(Guid Id,string Size,string Color,string Price,string Currency,int? Available)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Promotion? Campaign {get;init;}
+}
 public sealed record ShopItem(Guid Id,Guid DraftId,int Revision,int ListingRevision,string Title,string Description,
     string Brand,string Category,string Model,string Mode,int Photo,ShopOption[] Options);
 public sealed record ShopWindow(string Name,string Slug,ShopItem[] Items,bool More);

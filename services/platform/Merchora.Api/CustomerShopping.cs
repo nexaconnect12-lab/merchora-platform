@@ -103,7 +103,14 @@ internal static partial class CustomerShopping
             domain="customer-catalog-v1",store.Tenant,store.Store,buyer,line=line with {Quantity=1}
         })));
 
-    sealed record Option(string Id,string Label,long Cents,int? Stock);
+    sealed record CouponOffer(string Code,string Id,long Cents);
+    sealed record Option(string Id,string Label,long Cents,int? Stock)
+    {
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public long? RegularCents {get;init;}
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public CouponOffer? Coupon {get;init;}
+    }
     sealed record Product(string Store,string Title,string Category,string Description,byte[] Image,Option[] Options,string Currency);
     sealed record Catalog(string Name,bool More,List<Product> Products);
 
@@ -120,9 +127,21 @@ internal static partial class CustomerShopping
             if(image==null)continue;
             var options=item.Options.Select(v=>{
                 var line=new RequestedLine(item.Id,item.DraftId,v.Id,item.Revision,item.ListingRevision,1,v.Price,v.Currency);
+                CouponOffer? coupon=null;
+                if(readyOnly && v.Campaign is {} deal && line.Discounted(deal) is {Discount:not null} discounted)
+                {
+                    if(deal.Coupon=="")line=discounted;
+                    else
+                    {
+                        var alternate=Pin(store,buyer,discounted);
+                        offers?.Add(alternate,discounted);
+                        coupon=new(deal.Coupon,alternate,Cents(discounted.Price));
+                    }
+                }
                 var pin=Pin(store,buyer,line);
                 offers?.Add(pin,line);
-                return new Option(pin,v.Size+" · "+v.Color,Cents(v.Price),v.Available);
+                return new Option(pin,v.Size+" · "+v.Color,Cents(line.Price),v.Available)
+                    {Coupon=coupon,RegularCents=line.Discount==null?null:Cents(v.Price)};
             }).ToArray();
             products.Add(new(shop.Slug,item.Title,item.Category,item.Description,image.Bytes,options,"THB"));
         }

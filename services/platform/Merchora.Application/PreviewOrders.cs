@@ -5,6 +5,19 @@ namespace Merchora.Application;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RequestedLine(Guid Product,Guid Draft,Guid Variant,int Revision,int Listing,int Quantity,string Price,string Currency)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public Promotion? Discount {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? RegularPrice {get;init;}
+
+    public RequestedLine Discounted(Promotion campaign)
+    {
+        var regular=decimal.Parse(Price,System.Globalization.CultureInfo.InvariantCulture);
+        var amount=campaign.UnitPrice(regular);
+        return amount<=0 || amount>=regular ? this : this with {Discount=campaign,RegularPrice=Price,
+            Price=amount.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)};
+    }
+
     public bool Valid()=>Product!=Guid.Empty && Draft!=Guid.Empty && Variant!=Guid.Empty && Revision>0 && Listing>0 &&
         Quantity is >=1 and <=99 && Price is {Length:>0 and <=24} && Currency is {Length:3};
 }
