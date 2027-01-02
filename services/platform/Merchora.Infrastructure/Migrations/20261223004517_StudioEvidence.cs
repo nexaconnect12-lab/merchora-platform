@@ -60,6 +60,7 @@ namespace Merchora.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            SourceDowngradeGuard.Check(migrationBuilder);
             migrationBuilder.Sql("""
                 DO $$ BEGIN
                     IF EXISTS (SELECT 1 FROM "StudioEvidence") THEN

@@ -159,6 +159,8 @@ final class NativeBrowserTests: XCTestCase {
     private func authenticateFixture(_ password: String, timeout: TimeInterval = 240) throws {
         print("IOS_BROWSER_PHASE: provider-login")
         var nudges = 0
+        // Slow remote snapshots can exhaust the wait before two scroll gestures.
+        let refreshAfter = Date().addingTimeInterval(30)
         var refreshedViewport = false
         let browser = hosts[1]
         var nextNudge = Date().addingTimeInterval(15)
@@ -171,7 +173,7 @@ final class NativeBrowserTests: XCTestCase {
             if usernameReady && passwordReady && username!.isHittable { return true }
             // WebKit can retain a title-only accessibility tree after the system handoff.
             // Force a layout pass in the same authorization session before entering any text.
-            if !refreshedViewport && nudges >= 2 && Date() >= nextNudge &&
+            if !refreshedViewport && Date() >= refreshAfter &&
                 !usernameReady && !passwordReady && browser.state == .runningForeground &&
                 browser.webViews.firstMatch.exists {
                 refreshedViewport = true
@@ -280,14 +282,14 @@ final class NativeBrowserTests: XCTestCase {
         let session = URLSession(configuration: .ephemeral, delegate: trust, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: URL(string: "https://localhost:5544/native-setup/" + realm)!)
-        request.timeoutInterval = 2
+        request.timeoutInterval = 8
         let completed = DispatchSemaphore(value: 0)
         let result = SetupResponse()
         session.dataTask(with: request) { data, response, _ in
             if (response as? HTTPURLResponse)?.statusCode == 200 { result.store(data) }
             completed.signal()
         }.resume()
-        guard completed.wait(timeout: .now() + 3) == .success, let data = result.read() else { return nil }
+        guard completed.wait(timeout: .now() + 9) == .success, let data = result.read() else { return nil }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 
@@ -309,9 +311,14 @@ final class NativeBrowserTests: XCTestCase {
         // Flutter can mount the bootstrap widget after the first AX request.
         // Keep requesting semantics until the widget test starts, then leave its
         // UI alone until it explicitly hands sign-in over to the browser driver.
+        // Request semantics immediately, even if the first TLS status poll stalls.
+        _ = app.staticTexts["Native setup fixture preparing"].exists
         var signInRequested = false
         let observed = wait(180) {
-            guard let status = self.setupStatus(realm) else { return false }
+            guard let status = self.setupStatus(realm) else {
+                _ = self.app.staticTexts["Native setup fixture preparing"].exists
+                return false
+            }
             if status["finished"] as? Bool == true { return true }
             switch status["phase"] as? String {
             case "none":

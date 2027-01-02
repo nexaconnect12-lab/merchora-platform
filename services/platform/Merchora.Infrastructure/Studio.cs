@@ -36,7 +36,8 @@ public sealed class StudioDraft
     public List<StudioFact> Facts { get; } = [];
 }
 
-public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles, ICaptureSuggestions mock, IPrivateObjects objects) : IStudio, IOriginals
+public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles, ICaptureSuggestions mock, IPrivateObjects objects,
+    TimeProvider? clock = null) : IStudio, IOriginals
 {
     private IQueryable<StoreMember> Editors(IdentityKey actor, Guid tenant, Guid store)
         => StoreAuthorization.ScopedMembers(db, actor, tenant, store).Where(m => m.CanEditProducts);
@@ -55,6 +56,12 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         return drafts.Select(d => new
         {
             d.Id, d.Name, d.Revision, d.Confirmed, HasPreview = d.Capture != null,
+            PhotoHead = db.Set<PhotoVersion>().Where(v => v.TenantId == d.TenantId && v.StoreId == d.StoreId &&
+                v.DraftId == d.Id).Max(v => (int?)v.Number) ?? 0,
+            Method = db.Set<PhotoVersion>().Where(v => v.TenantId == d.TenantId && v.StoreId == d.StoreId &&
+                v.DraftId == d.Id).OrderByDescending(v => v.Number).Select(v => v.Method).FirstOrDefault(),
+            ApprovedPhoto = db.Set<PhotoApproval>().Where(a => a.TenantId == d.TenantId && a.StoreId == d.StoreId &&
+                a.DraftId == d.Id).Max(a => (int?)a.Number) ?? 0,
             Original = db.Set<StudioOriginal>().Any(o => o.TenantId == d.TenantId && o.StoreId == d.StoreId && o.DraftId == d.Id),
             d.OriginalDelivered,
             Photos = d.PhotoOrder != null ? d.PhotoOrder != "" :
@@ -75,6 +82,11 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         }).Select(d => new DraftSummary
         {
             Id = d.Id, Name = d.Name, Revision = d.Revision, Confirmed = d.Confirmed, HasPreview = d.HasPreview,
+            PhotoHead = d.PhotoHead, ApprovedPhoto = d.ApprovedPhoto,
+            ProcessingStatus = d.Method == null ? "none" : d.Method == Restoration ? "restored" :
+                d.Method.StartsWith("enhance-") ? "enhanced" : d.Method.StartsWith("edge-cutout-") ? "isolated" : "processed",
+            ApprovalStatus = d.PhotoHead == 0 ? "none" : d.ApprovedPhoto == d.PhotoHead ? "approved" :
+                d.ApprovedPhoto > 0 ? "prior" : "pending",
             MediaStatus = d.Photos || d.Original ? "photos" : d.HasPreview ? "preview" : "none",
             TransferStatus = d.Pending ? "pending" : d.Partial ? "partial" : d.Original && !d.OriginalDelivered ?
                 "original" : d.Original || d.Photos ? "stored" : "none",
@@ -115,6 +127,8 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         if (query.TransferStatus != null) summaries = summaries.Where(d => d.TransferStatus == query.TransferStatus);
         if (query.RecognitionStatus != null) summaries = summaries.Where(d => d.RecognitionStatus == query.RecognitionStatus);
         if (query.ReviewStatus != null) summaries = summaries.Where(d => d.ReviewStatus == query.ReviewStatus);
+        if (query.ProcessingStatus != null) summaries = summaries.Where(d => d.ProcessingStatus == query.ProcessingStatus);
+        if (query.ApprovalStatus != null) summaries = summaries.Where(d => d.ApprovalStatus == query.ApprovalStatus);
         var total = await summaries.CountAsync(ct);
         var ordered = query.Order == "nameDesc"
             ? summaries.OrderByDescending(d => d.Name)
@@ -180,6 +194,7 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
         if (!input.Valid || id == Guid.Empty) return new(false, null);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (!await LockEditor(actor, tenant, store, ct)) return new(false, null);
+        if (input.Changes?.Any(c => c.Field == "sellerSku") == true) await LockSkuDirectory(tenant,store,ct);
         var row = await Scoped(actor, tenant, store).Include(d => d.Facts).AsTracking().SingleOrDefaultAsync(d => d.Id == id, ct);
         if ((row?.Revision ?? 0) != input.ExpectedRevision) return new(true, null);
         if (row?.Capture != null && input.Capture != null) return new(true, null);
@@ -204,6 +219,8 @@ public sealed partial class Studio(PlatformDbContext db, IUserProfiles profiles,
             }
             if (!edit.IsSku()) continue;
             var key = identifier.Value.ToUpperInvariant();
+            if (edit.Field == "sellerSku" && await db.Set<ProductVariant>().AnyAsync(v =>
+                v.TenantId == tenant && v.StoreId == store && v.SkuKey == key,ct)) return new(true,null,edit.Field);
             if (await db.Set<StudioFact>().AnyAsync(f => f.TenantId == tenant && f.StoreId == store &&
                 f.Field == edit.Field && f.DraftId != id && EF.Property<string>(f, "SkuKey") == key, ct))
                 return new(true, null, edit.Field);

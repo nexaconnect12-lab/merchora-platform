@@ -52,6 +52,7 @@ namespace Merchora.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            SourceDowngradeGuard.Check(migrationBuilder);
             migrationBuilder.Sql("""
                 LOCK TABLE "PhotoApprovals" IN ACCESS EXCLUSIVE MODE;
                 DO $$ BEGIN

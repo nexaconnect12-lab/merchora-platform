@@ -60,6 +60,7 @@ namespace Merchora.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            SourceDowngradeGuard.Check(migrationBuilder);
             migrationBuilder.Sql("""
                 DO $$ BEGIN
                     LOCK TABLE "PhotoVersions" IN ACCESS EXCLUSIVE MODE;

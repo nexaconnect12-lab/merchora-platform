@@ -105,6 +105,7 @@ namespace Merchora.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            SourceDowngradeGuard.Check(migrationBuilder);
             migrationBuilder.Sql("""
                 DO $$ BEGIN
                     IF EXISTS (SELECT FROM "StudioAngles") OR EXISTS (SELECT FROM "StudioBlocks") OR EXISTS (SELECT FROM "StudioReceipts")

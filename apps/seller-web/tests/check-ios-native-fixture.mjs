@@ -22,7 +22,7 @@ try {
   const adminPassword = randomBytes(32).toString('hex'), password = randomBytes(32).toString('hex');
   docker(['run', '--detach', '--rm', '--name', name, '--label', 'merchora.test=ios-fixture',
     '-p', '127.0.0.1:18880:8080', '-e', 'KC_BOOTSTRAP_ADMIN_USERNAME', '-e', 'KC_BOOTSTRAP_ADMIN_PASSWORD',
-    'quay.io/keycloak/keycloak:26.4.7', 'start-dev', '--hostname=https://localhost:8443', '--proxy-headers=xforwarded'],
+    'quay.io/keycloak/keycloak:26.4.7', 'start-dev', '--hostname=https://localhost:18444', '--proxy-headers=xforwarded'],
   { ...process.env, KC_BOOTSTRAP_ADMIN_USERNAME: 'ios-fixture-admin', KC_BOOTSTRAP_ADMIN_PASSWORD: adminPassword });
   started = true;
   const deadline = Date.now() + 120000;
@@ -34,7 +34,7 @@ try {
   }
   assert.ok(ready);
   phase = 'strict-https';
-  fixture = await createIOSFixture({ backend: 'http://127.0.0.1:18880', directory, adminPassword, password });
+  fixture = await createIOSFixture({ identityPort: 18444, apiPort: 15444, backend: 'http://127.0.0.1:18880', directory, adminPassword, password });
   const ca = readFileSync(join(directory, 'ca.pem'));
   await assert.rejects(request(fixture.issuer + '/.well-known/openid-configuration'));
   const discovery = JSON.parse((await request(fixture.issuer + '/.well-known/openid-configuration', { ca })).text);
@@ -43,11 +43,11 @@ try {
   assert.equal(fixture.stats.authorizations, 0);
   const jar = new Map();
   async function browser(url, body) {
-    assert.equal(new URL(url).origin, 'https://localhost:8443');
+    assert.equal(new URL(url).origin, 'https://localhost:18444');
     const result = await request(url, { ca, method: body ? 'POST' : 'GET', body,
       headers: { cookie: [...jar].map(([k, v]) => k + '=' + v).join('; '),
         'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 Version/26.2 Mobile/15E148 Safari/604.1',
-        ...(body ? { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://localhost:8443' } : {}) } });
+        ...(body ? { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://localhost:18444' } : {}) } });
     for (const cookie of result.headers['set-cookie'] || []) {
       const pair = cookie.split(';')[0], index = pair.indexOf('='); jar.set(pair.slice(0, index), pair.slice(index + 1));
     }
@@ -89,6 +89,8 @@ try {
   phase = 'logout-confirmation-status-' + confirmation.status;
   assert.equal(confirmation.status, 200);
   assert.match(confirmation.text, /<input\b(?=[^>]*\bname="confirmLogout")(?=[^>]*\bvalue="Logout")[^>]*>/i);
+  // The native browser may spend up to 240s waiting for the logout button.
+  assert.match(confirmation.headers['keep-alive'] ?? '', /timeout=360\b/);
   const logoutAction = confirmation.text.match(/<form[^>]*\baction="([^"]+)"/i)?.[1]?.replaceAll('&amp;', '&');
   const session = confirmation.text.match(/name="session_code"\s+value="([^"]+)"/i)?.[1];
   phase = 'logout-form-' + Boolean(logoutAction) + '-session-' + Boolean(session);

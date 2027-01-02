@@ -34,7 +34,7 @@ public sealed partial class Studio : IPhotoVersions
     }
 
     private static readonly System.Linq.Expressions.Expression<Func<PhotoVersion,VersionInfo>> Metadata =
-        v => new VersionInfo(v.Number,v.Revision,v.Source,v.Method,v.Width,v.Height,v.CreatedAt,v.Edit);
+        v => new VersionInfo(v.Number,v.Revision,v.Source,v.Method,v.Width,v.Height,v.CreatedAt,v.Edit,v.Bytes.Length);
 
     public async Task<VersionInfo[]?> ListVersions(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct)
     {
@@ -48,6 +48,20 @@ public sealed partial class Studio : IPhotoVersions
             .Select(v => new { v.Bytes,v.Digest,v.Edit }).SingleOrDefaultAsync(ct);
         if (result == null || !SHA256.HashData(result.Bytes).SequenceEqual(result.Digest)) return null;
         return new(result.Bytes,"image/"+(result.Edit?.Format ?? "png"));
+    }
+
+    public async Task<OriginalFile?> VersionThumbnail(IdentityKey actor, Guid tenant, Guid store, Guid id, int number, CancellationToken ct)
+    {
+        // Bound concurrent reads as well as decoding. Recheck authority after queueing.
+        await Decoders.WaitAsync(ct);
+        try
+        {
+            var file = await VersionBytes(actor,tenant,store,id,number,ct);
+            if (file == null) return null;
+            var thumb = Render(file.Bytes,false,null,160);
+            return thumb is { } image && image.Bytes.Length <= 128_000 ? new(image.Bytes,"image/png") : null;
+        }
+        finally { Decoders.Release(); }
     }
 
     private const string Restoration="restore-v1";
@@ -156,7 +170,7 @@ public sealed partial class Studio : IPhotoVersions
         return (OriginalResult.Saved,saved);
     }
 
-    private static (byte[] Bytes,int Width,int Height)? Render(byte[] bytes, bool preview, PhotoEdit? edit)
+    private static (byte[] Bytes,int Width,int Height)? Render(byte[] bytes, bool preview, PhotoEdit? edit, int defaultEdge=1024)
     {
         using var data = preview ? null : SKData.CreateCopy(bytes);
         using var codec = data == null ? null : SKCodec.Create(data);
@@ -185,7 +199,7 @@ public sealed partial class Studio : IPhotoVersions
         int x = edit?.X ?? 0, y = edit?.Y ?? 0;
         int cropWidth = edit?.Width ?? rotatedWidth, cropHeight = edit?.Height ?? rotatedHeight;
         if (x+cropWidth > rotatedWidth || y+cropHeight > rotatedHeight) return null;
-        var scale = Math.Min(1d,(double)(edit?.LongEdge ?? 1024)/Math.Max(cropWidth,cropHeight));
+        var scale = Math.Min(1d,(double)(edit?.LongEdge ?? defaultEdge)/Math.Max(cropWidth,cropHeight));
         int Size(int length) => Math.Max(1,(int)Math.Round(length*scale,MidpointRounding.AwayFromZero));
         int width = Size(cropWidth), height = Size(cropHeight);
         using var output = new SKBitmap(width,height,SKColorType.Rgba8888,SKAlphaType.Premul);
@@ -221,7 +235,7 @@ public sealed partial class Studio : IPhotoVersions
             "webp" => SKEncodedImageFormat.Webp,
             _ => SKEncodedImageFormat.Png
         };
-        using var encoded = output.Encode(format,format == SKEncodedImageFormat.Png ? 100 : 90);
+        using var encoded = output.Encode(format,format == SKEncodedImageFormat.Png ? 100 : edit?.Quality ?? 90);
         return encoded == null || encoded.Size > 5_000_000 ? null : (encoded.ToArray(),width,height);
     }
 

@@ -17,7 +17,9 @@ export const stages = {
   mediaStatus:{title:'Capture',options:{none:'No capture',preview:'Preview only',photos:'Private photos'}},
   transferStatus:{title:'Transfer',options:{none:'No upload',partial:'Resume on device',pending:'Delivery pending',original:'Original unconfirmed',stored:'Stored'}},
   recognitionStatus:{title:'Recognition',options:{none:'No result',evidence:'Evidence saved',matched:'Mock match',unknown:'No match',conflict:'Conflict',error:'Failed'}},
-  reviewStatus:{title:'Seller review',options:{missing:'Missing details',confirm:'Needs confirmation',complete:'Complete'}}
+  reviewStatus:{title:'Seller review',options:{missing:'Missing details',confirm:'Needs confirmation',complete:'Complete'}},
+  processingStatus:{title:'Photo processing',options:{none:'No version',processed:'Sized or cropped',isolated:'Background edited',enhanced:'Enhanced',restored:'Restored'}},
+  approvalStatus:{title:'Photo approval',options:{none:'No version',pending:'Awaiting approval',prior:'Earlier only',approved:'Latest approved'}}
 } as const;
 export type Stage=keyof typeof stages;
 export const keys=Object.keys(stages) as Stage[];
@@ -30,7 +32,7 @@ export type GalleryFilters = Record<Stage,string|null> & {
   ready:boolean|null;
 };
 
-export const defaults:GalleryFilters = {search:'',order:'nameAsc',confirmed:null,hasPreview:null,ready:null,mediaStatus:null,transferStatus:null,recognitionStatus:null,reviewStatus:null};
+export const defaults:GalleryFilters = {search:'',order:'nameAsc',confirmed:null,hasPreview:null,ready:null,mediaStatus:null,transferStatus:null,recognitionStatus:null,reviewStatus:null,processingStatus:null,approvalStatus:null};
 
 export function galleryQuery(page:number, filters:GalleryFilters) {
   if (!filters || !Number.isSafeInteger(page) || page < 1 || page > Math.floor(2147483647 / 12))
@@ -45,6 +47,6 @@ export function galleryQuery(page:number, filters:GalleryFilters) {
     const v=filters[k];
     if(v!==null && (typeof v!=='string' || !Object.hasOwn(stages[k].options,v))) throw Error('Invalid status.');
   }
-  const {mediaStatus,transferStatus,recognitionStatus,reviewStatus}=filters;
-  return {page,search:search.trim(),order,confirmed,hasPreview,ready,mediaStatus,transferStatus,recognitionStatus,reviewStatus};
+  const {mediaStatus,transferStatus,recognitionStatus,reviewStatus,processingStatus,approvalStatus}=filters;
+  return {page,search:search.trim(),order,confirmed,hasPreview,ready,mediaStatus,transferStatus,recognitionStatus,reviewStatus,processingStatus,approvalStatus};
 }

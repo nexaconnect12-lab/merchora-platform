@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
   <ItemGroup>
+    <Compile Include="../CustomerPreview/CustomerHost.cs;../CustomerPreview/Profiles.cs" Link="Live/%(Filename).cs" />
     <ProjectReference Include="../../services/platform/Merchora.Api/Merchora.Api.csproj" />
     <ProjectReference Include="../../tools/identity-setup/Merchora.IdentitySetup/Merchora.IdentitySetup.csproj" />
     <ProjectReference Include="../../services/api-gateway/Merchora.Gateway/Merchora.Gateway.csproj" ReferenceOutputAssembly="false" />

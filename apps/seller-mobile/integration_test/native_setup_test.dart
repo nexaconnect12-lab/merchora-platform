@@ -10,6 +10,8 @@ import 'package:seller/seller_controller.dart';
 import 'package:seller/store_api.dart';
 import 'package:seller/store_settings_api.dart';
 
+import 'android_discovery.dart';
+
 // Only the dedicated iOS test entrypoint installs this fixed-phase observer.
 Future<void> Function(String phase)? observeNativeSetupPhase;
 
@@ -111,11 +113,16 @@ void main() {
       );
       final guid = RegExp(r'^[a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12}$');
       check(guid.hasMatch(foreignTenant) && guid.hasMatch(foreignStore));
+      if (Platform.isAndroid) {
+        await tester.runAsync(() => waitForAndroidIssuer(config.issuer));
+      }
       const vault = PlatformSessionVault();
       await tester.runAsync(vault.clear);
       SellerController create() => SellerController(
         config,
-        NativeIdentityProvider(config),
+        Platform.isAndroid
+            ? AndroidFixtureIdentity(NativeIdentityProvider(config))
+            : NativeIdentityProvider(config),
         vault,
         StoreApi(config, NativeJsonTransport()),
       );

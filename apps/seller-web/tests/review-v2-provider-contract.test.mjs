@@ -17,6 +17,7 @@ test('security workspace callbacks logout and secret remain independent of candi
 
 test('optional security lifecycle fixture has independent MFA operators and unique purpose clients', () => {
   const realm=reviewRealm({...settings,privileged:true,securityLifecycle:true,seeds:{...settings.seeds,securityPeer:'synthetic-peer-seed'}});
+  assert.equal(realm.accessTokenLifespan, 295);
   assert.equal(new Set(realm.clients.map(x=>x.clientId)).size,realm.clients.length);
   for(const key of ['security','securityPeer']) {
     const profile=reviewSecurityProfiles[key],user=realm.users.find(x=>x.username===profile.username);

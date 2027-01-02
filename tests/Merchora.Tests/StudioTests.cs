@@ -11,6 +11,48 @@ namespace Merchora.Tests;
 
 public sealed class StudioTests
 {
+    [Theory]
+    [InlineData("jpeg")]
+    [InlineData("webp")]
+    public async Task QualityBindsReplayAndThumbnailsUseSavedVersions(string format)
+    {
+        await using var factory=new ApiFactory { SeedStore=true };
+        using var client=factory.CreateClient();
+        var path=$"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts/{Guid.NewGuid()}";
+        var versions=path+"/versions";
+        var thumb=versions+"/1/thumbnail";
+        Assert.Equal(HttpStatusCode.Unauthorized,(await client.GetAsync(thumb)).StatusCode);
+        client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+        var rgb=new byte[256*256*3];
+        new Random(42).NextBytes(rgb);
+        (await client.PutAsJsonAsync(path,new SaveDraft(0,"Fabric",true,false,rgb))).EnsureSuccessStatusCode();
+        var before=await client.GetStringAsync(path);
+        var edit=new PhotoEdit(0,0,256,192,0,240,format,Quality:40);
+        var input=new CreatePhotoVersion(Guid.NewGuid(),1,0,"preview",edit);
+        foreach(var invalid in new[]{edit with { Quality=39 },edit with { Quality=96 },edit with { Format="png" }})
+            Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync(versions,input with {Edit=invalid})).StatusCode);
+        var saved=await client.PostAsJsonAsync(versions,input);
+        saved.EnsureSuccessStatusCode();
+        var info=await saved.Content.ReadFromJsonAsync<VersionInfo>();
+        var first=await client.GetByteArrayAsync(versions+"/1");
+        Assert.Equal(first.Length,info!.ByteCount);
+        Assert.InRange(info.ByteCount,1,5_000_000);
+        Assert.Equal((240,180,edit),(info.Width,info.Height,info.Edit));
+        var high=input with {Edit=edit with {Quality=95}};
+        Assert.Equal(HttpStatusCode.Conflict,(await client.PostAsJsonAsync(versions,high)).StatusCode);
+        (await client.PostAsJsonAsync(versions,high with {Operation=Guid.NewGuid(),Head=1})).EnsureSuccessStatusCode();
+        Assert.True(first.Length<(await client.GetByteArrayAsync(versions+"/2")).Length);
+        var response=await client.GetAsync(thumb);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.Equal("image/png",response.Content.Headers.ContentType?.MediaType);
+        var bytes=await response.Content.ReadAsByteArrayAsync();
+        Assert.InRange(bytes.Length,1,128_000);
+        using var bitmap=SkiaSharp.SKBitmap.Decode(bytes);
+        Assert.Equal((160,120),(bitmap.Width,bitmap.Height));
+        Assert.Equal(first,await client.GetByteArrayAsync(versions+"/1"));
+        Assert.Equal(before,await client.GetStringAsync(path));
+    }
+
     [Fact]
     public async Task RestoreCopiesApprovedBytesExactlyAndNeverTransfersApproval()
     {
@@ -158,17 +200,23 @@ public sealed class StudioTests
         var png=await client.GetByteArrayAsync(versions+"/1");
         using var first=SkiaSharp.SKBitmap.Decode(png);
         Assert.Equal(0,first.GetPixel(10,10).Alpha);
+        using var transparentThumb=SkiaSharp.SKBitmap.Decode(await client.GetByteArrayAsync(versions+"/1/thumbnail"));
+        Assert.Equal(0,transparentThumb.GetPixel(5,5).Alpha);
         Assert.Equal(new SkiaSharp.SKColor(38,38,38),first.GetPixel(50,50));
         Assert.Equal(new SkiaSharp.SKColor(65,65,65),first.GetPixel(100,100));
         var solid=edit with {Cutout=new Cutout("#123456",0,10)};
         (await client.PostAsJsonAsync(versions,new CreatePhotoVersion(Guid.NewGuid(),1,1,"version-1",solid))).EnsureSuccessStatusCode();
         using var second=SkiaSharp.SKBitmap.Decode(await client.GetByteArrayAsync(versions+"/2"));
         Assert.Equal(new SkiaSharp.SKColor(18,52,86),second.GetPixel(10,10));
+        var white=edit with { Cutout=new Cutout("#ffffff",0,10) };
+        (await client.PostAsJsonAsync(versions,new CreatePhotoVersion(Guid.NewGuid(),1,2,"preview",white))).EnsureSuccessStatusCode();
+        using var whiteThumb=SkiaSharp.SKBitmap.Decode(await client.GetByteArrayAsync(versions+"/3/thumbnail"));
+        Assert.Equal(SkiaSharp.SKColors.White,whiteThumb.GetPixel(5,5));
         var history=(await client.GetFromJsonAsync<VersionInfo[]>(versions))!;
-        Assert.Equal(new[]{solid,edit},history.Select(v=>v.Edit));
+        Assert.Equal(new[]{white,solid,edit},history.Select(v=>v.Edit));
         Assert.Equal(png,await client.GetByteArrayAsync(versions+"/1"));
         Assert.Equal(before,await client.GetStringAsync(path));
-        var longest=new PhotoEdit(4000,4000,4000,4000,270,1024,"webp",new Cutout("transparent",3,160),new Enhancement(-50,-50,-100,100));
+        var longest=new PhotoEdit(4000,4000,4000,4000,270,1024,"webp",new Cutout("transparent",3,160),new Enhancement(-50,-50,-100,100),95);
         var json=System.Text.Json.JsonSerializer.Serialize(longest);
         Assert.True(json.Length<=256);
         Assert.Equal(longest,System.Text.Json.JsonSerializer.Deserialize<PhotoEdit>(json));
@@ -240,6 +288,8 @@ public sealed class StudioTests
         var png = await client.GetByteArrayAsync(versions+"/1");
         using var first = SkiaSharp.SKBitmap.Decode(png);
         Assert.Equal((24,32),(first.Width,first.Height));
+        using var tiny=SkiaSharp.SKBitmap.Decode(await client.GetByteArrayAsync(versions+"/1/thumbnail"));
+        Assert.Equal((24,32),(tiny.Width,tiny.Height));
         Assert.Equal(SkiaSharp.SKColors.Red,first.GetPixel(12,16));
         foreach (var (head,format) in new[]{(1,"jpeg"),(2,"webp")})
         {
@@ -304,6 +354,7 @@ public sealed class StudioTests
         {
             Assert.Equal(HttpStatusCode.NotFound,(await client.GetAsync(route)).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound,(await client.GetAsync(route+"/1")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,(await client.GetAsync(route+"/1/thumbnail")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound,(await client.PostAsJsonAsync(route,request)).StatusCode);
         }
         await Denied(versions.Replace(ApiFactory.Store.ToString(),Guid.NewGuid().ToString()));

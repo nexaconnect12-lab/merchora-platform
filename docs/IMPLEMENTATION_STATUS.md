@@ -1,5 +1,785 @@
 # Implementation status
 
+## Production Integration · Stage 17 · Slice 5 — Multi-store discount acceptance
+
+[Private SKU promotions](modules/promotions.md) cover seller approval and storage, checkout price validation, Seller controls, Flutter coupon review and PostgreSQL recovery. Two units at THB 100 in each store produced THB 180 after an automatic 10% discount and THB 150 after a 25% coupon. Isolated payment allocations persisted across service restart. Stale prices, changed cents and cross-store offers were rejected.
+
+Passed 45 merchandising tests, nine live PostgreSQL checks, 130 Seller tests, Seller Chromium form and TypeScript checks, Flutter analysis and 17 Flutter tests. The separate Android fixture was skipped. The running manual environment still needs rebuilding to use these features. Phase 9 launch remains on HOLD pending owner approval. Paid AI, publication and managed scopes remain disabled.
+
+## Production Integration · Stage 16 · Slice 8 — Replenishment acceptance
+
+[Seller inventory and Customer availability](modules/replenishment.md) cover renewal reminders, per-SKU alerts, linked shop purchase orders, approved receipts, audited corrections, analytics and explicit cart refresh. Supplier orders are internal records. No external dispatch or automatic availability renewal.
+
+Passed 130 Seller tests, two Chromium form checks, type checking, 43 merchandising tests, eight disposable PostgreSQL checks and 17 Flutter tests including the API contract. The final reservation guard also passed a targeted PostgreSQL rerun. After moving refresh feedback inline, Flutter analysis and all 16 standalone tests passed. The separate Android 37 and Seller browser rehearsal passed refresh, partial cancellation, payment, delivery, return, refund and process recovery. Supplier data and adjustment notes stayed private in the tested Customer catalog. The manual environment requires a rebuild before using these changes. Phase 9 launch stays on HOLD pending owner approval. Paid AI, managed scopes and publication remain disabled.
+
+## Production Integration · Stage 15 · Slice 3 — Recover interrupted Android Chrome setup
+
+[Manual startup](modules/manual-development.md) now recognizes the previous launcher configuration on MerchoraManual14 and preserves unrelated debug settings. All 19 staging and platform tests passed. A real interrupted setup fixture on emulator 5562 recovered automatically during headless verification. Customer catalog access, both Seller HTTPS sessions, four stored drafts and cleanup passed. Phase 9 launch remains on HOLD pending owner approval.
+
+## Production Integration · Stage 15 · Slice 2 — Preserve private approvals across inventory changes
+
+[Store listing approval](modules/return-inspection.md) now survives recounts and approved restocks while current availability still gates checkout. Existing matching approvals upgrade on recount. Previously stale listings require review. Passed 41 merchandising tests and seven disposable PostgreSQL checks. The opt-in Android fixture was skipped. Phase 9 launch remains on HOLD pending owner approval.
+
+## Production Integration · Stage 15 · Slice 1 — Inspect returns and reconcile inventory
+
+[Return inspection](modules/return-inspection.md) adds grading by quantity, approval, quarantine, write-off, recount safeguards and per-variant movement history. Passed 39 merchandising checks, 7 live PostgreSQL checks including recovery, Flutter analysis and 17 tests, Seller type checking and 130 tests, and a mobile-width Chromium component rehearsal. The opt-in Android fixture was skipped. Existing manual staging remains on its prior build. Phase 9 launch remains on HOLD pending owner approval.
+
+## Production Integration · Stage 14 · Slice 1 — Keep private test accounts and stores across one-command local development sessions
+
+Windows manual testing now reopens dedicated Keycloak, commerce and media volumes with a Windows user-protected profile. The dedicated Android emulator and two isolated Seller web sessions verified three account bindings, two unpublished stores and four available tote drafts after restart. Web-only startup, credential lookup, Flutter analysis, 16 Flutter tests and 15 staging and platform checks passed. Verification stopped temporary services and left the local data in place. Use ./scripts/start-manual.ps1 for interactive testing. Phase 9 remains on HOLD pending owner approval.
+
+## Production Integration · Stage 13 · Slice 1 — Exercise Android AppAuth and Seller web across private multi-store HTTPS staging
+
+The private application run passed Android Keycloak callback, Seller web login, two-store checkout, cancellation, simulated payment, shipping, return, refund, inbox, dashboard and restart checks. Four orders and both ledgers reconciled. The Stage 11 and 12 regressions, 16 Flutter tests, 130 Seller web tests and 13 platform and staging checks passed. The Stage 11 debug emulator rerun reported cold starts of 5.70, 6.44 and 2.67 seconds. Device performance remains unqualified. The disposable AVD and staging resources were removed. Phase 9 launch stays on HOLD pending owner approval.
+
+## Production Integration · Stage 12 · Slice 1 — Validate Keycloak session revocation and checkout recovery across HTTPS staging services
+
+The private Docker rehearsal passed genuine Seller and Customer browser PKCE, signed access and refresh denial after logout, unrelated-account isolation, independent API restarts, PostgreSQL order replay and stock reconciliation, fresh login and fail-closed provider outage checks. Owned staging resources were removed. Seven staging tests and six inventory checks passed. Targeted .NET regression passed 45 with one skipped. Native callback delivery, signed app acceptance and production qualification remain separate. Phase 9 launch stays on HOLD pending owner approval.
+
+## Production Integration · Stage 11 · Slice 1 — Unify signed Flutter and Seller checkout on PostgreSQL with host recovery
+
+The Android and Seller browser run passed with generated signed identities, separate API hosts in one test process and one isolated PostgreSQL ledger. Customer host replacement, Seller reopen, refund and settlement replay, stock, inbox and dashboard checks passed. Seven PostgreSQL regressions, 17 Flutter tests, 130 Seller web tests and six inventory checks passed. The separate 80-request smoke run had zero errors and 119.34 ms p95. Interactive provider login, independent process failure, physical devices and production qualification remain open. Phase 9 launch stays on HOLD pending owner approval.
+
+## Production Integration · Stage 10 · Slice 2 — Consolidate private platform acceptance and review release gaps
+
+The four groups passed on the Stage 10 working tree based on 7db3353. Seven staging checks, six inventory tests, 34 release tests, Flutter Seller 49 (one skipped), Flutter Customer 16, .NET 752 (522 skipped), Seller web 130, Studio 13 and the simulator passed with no migration drift. The separate PostgreSQL and Flutter contract group passed. Android and Seller browser verified partial cancellation, payment, shipment, return, restart and 7/30-day dashboards. The disposable emulator was removed. See the [gap review](PLATFORM_INTEGRATION_GAPS.md) for remaining qualification. Private acceptance is complete. Phase 9 remains on HOLD with eleven open items and owner approval pending.
+
+## Production Integration · Stage 10 · Slice 1 — Measure split checkout and verify stock after host recovery
+
+Seven isolated PostgreSQL tests and 17 Flutter Customer checks passed. The two-buyer smoke run recorded 64 reads, 16 writes and zero errors at 60.55 requests/s. Latencies were 9.95 ms median, 133.35 ms p95 and 234.98 ms maximum. Host reopen and checkout replay took 448.12 ms. Both stock counts reconciled. Sustained capacity and disaster recovery remain unqualified. Phase 9 launch stays on HOLD.
+
+## Production Integration · Stage 9 · Slice 4 — Reconcile the Seller dashboard against Android checkout and return activity
+
+Run ./scripts/test-android-split.ps1 on a fresh dedicated emulator with the local prerequisites. The joined Next.js, Flutter and SQLite test verified 7 and 30 daily rows at 390 px. The seller share stayed THB 100 gross as refunds rose from zero to THB 100. Net sales and pending settlement fell to zero. Reserved units fell from two to one with one still available. Use ./scripts/test-customer-shopping.ps1 for the separate PostgreSQL recovery checks. Six platform inventory checks passed. Private Stage 9 acceptance complete. Phase 9 commercial launch remains on HOLD pending owner approvals.
+
+## Production Integration · Stage 9 · Slice 3 — Consolidate Seller sales trends, product rankings and inventory in a private dashboard
+
+Open Commerce dashboard from the store or private storefront. Switch between seven and thirty UTC dates and expand Daily sales report for exact values. Current fulfillment, settlement and inventory totals stay independent of the date range. The Seller web proxy accepts only GET for the two windows. Type checks and 130 web tests passed.
+
+## Production Integration · Stage 9 · Slice 2 — Read authorized sales and stock in one persistent store snapshot
+
+GET /api/commerce/simulation/{tenant}/stores/{store}/analytics/{days} requires current edit and approval authority for a configured split store. The report rebuilds from persisted seller receipts and verified inventory on each read, with no separate data copy or migration. Sales cover captured split payments. Stock includes all active variants and current allocations. 77 backend checks passed with two opt-in skips. Six PostgreSQL suites and 17 Flutter compatibility checks passed including fresh-host recovery and revoked access.
+
+## Production Integration · Stage 9 · Slice 1 — Calculate daily Seller sales and settlement metrics from payment history
+
+The 7-day and 30-day UTC reports use THB minor units and original captured prices. Net sales subtract refunds before settlement fees. Refunds and settlements count on their own event dates. Product rankings report captured units and gross because refunds are recorded against orders. Two focused tests passed, including a refund outside its original sale period.
+
+## Production Integration · Stage 8 · Slice 4 — Verify independent alerts and inbox recovery across browser and Android restarts
+
+Private Stage 8 in-app acceptance passed. The Seller read nine updates and received three more. Android read all twelve and retained that position after restart without clearing another order. The fixture separates Seller setup from browser activity by one rate window. Six PostgreSQL suites, 17 Flutter checks, 129 Seller web tests and six platform checks passed. Phase 9 launch remains on HOLD pending owner approvals.
+
+## Production Integration · Stage 8 · Slice 3 — Add seller alerts with scoped acknowledgement and order history links
+
+Open the private storefront as a current approver to see per-order alerts, tracking and unread counts. Expand an alert to acknowledge only through its displayed revision. Seller actions revalidate session, origin, CSRF and store authority. Type checking and 129 Seller tests passed.
+
+## Production Integration · Stage 8 · Slice 2 — Show multi-store activity and unread delivery updates in Flutter
+
+The signed order response includes all authorized store summaries. Open Inbox for a fresh feed, view an order timeline and explicitly mark displayed updates read. Reopening the app or leaving multi-store checkout refreshes the badge. Lost responses preserve unseen updates. The signed SQLite host restart check and 17 Flutter checks passed.
+
+## Production Integration · Stage 8 · Slice 1 — Persist independent Customer and Seller order activity checkpoints
+
+Committed order histories provide the in-app event log. A recipient-specific cursor records the highest acknowledged event per order. Scoped GET requests return summaries or an ordered timeline. An explicit POST cannot mark a future update read. Apply OrderActivityReads only in disposable fixtures. 75 backend tests passed with two opt-in skips.
+
+## Production Integration · Stage 7 · Slice 3 — Validate Seller browser fulfillment and Android return recovery together
+
+The isolated three-launch acceptance passed through Flutter, Next.js, .NET and SQLite. Separately, five PostgreSQL checks, 16 Flutter compatibility tests and six platform checks passed. Private Stage 7 acceptance complete. Phase 9 commercial launch remains on HOLD pending owner approvals.
+
+## Production Integration · Stage 7 · Slice 2 — Connect Flutter tracking and return requests to Seller review and refunds
+
+The Flutter timeline exposes seller shipment references and dated milestones. A confirmed buyer request opens one return on an eligible seller order. Seller web supports in-transit updates, approval, decline and receipt. The payment dashboard blocks intervening adjustments and displays the exact remaining return refund. 15 Flutter tests and 128 Seller tests passed with analysis and type checks.
+
+## Production Integration · Stage 7 · Slice 1 — Persist shipment milestones and reconcile delivered returns
+
+An authenticated buyer can POST a confirmed child and revision to /api/customer/split/{id}/return after delivery, before settlement. One full child return is supported. Seller approval and receipt are separate steps. Open returns block settlement. Received returns require refund of exactly the remaining capture. Returned stock stays outside verified inventory pending a physical recount. 74 checks passed with two opt-in skips.
+
+## Production Integration · Stage 6 · Slice 4 — Exercise Seller payment review and conflict handling at phone width
+
+Run node tests/split-payments-browser.mjs from apps/seller-web. The dashboard component passed Chromium with synthetic responses, covering excessive refunds, review cancellation, exact settlement and stale revisions. Seller API and Android integration ran separately. No live provider, physical device, production HTTPS or full Seller browser-to-database payment rehearsal is claimed. Private Stage 6 acceptance complete. Phase 9 remains on HOLD pending owner approvals.
+
+## Production Integration · Stage 6 · Slice 3 — Verify multi-store payment and refund recovery on Android
+
+Run ./scripts/test-android-split.ps1 on a fresh dedicated emulator. Three cold launches verified cancellation recovery, two THB 100 seller shares in a single confirmed payment, a THB 25 refund, THB 1.50 fee and THB 73.50 net settlement. The test used the Flutter UI, generated signed identities and isolated .NET seller actions over loopback. The test APK, port mapping and temporary emulator were removed.
+
+## Production Integration · Stage 6 · Slice 2 — Add the Seller payment dashboard and confirmed refund and settlement actions
+
+Open Test payments and settlements from the Seller storefront preview with approval access. The dashboard checks the current revision and balance, calculates the expected net in minor units and requires review before adjustments. Refresh the statement after uncertain responses. Type checking, 127 Seller tests and 72 backend tests passed with two opt-in skips.
+
+## Production Integration · Stage 6 · Slice 1 — Review and recover simulated payments in Flutter
+
+Refresh seller orders after acceptance. Review the THB breakdown and confirm the test payment. The secure checkout journal reuses the operation for identical approved parts after an uncertain response. The receipt shows captured, refunded and remaining amounts. Flutter analysis and 15 tests passed.
+
+## Production Integration · Stage 5 · Slice 4 — Verify persistent payment recovery and seller statement integrity
+
+Private Stage 5 backend acceptance passed. PostgreSQL tests covered concurrent retries, both allocations rolling back together, settlement recovery on a fresh host and revocation. 72 commerce checks passed with two opt-in skips, plus four PostgreSQL tests, 16 Flutter compatibility checks and six platform checks. Phase 9 launch remains on HOLD pending owner release approvals.
+
+## Production Integration · Stage 5 · Slice 3 — Apply seller-scoped refunds and reconcile delivery settlements
+
+GET and POST /api/commerce/simulation/{tenant}/stores/{store}/split-payments require a configured store and current seller approval rights. Commands require operation, child, revision, action (refund or settle), cents and confirmed. Retry unchanged per child. Partial refunds keep the reservation. A full refund before shipment releases it. Financial adjustments after delivery never restock goods. Two focused tests passed, including fee mismatches and cross-seller denial.
+
+## Production Integration · Stage 5 · Slice 2 — Capture accepted split orders in one inventory transaction
+
+POST /api/customer/split/{id}/charge accepts operation, confirmed, total and parts with child, revision and cents. Include all active children and omit cancelled, expired or declined orders. The authenticated owner must retry the exact charge, including part order. Recover via GET /api/customer/split/{id}. Two focused checks passed including unequal allocations, another buyer, stale state, swapped amounts, duplicate capture and legacy command denial.
+
+## Production Integration · Stage 5 · Slice 1 — Check seller payment allocations and reconcile simulated THB balances
+
+The deterministic provider works in THB minor units and validates unique allocations against a confirmed total. A delivered seller order can settle once at its original capture less cumulative refunds and the existing 2% simulation fee, rounded half up. Refunds cannot exceed the remaining balance or follow settlement. 71 checks passed and two opt-in checks skipped.
+
+## Production Integration · Stage 4 · Slice 3 — Verify Flutter split checkout across Android process restarts
+
+Run ./scripts/test-android-split.ps1 -Device emulator-5554 with a booted dedicated emulator and no existing Customer installation. The test-only bridge uses a generated signed Customer against isolated .NET handlers and SQLite on loopback. Two cold launches verified one checkout, one cancellation, secure receipt recovery and independent stock counts of two and three. The APK and reverse mapping were removed. Flutter analysis, 15 tests and six integration inventory checks passed. Private Stage 4 acceptance is complete. Browser sign-in, deployment HTTPS, physical devices and Phase 9 owner release approvals remain separate.
+
+## Production Integration · Stage 4 · Slice 2 — Review Flutter multi-store totals and cancel individual seller orders
+
+Sign in with the isolated shopping debug profile and choose Shop multiple stores in Discover. Review a combined cart with one or more items per configured store. Confirm each cancellation separately. Reopen saved checkouts to read current seller statuses. Flutter analysis and 15 regression tests passed.
+
+## Production Integration · Stage 4 · Slice 1 — Bind Flutter split carts and secure checkout recovery to the signed buyer
+
+The debug HTTPS profile allows confirmed split writes and scoped reads. Save the exact picks and checkout ID before submission. Reopen with a receipt read and require explicit action to resend. Lost responses, buyer isolation and route checks passed.
+
+## Production Integration · Stage 3 · Slice 4 — Cross-host recovery acceptance
+
+Two API hosts retried one checkout and produced exactly two orders. Injected failure after SQL rolled back both stores. A fresh host recovered the partial cancellation and denied access following sponsor revocation. Passed 35 focused tests, three PostgreSQL tests, 14 existing Flutter checks and six platform inventory checks. Stage 3 private API acceptance complete. Mobile split UI and Phase 9 launch approvals remain separate. See [integration notes](modules/split-checkout.md).
+
+## Production Integration · Stage 3 · Slice 3 — Independent cancellation and recovery
+
+POST /api/customer/split/{id}/cancel requires child, revision and confirmed. A retry succeeds only for cancellation from that revision. Read the group after uncertain responses. A stale request cannot cancel an accepted sibling. Three PostgreSQL suites and 14 existing Flutter checks passed with test hosts serialized after a parallel host returned 503. Buyer and cancellation races still run concurrently within tests. See [integration notes](modules/split-checkout.md).
+
+## Production Integration · Stage 3 · Slice 2 — Authenticated split checkout API
+
+Configure one to four additional CustomerShopping Partners with Tenant, Store, SellerIssuer and SellerSubject under the isolated host. GET /api/customer/split/catalog returns ordered first-page ready-stock catalogs. POST /api/customer/split takes id, address, confirmed and stores (one array of id, cents and quantity picks per catalog). GET /api/customer/split/{id} reconstructs child status from a consistent snapshot. Two SQLite checks passed including signed buyer separation and swapped picks. See [integration notes](modules/split-checkout.md).
+
+## Production Integration · Stage 3 · Slice 1 — Atomic seller orders
+
+Stage ready-stock THB orders in canonical tenant and store order, then save all sibling reservations in one database transaction. Child IDs bind the buyer, checkout and store. A shared digest inside private request JSON binds the reviewed group without exposing sibling details to sellers. SQLite rollback, ownership and exact replay passed. See [integration notes](modules/split-checkout.md).
+
+## Production Integration · Stage 2 · Slice 6 — Isolated lifecycle acceptance
+
+Buyer cancellation, Seller decline and mock refund release stock once. Checkout replay preserves terminal history. All 33 focused checks and six integration inventory checks passed. The platform regression passed before the three additional release cases, with 516 .NET and one Seller Flutter case skipped. Private single-store Stage 2 is complete. Phase 9 launch remains on HOLD pending release approvals. See [integration notes](modules/durable-reservations.md).
+
+## Production Integration · Stage 2 · Slice 5 — PostgreSQL concurrency and rollback
+
+Two buyers attempted two units each out of three. Only one succeeded. An injected failure after SaveChanges and before commit rolled back physical inventory and order status together. Two competing shipments then debited once. Both owned PostgreSQL tests and all 14 Customer Flutter tests passed with scripts/test-customer-shopping.ps1. See [integration notes](modules/durable-reservations.md).
+
+## Production Integration · Stage 2 · Slice 4 — Seller reconciliation and Customer deadlines
+
+Seller product screens show allocation, available stock, shortages and units dispatched since count. Both clients display active deadlines. Manual ready-stock exports require consistent inventory arithmetic and use only available units. Seller type checking, 124 Seller tests and 14 Flutter tests passed using generated SQLite exchange data. See [integration notes](modules/durable-reservations.md).
+
+## Production Integration · Stage 2 · Slice 3 — Expiry history and reconciliation balances
+
+Read-only projections release due holds immediately. The next successful order write under the store lock persists the expired revision and deadline event once. Seller workspace exposes allocated, available and shortage totals per draft variant. 30 focused tests passed with persisted history and post-recount balance checks. See [integration notes](modules/durable-reservations.md).
+
+## Production Integration · Stage 2 · Slice 2 — Transactional fulfilment and physical counts
+
+Under the same store lock, recheck all allocations against verified stock before payment, packing and shipment. Customer shipment updates physical quantity and revision with the order. CountRevision preserves the Seller approval baseline while Dispatched records units since count. New absolute counts reset it. Legacy Seller simulations remain virtual. 30 focused tests passed. See [integration notes](modules/durable-reservations.md).
+
+## Production Integration · Stage 2 · Slice 1 — Durable checkout holds
+
+New Customer ready-stock requests reserve in the existing store-locked transaction. HoldUntil persists in the receipt for 15 minutes through Seller acceptance. Exact retry never resets it. Effective reads, catalog stock and commercial simulation deny expired holds. Legacy Seller-only requests retain reserve-on-accept behavior. Quote modes do not reserve stock. 29 focused checks passed. See [integration notes](modules/durable-reservations.md).
+
+## Production Integration · Stage 1 · Slice 7 — Isolated Stage 1 acceptance
+
+27 focused API tests passed including signed quote acceptance, injected owner rejection and conflicting retries. Flutter UI review, abandonment, submission, cancellation and logout passed with SQLite and PostgreSQL response replay. The separate generated Keycloak Android debug bridge and Seller browser passed in 6m52s with cleanup. Consolidated regression at ef91af0 passed with 732 platform tests and 515 skipped, before four additional focused cases. Six integration inventory tests passed. Real HTTPS device qualification, production consent, commercial activation and release remain pending. See [integration notes](modules/customer-catalog.md).
+
+## Production Integration · Stage 1 · Slice 6 — Cross-client API contract acceptance
+
+Run ./scripts/test-customer-shopping.ps1 with the local test-live prerequisites, restored live artifacts and Flutter packages. The PostgreSQL test emits temporary synthetic account, catalog, order and cancellation JSON without tokens. Flutter consumed the exact responses and matched both commands. One live database test and 14 Flutter tests passed. Transport is replayed, not a device or deployed TLS run. See [integration notes](modules/customer-catalog.md).
+
+## Production Integration · Stage 1 · Slice 5 — PostgreSQL restart and replay acceptance
+
+The opt-in CustomerShoppingTests fixture provisions an owned migrated PostgreSQL schema and exercises the signed API using generated Customer tokens and a test Seller identity. Four concurrent exact retries, host restart, Seller readback and revocation passed. No shared migration or real user data. See [integration notes](modules/customer-catalog.md).
+
+## Production Integration · Stage 1 · Slice 4 — Private Flutter HTTPS shopping
+
+Debug only with CUSTOMER_ISOLATED_SHOPPING=true, CUSTOMER_ISSUER and CUSTOMER_API_ORIGIN. Leave both legacy fixture flags off. Default HTTPS stays account-only. Separate session binding, explicit confirmed requests, order refresh and read-only timeline. Flutter analysis and 13 Customer tests passed using controlled transport. See [integration notes](modules/customer-catalog.md).
+
+## Production Integration · Stage 1 · Slice 3 — Persistent signed order workflow
+
+GET and POST /api/customer/orders and POST /api/customer/transition use the same scoped principal. Explicitly confirmed orders bind the buyer, original offer, amount and quantities. Exact retries survive a full API restart. Only revision-matched accept and cancel are available to buyers. History includes a read-only event timeline. 23 focused tests passed with disposable SQLite and signed tokens. See [integration notes](modules/customer-catalog.md).
+
+## Production Integration · Stage 1 · Slice 2 — Authenticated private catalog
+
+CustomerShopping is off by default. Development or Staging only, Mode Isolated, one configured Tenant, Store, SellerIssuer, SellerSubject and explicit Subjects list. GET /api/customer/catalog uses the dedicated Customer scheme, first Seller page and THB only. Scoped offer handles, public-facing fields and authorized thumbnails only. 22 focused checks passed. See [integration notes](modules/customer-catalog.md).
+
+## Production Integration · Stage 1 · Slice 1 — Durable scoped buyer identity
+
+Use the existing persisted PreviewOrders creator with a deterministic UUIDv8 from versioned tenant, store, issuer and exact subject. This is a pseudonym, not a secret. Legacy random creators are never claimed. The sponsor must still have current editing authority. 21 focused tests passed including fresh database contexts, conflicting replay, seller action denial and revocation. See [integration notes](modules/customer-catalog.md).
+
+## Phases 1–17 · Consolidated acceptance slice 4
+
+Joint Android Customer and Seller browser rehearsal passed. Six coverage tests passed. The production plan retains seven checkpoints and eleven open requirements. Next owner decision is candidate scope and accountable roles at P9-C1. See [platform acceptance](PLATFORM_ACCEPTANCE.md). Commercial release remains on HOLD.
+
+## Phases 1–17 · Consolidated acceptance slice 3
+
+Integration review mapped all phases to application boundaries, missing production behavior and verification requirements. See [platform acceptance](PLATFORM_ACCEPTANCE.md). Commercial release remains on HOLD.
+
+## Phases 1–17 · Consolidated acceptance slice 2
+
+The repeatable local runner passed across Flutter, .NET, web, Studio and simulator checks. Opt-in coverage remains separate. See [platform acceptance](PLATFORM_ACCEPTANCE.md). Commercial release remains on HOLD.
+
+## Phases 1–17 · Consolidated acceptance slice 1
+
+All 17 historical records indexed with scope and exclusions. Inventory and negative tests passed. See [platform acceptance](PLATFORM_ACCEPTANCE.md). Commercial release remains on HOLD.
+
+## Phase 17 · Slice 4 — Private accessory try-on acceptance
+
+Owner-approved generated portrait scope closed after 13 Studio, 124 Seller and 34 release checks passed. See docs/PHASE_17_ACCEPTANCE.md for local operation and exclusions. Phase 9 launch stays on HOLD. See [module notes](modules/virtual-try-on.md).
+
+## Phase 17 · Slice 3 — Active project product overlays
+
+Choose an active project preview. Transparent padding is cropped for placement and optional near-white removal can also remove white product details. A single earring appears on both ears. Empty cutouts disable comparison. Thirteen Studio tests passed, including product pixels at all anchors and unchanged source previews. See [module notes](modules/virtual-try-on.md).
+
+## Phase 17 · Slice 2 — Interactive illustrated try-on
+
+Open Virtual try-on in standalone Studio. Compare sample eyewear, earrings and necklaces on three illustrated portraits. Adjust size, offset and rotation or reset. Thirteen Studio tests passed including 360 px browser comparison and reset. See [module notes](modules/virtual-try-on.md).
+
+## Phase 17 · Slice 1 — Generated portrait alignment
+
+Three synthetic portrait proportions define eye, earlobe and neckline anchors. Scale, rotation and position are bounded. Twelve Studio tests passed, including proportional alignment and invalid adjustments. See [module notes](modules/virtual-try-on.md).
+
+## Phase 16 · Slice 4 — Private marker AR acceptance
+
+Owner-approved marker AR scope closed after 10 Studio, 124 Seller and 34 release tests passed. See docs/PHASE_16_ACCEPTANCE.md for generated video evidence, private operation and device exclusions. Phase 9 launch stays on HOLD. See [module notes](modules/augmented-reality.md).
+
+## Phase 16 · Slice 3 — Opt-in local camera overlay
+
+Start camera requests video only. The preview center-crops to 4:3 and hides the tracked mesh when markers disappear. Stop, cancellation, interruption, hiding and closure release camera resources. Ten Studio tests passed with generated video, simulated denial, loss and recovery, stop, close and late-grant disposal. See [module notes](modules/augmented-reality.md).
+
+## Phase 16 · Slice 2 — Interactive mesh placement
+
+Preview the current reconstructed shape against a generated tabletop. Marker movement, manual placement, size, orientation and reset are transient. Chromium measured the rendered mesh following a 140-pixel movement and returning to center. Ten tests passed. See [module notes](modules/augmented-reality.md).
+
+## Phase 16 · Slice 1 — Marker tracking foundation
+
+A magenta and cyan square pair gives normalized midpoint, in-plane roll and apparent separation. Reject clipped, sparse, mismatched and implausibly spaced detections. Ten Studio tests passed. See [module notes](modules/augmented-reality.md).
+
+## Phase 15 · Slice 4 — Isolated visual hull acceptance
+
+Owner-approved visual hull scope closed with 8 Studio, 124 Seller and 34 release checks passing. See docs/PHASE_15_ACCEPTANCE.md for geometry evidence and exclusions. Phase 9 launch stays on HOLD. See [module notes](modules/reconstruction.md).
+
+## Phase 15 · Slice 3 — Interactive mesh review and local OBJ
+
+Save a complete turn, choose background removal strength and build the model. Rotate and tilt the in-memory geometry. Download requires unencrypted export consent and the same saved workspace revision. Eight Studio tests passed including generated image import, 360 px review, changed canvas pixels and OBJ index validation. See [module notes](modules/reconstruction.md).
+
+## Phase 15 · Slice 2 — Local silhouette extraction
+
+Decode matching 48–720 px Studio previews over white, pad to a square without stretching and apply a selectable color difference threshold. Eight tests passed including a generated browser turn with white and transparent backgrounds. No original files or remote image requests. See [module notes](modules/reconstruction.md).
+
+## Phase 15 · Slice 1 — Calibrated silhouette reconstruction
+
+A 48³ orthographic visual hull intersects clockwise binary silhouettes and emits indexed outward quads in normalized frame units. Require clear borders, at least 64 occupied cells and at least 75% projected foreground coverage in every view. Seven Studio tests passed including box dimensions and closed surface checks. See [module notes](modules/reconstruction.md).
+
+## Phase 14 · Slice 4 — Private photography acceptance
+
+Owner-approved isolated scope closed with 5 Studio, 124 Seller and 34 release-policy tests passing. See docs/PHASE_14_ACCEPTANCE.md for local operation, limits and device exclusions. Phase 9 launch remains on HOLD. See [module notes](modules/spin-photography.md).
+
+## Phase 14 · Slice 3 — Interactive rotation and explicit manual export
+
+Review a complete sequence with drag, arrow keys or play and pause. Saved sequences require separate unencrypted download consent and a current workspace revision. ZIP contains numbered rendered previews and turn.json only. Chromium verified controls and the 24-frame download. See [module notes](modules/spin-photography.md).
+
+## Phase 14 · Slice 2 — Guided local capture and encrypted recovery
+
+Select 12 or 24 angles and keep the camera fixed. Capture a single angle or import in file picker order. Explicit saves retain only downscaled previews up to 720 pixels in the existing encrypted workspace. Five tests passed including offline partial recovery at 360 px width. Physical camera behavior remains untested. See [module notes](modules/spin-photography.md).
+
+## Phase 14 · Slice 1 — Turntable sequence foundation
+
+12 or 24 evenly spaced angles, explicit single replacements and atomic batch checks for overlapping slots, duplicate previews, dimensions and bounds. Five Studio tests passed. See [module notes](modules/spin-photography.md).
+
+## Phase 13 · Slice 4 — Advanced analytics acceptance
+
+Owner-approved isolated development closed after 24 focused tests, Chromium and 34 release checks passed. Platform regression passed 729 with 514 skipped. See docs/PHASE_13_ACCEPTANCE.md for the generated totals and private test boundary. See [module notes](modules/advanced-analytics.md).
+
+## Phase 13 · Slice 3 — Interactive seller analytics
+
+Open http://127.0.0.1:4180/analytics.html in the local commerce simulator. Sage provides a generated month. Harbor and Orchard reflect the current isolated checkout after Refresh. The store selector simulates roles without real authentication. Chromium verified both date ranges, mobile width, stock before and after shipment and store switching. See [module notes](modules/advanced-analytics.md).
+
+## Phase 13 · Slice 2 — Product performance and inventory insights
+
+Rank products by net mock sales, retaining zero-sale products. Allocate quotes by cumulative list-price share rounded to currency precision. Refunded units reflect the refund date. Current ready-stock variants exclude expired holds and flag shortages, zero availability and low stock at one or two units. Reports never mutate inventory. 24 focused tests passed. See [module notes](modules/advanced-analytics.md).
+
+## Phase 13 · Slice 1 — Seller dashboard and sales trends
+
+Store and seller scoped 7 or 30 UTC days including today, zero-filled by currency. Gross uses actual mock payment totals including accepted quotes. Refunds count on refund date, so net can be negative. 22 focused tests passed. See [module notes](modules/advanced-analytics.md).
+
+## Phase 12 · Slice 5 — Isolated checkout acceptance
+
+Owner-approved in-memory scope closed after 20 focused tests, Chromium rehearsal and 34 release-policy checks passed. Platform regression passed 725 with 514 skipped. See docs/PHASE_12_ACCEPTANCE.md for rerun details and exclusions. Phase 9 launch stays on HOLD. See [module notes](modules/multi-store-checkout.md).
+
+## Phase 12 · Slice 4 — Local multi-store checkout simulator
+
+Build tools/commerce-simulator in Release, run `dotnet tools/commerce-simulator/bin/Release/net10.0/CommerceSimulator.dll` and open http://127.0.0.1:4180/checkout.html. One shared generated cart per process, with manual time and reset. Chromium passed review, oversell rejection, stale tab conflict, split orders, cancellations, mock payment, quote, shipping, expiry and mobile layout. Next is isolated acceptance. See [module notes](modules/multi-store-checkout.md).
+
+## Phase 12 · Slice 3 — Independent cancellation and balances
+
+Buyers can cancel an eligible child or reduce ready-stock lines before mock payment. The last unit requires whole-order cancellation. Revisions, exact retries, store binding and original deadlines protect independent holds. Buyer totals exclude inactive children and use current quotes. All 20 focused tests passed. Next is browser rehearsal. See [module notes](modules/multi-store-checkout.md).
+
+## Phase 12 · Slice 2 — Atomic seller-specific orders
+
+Explicit confirmation stages affected order books under one coordinator lock and sampled clock. Only a fully validated cart swaps into the simulation. A consumed review cannot create a second order set. Exact retries return original child references. Sellers can only read their scoped receipts. Tests verified competing carts, late conflicts and changed stock revisions. Next add independent decisions and partial cancellation. See [module notes](modules/multi-store-checkout.md).
+
+## Phase 12 · Slice 1 — Combined cart review
+
+The buyer can review up to ten scoped variant lines grouped by tenant, store and fulfillment mode. Reviews pin the generated address, current stock revisions, price, product and listing facts. Pre-order totals are estimates. Duplicate lines, mixed currencies and unavailable stock fail before a hold is taken. Next implement confirmed checkout. See [module notes](modules/multi-store-checkout.md).
+
+## Phase 11 · Slice 6 — Advanced Commerce acceptance
+
+The approved interactive simulator boundary passed 13 targeted cases, Chromium acceptance and 34 release tests. Platform regression passed 718 with 514 skipped. See docs/PHASE_11_ACCEPTANCE.md for local startup, scenario steps and limits. No production persistence or live payment is activated. Next proposed scope is isolated multi-store checkout. See [module notes](modules/advanced-commerce.md).
+
+## Phase 11 · Slice 5 — Interactive local order desk
+
+Build tools/commerce-simulator in Release with .NET 10 and start its DLL. Open http://127.0.0.1:4180 to simulate both roles on generated data. One shared in-memory fixture per process resets on exit. Only use on a trusted computer. No authentication service, real stores, credentials or external calls. The Chromium workflow passed including conflict rejection, expiry, count corrections, fulfillment and pre-order refund. Next run consolidated regression and close isolated development. See [module notes](modules/advanced-commerce.md).
+
+## Phase 11 · Slice 4 — Net stock across simulated channels
+
+A single locked projection supplies all ready-stock variants and a monotonic version to the existing isolated channel simulation. Tests verified two channels after holds, cancellation, expiry and physical corrections, including delayed snapshot rejection. No marketplace calls were made. Next add the loopback interactive simulator. See [module notes](modules/advanced-commerce.md).
+
+## Phase 11 · Slice 3 — Stock counts and reconciliation
+
+Seller-confirmed absolute physical counts use exact stock revisions, atomic batches and immutable history. Counts below reserved quantities expose a shortage, preserve commitments and block new holds and fulfillment until corrected. Release and mock refunds remain possible. Reconciliation compares opening stock plus adjustments less shipped units with physical stock, and held units with active orders. Tests covered failed batches and simultaneous counts and checkout. Next validate the combined scenario. See [module notes](modules/advanced-commerce.md).
+
+## Phase 11 · Slice 2 — Order lifecycle and fulfillment
+
+Seller confirmation keeps the initial unpaid deadline. Only the buyer may accept a pre-order quote, cancel or record mock payment. Seller decline, pre-shipment mock refund and expiry release held units. Shipping consumes once with TEST tracking. Delivery preserves the tracking and history. In the isolated lifecycle, payment and refund are status simulations without ledger or provider effects. Race and replay tests passed. Next reconcile stock. See [module notes](modules/advanced-commerce.md).
+
+## Phase 11 · Slice 1 — Atomic inventory reservations
+
+Generated single-store checkout verifies every line, price, currency, listing and variant before taking any units. The initial test policy holds ready stock for 15 minutes and expires it on the next scoped interaction. Pre-orders do not reserve. Scoped exact operation replay cannot extend a hold. Sixteen concurrent requests for one unit produced one winner. Next implement the actor-specific lifecycle. See [module notes](modules/advanced-commerce.md).
+
+## Phase 10 · Slice 4 — Standalone Studio acceptance
+
+The owner-approved private scope passed offline project and photo recovery after Chromium restart, incorrect passphrase denial, 360-pixel layout and local export checks. Three Studio, 124 Seller web and 34 release tests passed. See docs/PHASE_10_ACCEPTANCE.md. Connected services, native apps, sync and public release remain separate. Phase 9 stays on HOLD. Select the next expansion scope with the owner. See [module notes](modules/standalone-studio.md).
+
+## Phase 10 · Slice 3 — Reviewed manual export
+
+Review a saved project with photos and explicitly acknowledge the unencrypted download. ZIP contents are product.json and ordered, re-encoded PNG or square JPEG files. No original filenames, project IDs or vault credentials are included. Files use the shared Seller Studio formatter and locally installed fflate. The 32 MB export budget applies to rendered photo bytes. Chromium ZIP tests and 124 Seller web tests passed. Next verify standalone operation and recovery across browser restarts. See [module notes](modules/standalone-studio.md).
+
+## Phase 10 · Slice 2 — Private project photos
+
+Import up to six PNG, JPEG or WebP photos per project, at most 4 MB and 25 megapixels per image within the shared workspace limit. Originals and previews stay in the encrypted workspace after explicit save. Local Chromium covered invalid batches, duplicates, reordering, primary selection and unsaved removals. Next prepare manual exports without original file metadata. See [module notes](modules/standalone-studio.md).
+
+## Phase 10 · Slice 1 — Encrypted local projects
+
+The separate loopback app supports multiple product projects, search, explicit saves and manual locking. AES-GCM protects one workspace with a passphrase-derived key. A revision check prevents stale tabs overwriting newer edits. The encoded workspace limit is 32 MiB. Encryption and Chromium tests passed. Next add private original photos and selection. See [module notes](modules/standalone-studio.md).
+
+## Phase 9 · P9-C7 — Launch readiness and decision preparation
+
+The local assessment reconciles frozen acceptance and six generated preparation records across P9-C2 through P9-C6. See docs/PHASE_9_CLOSEOUT.md for the eleven open requirements, proposed owners and decision procedure. P9-C1 assignments and signed builds remain the first blocker. The local HOLD does not confer approval. External data transfers, paid AI, managed scopes and publication stay disabled. See [module notes](modules/operations.md).
+
+## Phase 9 · P9-C6 — Seller beta and Customer feedback preparation
+
+The private local packet covers Seller setup on mobile, draft review on Seller web and debug-only Customer shopping. Both synthetic journeys exercise consent, withdrawal, incident stops and retest routing. See docs/testing/private-beta.md. No participants were contacted and no trial observations were retained. Human acceptance and launch remain pending. See [module notes](modules/operations.md).
+
+## Phase 9 · P9-C5 — TestFlight and store preparation
+
+Six frozen-source packets cover Seller and Customer across TestFlight, App Store and Google Play. See docs/deployment/store-preparation.md for local regeneration and review. Shared source icons need branding review. Signed artifacts, device acceptance, disclosures and distribution authorization remain pending. No upload, invitation or publication occurred. See [module notes](modules/operations.md).
+
+## Phase 9 · P9-C4 — Local production infrastructure qualification preparation
+
+The frozen staging evidence was verified against P9-C1. The local preparation packet covers eight topology layers, nine pending production checks and 90,000 minimum mixed requests. See docs/deployment/phase-9-infrastructure.md for the offline command, worksheet and stop conditions. No production resources were contacted or qualified. Commercial launch stays on HOLD. See [module notes](modules/operations.md).
+
+## Phase 9 · P9-C3 — Frozen independent review and dependency preparation
+
+The local qualification packet reconciles the nine-control frozen review scope and 797 component entries. Internal evidence covers six controls. Independent review, signed candidate binding and six current advisory reports remain pending. See docs/security/phase-9-assessment.md. No external data transfers, paid AI, managed scopes or publication are enabled. See [module notes](modules/operations.md).
+
+## Phase 9 · P9-C2 — Physical device acceptance preparation
+
+The offline packet covers Seller and Customer on iOS 16+ and Android 10+. Run `node scripts/release/devices.mjs` to generate four deferred worksheets. See docs/testing/release-devices.md for evidence fields, approved timing limits, cleanup and validation. No devices were used. P9-C1 signing and roles remain pending, P9-C2 hardware execution is deferred and launch stays on HOLD. See [module notes](modules/operations.md).
+
+## Phase 9 · P9-C1 — Private source freeze and approved targets
+
+The owner approved private synthetic Seller and Customer testing and the P9-C1 budgets in scripts/release/objectives.json. Accepted revision 554d08f and its local evidence are frozen separately from the checkpoint tooling. See docs/PHASE_9_CLOSEOUT.md for verification, target definitions and outstanding assignments. Roles, signed builds and the signed candidate manifest remain pending. Commercial launch stays on HOLD. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 21 — Consolidated Phase 9 local acceptance
+
+Use `pwsh -NoProfile -File scripts/test-phase9.ps1` for the clean-revision acceptance run and inspect `.artifacts/security/phase9.json`. See docs/PHASE_9_ACCEPTANCE.md and docs/PHASE_9_CLOSEOUT.md for historical gaps and the fixed P9-C1 through P9-C7 exit criteria. The local report keeps commercial launch on HOLD. No owner closeout or publication approval has been granted. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 20 — Fixed commercial closeout sequence
+
+The seven checkpoints in docs/PHASE_9_CLOSEOUT.md assign all eleven commercial requirements exactly once. Thirteen release tests passed, including missing and duplicate requirement checks. P9-C1 requires a signed candidate, named owners and agreed budgets. Device testing remains deferred. Independent, production, distribution, trial and launch approvals remain pending. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 19 — Infrastructure qualification evidence
+
+The offline infrastructure verifier inventories six local Docker Desktop images, binds the staging recovery result to the source revision and checks separately signed production evidence against topology, rollback, availability and approved performance objectives. See docs/security/phase-9-assessment.md for the input contract and operator checks. No production deployment, independent approval or complete advisory evidence was available. All three gates remain open. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 18 — Advisory coverage reconciliation
+
+Run `node scripts/release/coverage.mjs` for local inventory refresh and six-family signed scan reconciliation. Exact paths and versions are available for 234 .NET, 432 npm and 131 hosted pub entries. Unknown, stale, missing, mismatched or unresolved results block completion. Native Android, iOS and image coverage depends on candidate-bound scanner attestations. No complete current signed advisory bundle was available. Cached NuGet results alone cannot meet the coverage gate. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 17 — Independent review evidence validation
+
+Run `node scripts/release/evidence.mjs` on a clean checkout. Missing independent evidence exits 2. The verifier regenerates the nine-control packet and checks the detached Ed25519 signature, independently supplied signer pin, candidate, validity window, exact control set and report hash. Self-assessment cannot fill the missing reviewer role. The owner confirmed no independent results are available. Launch stays on hold. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 16 — Authenticated capacity test on local staging
+
+Use `./scripts/test-staging.ps1 -Scale` with cached staging prerequisites. Four concurrent browser launches at a time establish 64 distinct generated Customer sessions. At 1.25-second intervals the test checks exact subjects, issuer and private caching with a Seller billing read every second batch. Across 16, 64 and 16 Customer stages all 5,820 reads passed. Stage p95 was 57, 84 and 24 ms. Peak sustained throughput was 51 requests per second for 100.5 seconds. Session logout, refresh denial and recovery passed. This single-host synthetic read profile excludes production topology, representative write mix and device latency. Launch remains on HOLD. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 15 — Offline dependency audit
+
+Run `./scripts/audit-dependencies.ps1` on Windows with resolved local assets and the NuGet.org advisory cache. Missing evidence stops the run and findings exit 2. Inspect `.artifacts/security/dependencies.json` for input hashes, cache times and findings. Two stale test graphs were refreshed from installed packages. The rerun checked 234 resolved .NET entries with 99 distinct package versions and zero cached matches. Registry and integrity metadata checks passed for 432 npm and 131 hosted pub entries. Cache freshness, npm and pub advisory coverage, installed byte verification and container image assessment remain open. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 14 — Internal security control assessment
+
+Run `./scripts/test-security-assessment.ps1` on a clean checkout. The internal assessment binds the review packet to HEAD, requires both .NET authority suites, release tests, fresh isolated staging and a restarted custody drill. Inspect `.artifacts/security/internal.json` for completion, scope and health evidence digest. Only a completed run for the intended revision counts. This assessment grants no independent approval. Privacy, devices, dependencies and signed candidate review stay open. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 13 — Independent security assessment preparation
+
+Run `node scripts/release/security.mjs` from a clean checkout for a local revision-bound inventory of dependency inputs and evidence references. The assessment guide in docs/security/phase-9-assessment.md defines review boundaries, evidence handling, findings and retests. Eight release tests passed. All nine controls await review and all eleven release gates remain pending. No evidence transfer, publication or paid AI. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 12 — Sustained private HTTPS workload
+
+Run `pwsh -File scripts/test-staging.ps1 -Sustained` on local staging. Ten 30-second windows with eight concurrent requests per batch passed 1,200 requests in 302.592 seconds. Each window checked 15 Customer reads, 15 Seller billing reads, 15 expected denials and 75 health probes. Fresh browser logins separate two rounds. Zero errors, window p95 22–28 ms and maximum 53 ms. Per-window and round latency checks, logout, restore and cleanup passed. This paced local workload leaves production capacity and device performance open. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 11 — Isolated recovery-key custody rehearsal
+
+Run `node scripts/staging/custody.mjs` after local staging. A disposable custodian process returns only a public key, stores encrypted PKCS#8 locally and exits. A new process receives a random unlock secret via stdin, checks the recipient fingerprint and receipt, then restores the encrypted package. Wrong-secret denial and full recovery passed. The harness removes its test directory. This models separate roles under one Windows account. The harness controls the secret and receipt. Actual enrollment, separate access controls, independent fingerprint confirmation and operator-held recovery material remain pending. Never supply live material or import untrusted archives. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 10 — Extended staging performance validation
+
+Run `pwsh -File scripts/test-staging.ps1 -Extended` for 36 paced batches spaced at least two seconds apart, with concurrency 4, 8 and 4. Each batch checks Customer access, exact Seller billing, cross-purpose denial and health. Every phase and the aggregate require exact counts, zero errors, p95 within 2 seconds and maximum within 5 seconds. All 192 requests passed locally with p50 12 ms, p95 24 ms and maximum 34 ms. The independent monitor observed unready then healthy. Restore, private media, identity and cleanup checks passed. This bounded drill leaves production capacity and release on hold. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 9 — Continuous local monitoring
+
+Installed and started the current-user sign-in task. Five tests passed and the independent process recorded idle with no alerts. Use `./scripts/staging-task.ps1 Install -Monitor`, `Status -Monitor` or `Remove -Monitor`. Inspect `.artifacts/operations/watch.json` for the latest 120 samples this session. Check heartbeat age before trusting it. Polling runs every 15 seconds idle and five seconds during announced staging, with pinned local TLS probes and alerts for guest access, backup age over 48 hours and recovery overdue after 26 hours. After a crash check the recorded process and owned resources before clearing orphaned active.json. Alerts stay local. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 8 — Daily recovery verification
+
+Installed the limited interactive Windows task at 09:00 local with missed-start catch-up. Its on-demand scheduler run passed all three cold restores under the retention lock. Use `./scripts/staging-task.ps1 Install`, `Status` or `Remove` in a trusted checkout. Requires the signed-in owner, Docker Desktop, Node and pwsh. Inspect `.artifacts/operations/recovery-status.json` and LastTaskResult. After forced termination check for live writers and owned Docker resources before manually clearing a stale retention lock. This verifies existing backups and does not create daily snapshots. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 7 — Portable recovery architecture
+
+Run `node scripts/staging/replica.mjs` to decrypt the newest staging generation under the current Windows user and seal platform, provider and media together using AES-256-GCM and an ephemeral RSA-3072 OAEP-SHA256 recipient. The sender holds the generation and digest separately. Local disk readback and fresh PostgreSQL recovery passed, including negative tests for substitution, tampering and wrong recipient. The drill removes its package. External transfer stays disabled. Real offsite protection still requires an approved independent destination, pinned recipient, separately protected receipt ledger and key custody, immutable retention and a second-host restore. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 6 — Independent cold recovery and operational acceptance
+
+Three retained generations passed cold restores in isolated containers. The final staging runner again passed all three operations tests, fresh identity sign-in, media integrity, 48 traffic checks with zero errors, cleanup, reopening all three backups and a cold restore of the newest. Local p50 was 8 ms and p95 was 14 ms. Release remains on hold. Next review offsite custody and sustained-load objectives. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 5 — Bounded HTTPS load acceptance
+
+Four workers verified 48 mixed Customer account, Seller billing and expected cross-purpose denials with zero errors. Local p50 was 9 ms and p95 was 14 ms. These are smoke measurements, not production capacity targets. Independent cold recovery follows. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 4 — Private staging monitoring
+
+The local monitor records status codes, timing and transitions without response bodies. During a controlled identity outage, liveness returned 200, readiness returned 503 and anonymous access remained 401. The system recovered to healthy. Bounded load validation follows. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 3 — Identity-provider disaster recovery
+
+The generated Keycloak realms use a dedicated PostgreSQL service. During the drill the original provider stops and an encrypted dump restores into a new database. A replacement provider starts without realm import. Fresh browser sessions match the original Customer subject and Seller billing projection. Monitoring follows. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 2 — Encrypted local recovery points
+
+The Windows staging runner encrypts the PostgreSQL archive and private original with AES-256-GCM. DPAPI protects each file key under the current user. The newest three verified generations are retained outside Git. Rotation, failed recovery and tampering tests passed. Identity disaster recovery follows. See [module notes](modules/operations.md).
+
+## Phase 9 · Operations slice 1 — Docker runtime hardening
+
+Read-only API and gateway containers run as app without Linux capabilities, with bounded temporary storage, diagnostics disabled and no privilege escalation. Process limits, private ingress headers and restart provisioning passed the full staging drill. Encrypted retention follows. See [module notes](modules/operations.md).
+
+## Phase 9 · Staging slice 6 — Consolidated staging acceptance
+
+Run `pwsh -File scripts/test-staging.ps1` for private Docker acceptance. Customer session logout and refresh denial, scoped database privileges, restart, recovery, foreign denial and cleanup passed. Commercial launch remains on hold. Next review retained backup and identity recovery controls. Physical testing stays deferred. See [module notes](modules/private-staging.md).
+
+## Phase 9 · Staging slice 5 — Private media recovery
+
+A Seller API upload created an immutable private PNG original in a dedicated MinIO container. A separate store received the archived bytes using the restored object ID. Both APIs returned the exact original for its owner and denied another Seller. The database comparison includes draft facts, evidence and media bindings. Final staging checks follow. See [module notes](modules/private-staging.md).
+
+## Phase 9 · Staging slice 4 — PostgreSQL backup and independent restore
+
+An in-memory custom-format pg_dump is restored transactionally to a fresh container. Eight table projections, migration history, exact replay, store privacy and foreign denial match through a second API. A clone-only hold raises its event count to fourteen while the source remains at thirteen. Private object recovery and final validation follow. See [module notes](modules/private-staging.md).
+
+## Phase 9 · Staging slice 3 — Persistent staging commerce
+
+The generated Seller provisions an account and an unpublished store. A stranger is denied. Twelve concurrent attempts consume exactly ten available holds. Consume, release, changed replay, missing confirmation and original receipt replay are checked through HTTPS. Thirteen journal events and the billing view survive API restart. Backup and restore follow. See [module notes](modules/private-staging.md).
+
+## Phase 9 · Staging slice 2 — Genuine Customer Keycloak integration
+
+Generated Seller and Customer users authenticate in Chromium through private HTTPS with authorization code and S256 PKCE. The driver intercepts the exact native callback before OS dispatch. Both issuers use explicit basic, profile and email scopes and exclusive API audiences. Customer account read and bidirectional purpose rejection passed. This does not test physical callback delivery. Commerce follows. See [module notes](modules/private-staging.md).
+
+## Phase 9 · Staging slice 1 — Isolated Docker staging deployment
+
+Release API and YARP run under Staging behind loopback Caddy HTTPS. PostgreSQL uses a fresh schema, scoped application role and migration script. A generated Keycloak container and scoped CA support both realms. The disposable run checks readiness and unauthenticated denial. Genuine browser authentication follows. See [module notes](modules/private-staging.md).
+
+## Phase 9 · Services slice 8 — Schema readiness and recovery validation
+
+Readiness now fails on missing commercial columns. The isolated PostgreSQL downgrade test verified populated history cannot be dropped and receipts survive. Regression passed 705 .NET, 124 Seller web, 61 Flutter and six release checks. 514 opt-in .NET tests and one Flutter check were skipped in the default runs. Separate live commerce acceptance passed. Next is authorized staging identity and recovery validation. Publication and paid AI remain off, physical devices deferred, commercial launch on hold. See [module notes](modules/production-services.md).
+
+## Phase 9 · Services slice 7 — Customer identity discovery and readiness
+
+Customer token validation and health checks share bounded HTTPS discovery with redirects disabled. The issuer and Keycloak certificate endpoint must match the configured realm. A wrong signing-key address makes readiness fail without contacting that address. Final regression follows. See [module notes](modules/production-services.md).
+
+## Phase 9 · Services slice 6 — PostgreSQL restart and concurrency acceptance
+
+The opt-in CommercialPersistenceTests fixture migrated an owned schema, used generated Keycloak Seller tokens, rejected a stranger and verified ten of twelve concurrent credit holds. After API restart it read one invoice and ten holds, returned the exact original receipt and denied revoked replay. No production credentials or shared migrations. Final hardening and regression follow. See [module notes](modules/production-services.md).
+
+## Phase 9 · Services slice 5 — Authenticated private commerce API
+
+Commerce__Mode=PrivateSimulation enables the scoped Seller API. Explicit confirmed operations use server-owned synthetic terms. All billing and store projections require current access. No live payments, publishing or AI dispatch. PostgreSQL acceptance follows. See [module notes](modules/production-services.md).
+
+## Phase 9 · Services slice 4 — Persistent store commerce
+
+The journal reconstructs channel drafts, net inventory, mock payment state and settlement reports. Commands load private Seller data inside the transaction. Store access requires current edit and approval rights. Replay checks the original actor and exact operation. No payment provider or publishing adapter. Private service endpoints follow. See [module notes](modules/production-services.md).
+
+## Phase 9 · Services slice 3 — Durable subscription and credit history
+
+CommercialEvents persists tenant-scoped typed events with actor, operation and sequence constraints. Ownership is rechecked before replay. Billing and zero-cost credit decisions rebuild at their original UTC times. Populated downgrade is refused. No live collections. Next is store commerce. See [module notes](modules/production-services.md).
+
+## Phase 9 · Services slice 2 — Customer HTTPS mobile profile
+
+Set Flutter CUSTOMER_ISSUER and CUSTOMER_API_ORIGIN together for the account-only application. Use the dedicated realm and bare API origin without a trailing slash. The native AppAuth flow and secure vault revalidate issuer and subject on restore. No test commerce, session sharing or public storefront. Persistent commercial storage follows. See [module notes](modules/production-services.md).
+
+## Phase 9 · Services slice 1 — Dedicated Customer bearer authentication
+
+Set CustomerIdentity__Issuer to a separate canonical HTTPS realm to enable GET /api/customer/account. It returns issuer and subject only. Requires RS256, an exclusive merchora-customer-api audience, merchora-customer-mobile authorized party and Bearer type. No shared identity settings changed. Next is Flutter sign-in. See [module notes](modules/production-services.md).
+
+## Phase 9 · Slice 7 — Consolidated readiness and launch hold
+
+Local regression passed with 700 platform, 124 Seller web, 59 Flutter and six release-tool tests. 513 platform tests and one Flutter test skipped. Both Android vault checks passed separately. Phase 9 remains open for physical devices, production services, independent validation, distribution, trials and owner launch approval. No paid AI or publication. See [module notes](modules/release-readiness.md).
+
+## Phase 9 · Slice 6 — Seller beta and Customer feedback rehearsal
+
+Synthetic journeys check explicit consent, ordered tasks, finite issue categories, blocker escalation and withdrawal. No real participant contact or collection. Launch review follows. See [module notes](modules/release-readiness.md).
+
+## Phase 9 · Slice 5 — Private catalog security and latency probe
+
+The local probe measures repeated private Seller catalog reads and rechecks guest, subject, tenant and revoked access. Its provisional stall threshold does not establish production capacity. Independent security and load reviews remain open. Beta rehearsal follows. See [module notes](modules/release-readiness.md).
+
+## Phase 9 · Slice 4 — Deployment recovery rehearsal
+
+The in-memory recovery drill verifies readiness loss, continued liveness and restoration of store identifiers. Production deployment, PostgreSQL and media restore evidence remain open. Security and performance follow. See [module notes](modules/release-readiness.md).
+
+## Phase 9 · Slice 3 — TestFlight and store packet preparation
+
+Both development identities, versions, labels and baseline transport settings were checked. Internal store copy and privacy review instructions are prepared. Signed archives, production identity, final disclosures, distribution and submission remain blocked. Deployment rehearsal follows. See [module notes](modules/release-readiness.md).
+
+## Phase 9 · Slice 2 — Native vault and device readiness
+
+Seller and Customer native storage tests passed on emulator-5554. Both temporary app installations were removed. Physical iPhone and Android trials are deferred by the owner. Store preparation follows. See [module notes](modules/release-readiness.md).
+
+## Phase 9 · Slice 1 — Release assessment and gap review
+
+The [release assessment](PHASE_9_ACCEPTANCE.md) lists all eleven release gates. A revision-bound report records HOLD even for a clean branch. Device testing follows. See [module notes](modules/release-readiness.md).
+
+## Phase 8 · Slice 7 — Integrated commercial acceptance
+
+The owner-approved isolated Phase 8 boundary passed all six areas in a joint Seller rehearsal. [Acceptance record](PHASE_8_ACCEPTANCE.md) covers nine focused tests, 698 passing .NET tests with 513 skipped, no migration drift, web type checks and 124 passing web tests. Phase 9 has not started. Next is release-readiness review. Live commercial activation, paid AI and publication remain disabled. See [module notes](modules/commercial-rehearsal.md).
+
+## Phase 8 · Slice 6 — Mock AI credit ledger
+
+Tenant invoice allowances support atomic holds, one completion per request, release on mock failure and term-bound usage history. Only deterministic zero-cost mock usage is accepted. The entitlement adapter is isolated from runtime registration. Next is integrated acceptance. See [module notes](modules/commercial-rehearsal.md).
+
+## Phase 8 · Slice 5 — Tenant subscription billing simulation
+
+The fixture supplies plan prices, store limits, credits and feature flags. UTC calendar invoices, declines, retries, cancellation at period end and explicit new term purchases run in memory per tenant. No automatic charge or production entitlement changes. Next is AI credit accounting. See [module notes](modules/commercial-rehearsal.md).
+
+## Phase 8 · Slice 4 — Channel inventory synchronization
+
+The fixture supplies a monotonic source version and current net ready stock from Seller. All staged channels update together by unique size and color. Delayed counts, ambiguous variants and unverified quantities fail closed. Restaged listings require fresh synchronization. Next is subscription billing. See [module notes](modules/commercial-rehearsal.md).
+
+## Phase 8 · Slice 3 — Seller settlement simulation
+
+Only delivered orders with a matching captured amount can enter a statement once. The sandbox rounds configurable basis-point fees per order, separates currencies and rejects stale refunds after reconciliation. Statements are read-only projections. No payouts or bank integration. Next is inventory synchronization. See [module notes](modules/commercial-rehearsal.md).
+
+## Phase 8 · Slice 2 — Mock payment provider
+
+The in-process provider checks the accepted order, final quote, currency precision and payment revision. Declines, retries, authorizations, voids, captures and full refunds have scoped operation receipts. No card data, provider credentials or money movement. Next is settlement reconciliation. See [module notes](modules/commercial-rehearsal.md).
+
+## Phase 8 · Slice 1 — Private marketplace staging
+
+Use a separate in-memory commercial sandbox per authorized store. Shopee, Lazada and TikTok staging accepts current approved listing snapshots, validates bindings and prices and records exact operation receipts. No external client, public route or publication. Next is mock payment processing. See [module notes](modules/commercial-rehearsal.md).
+
+## Phase 7 · Integration slice 4 — Joint Android and Seller browser acceptance
+
+The isolated run passed in 4m19s. Flutter signed in, restored its session, loaded the approved bag and submitted one request. Seller Chromium reserved stock, recorded mock payment, packed, shipped and delivered. Flutter verified the same order, tracking, six updates, two remaining units and logout. Phase 8 has not started. Paid AI and publication stay disabled. See [module notes](modules/customer-seller-integration.md).
+
+## Phase 7 · Integration slice 3 — Flutter Seller preview mode
+
+CUSTOMER_SELLER_LINK enables signed-in catalog refresh, thumbnail display, currency-aware checkout, Seller tracking and status history in debug rehearsals. The linked UI omits simulated Seller actions. Analyzer and ten Flutter tests passed. See [module notes](modules/customer-seller-integration.md).
+
+## Phase 7 · Integration slice 2 — Generated private catalog and checkout bridge
+
+WEB_TEST_LINK=1 with the storefront fixture starts a loopback-only Customer API with its own generated issuer. The first page of THB listings uses approved image thumbnails and server-held offer pins. Checkout revalidates through Seller, with subject-specific history, tracking and unread state. No standalone simulated transitions are registered. See [module notes](modules/customer-seller-integration.md).
+
+## Phase 7 · Integration slice 1 — Scoped Customer order ownership
+
+The isolated fixture can bind a requester to an existing Seller rehearsal. Seller access is rechecked and the requester can only read their orders, accept a quote or cancel. The existing public Seller contracts remain unchanged. Joint acceptance follows before Phase 8. See [module notes](modules/customer-seller-integration.md).
+
+## Phase 7 · Slice 9 — Private Flutter acceptance
+
+2026-12-26. The owner approved Phase 7 private Flutter development closeout upon successful regression, isolated API and Android emulator acceptance. [Slice 9 acceptance](PHASE_7_ACCEPTANCE.md) passed with synthetic stores and temporary test orders. Shared identity activation, actual Seller integration, iOS validation, external push, payments and release remain separate. Keep paid AI, publication and managed scopes disabled.
+
+## Phase 7 · Slice 8 — Private account preferences
+
+Save a sample display alias and default demo address with revision checks and account isolation. Signing out or losing a session clears order data, preferences, cart and local favorites. The configured login uses the shared identity protocol. No actual customer address is collected. Nine Flutter tests and server checks passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 7 — Customer notifications
+
+Every order change adds an in-app event. Refresh the inbox and acknowledge updates for the current order revision. Read status is subject-bound in the temporary API. No external push service. Eight Flutter tests and fixture checks passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 6 — Private checkout and order tracking
+
+Signed-in customers can review a test order with a synthetic address. A loopback-only in-memory fixture validates catalog prices, mode, stock and owner on every operation. Unchanged cart retries retain the same request ID. Explicit demo actions simulate a seller quote at the estimated price, shipment and delivery. No Seller data or payment provider is connected. Seven Flutter tests, analysis and dotnet fixture checks passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 5 — Single-store cart
+
+Combine variants and edit quantities within one sample store and mode. Ready stock uses fixture limits and pre-orders allow up to ten units per variant. Totals use integer cents. Flutter analysis and seven tests passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 4 — Product search and variant details
+
+Shop all products or browse one store. Filter by category and favorites, sort by title, and select variants. The catalog uses four existing synthetic Phase 2 images and integer USD cents. Flutter analysis and six tests passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 3 — Private store discovery
+
+Debug builds support guest discovery of two synthetic stores by city, name or description with a following filter. Release builds have no public directory. Flutter analysis and five tests passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 2 — Shared identity protocol and private session
+
+Customer uses its own AppAuth system-browser PKCE client, callbacks and secure vault. Only debug builds can target generated customer realms. The local test API checks issuer, audience, client, subject and expiry. Restore revalidates before exposing account state. The shared mobile client remains disabled. Three tests, Flutter analysis and the .NET fixture build passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 7 · Slice 1 — Flutter foundation
+
+Separate Android and iOS targets with Discover, Cart, Orders, Inbox and Account navigation. Flutter analysis and the signed-out navigation test passed. See [module notes](modules/customer-mobile.md).
+
+## Phase 6 · Slice 8 — Private rehearsal closeout
+
+2026-12-26. The owner approved closing Phase 6 for private Seller web rehearsals if regression, browser and live PostgreSQL checks passed. [Slice 8 acceptance](PHASE_6_ACCEPTANCE.md) passed. Public storefronts, guest access, real customers, live orders, payments, delivery and external notifications remain separate. Paid AI, publication and managed scopes remain disabled.
+
+## Phase 6 · Slice 7 — Fulfilment and private activity inbox
+
+The store rehearsal inbox shows status changes on refresh, with an ordered activity history and simulated payment, packing, tracking and delivery. Only fixed TEST- tracking references are accepted. A simulated refund before shipment releases the hold. Shipped and delivered quantities remain consumed in this rehearsal store. No provider traffic, notifications outside the app, live payments or shipments. Fifteen scoped API tests, TypeScript, 124 Seller tests and browser checks passed. See [module notes](modules/order-management.md).
+
+## Phase 6 · Slice 6 — Seller confirmation and test reservations
+
+Only current product approvers with editing rights may reserve, decline or quote. Store and draft locks serialize ready-stock acceptance. Active reservations reduce remaining preview quantities without changing physical counts. Requesters can cancel before packing. Pre-orders and personal shopping require explicit sourcing verification, a positive final quote and requester acceptance. Every acceptance checks current offers. Thirteen API and 124 Seller tests plus TypeScript passed. See [module notes](modules/order-management.md).
+
+## Phase 6 · Slice 5 — Persistent private order requests
+
+Confirm a single-store cart with a demo address. The server reloads scoped offers under locks, checks exact revision, currency and price, and stores a private receipt with a creator-bound replay key. Retry an unchanged uncertain request in the same tab. The development fixture caps history at 100 orders per store. Editors see their own orders and product approvers with editing access see the store queue. Ten scoped API tests, 124 Seller tests, Chromium and TypeScript passed. See [module notes](modules/order-management.md).
+
+## Phase 6 · Slice 4 — Single-store preview cart
+
+Add up to ten variants of one mode and currency. The tab keeps cart snapshots for browsing between pages. Edit quantities, remove lines or clear the cart. Totals use integer minor units. No reservations occur in the cart. TypeScript, 123 tests and Chromium reload and isolation checks passed. See [module notes](modules/customer-shopping.md).
+
+## Phase 6 · Slice 3 — Product details and preferences
+
+Switch variants to see their current price and verified quantity or an estimate requiring confirmation. Follow the preview store or mark favorites. Only identifiers persist within this tab and session. TypeScript, 122 Seller tests and mobile-width Chromium preference isolation passed. See [module notes](modules/customer-shopping.md).
+
+## Phase 6 · Slice 2 — Private discovery and product links
+
+Search approved titles, brand, category or model across catalog pages. Filter by exact category and mode and sort by catalog name. Product URLs recheck the same store authorization and current listing. Nine scoped tests, TypeScript and 122 Seller tests passed. See [module notes](modules/customer-shopping.md).
+
+## Phase 6 · Slice 1 — Private storefront preview
+
+From the private catalog, open Preview storefront for grid and list views. A scoped read checks current editor access, active product, approval, photo, availability and prices. Only customer-facing fields and internal preview references cross this boundary. Unavailable entries are omitted from each twelve-candidate page. Nine API tests, TypeScript and 122 Seller tests passed. See [module notes](modules/customer-shopping.md).
+
+## Phase 5 · Slice 8 — Private manual export closeout
+
+2026-12-26. The owner approved closing Phase 5 for private Seller web manual export if regression, browser ZIP and live Android emulator checks passed. [Slice 8 acceptance](PHASE_5_ACCEPTANCE.md) passed. Official templates, direct integrations, physical devices and release remain separate. Paid AI, publication and managed scopes remain disabled. No further owner closeout is pending for this scope. Phase 6 has not started.
+
+## Phase 5 · Slice 7 — Listing validation and download history
+
+Readiness checks reject invalid stock, prices, duplicate SKUs, missing fields and incomplete Shopee tiers. The ZIP reports checks and image enlargement. Retry by reviewing again. Identical bytes yield a stable reference. The current tab retains up to 20 deduplicated request references scoped by store and session, without product data. This is request history only, with no claim of filesystem delivery or publication. TypeScript, 122 Seller tests and image checks passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 5 · Slice 6 — Channel image formatting
+
+The approved image is re-encoded locally. Store packages use native dimensions in PNG. TikTok Shop, Shopee and Lazada use 1200, 1000 and 1600 pixel square JPEG working presets respectively. Full-frame fit uses white padding. Metadata records source and output sizes and enlargement. Corrupt or oversized images stop the package. TypeScript, 121 tests and Chromium pixel checks passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 5 · Slice 5 — Lazada manual worksheet
+
+Lazada groups delivery details, package weight, color, size, selling price and quantity under each seller SKU. Pre-orders carry a null quantity. TypeScript and 121 Seller tests passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 5 · Slice 4 — Shopee manual worksheet
+
+Shopee models reference consistent size and color option indexes. A partially filled tier blocks export. Shipping weight is converted from grams to kilograms. TypeScript and 120 Seller tests passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 5 · Slice 3 — TikTok Shop manual worksheet
+
+Choose TikTok Shop after approving the corresponding listing. The additional JSON worksheet groups seller SKUs, options, prices and verified quantities under each product. Check regional codes in Seller Center. Worksheets are Merchora transfer aids with no direct import compatibility guarantee. TypeScript and 119 Seller tests passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 5 · Slice 2 — Destination mappings
+
+Review category and brand codes, the destination model attribute, shipping service and packed weight for each download. These package-only inputs never modify confirmed facts. Ready stock uses the verified count and other modes carry no stock commitment. TypeScript and 118 tests passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 5 · Slice 1 — Private manual packages
+
+Select one to five products in the private catalog, check readiness and explicitly download a ZIP. The current editor session must still have access to every selected product and immutable approved photo. Only current approved listings qualify. Each package contains JSON and re-encoded images. Review the contents before sharing outside Merchora. Seller TypeScript and 117 tests passed. See [module notes](modules/marketplace-publishing.md).
+
+## Phase 4 · Slice 12 — Private Seller web closeout
+
+2026-12-26. Phase 4 closed for private Seller web development under the owner's conditional approval after [Slice 12 acceptance](PHASE_4_ACCEPTANCE.md). Paid AI, publication and managed scopes remain disabled. Marketplace export, order reservations, physical devices and release remain separate. The live test followed a synthetic product from sourcing to private approval and rechecked the listing after a Seller web restart. Phase 5 marketplace export is next on the roadmap.
+
+## Phase 4 · Slice 11 — Private listing previews and approval
+
+Each store product keeps separate store, Shopee, Lazada and TikTok Shop listing drafts. Edit title and description, review the selected approved photo reference, active variants and destination prices, then explicitly submit. Approval and rejection require product approval rights in addition to editing rights. Stale inputs require a fresh draft. Archive remains private. No published transition, public endpoint, external call or paid AI. Eight scoped tests, TypeScript and 115 Seller tests passed. Consolidated acceptance remains. See [module notes](modules/product-catalog.md).
+
+## Phase 4 · Slice 10 — Catalog browsing and batch management
+
+Browse 12 products per page. Search by product name or variant SKU, sort by name and filter archived status or approved photos. Select up to 50 of one status across pages. Review then confirm an atomic archive or restore. The server rejects unauthorized, stale, duplicate and mixed-status operations. Seven scoped tests, TypeScript and 115 Seller tests passed. Private listing controls are next. See [module notes](modules/product-catalog.md).
+
+## Phase 4 · Slice 9 — Explicit private product conversion
+
+A Ready draft with an active variant can be converted after review. Each source draft has one private master ID. Confirmed attributes, active variant details and the highest approved photo reference are copied on explicit creation or refresh. The photo may be absent. Costs, seller notes and stock are separate. Six scoped tests, TypeScript and 115 Seller tests passed. Catalog browsing is next. See [module notes](modules/product-catalog.md).
+
+## Phase 4 · Slice 8 — Store and channel prices
+
+Keep independent private prices for the current store, Shopee, Lazada and TikTok Shop per variant. Enter destination units per source unit (up to eight decimals, exactly one for the same currency). Conversion and converted unit cost round to nearest, ties away from zero. Destination overrides recalculate estimated profit using the base fee rate. Repricing invalidates dependent quotes. No exchange feed, marketplace integration or publication. Five scoped tests, TypeScript and 115 Seller tests passed. Private catalog conversion is next. See [module notes](modules/pricing.md).
+
+## Phase 4 · Slice 7 — Unit pricing and profit
+
+Set per-unit shipping, handling, packaging, tax and promotional costs in the purchase currency. Fees are a seller-entered percentage of selling price. Margin divides total cost by one minus fee and target fractions. Markup multiplies cost by one plus markup before dividing by one minus fee. Round suggested prices up to the minor unit, fees and displayed percentages to nearest with ties away from zero. Overrides recalculate profit and can show a loss. Changed cost, source, draft or variant requires repricing. Four API and calculation tests, type checks and 115 Seller tests passed. Currency conversion is next. See [module notes](modules/pricing.md).
+
+## Phase 4 · Slice 6 — Physical counts by variant
+
+Save an absolute count only after inspecting that variant. Positive counts require current ready-stock verification. Rechecking availability, changing the variant, expiry, or a changed source removes the effective balance until recount. Previous counts stay visible. Reservations and order acceptance remain separate. Scoped API, TypeScript and 115 Seller tests passed. Pricing is next. See [module notes](modules/inventory.md).
+
+## Phase 4 · Slice 5 — Product variants and seller SKUs
+
+Each draft supports up to 100 size and color combinations including one standard option with both fields blank. Archived options reserve the combination and SKU. Store-wide seller SKU checks include draft and variant writes under a shared store lock. Manufacturer SKUs remain separate. API, TypeScript and 115 Seller tests passed. Inventory is next. See [module notes](modules/product-catalog.md).
+
+## Phase 4 · Slice 4 — Fulfilment and availability
+
+Store editors can [configure ready stock, pre-order or personal shopper sourcing](modules/inventory.md) and record purchase status. A seller check is current for up to 24 hours. Purchased, physically verified ready stock qualifies for review only. No stock counts, reservations, order acceptance, paid AI, publication or managed activation. Phase 4 remains open. Product variants and variant SKUs are next.
+
+Release builds, migration alignment, TypeScript, 673 .NET tests (513 opt-in skips), 115 Seller tests and both mobile-width photo checks passed. A controlled browser test covered expiry and stale saves. The live 390 px Keycloak and PostgreSQL browser test verified all three modes, explicit confirmation, persistence and invalidation after changing to returned. The development migration and restart preserved all seven fingerprint groups for 17 drafts. No new emulator or physical-device acceptance is claimed.
+
+## Phase 4 · Slice 3 — Private receipts and supporting documents
+
+[Source shop evidence](modules/product-sourcing.md) supports explicit private uploads, pending upload recovery, authorized downloads, archiving and restoration. Authenticity evidence remains unverified. Phase 4 stays open with ready-stock, pre-order and personal shopper configuration next. Paid AI, publication and managed scopes remain disabled.
+
+Release builds, migration alignment, TypeScript, 671 .NET tests (513 opt-in skips), 114 Seller tests and both mobile-width photo checks passed. A live 390 px browser with generated Keycloak identity, PostgreSQL and MinIO verified receipt and simple PDF byte equality, anonymous denial, missing CSRF denial, archive, blocked retrieval and restore. Temporary storage was removed. After the isolated development migration and service restart, seven fingerprint groups matched across 17 drafts. No new emulator or physical-device acceptance is claimed. PDF format checks do not provide malware scanning.
+
+## Phase 4 · Slice 2 — Private purchase costs and discounts
+
+Store editors can [record unit prices and purchase costs](modules/product-sourcing.md) for each linked source shop. The selected currency is saved independently of the shop default. Phase 4 remains open. Receipt attachments and authenticity evidence are next. Paid AI, publication and managed scopes remain disabled.
+
+Release builds, migration alignment, TypeScript, 670 .NET tests (513 opt-in skips), 113 Seller tests and both mobile-width photo checks passed. The live 390 px browser workflow against generated Keycloak identities and isolated PostgreSQL verified THB discount preview, independent purchase cost, save and reload, JPY input reset and cancellation. The additive migration on the persistent development fixture preserved all seven fingerprint groups for 17 drafts. No emulator acceptance was performed for this slice.
+
+## Phase 4 · Slice 1 — Private product sourcing
+
+Store editors can [create and reuse source shops](modules/product-sourcing.md), edit shared shop details and save a private supplier reference and notes against a saved draft. Shop creation and draft assignment are separate actions. No inventory, cost, AI or publication operations are enabled. Phase 4 remains open. Purchase costs, discounts and currency handling are next.
+
+Release build and migration alignment passed. 663 .NET tests passed with 513 opt-in skips, alongside 110 Seller tests, TypeScript and both mobile-width photo checks. The private-original fault test runs separately to avoid competing for decoder slots. The generated Keycloak, PostgreSQL and private storage browser run passed with sourcing at 390 CSS pixels, including independent creation, explicit assignment, shared branch edits and reload. The isolated development migration retained all seven Phase 3 fingerprint groups across 17 drafts. This slice has no new device acceptance claim.
+
+## Phase 3 · Slice 11 — Private Photo Studio closed
+
+2026-12-25. The owner approved closing Phase 3 upon passing pinned checks for private Seller web Photo Studio including Android emulator Chrome. [Slice 11 acceptance](PHASE_3_ACCEPTANCE.md) passed. Physical devices, native release, external AI, export and publication remain separate. Paid AI, managed scopes and publication stay disabled.
+
+Candidate 13f2071 passed the live generated Seller browser and Android workflow, including a Seller web restart. A separate restart of the persistent test database, object store, API and web preserved all seven fingerprint groups. Phase 4 product sourcing, pricing and catalog is next and has not started. Earlier pending entries below are historical.
+
+## Phase 3 · Slice 10 — Studio Gallery integration
+
+Gallery cards show the latest saved private version, with read-only history and separate capture access. Processing and approval filters apply before pagination. Batch review refreshes both indicators without changing identification readiness. No schema change, paid AI, managed scopes or publication.
+
+Local validation passed with 661 .NET tests (513 skipped), 109 Seller tests, TypeScript and both mobile-width Chromium workflows. Live-stack, emulator and restart validation remain for Slice 11. Phase 3 stays open pending that evidence and explicit owner closeout.
+
+## Phase 3 · Slice 9 — Output sizes and private thumbnails
+
+Seller web offers five exact listing sizes within the existing 1,024 px limit. JPEG and WebP quality is part of immutable edit history and replay. Version history displays encoded byte counts and lazy, authorized 160 px PNG thumbnails generated from saved versions. No schema change, provider, export, publication or Gallery preview change. Paid AI and managed scopes remain disabled.
+
+Type checking, 109 Seller tests, mobile-width Chromium and 660 .NET tests passed. 513 .NET tests were skipped. Live deployment and emulator acceptance remain for exit. Next is Slice 10 for Gallery integration. Phase 3 remains open through Slice 11 and explicit owner closeout.
+
+## Phase 3 · Slice 8 — Guided automatic framing and product protection
+
+Private Seller web now estimates a product outline locally, suggests centered crops with adjustable padding and keeps manual control. The editor requires a fresh detail check for each risky edit before saving a private version. No change to storage, permissions, approval, draft facts or readiness. Paid AI, publication and managed scopes remain off.
+
+Seller type checking, 107 tests and the mobile-width Chromium editor workflow passed. Live backend and emulator acceptance were not repeated for this slice. Slice 9 covers output sizes and private thumbnails. Phase 3 remains open through Slice 11 and owner closeout.
+
 ## Phase 3 · Slice 7 — Native setup startup
 
 PR run 51704965136 passed browser logout but both setup runs stopped before the first Flutter phase. The XCTest assistant now requests accessibility during bootstrap and waits for the scoped sign-in phase before searching Safari. Early termination fails the handoff. The PR Android driver also stopped after connecting while the parallel branch job passed. Hosted checks and owner closeout remain pending.

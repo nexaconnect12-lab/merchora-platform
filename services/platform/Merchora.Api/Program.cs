@@ -40,10 +40,20 @@ builder.Services.AddScoped<ISellerOnboarding, SellerOnboarding>();
 builder.Services.AddScoped<IStores, Stores>();
 builder.Services.AddScoped<IStoreConfigurations, StoreConfigurations>();
 builder.Services.AddScoped<IStudio, Studio>();
+builder.Services.AddScoped<ISourcing, Studio>();
+builder.Services.AddScoped<IMerchandising, Studio>();
+builder.Services.AddScoped<IPrivateCatalog, Studio>();
+builder.Services.AddScoped<IPreviewOrders, Studio>();
+builder.Services.AddScoped<ISourcingAvailability, Studio>();
+builder.Services.AddScoped<IPurchaseCosts, Studio>();
 builder.Services.AddScoped<IPhotoVersions, Studio>();
 builder.Services.AddScoped<IOriginals, Studio>();
 builder.Services.AddScoped<IQuickSync, Studio>();
 var media = builder.Configuration.GetSection("StudioStorage");
+builder.Services.AddKeyedSingleton<IPrivateObjects>("evidence",(_,_) => new PrivateObjects(media["Endpoint"],
+    media["Bucket"],media["AccessKey"],media["SecretKey"],builder.Environment.IsDevelopment(),documents:true));
+builder.Services.AddScoped<ISourceDocuments>(sp => ActivatorUtilities.CreateInstance<Studio>(sp,
+    sp.GetRequiredKeyedService<IPrivateObjects>("evidence")));
 builder.Services.AddSingleton<IPrivateObjects>(_ => new PrivateObjects(media["Endpoint"], media["Bucket"],
     media["AccessKey"], media["SecretKey"], builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton<ICaptureSuggestions, MockCaptureSuggestions>();
@@ -69,11 +79,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
     options.Events.OnMessageReceived = context =>
     {
-        if (verificationAdmin is not null && context.Request.Path.StartsWithSegments("/api/admin")) context.NoResult();
+        if (context.Request.Path.StartsWithSegments("/api/customer") ||
+            verificationAdmin is not null && context.Request.Path.StartsWithSegments("/api/admin")) context.NoResult();
         return Task.CompletedTask;
     };
 });
 builder.Services.AddAuthorization();
+var simulations=builder.Configuration["Commerce:Mode"]=="PrivateSimulation";
+if(simulations && verificationAdmin==null)
+{
+    builder.Services.AddScoped<Studio>();
+    builder.Services.AddScoped<CommercialJournal>();
+}
+var customerEnabled = CustomerAuthentication.Register(builder.Services,builder.Configuration);
+StagingSessions.Register(builder);
 if (verificationAdmin is not null)
 {
     builder.Services.AddAuthentication().AddJwtBearer(VerificationAdminSettings.Scheme, options => VerificationAdminAuthentication.Configure(options, verificationAdmin));
@@ -112,7 +131,8 @@ app.Use(VerificationCommandEndpoints.Boundary);
 app.UseAuthentication();
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.StartsWithSegments("/api/admin")) context.Response.Headers.CacheControl = "no-store";
+    if (context.Request.Path.StartsWithSegments("/api/admin") || context.Request.Path.StartsWithSegments("/api/customer") ||
+        context.Request.Path.StartsWithSegments("/api/commerce")) context.Response.Headers.CacheControl = "no-store";
     await next(context);
 });
 app.UseAuthorization();
@@ -128,6 +148,9 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 });
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapSellerEndpoints();
+if(simulations && verificationAdmin==null) CommercialApi.Map(app);
+if(customerEnabled) CustomerAuthentication.Map(app);
+CustomerShopping.Map(app,customerEnabled&&verificationAdmin==null);
 app.MapStoreEndpoints();
 app.MapStoreConfigurationEndpoints();
 app.MapStudio();

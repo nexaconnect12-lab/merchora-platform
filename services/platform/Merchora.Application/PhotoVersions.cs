@@ -22,12 +22,14 @@ public sealed record Enhancement([property: JsonRequired] int Brightness, [prope
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PhotoEdit(
     [property: JsonRequired] int X, [property: JsonRequired] int Y, int Width, int Height,
-    [property: JsonRequired] int Rotation, int LongEdge, string Format, Cutout? Cutout = null, Enhancement? Enhance = null)
+    [property: JsonRequired] int Rotation, int LongEdge, string Format, Cutout? Cutout = null, Enhancement? Enhance = null,
+    int? Quality = null)
 {
     [JsonIgnore]
     public bool Valid => X is >= 0 and < 8192 && Y is >= 0 and < 8192 &&
         Width is > 0 and <= 8192 && Height is > 0 and <= 8192 && Rotation is 0 or 90 or 180 or 270 &&
         LongEdge is > 0 and <= 1024 && LongEdge <= Math.Max(Width,Height) && Format is "png" or "jpeg" or "webp" &&
+        (Quality == null || (Format != "png" && Quality is >= 40 and <= 95)) &&
         (Cutout == null || Cutout.Accepts(Format)) && Enhance is not { Valid:false };
 }
 
@@ -43,7 +45,7 @@ public sealed record CreatePhotoVersion(Guid Operation, int Revision, int? Head,
 }
 
 public sealed record VersionInfo(int Number, int Revision, string Source, string Method,
-    int Width, int Height, DateTimeOffset CreatedAt, PhotoEdit? Edit);
+    int Width, int Height, DateTimeOffset CreatedAt, PhotoEdit? Edit, int ByteCount);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ApprovePhoto(Guid Operation, int Revision, int Head, int Number, bool Confirmed)
@@ -64,6 +66,7 @@ public sealed record RestorePhoto(Guid Operation,int Revision,int Head,int Numbe
 
 public interface IPhotoVersions
 {
+    Task<OriginalFile?> VersionThumbnail(IdentityKey actor, Guid tenant, Guid store, Guid id, int number, CancellationToken ct);
     Task<(OriginalResult Status,VersionInfo? Version)> RestoreVersion(IdentityKey actor,Guid tenant,Guid store,
         Guid id,RestorePhoto input,CancellationToken ct);
     Task<PhotoReview?> ReviewPhotos(IdentityKey actor, Guid tenant, Guid store, Guid id, CancellationToken ct);

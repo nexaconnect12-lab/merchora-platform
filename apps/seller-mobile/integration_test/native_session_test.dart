@@ -8,23 +8,17 @@ import 'package:seller/store_api.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
+import 'android_discovery.dart';
+
 class _CheckedIdentity implements IdentityProvider {
-  final NativeIdentityProvider native;
+  final AndroidFixtureIdentity native;
   String phase = 'waiting';
-  _CheckedIdentity(AppConfig config) : native = NativeIdentityProvider(config);
+  _CheckedIdentity(AppConfig config)
+    : native = AndroidFixtureIdentity(NativeIdentityProvider(config));
   @override
   Future<Session?> signIn() async {
     try {
-      Session? result;
-      try {
-        result = await native.signIn();
-      } on PlatformException catch (error) {
-        // AppAuth reports discovery failure before opening the authorization
-        // page. Never retry a callback, token exchange or cancellation.
-        if (error.code != 'discovery_failed') rethrow;
-        await Future<void>.delayed(const Duration(seconds: 1));
-        result = await native.signIn();
-      }
+      final result = await native.signIn();
       phase = result == null ? 'cancelled' : 'token-returned';
       return result;
     } on PlatformException catch (error) {
@@ -56,6 +50,7 @@ void main() {
     (tester) async {
       debugPrint('MOBILE_NATIVE_PHASE: start');
       final config = AppConfig.fromEnvironment()!;
+      await tester.runAsync(() => waitForAndroidIssuer(config.issuer));
       final identity = _CheckedIdentity(config);
       const vault = PlatformSessionVault();
       await vault.clear();

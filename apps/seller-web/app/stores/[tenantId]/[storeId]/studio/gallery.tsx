@@ -4,6 +4,7 @@ import { keys, stages, type Statuses, selectionLimit, type DraftReference, defau
 import { useRef, useState } from 'react';
 
 type Item = Statuses & {id:string; name:string; revision:number; confirmed:boolean; hasPreview:boolean;
+  photoHead:number; approvedPhoto:number;
   ready:boolean; missingBrand:boolean; missingCategory:boolean; missingModel:boolean;
   missingDescription:boolean; missingIdentifier:boolean; unconfirmedCount:number};
 
@@ -18,15 +19,26 @@ function ReadinessBadge({item}:{item:Item}) {
       const {title,options}=stages[key];
       return <div key={key}><dt>{title}</dt><dd>{(options as Record<string,string>)[item[key]]}</dd></div>;
     })}</dl>
+    {item.photoHead>0 && <small>Latest photo v{item.photoHead}{item.approvedPhoto>0?' · Approved v'+item.approvedPhoto:''}</small>}
   </div>;
 }
 export type ReviewResult = Item[] | 'denied' | 'stale';
 export type GalleryPage = {items:Item[]; total:number; page:number; pageSize:number};
 
-function Picture({item, size}:{item:Item; size:'preview'|'thumbnail'}) {
+type PhotoEntry={number:number;width:number;height:number;method:string;revision:number;createdAt:string;approved:boolean};
+
+function photoMethod(method:string){
+  if(method==='restore-v1') return 'Restored copy';
+  if(method.startsWith('enhance-')) return 'Enhanced';
+  if(method.startsWith('edge-cutout-')) return 'Background edited';
+  return 'Sized or cropped';
+}
+
+function Picture({item,size,version=0}:{item:Item;size:'preview'|'thumbnail';version?:number}) {
   const [failed,setFailed] = useState(false);
-  if (failed) return <span>Preview unavailable</span>;
-  return <img src={`studio/preview?id=${item.id}&size=${size}`} alt={item.name}
+  if (failed) return <span role="alert">Preview unavailable. Reopen or refresh.</span>;
+  const query=version?'&version='+version+(size==='thumbnail'?'&size=thumbnail':''):'&size='+size;
+  return <img src={'studio/preview?id='+item.id+query} alt={version?item.name+' · Photo v'+version:item.name}
     loading={size === 'thumbnail' ? 'lazy' : 'eager'} onError={()=>setFailed(true)}/>;
 }
 
@@ -38,18 +50,23 @@ function choice(value:string) {
   return value === 'all' ? null : value === 'yes';
 }
 
-export default function Gallery({first,browse,review,editing,retry}:{
+export default function Gallery({first,browse,review,editing,retry,photoHistory}:{
+  photoHistory:(id:string)=>Promise<PhotoEntry[]|null>;
   retry:(item:DraftReference)=>Promise<number>;
   review:(items:DraftReference[])=>Promise<ReviewResult>;
   first:GalleryPage; browse:(page:number,filters:GalleryFilters)=>Promise<GalleryPage|null>; editing:boolean;
 }) {
   const [data,setData] = useState(first);
+  const [refresh,setRefresh]=useState(0);
   const [input,setInput] = useState(defaults);
   const [applied,setApplied] = useState(defaults);
   const dirty = differs(input,applied);
   const [busy,setBusy] = useState(false);
   const [failed,setFailed] = useState(false);
   const [selected,setSelected] = useState<Item|null>(null);
+  const [history,setHistory]=useState<PhotoEntry[]>([]);
+  const [version,setVersion]=useState(0);
+  const current=history.find(v=>v.number===version);
   const dialog = useRef<HTMLDialogElement>(null);
   const [chosen,setChosen] = useState<Item[]>([]);
   const [reviewed,setReviewed] = useState<Item[]>([]);
@@ -64,6 +81,22 @@ export default function Gallery({first,browse,review,editing,retry}:{
   function select(items:Item[]) {
     setNotice('');
     setChosen(items);
+  }
+
+  async function preview(item:Item){
+    if(busy) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const entries=item.photoHead?await photoHistory(item.id):[];
+      if(!entries){window.location.replace('/');return;}
+      if(item.photoHead && !entries.length) throw Error();
+      setHistory(entries);
+      setVersion(entries[0]?.number??0);
+      setSelected(item);
+      dialog.current?.showModal();
+    } catch {setNotice('Photo history unavailable. Try again or refresh the Gallery.');}
+    finally {setBusy(false);}
   }
 
   async function retryTransfer(item:Item) {
@@ -118,6 +151,7 @@ export default function Gallery({first,browse,review,editing,retry}:{
       if (!result) { window.location.replace('/'); return; }
       setNotice('');
       setData(result);
+      setRefresh(n=>n+1);
       setApplied(filters);
       setInput(filters);
     } catch { setFailed(true); }
@@ -143,7 +177,7 @@ export default function Gallery({first,browse,review,editing,retry}:{
           <option value="all">All names</option><option value="yes">Confirmed</option><option value="no">Unconfirmed</option>
         </select>
       </label>
-      <label>Preview
+      <label>Capture preview
         <select disabled={busy} value={input.hasPreview === null ? 'all' : input.hasPreview ? 'yes' : 'no'}
           onChange={event=>setInput({...input,hasPreview:choice(event.target.value)})}>
           <option value="all">All drafts</option><option value="yes">With preview</option><option value="no">Without preview</option>
@@ -167,6 +201,7 @@ export default function Gallery({first,browse,review,editing,retry}:{
     </form>
     <p className="help">Ready means the saved name, brand, category, model, description and all supplied fields are confirmed, with at least one SKU or GTIN. Recognition shows the last recorded outcome or saved evidence. Open a draft by name to finish it.</p>
     {dirty && !busy && <p>Choose Search to apply your changes.</p>}
+    <p className="help">Cards show the latest private photo version when available. Open it to compare earlier versions and the capture. Photo approval is separate from identification and publication.</p>
     {failed && <p role="alert">Gallery unavailable. Try again to refresh these results.</p>}
     {!data.items.length && <p>{(keys.some(k=>applied[k]) || applied.search || applied.confirmed !== null || applied.hasPreview !== null || applied.ready !== null) ? 'No matching drafts.' : data.page > 1 ? 'No more drafts.' : 'Save your first draft to see it here.'}</p>}
     <div className="selection">
@@ -188,13 +223,17 @@ export default function Gallery({first,browse,review,editing,retry}:{
       <label className="pick"><input type="checkbox" aria-label={'Select '+item.name} checked={ids.has(item.id)}
         disabled={busy || (!ids.has(item.id) && chosen.length >= selectionLimit)}
         onChange={event=>select(event.target.checked ? [...chosen,item] : chosen.filter(x=>x.id!==item.id))}/> Select</label>
-      {item.hasPreview ? <button className="picture" aria-label={'Preview '+item.name}
-        onClick={()=>{setSelected(item); dialog.current?.showModal();}}>
-        <Picture item={item} size="thumbnail"/>
+      {item.photoHead>0 || item.hasPreview ? <button className="picture" aria-label={'Preview '+item.name}
+        disabled={busy} onClick={()=>preview(item)}>
+        <Picture key={refresh+'-'+item.photoHead} item={item} size="thumbnail" version={item.photoHead}/>
       </button> : <div className="picture">No preview</div>}
+      {item.photoHead>0 && <button disabled={busy} className="secondary history-link"
+        onClick={()=>preview(item)}>Photo history ({item.photoHead})</button>}
       <a href={'?draft='+item.id}>{item.name}</a>
       <small>{item.confirmed ? 'Name confirmed' : 'Draft'} · v{item.revision}</small>
       <ReadinessBadge item={item}/>
+      {(item.photoHead>0 || item.hasPreview || item.mediaStatus==='photos') &&
+        <a className="text-link" href={'studio/photos?draft='+item.id}>Photo Studio</a>}
       {!item.ready && <button className="secondary" disabled={busy}
         onClick={()=>window.location.assign('?draft='+item.id+'#product-name')}>Continue review</button>}
       {item.transferStatus==='pending' && <button disabled={busy} onClick={()=>retryTransfer(item)}>Retry transfer</button>}
@@ -212,6 +251,7 @@ export default function Gallery({first,browse,review,editing,retry}:{
       <h3>Review selected drafts</h3>
       <p>Read only · {reviewed.length} selected · {reviewed.filter(item=>item.confirmed).length} confirmed · {reviewed.filter(item=>item.hasPreview).length} with preview</p>
       <p>{readyCount} ready · {reviewed.length-readyCount} incomplete · {reviewed.filter(item=>item.missingIdentifier).length} missing an identifier</p>
+      <p>{reviewed.filter(item=>item.photoHead>0).length} with photo versions · {reviewed.filter(item=>item.approvalStatus==='approved').length} latest approved</p>
       <ol>{reviewed.map(item=><li key={item.id}>
         <strong>{item.name}</strong>
         <small>v{item.revision} · {item.confirmed ? 'Name confirmed' : 'Unconfirmed'} · {item.hasPreview ? 'With preview' : 'No preview'}</small>
@@ -219,8 +259,23 @@ export default function Gallery({first,browse,review,editing,retry}:{
       </li>)}</ol>
       <button onClick={()=>batch.current?.close()}>Close review</button>
     </dialog>
-    <dialog ref={dialog} aria-label="Capture preview" onClose={()=>setSelected(null)}>
-      {selected && <><Picture item={selected} size="preview"/><h3>{selected.name}</h3></>}
+    <dialog ref={dialog} aria-label="Photo preview" className="photo-history" onClose={()=>{setSelected(null);setHistory([]);}}>
+      {selected && <>
+        <h3>{selected.name}</h3>
+        {history.length>0 && <label>Photo version
+          <select value={version} onChange={e=>setVersion(+e.target.value)}>
+            {history.map(v=><option key={v.number} value={v.number}>Version {v.number}{v.number===history[0].number?' · Latest':''}{v.approved?' · Approved':''}</option>)}
+            {selected.hasPreview && <option value={0}>Capture preview</option>}
+          </select>
+        </label>}
+        <Picture key={version} item={selected} version={version} size="preview"/>
+        {current && <>
+          <p>{current.approved?'Approved privately':'Awaiting approval'} · {current.width} × {current.height} px</p>
+          <small>Draft v{current.revision} · {photoMethod(current.method)} · {new Date(current.createdAt).toUTCString()}</small>
+          {current.revision!==selected.revision && <p>This photo belongs to a different draft revision. Check the saved facts before use.</p>}
+        </>}
+        <a className="text-link" href={'studio/photos?draft='+selected.id}>Open Photo Studio</a>
+      </>}
       <button onClick={()=>dialog.current?.close()}>Close</button>
     </dialog>
   </section>;

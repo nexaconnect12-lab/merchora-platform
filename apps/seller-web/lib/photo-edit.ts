@@ -1,10 +1,29 @@
 export type Cutout = {background:string;corner:number;tolerance:number};
 export type Enhancement={brightness:number;contrast:number;saturation:number;sharpen:number};
-export type Edit = {x:number;y:number;width:number;height:number;rotation:number;longEdge:number;format:'png'|'jpeg'|'webp';cutout?:Cutout|null;enhance?:Enhancement|null};
+export type Edit = {x:number;y:number;width:number;height:number;rotation:number;longEdge:number;format:'png'|'jpeg'|'webp';quality?:number|null;cutout?:Cutout|null;enhance?:Enhancement|null};
 export type Size = {width:number;height:number};
 
+export const profiles=[
+  {name:'Square listing',width:1024,height:1024,ratio:'1:1'},
+  {name:'Portrait listing',width:800,height:1000,ratio:'4:5'},
+  {name:'Landscape listing',width:960,height:720,ratio:'4:3'},
+  {name:'Compact listing',width:640,height:640,ratio:'1:1'},
+  {name:'Grid tile',width:256,height:256,ratio:'1:1'}
+] as const;
+
+// Fit inside the current crop so a preset cannot bring discarded content back.
+export function fitProfile(edit:Edit,profile:typeof profiles[number]):Edit|null {
+  if(edit.width<profile.width || edit.height<profile.height) return null;
+  const [a,b]=profile.ratio.split(':').map(Number);
+  const n=Math.floor(Math.min(edit.width/a,edit.height/b));
+  const width=n*a,height=n*b;
+  return {...edit,x:edit.x+Math.floor((edit.width-width)/2),y:edit.y+Math.floor((edit.height-height)/2),
+    width,height,longEdge:Math.max(profile.width,profile.height)};
+}
+
 export function validEdit(e:Edit) {
-  if (!e || typeof e!=='object' || Object.keys(e).length!==7+Number('cutout' in e)+Number('enhance' in e)) return false;
+  if (!e || typeof e!=='object' || Object.keys(e).length!==7+Number('cutout' in e)+Number('enhance' in e)+Number('quality' in e)) return false;
+  if(e.quality!=null && (e.format==='png' || !Number.isInteger(e.quality) || e.quality<40 || e.quality>95)) return false;
   const a=e.enhance;
   if(a!=null && (typeof a!=='object' || Object.keys(a).length!==4 ||
     ![a.brightness,a.contrast,a.saturation,a.sharpen].every(Number.isInteger) ||

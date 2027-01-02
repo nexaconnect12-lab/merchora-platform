@@ -133,8 +133,12 @@ public sealed class FoundationTests
 
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
+    internal SecurityKey? ShoppingSigner {get;init;}
     public bool ValidateJwt { get; init; }
     public bool SeedStore { get; init; }
+    internal Live.LiveStack? ShoppingStack {get;set;}
+    internal string? ShoppingDatabase {get;set;}
+    internal Action<IWebHostBuilder>? Shopping {get;set;}
     public bool RecordMigrations { get; init; } = true;
     public HttpMessageHandler? IdentityHandler { get; init; }
     public static readonly Guid Tenant = Guid.NewGuid();
@@ -142,14 +146,22 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     private readonly SqliteConnection connection = new("Data Source=:memory:");
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        connection.Open();
+        if(ShoppingDatabase!=null)connection.ConnectionString=new SqliteConnectionStringBuilder{
+            DataSource=ShoppingDatabase,Pooling=false}.ToString();
+        if(ShoppingStack==null)connection.Open();
+        Shopping?.Invoke(builder);
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Platform", "unused-in-tests");
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<PlatformDbContext>>();
             services.RemoveAll<Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptionsConfiguration<PlatformDbContext>>();
-            services.AddDbContext<PlatformDbContext>(options => options.UseSqlite(connection));
+            if(ShoppingStack is {} live)
+            {
+                services.RemoveAll<PlatformDbContext>();
+                services.AddScoped(_=>live.NewDb());
+            }
+            else services.AddDbContext<PlatformDbContext>(options => options.UseSqlite(connection));
             services.AddHttpClient(IdentityReadinessCheck.ClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => IdentityHandler ?? new HealthyIdentityHandler());
             if (ValidateJwt)
@@ -161,7 +173,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                     options.TokenValidationParameters = new()
                     {
                         ValidIssuer = "test-issuer", ValidAudience = "merchora-api",
-                        IssuerSigningKey = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(new string('a', 64))),
+                        IssuerSigningKey = ShoppingSigner ?? new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(new string('a', 64))),
                         ValidateIssuer = true, ValidateAudience = true, ValidateLifetime = true,
                         ValidateIssuerSigningKey = true, ClockSkew = TimeSpan.Zero
                     };
@@ -175,7 +187,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         var host = base.CreateHost(builder);
         using var scope = host.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        db.Database.EnsureCreated();
+        if(ShoppingStack!=null)
+        {
+            if(!db.StoreMembers.Any())StoreTestData.Seed(db,new("test-issuer","member"),tenantId:Tenant,storeId:Store).GetAwaiter().GetResult();
+            return host;
+        }
+        if(!db.Database.EnsureCreated()&&ShoppingDatabase!=null)return host;
         if (RecordMigrations)
         {
             // SQLite fixtures model the migrated metadata; PostgreSQL migration execution is covered by live tests.

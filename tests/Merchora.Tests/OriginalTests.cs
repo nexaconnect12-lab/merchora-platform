@@ -10,6 +10,11 @@ using Xunit;
 
 namespace Merchora.Tests;
 
+// The process-wide decoder limit can reject a request before it reaches the storage fault.
+[CollectionDefinition("Private originals", DisableParallelization = true)]
+public sealed class OriginalCollection { }
+
+[Collection("Private originals")]
 public sealed class OriginalTests
 {
     private sealed class Objects : IPrivateObjects
@@ -34,12 +39,48 @@ public sealed class OriginalTests
         }
     }
 
-    private static byte[] Image(SKEncodedImageFormat format, int width = 3)
+    private static byte[] Image(SKEncodedImageFormat format, int width = 3, int height = 2)
     {
-        using var bitmap = new SKBitmap(width, 2);
+        using var bitmap = new SKBitmap(width, height);
         bitmap.Erase(SKColors.Red);
         using var data = bitmap.Encode(format, 90);
         return data.ToArray();
+    }
+
+    [Fact]
+    public async Task ListingProfilesRenderExactSizesWithoutChangingOrRereadingOriginalForThumbnails()
+    {
+        var storage = new Objects();
+        await using var factory = new ApiFactory { SeedStore = true };
+        await using var host = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IPrivateObjects>(storage)));
+        using var client = host.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Identity","member");
+        var draft = $"/api/tenants/{ApiFactory.Tenant}/stores/{ApiFactory.Store}/studio/drafts/{Guid.NewGuid()}";
+        (await client.PutAsJsonAsync(draft,new SaveDraft(0,"Cup",true,false,null))).EnsureSuccessStatusCode();
+        var original=Image(SKEncodedImageFormat.Png,1600,1600);
+        using var content=new ByteArrayContent(original);
+        content.Headers.ContentType=new("image/png");
+        content.Headers.Add("X-Draft-Revision","1");
+        (await client.PutAsync(draft+"/original",content)).EnsureSuccessStatusCode();
+        var head=0;
+        foreach(var (width,height,cw,ch) in new[]{(1024,1024,1600,1600),(800,1000,1280,1600),
+            (960,720,1600,1200),(640,640,1600,1600),(256,256,1600,1600)})
+        {
+            var edit=new PhotoEdit((1600-cw)/2,(1600-ch)/2,cw,ch,0,Math.Max(width,height),"jpeg",Quality:80);
+            var request=new CreatePhotoVersion(Guid.NewGuid(),1,head,"original",edit);
+            (await client.PostAsJsonAsync(draft+"/versions",request)).EnsureSuccessStatusCode();
+            var path=draft+"/versions/"+(++head);
+            var bytes=await client.GetByteArrayAsync(path);
+            Assert.InRange(bytes.Length,1,5_000_000);
+            using var photo=SKBitmap.Decode(bytes);
+            Assert.Equal((width,height),(photo.Width,photo.Height));
+            var reads=storage.Calls;
+            using var thumb=SKBitmap.Decode(await client.GetByteArrayAsync(path+"/thumbnail"));
+            Assert.Equal(160,Math.Max(thumb.Width,thumb.Height));
+            Assert.Equal(width*thumb.Height,height*thumb.Width);
+            Assert.Equal(reads,storage.Calls);
+        }
+        Assert.Equal(original,await client.GetByteArrayAsync(draft+"/original"));
     }
 
     [Fact]
@@ -205,6 +246,7 @@ public sealed class OriginalTests
 
         storage.LoseReply = true;
         Assert.Equal(HttpStatusCode.ServiceUnavailable, await Put(path,photo));
+        Assert.Single(storage.Data);
         storage.LoseReply = false;
         Assert.Equal(HttpStatusCode.Conflict, await Put(path, Image(format,5)));
         Assert.Equal(HttpStatusCode.NoContent, await Put(path,photo));

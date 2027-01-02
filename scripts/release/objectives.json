@@ -1,0 +1,14 @@
+{
+  "seconds": 1800,
+  "concurrentUsers": 64,
+  "requestsPerSecond": 50,
+  "readPercent": 80,
+  "writePercent": 20,
+  "p95Ms": 500,
+  "errors": 0,
+  "restoreSeconds": 1800,
+  "dataLossSeconds": 300,
+  "coldStartMs": 3000,
+  "screenResponseMs": 1000,
+  "minimumOS": { "ios": 16, "android": 10 }
+}

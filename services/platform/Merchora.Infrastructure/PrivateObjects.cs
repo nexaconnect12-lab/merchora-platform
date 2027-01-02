@@ -11,8 +11,10 @@ public sealed class PrivateObjects : IPrivateObjects, IDisposable
     private readonly string? bucket;
     public bool Enabled => client != null;
 
-    public PrivateObjects(string? endpoint, string? bucket, string? access, string? secret, bool development)
+    private readonly string prefix;
+    public PrivateObjects(string? endpoint, string? bucket, string? access, string? secret, bool development, bool documents=false)
     {
+        prefix = documents ? "studio/evidence/" : "studio/originals/";
         if (new[] { endpoint, bucket, access, secret }.All(string.IsNullOrEmpty)) return;
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) ||
             !(uri.Scheme == "https" || development && uri.Scheme == "http" && uri.Host == "127.0.0.1") ||
@@ -28,7 +30,7 @@ public sealed class PrivateObjects : IPrivateObjects, IDisposable
         });
     }
 
-    private static string Key(Guid id) => $"studio/originals/{id:N}";
+    private string Key(Guid id) => $"{prefix}{id:N}";
 
     public async Task<bool> CreateOnly(Guid key, byte[] bytes, CancellationToken ct)
     {

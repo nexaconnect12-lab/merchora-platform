@@ -14,6 +14,65 @@ internal static class StudioEndpoints
             context.HttpContext.Response.Headers.CacheControl = "no-store";
             return await next(context);
         });
+        group.MapDocuments();
+        group.MapMerchandising();
+        group.MapGet("/{id:guid}/sourcing/availability", async (Guid tenantId, Guid storeId, Guid id,
+            HttpContext context, ISourcingAvailability availability, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();
+            var view = await availability.ReadAvailability(actor,tenantId,storeId,id,ct);
+            return view == null ? Results.NotFound() : Results.Ok(view);
+        });
+        group.MapPost("/{id:guid}/sourcing/availability", async (Guid tenantId, Guid storeId, Guid id,
+            SaveAvailability input, HttpContext context, ISourcingAvailability availability, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();
+            if (!input.Valid()) return Results.BadRequest();
+            var result = await availability.SaveAvailability(actor,tenantId,storeId,id,input,ct);
+            return result.Status == SourceResult.Saved ? Results.Ok(result.Configuration) : SourceResponse(result.Status);
+        }).WithMetadata(new RequestSizeLimitAttribute(2048));
+        group.MapGet("/{id:guid}/sourcing/purchase", async (Guid tenantId, Guid storeId, Guid id,
+            HttpContext context, IPurchaseCosts costs, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();
+            var view = await costs.ReadPurchase(actor,tenantId,storeId,id,ct);
+            return view == null ? Results.NotFound() : Results.Ok(view);
+        });
+        group.MapPost("/{id:guid}/sourcing/purchase", async (Guid tenantId, Guid storeId, Guid id, SavePurchase input,
+            HttpContext context, IPurchaseCosts costs, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User,out var actor)) return Results.Forbid();
+            if (input.Parse() == null) return Results.BadRequest();
+            var result = await costs.SavePurchase(actor,tenantId,storeId,id,input,ct);
+            return result.Status == SourceResult.Saved ? Results.Ok(result.Purchase) : SourceResponse(result.Status);
+        }).WithMetadata(new RequestSizeLimitAttribute(2048));
+        static IResult SourceResponse(SourceResult result) => result switch
+        {
+            SourceResult.Saved => Results.Ok(new { saved = true }),
+            SourceResult.Conflict => Results.Conflict(),
+            _ => Results.NotFound()
+        };
+        group.MapGet("/{id:guid}/sourcing", async (Guid tenantId, Guid storeId, Guid id, HttpContext context,
+            ISourcing sourcing, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            var view = await sourcing.Sourcing(actor,tenantId,storeId,id,ct);
+            return view == null ? Results.NotFound() : Results.Ok(view);
+        });
+        group.MapPost("/{id:guid}/sourcing/shops", async (Guid tenantId, Guid storeId, Guid id, SaveShop input,
+            HttpContext context, ISourcing sourcing, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            if (!input.Valid()) return Results.BadRequest();
+            return SourceResponse(await sourcing.SaveShop(actor,tenantId,storeId,id,input,ct));
+        }).WithMetadata(new RequestSizeLimitAttribute(4096));
+        group.MapPost("/{id:guid}/sourcing", async (Guid tenantId, Guid storeId, Guid id, SaveSource input,
+            HttpContext context, ISourcing sourcing, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            if (!input.Valid()) return Results.BadRequest();
+            return SourceResponse(await sourcing.SaveSource(actor,tenantId,storeId,id,input,ct));
+        }).WithMetadata(new RequestSizeLimitAttribute(8192));
         group.MapGet("/{id:guid}/photo-approvals", async (Guid tenantId, Guid storeId, Guid id, HttpContext context,
             IPhotoVersions versions, CancellationToken ct) =>
         {
@@ -43,6 +102,14 @@ internal static class StudioEndpoints
             var history = await versions.ListVersions(actor, tenantId, storeId, id, ct);
             return history == null ? Results.NotFound() : Results.Ok(history);
         });
+        group.MapGet("/{id:guid}/versions/{number:int:min(1):max(50)}/thumbnail", async (Guid tenantId, Guid storeId, Guid id,
+            int number, HttpContext context, IPhotoVersions versions, CancellationToken ct) =>
+        {
+            if (!IdentityClaims.TryRead(context.User, out var actor)) return Results.Forbid();
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            var file = await versions.VersionThumbnail(actor,tenantId,storeId,id,number,ct);
+            return file == null ? Results.NotFound() : Results.File(file.Bytes, file.Type);
+        }).RequireRateLimiting("studio-images");
         group.MapGet("/{id:guid}/versions/{number:int:min(1):max(50)}", async (Guid tenantId, Guid storeId, Guid id,
             int number, HttpContext context, IPhotoVersions versions, CancellationToken ct) =>
         {

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merchora Studio</title><link rel="stylesheet" href="/studio.css"><script type="module" src="/app.mjs"></script></head>
+<body><header><strong><i aria-hidden="true">✳</i> merchora <span>STUDIO</span></strong><button class="quiet" id="lock" hidden>Lock workspace</button></header>
+<main>
+<section id="welcome" hidden>
+<div><small>PRIVATE PRODUCT STUDIO</small><h1>Your products,<br><em>your workspace.</em></h1>
+<p>Keep product projects on this device. No store or account required.</p></div>
+<form autocomplete="off" id="login" class="card"><h2 id="heading"></h2>
+<label>Passphrase<input id="pass" type="password" minlength="12" maxlength="256" required autocomplete="off"></label>
+<label id="repeat">Confirm passphrase<input type="password" id="confirm" autocomplete="off"></label>
+<p id="warning">Use at least 12 characters. Losing this passphrase or clearing browser data permanently removes access.</p>
+<button id="enter">Unlock</button></form></section>
+<section id="workspace" hidden><aside><small>ON THIS DEVICE</small><h2>Projects</h2>
+<button id="new">＋ New project</button><label>Find a project<input id="search" type="search"></label><nav id="list" aria-label="Projects"></nav></aside>
+<form autocomplete="off" class="card" id="editor"><small id="state">NEW PROJECT</small><h2>Product details</h2>
+<label>Product name<input required maxlength="140" id="name"></label>
+<label>Description<textarea rows="4" maxlength="3000" id="description"></textarea></label>
+<fieldset><legend>Project photos</legend>
+<p>First photo is primary. Add up to six JPEG, PNG or WebP files, 4 MB each.</p>
+<label class="picker">Add photos<input id="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+<div id="strip"></div>
+<button type="button" id="tryOn">Virtual try-on</button></fieldset>
+<fieldset id="turn"><legend>360° photography</legend>
+<p>Keep the camera still. Start at the front and rotate clockwise by <b id="delta"></b> each time. Use matching dimensions and lighting.</p>
+<label>Views per turn<select id="count"><option>12</option><option>24</option></select></label>
+<p id="progress"></p><div id="angles"></div>
+<div id="stage"><img hidden id="view" alt=""><span id="empty"></span></div>
+<label class="picker">Capture this angle<input id="camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+<label class="picker">Import in selection order<input id="batch" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+<p>Up to 4 MB each. Only previews up to 720 px are saved. Save project to keep your progress.</p>
+<button type="button" class="quiet" id="clearView">Remove angle</button>
+<button id="watch" type="button" disabled>Review full turn</button>
+<h3>Reconstruct 3D shape</h3>
+<p>Save a full turn first. Use a level, centered camera with little perspective, a white or clear backdrop and no shadows. Keep the object inside the frame.</p>
+<label>Background removal<select id="threshold"><option value="24">Light</option><option selected value="48">Standard</option><option value="80">Strong</option></select></label>
+<button type="button" id="buildMesh" disabled>Build 3D model</button>
+<p role="alert" id="spinError"></p></fieldset>
+<div class="actions"><button id="save">Save project</button><button class="quiet" id="review" type="button" disabled>Review export</button></div></form></section>
+<p role="status" id="status"></p>
+<dialog id="export" aria-labelledby="title">
+<small>MANUAL EXPORT</small><h2 id="title"></h2>
+<p id="summary"></p><p id="contents"></p>
+<label>Export photos<select id="size"></select></label>
+<p id="scaling"></p>
+<p>Download a ZIP with product.json and rendered photos in the order shown. The first photo is primary. Originals and filenames stay private.</p>
+<label class="consent"><input id="consent" type="checkbox"> I understand this download is unencrypted.</label>
+<div class="actions"><button id="download" disabled>Download ZIP</button><button class="quiet" id="cancel">Cancel</button></div>
+<p role="alert" id="issue"></p>
+</dialog>
+<dialog id="viewer" aria-labelledby="turnTitle">
+<small>PRIVATE 360° REVIEW</small><h2 id="turnTitle"></h2>
+<img id="spinImage" draggable="false" tabindex="0" alt="Product rotation">
+<p id="degrees"></p>
+<div class="actions"><button id="prev">Previous</button><button id="play">Play</button><button id="next">Next</button></div>
+<p>Drag horizontally or use arrow keys. Check the full turn for missing angles and jumps.</p>
+<p id="saveHint">Save project before export.</p>
+<label class="consent"><input type="checkbox" id="agreeSpin"> Export an unencrypted ZIP of previews and angles.</label>
+<div class="actions"><button id="spinZip" disabled>Download turn</button><button class="quiet" id="done">Close</button></div>
+<p id="spinIssue" role="alert"></p></dialog>
+<dialog id="model" aria-labelledby="modelTitle">
+<small>LOCAL VISUAL HULL</small><h2 id="modelTitle">Shape review</h2>
+<canvas width="560" height="560" id="surface" aria-label="Reconstructed 3D surface"></canvas>
+<label>Rotate<input type="range" id="yaw" min="-180" max="180" value="32"></label>
+<label>Tilt<input type="range" id="tilt" min="-90" max="90" value="22"></label>
+<button id="openAR">Preview in AR</button><p id="stats"></p>
+<p>Approximate outer shape only. Hidden recesses may be filled. No texture or physical scale.</p>
+<label class="consent"><input type="checkbox" id="agreeModel"> Download an unencrypted OBJ file.</label>
+<div class="actions"><button id="saveModel" disabled>Download OBJ</button><button class="quiet" id="closeModel">Close</button></div>
+<p role="alert" id="modelIssue"></p></dialog>
+<dialog id="ar" aria-labelledby="arTitle">
+<small>PRIVATE AR · RELATIVE SIZE</small><h2 id="arTitle">Place your model</h2>
+<canvas id="scene" width="640" height="480" aria-label="Product placement preview"></canvas>
+<p id="source" role="status">Generated tabletop</p>
+<button id="videoAR">Start camera</button>
+<p>Use one magenta square on the left and one cyan square on the right, six square widths apart on white. Camera frames stay in memory. No audio or recording.</p>
+<p id="tracking" role="status"></p>
+<label>Placement<select id="placement"><option value="track">Follow markers</option><option value="manual">Tap or drag</option></select></label>
+<label id="demoLabel">Move demo markers<input id="offset" type="range" min="-140" max="140" value="0"></label>
+<label>Relative size<input id="zoom" type="range" min="40" max="180" value="100"></label>
+<label>Rotate model<input id="turnAR" type="range" min="-180" max="180" value="32"></label>
+<div class="actions"><button id="resetAR" class="quiet">Reset placement</button><button id="closeAR">Close AR</button></div>
+</dialog>
+<dialog id="fitting" aria-labelledby="fitTitle">
+<small>PRIVATE STUDIO · ILLUSTRATED PREVIEW</small>
+<h2 id="fitTitle">Virtual try-on</h2>
+<div class="fitGrid">
+<div><canvas id="portrait" width="480" height="540" aria-label="Illustrated accessory preview"></canvas>
+<button class="quiet" id="compareFit">Show without</button></div>
+<div>
+<label>Portrait<select id="person"><option value="oval">Oval</option><option value="broad">Broad</option><option value="narrow">Narrow</option></select></label>
+<label>Accessory<select id="kind"><option value="glasses">Eyewear</option><option value="earrings">Earrings</option><option value="necklace">Necklace</option></select></label>
+<label>Product<select id="fitPhoto"></select></label>
+<div id="fitOptions" hidden>
+<label class="consent"><input type="checkbox" id="fitWhite"> Remove near-white pixels</label>
+<p id="fitHelp"></p></div>
+<p id="fitStatus" role="status"></p>
+<label>Size<input id="fitScale" type="range" min="60" max="150" value="100"></label>
+<label>Horizontal<input id="fitX" type="range" min="-40" max="40" value="0"></label>
+<label>Vertical<input id="fitY" type="range" min="-40" max="40" value="0"></label>
+<label>Rotation<input id="fitAngle" type="range" min="-30" max="30" value="0"></label>
+</div></div>
+<p>Generated portraits only. Appearance preview without physical sizing. Adjustments disappear on close.</p>
+<div class="actions"><button class="quiet" id="fitReset">Reset fit</button><button id="fitClose">Close try-on</button></div>
+</dialog>
+</main><footer>Encrypted local storage · Private development preview</footer></body></html>

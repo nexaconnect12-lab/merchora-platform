@@ -1,0 +1,74 @@
+[
+  {
+    "store": "orchard",
+    "title": "Orchard mug",
+    "category": "Drinkware",
+    "image": "Orchard-01-Front",
+    "description": "Ceramic mug for your morning coffee.",
+    "options": [
+      {
+        "id": "mug-s",
+        "label": "Small",
+        "cents": 1200,
+        "stock": 4
+      },
+      {
+        "id": "mug-l",
+        "label": "Large",
+        "cents": 1650,
+        "stock": 2
+      }
+    ]
+  },
+  {
+    "store": "orchard",
+    "title": "Maple tray",
+    "category": "Serveware",
+    "image": "Maple-tray",
+    "description": "Maple serving tray with a natural finish.",
+    "options": [
+      {
+        "id": "tray",
+        "label": "Standard",
+        "cents": 2400,
+        "stock": null
+      }
+    ]
+  },
+  {
+    "store": "harbor",
+    "title": "Harbor tote",
+    "category": "Bags",
+    "image": "Harbor-01-Front",
+    "description": "Two-tone everyday tote.",
+    "options": [
+      {
+        "id": "tote",
+        "label": "Classic",
+        "cents": 1800,
+        "stock": 3
+      },
+      {
+        "id": "tote-xl",
+        "label": "Oversized",
+        "cents": 2250,
+        "stock": 1
+      }
+    ]
+  },
+  {
+    "store": "harbor",
+    "title": "Canvas pouch",
+    "category": "Accessories",
+    "image": "Canvas-pouch",
+    "description": "Compact travel organizer.",
+    "options": [
+      {
+        "id": "pouch",
+        "label": "Standard",
+        "cents": 950,
+        "stock": null
+      }
+    ]
+  }
+]
