@@ -21,6 +21,9 @@ export function reviewRealm({ id, privileged, callback, password, seeds, secret,
   if(securityOrigin!==undefined&&(!securityLifecycle||!/^https:\/\/localhost:[0-9]{4,5}$/.test(securityOrigin)||!/^[a-f0-9]{64}$/.test(securitySecret??'')||[secret,candidateSecret].includes(securitySecret)))throw Error('Invalid security origin or secret.');
   if (candidateOrigin !== undefined && (!securityLifecycle || !/^https:\/\/localhost:[0-9]{4,5}$/.test(candidateOrigin) || !/^[a-f0-9]{64}$/.test(candidateSecret??'') || candidateSecret===secret)) throw Error('Invalid candidate origin or secret.');
   const base = fixtureRealm({ name: `merchora-mfa-${privileged ? 'admin' : 'public'}-${id}`, callback, password, seed: seeds.business, secret, privileged });
+  // Keycloak can sample issuance and expiration across a second boundary.
+  // Keep generated security tokens inside the strict 300-second host limit.
+  if (securityLifecycle) base.accessTokenLifespan = 295;
   base.realm = `merchora-review-${privileged ? 'admin' : 'public'}-${id}`;
   const profiles = structuredClone(securityLifecycle ? reviewSecurityProfiles : reviewProfiles);
   if (completions) profiles.business.roles.push('review.complete');
