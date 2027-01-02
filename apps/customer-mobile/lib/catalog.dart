@@ -6,7 +6,15 @@ String usd(int cents) => money(cents, "USD");
 String money(int cents, String currency) =>
     '$currency ${cents ~/ 100}.${(cents % 100).toString().padLeft(2, '0')}';
 
+class CouponOffer {
+  final String id, code;
+  final int cents;
+  CouponOffer(Map v) : id = v['id'], code = v['code'], cents = v['cents'];
+}
+
 class Variant {
+  final CouponOffer? coupon;
+  final int? regularCents;
   final String id, label;
   final int cents;
   final int? stock;
@@ -14,6 +22,8 @@ class Variant {
     : id = v['id'],
       label = v['label'],
       cents = v['cents'],
+      regularCents = v['regularCents'],
+      coupon = v['coupon'] == null ? null : CouponOffer(v['coupon']),
       stock = v['stock'];
 }
 

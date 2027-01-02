@@ -19,6 +19,15 @@ class SplitCart {
   }
 
   List<Data> shops = [];
+  final _applied = <String>{};
+  bool applied(Variant v) => _applied.contains(v.id);
+  int price(Variant v) => applied(v) ? v.coupon!.cents : v.cents;
+  String offer(Variant v) => applied(v) ? v.coupon!.id : v.id;
+  void toggle(Variant v) {
+    if (current != null || v.coupon == null) return;
+    if (!_applied.remove(v.id)) _applied.add(v.id);
+  }
+
   final counts = <String, int>{};
   List<Data> history = [];
   Data? current, receipt;
@@ -42,6 +51,20 @@ class SplitCart {
     for (final s in stores) {
       for (final raw in s['products']) {
         final p = Product(raw);
+        for (final v in p.options) {
+          final coupon = v.coupon;
+          if (coupon != null &&
+              (!ids.add(coupon.id) ||
+                  coupon.cents <= 0 ||
+                  coupon.cents >= v.cents ||
+                  v.regularCents != null ||
+                  !RegExp(r'^[A-Z0-9]{3,20}$').hasMatch(coupon.code))) {
+            throw const FormatException();
+          }
+          if (v.regularCents != null && v.regularCents! <= v.cents) {
+            throw const FormatException();
+          }
+        }
         if (p.currency != 'THB' ||
             p.options.any(
               (v) => !ids.add(v.id) || v.cents <= 0 || v.stock == null,
@@ -53,6 +76,7 @@ class SplitCart {
     check();
     shops = stores;
     counts.clear();
+    _applied.clear();
     current = null;
     receipt = null;
   }
@@ -70,12 +94,16 @@ class SplitCart {
               l.variant.cents,
               l.variant.label,
               l.product.title,
-            ): l.quantity,
+            ): (
+              l.quantity,
+              offer(l.variant),
+              price(l.variant),
+            ),
     };
     await browse();
     for (final shop in shops) {
       for (final l in lines(shop)) {
-        final quantity =
+        final saved =
             selected[(
               l.product.store,
               l.variant.id,
@@ -83,8 +111,15 @@ class SplitCart {
               l.variant.label,
               l.product.title,
             )];
-        if (quantity != null && quantity <= l.variant.stock!) {
-          counts[l.variant.id] = quantity;
+        if (saved != null && saved.$1 <= l.variant.stock!) {
+          if (saved.$2 != l.variant.id) {
+            if (l.variant.coupon?.id != saved.$2 ||
+                l.variant.coupon?.cents != saved.$3) {
+              continue;
+            }
+            _applied.add(l.variant.id);
+          }
+          counts[l.variant.id] = saved.$1;
         }
       }
     }
@@ -101,7 +136,7 @@ class SplitCart {
   }
 
   int subtotal(Data s) =>
-      lines(s).fold(0, (sum, l) => sum + l.quantity * l.variant.cents);
+      lines(s).fold(0, (sum, l) => sum + l.quantity * price(l.variant));
   bool get ready => shops.isNotEmpty && shops.every((s) => subtotal(s) > 0);
   void adjust(Data s, Variant v, int delta) {
     final next = (counts[v.id] ?? 0) + delta;
@@ -122,9 +157,9 @@ class SplitCart {
             for (final l in lines(s))
               if (l.quantity > 0)
                 {
-                  'id': l.variant.id,
+                  'id': offer(l.variant),
                   'quantity': l.quantity,
-                  'cents': l.variant.cents,
+                  'cents': price(l.variant),
                 },
           ],
       ],

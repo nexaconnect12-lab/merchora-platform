@@ -45,7 +45,19 @@ void scenario(SessionVault journal) {
                       'image': '',
                       'description': '',
                       'options': [
-                        {'id': name, 'label': 'Blue', 'cents': 120, 'stock': 2},
+                        {
+                          'id': name,
+                          'label': 'Blue',
+                          'cents': 120,
+                          'stock': 2,
+                          if (name == 'Orchard') 'regularCents': 150,
+                          if (name == 'Harbor')
+                            'coupon': {
+                              'code': 'SAVE25',
+                              'id': 'deal',
+                              'cents': 90,
+                            },
+                        },
                       ],
                     },
                   ],
@@ -60,7 +72,11 @@ void scenario(SessionVault journal) {
           expect(body['stores'], [
             for (final n in ['Orchard', 'Harbor'])
               [
-                {'id': n, 'cents': 120, 'quantity': 1},
+                {
+                  'id': n == 'Harbor' ? 'deal' : n,
+                  'cents': n == 'Harbor' ? 90 : 120,
+                  'quantity': 1,
+                },
               ],
           ]);
         } else if (path.endsWith('/cancel')) {
@@ -77,7 +93,7 @@ void scenario(SessionVault journal) {
               {
                 'id': 'child$i',
                 'index': i,
-                'total': 120,
+                'total': i == 1 ? 90 : 120,
                 'revision': 1,
                 'items': [],
                 'status': cancelled && i == 1 ? 'Cancelled' : 'Requested',
@@ -117,11 +133,17 @@ void scenario(SessionVault journal) {
       isNull,
     );
     await tap(find.byTooltip('Add item').last);
+    await tap(find.textContaining('Apply SAVE25'));
+    expect(find.text('Total  THB 2.10'), findsOneWidget);
+    await tap(find.text('Remove SAVE25'));
+    expect(find.text('Total  THB 2.40'), findsOneWidget);
+    await tap(find.textContaining('Apply SAVE25'));
     await tap(find.text('Refresh availability'));
     expect(find.text('Availability updated.'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
     await tap(find.text('Review cart'));
-    expect(find.text('Total  THB 2.40'), findsOneWidget);
+    expect(find.textContaining('Coupon SAVE25'), findsOneWidget);
+    expect(find.text('Total  THB 2.10'), findsOneWidget);
     expect(posts, 0);
     await tap(find.text('Confirm seller orders'));
     await tap(find.text('Cancel seller order').last);

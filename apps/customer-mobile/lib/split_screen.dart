@@ -150,13 +150,30 @@ class _SplitScreen extends State<SplitScreen> {
                               ),
                               Text(l.variant.label),
                               Text(
-                                '${money(l.variant.cents, 'THB')} × ${l.quantity}',
+                                '${money(cart.price(l.variant), 'THB')} × ${l.quantity}',
                               ),
                             ],
                           ),
                         ),
                       ],
                     ),
+                    if (l.variant.regularCents case final regular?)
+                      Text('Automatic discount · Was ${money(regular, "THB")}'),
+                    if (l.variant.coupon case final coupon?)
+                      if (!review)
+                        TextButton(
+                          onPressed: () =>
+                              setState(() => cart.toggle(l.variant)),
+                          child: Text(
+                            cart.applied(l.variant)
+                                ? 'Remove ${coupon.code}'
+                                : 'Apply ${coupon.code} · ${money(coupon.cents, "THB")} each',
+                          ),
+                        )
+                      else if (cart.applied(l.variant))
+                        Text(
+                          'Coupon ${coupon.code} · Was ${money(l.variant.cents, "THB")}',
+                        ),
                     if (!review)
                       Row(
                         children: [
