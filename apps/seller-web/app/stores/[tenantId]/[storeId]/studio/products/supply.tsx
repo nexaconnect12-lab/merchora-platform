@@ -2,11 +2,34 @@ import {Editor,type Save,type Variant,type Workspace} from './products';
 
 export function Supply({item,save,verified,view}:{view:Workspace;item:Variant;save:Save;verified:boolean}){
   const stock=item.stock!;
+  const listing=view.listings?.channels.find(l=>l.channel==='store');
+  const campaign=stock.campaign;
   const threshold=stock.reorderAt??2;
   const base={id:item.id,variantRevision:item.revision,expectedRevision:stock.revision};
   return <>
     {verified && item.available<=threshold &&
       <p role="alert">Low stock · {item.available} available · Reorder at {threshold}</p>}
+    {view.canApproveStock && <details><summary>Multi-store promotions</summary>
+      <p>Private THB checkout only. One discount per SKU. Starting a campaign replaces the previous one.</p>
+      {campaign && <>
+        <p>Last saved · {campaign.percent}% off · {campaign.coupon||'Automatic'} · Ends {campaign.ends}
+          {campaign.listingRevision!==listing?.revision?' · Listing changed':''}</p>
+        <Editor action="promotion" save={save} label="End campaign"
+          build={f=>({...base,listingRevision:campaign.listingRevision,percent:0,coupon:'',hours:0,stop:true,confirmed:f.has('confirm')})}>
+          <label><input name="confirm" type="checkbox" required/> Stop this offer for new checkouts</label>
+        </Editor>
+      </>}
+      {verified && listing?.status==='Approved privately' && !listing.stale && !listing.blocker &&
+       listing.preview.mode==='ready-stock' && listing.preview.options.every(o=>o.currency==='THB') ?
+        <Editor action="promotion" save={save} label="Start campaign" build={f=>({...base,listingRevision:listing.revision,
+          percent:Number(f.get('percent')),hours:Number(f.get('hours')),coupon:f.get('coupon'),stop:false,confirmed:f.has('confirm')})}>
+          <label>Discount percent<input type="number" min={1} max={90} required name="percent"/></label>
+          <label>Duration in hours<input type="number" min={1} max={720} required defaultValue={24} name="hours"/></label>
+          <label>Visible coupon code<input name="coupon" pattern="[A-Z0-9]{3,20}" maxLength={20}/></label>
+          <p>Use 3–20 uppercase letters or digits. Leave blank for automatic savings.</p>
+          <label><input name="confirm" type="checkbox" required/> Apply this discount immediately</label>
+        </Editor>:<p>Verify inventory and approve a ready-stock THB store listing to start.</p>}
+    </details>}
     <details><summary>Low stock alert</summary>
       <Editor action="supply" save={save} label="Save threshold"
         build={f=>({...base,action:'threshold',units:Number(f.get('units')),confirmed:f.has('confirm')})}>

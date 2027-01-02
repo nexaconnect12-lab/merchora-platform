@@ -8,7 +8,7 @@ const bundle=await build({bundle:true,write:false,jsx:'automatic',stdin:{
     import {AvailabilityNotice} from './app/stores/[tenantId]/[storeId]/studio/products/products';
     const root=createRoot(document.querySelector('main'));
     window.show=seconds=>root.render(<AvailabilityNotice expiresAt={Date.now()/1000+seconds}/>);
-    window.stock=(available)=>root.render(<Supply view={{canApproveStock:true,verification:{},supplier:{name:"Mill"}}} verified item={{id:'x',revision:1,available,stock:{purchases:[{reference:"PO-2",outstanding:4}],revision:2,reorderAt:3}}}
+    window.stock=(available)=>root.render(<Supply view={{canApproveStock:true,listings:{channels:[{channel:"store",status:"Approved privately",revision:8,preview:{mode:"ready-stock",options:[{currency:"THB"}]}}]},verification:{},supplier:{name:"Mill"}}} verified item={{id:'x',revision:1,available,stock:{purchases:[{reference:"PO-2",outstanding:4}],revision:2,reorderAt:3}}}
       save={async (_,input)=>{window.sent=input;return 409}}/>);
     window.show(120);
   `
@@ -47,4 +47,12 @@ try{
   await page.getByLabel('I verified').check();
   await page.getByText('Save adjustment').click();
   expect(await page.evaluate(()=>window.sent.action)).toBe('decrease');
+  await page.getByText('Multi-store promotions').click();
+  await page.getByLabel('Discount percent').fill('15');
+  await page.getByLabel('Visible coupon code').fill('SAVE15');
+  await page.getByText('Start campaign').click();
+  expect(await page.evaluate(()=>window.sent.action)).toBe('decrease');
+  await page.getByLabel('Apply this discount immediately').check();
+  await page.getByText('Start campaign').click();
+  expect(await page.evaluate(()=>window.sent)).toMatchObject({percent:15,hours:24,coupon:'SAVE15',listingRevision:8,confirmed:true});
 }finally{await browser.close()}

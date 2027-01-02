@@ -12,7 +12,7 @@ type Movement={revision:number;at:string;actor:string;sku:string;order:string|nu
   units:number;before:number;after:number;damageDelta:number;grade:string;note:string};
 type Lot={order:string;quantity:number;uninspected:number;pending:number;damaged:number;sameCount:boolean;canApprove:boolean};
 export type Variant={id:string;revision:number;size:string;color:string;sku:string;archived:boolean;quotes:Quote[];
-  returns?:Lot[];stock:{purchases?:{receipts?:{reference:string;units:number}[];name:string;reference:string;ordered:number;received:number;outstanding:number;closed:boolean}[];reorderAt?:number|null;movements?:Movement[];damaged?:number;revision:number;quantity:number;countedAt:number;dispatched?:number}|null;verifiedQuantity:number;
+  returns?:Lot[];stock:{campaign?:{coupon:string;percent:number;ends:string;listingRevision:number}|null;purchases?:{receipts?:{reference:string;units:number}[];name:string;reference:string;ordered:number;received:number;outstanding:number;closed:boolean}[];reorderAt?:number|null;movements?:Movement[];damaged?:number;revision:number;quantity:number;countedAt:number;dispatched?:number}|null;verifiedQuantity:number;
   allocated:number;available:number;shortage:number;
   priceCurrent:boolean;price:{revision:number;inputs:Record<string,string>;result:Record<string,string>}|null};
 export type Workspace={canApproveStock?:boolean;supplier?:{name:string}|null;name:string;draftRevision:number;variants:Variant[];verification:StockPin|null;expiresAt:number|null;currencies:string[];
@@ -20,7 +20,7 @@ export type Workspace={canApproveStock?:boolean;supplier?:{name:string}|null;nam
   conversion:{ready:boolean;variantRevision:number;approvedPhoto:number;product:null|{id:string;name:string;revision:number;archived:boolean;
     snapshot:{draftRevision:number;variantRevision:number;approvedPhoto:number;attributes:Record<string,string>;variants:Variant[]}}};
   cost:{currency:string;cost:string;shopId:string;shopRevision:number;linkRevision:number;purchaseRevision:number}|null};
-export type Save=(action:'variant'|'stock'|'supply'|'returns'|'price'|'quote'|'convert'|'listing',input:object)=>Promise<number>;
+export type Save=(action:'variant'|'stock'|'promotion'|'supply'|'returns'|'price'|'quote'|'convert'|'listing',input:object)=>Promise<number>;
 
 export function Editor({save,action,build,children,label,conflict}:{
   save:Save;action:Parameters<Save>[0];build:(data:FormData)=>object;children:ReactNode;label:string;conflict?:string;
